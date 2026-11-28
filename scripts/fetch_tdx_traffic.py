@@ -16,7 +16,7 @@ if not CLIENT_ID or not CLIENT_SECRET:
 TOKEN_URL = "https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token"
 API_ROOT = "https://tdx.transportdata.tw/api/basic/v2"
 TW = timezone(timedelta(hours=8))
-MIN_REQUEST_INTERVAL = 10.0  # 10 秒全域節流；降低 TDX Retry-After 429 重試，避免工作流程排隊
+MIN_REQUEST_INTERVAL = max(1.0, float(os.environ.get("TDX_MIN_REQUEST_INTERVAL", "5")))  # 全域序列節流；429 時仍嚴格遵守 Retry-After
 _last_request_at = 0.0
 
 # TDX 各路況端點的 City enum 不相同，依錯誤回應列出的清單分開設定。
@@ -95,7 +95,7 @@ def get_json(url, headers=None, body=None):
     request_headers.update(headers or {})
     req = Request(url, headers=request_headers, data=body, method="POST" if body is not None else "GET")
     for attempt in range(6):
-        # TDX API 共用節流；一般請求間隔 8 秒；遇到 429 嚴格依 Retry-After／退避策略等待。
+        # TDX API 共用節流；預設每次請求至少間隔 5 秒，遇到 429 嚴格遵守 Retry-After／退避策略，不並行衝擊 API。
         elapsed = time.monotonic() - _last_request_at
         if elapsed < MIN_REQUEST_INTERVAL:
             time.sleep(MIN_REQUEST_INTERVAL - elapsed)
@@ -1094,7 +1094,7 @@ def fetch_vd_layer(bearer, static_cache):
 
     static_fetch_seconds = round(time.monotonic() - static_started_at, 2)
     live_started_at = time.monotonic()
-    live_fetch_budget_seconds = 150
+    live_fetch_budget_seconds = 210  # 保留足夠時間完成全台 VD 輪詢；超時仍保留原始觀測時間，絕不偽裝即時
     primary_live_codes = {"Highway", "Freeway", "Taipei", "Taichung", "Tainan", "Kaohsiung", "Taoyuan"}
     for code, label, source_type in live_sources:
         source_started_at = time.monotonic()
