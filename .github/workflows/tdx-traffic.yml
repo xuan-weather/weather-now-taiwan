@@ -85,6 +85,7 @@ jobs:
             fi
 
             # Never replace a newer published VD snapshot with an older run.
+            SKIP_VD_SNAPSHOT=0
             if [ -f data/tdx-vd.json ]; then
               if python - "$DATA_DIR/tdx-vd.json" data/tdx-vd.json <<'PY'
           import json, sys
@@ -111,20 +112,25 @@ jobs:
                 status=$?
                 if [ "$status" -eq 10 ]; then
                   echo "A newer VD snapshot is already published; keeping it."
-                  exit 0
+                  SKIP_VD_SNAPSHOT=1
+                else
+                  exit "$status"
                 fi
-                exit "$status"
               fi
             fi
 
             cp "$DATA_DIR/tdx-traffic.json" data/
             cp "$DATA_DIR/tdx-shapes-cache.json" data/
             cp "$DATA_DIR/tdx-congestion-definitions.json" data/
-            cp "$DATA_DIR/tdx-vd.json" data/
-            cp "$DATA_DIR/tdx-vd-static-cache.json" data/
+            git add data/tdx-traffic.json data/tdx-shapes-cache.json data/tdx-congestion-definitions.json
+
+            if [ "$SKIP_VD_SNAPSHOT" -eq 0 ]; then
+              cp "$DATA_DIR/tdx-vd.json" data/
+              cp "$DATA_DIR/tdx-vd-static-cache.json" data/
+              git add data/tdx-vd.json data/tdx-vd-static-cache.json
+            fi
 
             # Stage refreshed road and VD files before checking for changes.
-            git add data/tdx-traffic.json data/tdx-shapes-cache.json data/tdx-congestion-definitions.json data/tdx-vd.json data/tdx-vd-static-cache.json
 
             if git diff --cached --quiet; then
               echo "No traffic data changes."
