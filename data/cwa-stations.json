@@ -1,0 +1,10 @@
+{
+  "success": "false",
+  "result": {
+    "resource_id": "O-A0003-001"
+  },
+  "records": {
+    "Station": []
+  },
+  "error": "等待 GitHub Actions 首次同步中央氣象署資料"
+}
