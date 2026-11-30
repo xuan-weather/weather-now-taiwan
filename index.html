@@ -37,7 +37,7 @@
 </section>
 <div class="section-head"><h2>逐時天氣預報</h2><span>未來 24 小時</span></div>
 <div class="hourly" id="hourly"><div class="loading">正在取得逐時預報…</div></div>
-<div class="section-head"><h2>全台天氣地圖</h2><div class="tab-row"><button class="tab active" data-layer="cloud">雲量</button><button class="tab" data-layer="rain">降雨雷達</button><button class="tab" data-layer="temp">氣溫</button></div></div>
+<div class="section-head"><h2>全台天氣地圖</h2><div class="tab-row"><button class="tab active" data-layer="city">縣市天氣</button><button class="tab" data-layer="rain">降雨雷達</button></div></div>
 <div class="card map-card"><div class="map-head"><b>台灣即時天氣分布</b><span id="map-status">互動地圖 · 點選地點查看天氣</span></div><div id="weather-map"></div><div class="map-legend"><span><i class="dot" style="background:#48d6a0"></i>晴朗</span><span><i class="dot" style="background:#65b8e8"></i>多雲</span><span><i class="dot" style="background:#ffb65c"></i>降雨</span><span>底圖 © OpenStreetMap</span></div></div>
 <div class="content-grid" style="margin-top:14px">
 <section><div class="section-head"><h2>未來 7 日預報</h2><span>每日最高 / 最低溫</span></div><div class="card daily" id="daily"><div class="loading">正在載入七日預報…</div></div></section>
@@ -49,7 +49,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新北市',25.0169,121.4628],['桃園市',24.9937,121.301],['新竹市',24.8138,120.9675],['新竹縣',24.8387,121.0177],['苗栗縣',24.5602,120.8214],['臺中市',24.1477,120.6736],['彰化縣',24.0518,120.5161],['南投縣',23.9609,120.9719],['雲林縣',23.7092,120.4313],['嘉義市',23.4801,120.4491],['嘉義縣',23.4589,120.2919],['臺南市',22.9999,120.2269],['高雄市',22.6273,120.3014],['屏東縣',22.5519,120.5487],['宜蘭縣',24.7021,121.7378],['花蓮縣',23.9911,121.6112],['臺東縣',22.7972,121.0714],['澎湖縣',23.5711,119.5793],['金門縣',24.4493,118.3767],['連江縣',26.1605,119.9517]];
-let current={name:'臺北市',lat:25.033,lon:121.5654};let map,markers=[],radarLayer=null;let lastPayload=null;
+let current={name:'臺北市',lat:25.033,lon:121.5654};let map,markers=[],radarLayer=null;let lastPayload=null;let radarFrames=[];
 const $=id=>document.getElementById(id);
 const wx={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧淞','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
 function wxInfo(code){return wx[code]||['天氣資訊','🌡️']}
@@ -76,11 +76,13 @@ function direction(deg){return ['北','東北','東','東南','南','西南','�
 function selectCity(name){let c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadWeather();if(map)map.setView([c[1],c[2]],8)}
 async function loadAir(){try{let r=await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+current.lat+'&longitude='+current.lon+'&current=european_aqi,pm10,pm2_5&timezone=Asia%2FTaipei');if(!r.ok)throw Error();let d=await r.json(),a=d.current;$('aqi').textContent=safe(Math.round(a.european_aqi));$('aqi-label').textContent=aqiText(a.european_aqi);$('pm25').textContent=safe(Number(a.pm2_5).toFixed(1));$('pm10').textContent=safe(Number(a.pm10).toFixed(1))}catch(e){$('aqi').textContent=$('pm25').textContent=$('pm10').textContent='—';$('aqi-label').textContent='暫無資料'}}
 function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:false}).setView([23.7,120.9],7);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);cities.forEach(c=>{let m=L.circleMarker([c[1],c[2]],{radius:5,color:'#d9f5ff',weight:1,fillColor:'#45bcd2',fillOpacity:.9}).addTo(map).bindTooltip(c[0]);m.on('click',()=>selectCity(c[0]));markers.push(m)});setTimeout(()=>map.invalidateSize(),250)}
+async function showRadar(){try{ $('map-status').textContent='正在取得雷達回波影像…';if(!radarFrames.length){const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');if(!r.ok)throw Error('雷達服務暫時無法使用');const j=await r.json();radarFrames=j.radar?.past||[]}if(!radarFrames.length)throw Error('目前沒有可用的雷達影像');const frame=radarFrames[radarFrames.length-1];if(radarLayer)map.removeLayer(radarLayer);radarLayer=L.tileLayer('https://tilecache.rainviewer.com'+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.68,attribution:'雷達影像 © RainViewer',maxZoom:12});radarLayer.addTo(map);$('map-status').textContent='RainViewer 雷達回波 · '+new Date(frame.time*1000).toLocaleTimeString('zh-TW',{hour12:false})}catch(e){$('map-status').textContent='雷達影像目前無法載入';console.warn(e)}}
+function showCityWeather(){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}$('map-status').textContent='縣市天氣定位 · 點選標記切換預報'}
 document.addEventListener('click',e=>{let b=e.target.closest('[data-city]');if(b)selectCity(b.dataset.city)});
 $('city-search').addEventListener('change',e=>selectCity(e.target.value.trim()));
 $('refresh-btn').addEventListener('click',loadWeather);
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}navigator.geolocation.getCurrentPosition(p=>{current={name:'我的所在地',lat:p.coords.latitude,lon:p.coords.longitude};$('place-name').textContent=current.name;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));loadWeather();map.setView([current.lat,current.lon],10)},()=>alert('無法取得定位，請確認瀏覽器定位權限'))});
-document.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===b));$('map-status').textContent=b.dataset.layer==='rain'?'降雨雷達圖層尚待外部雷達服務串接':b.dataset.layer==='temp'?'氣溫分布：目前顯示縣市天氣定位':'雲量圖層：目前顯示縣市天氣定位'}));
+document.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.layer==='rain')showRadar();else showCityWeather()}));
 buildCities();initMap();loadWeather();setInterval(loadWeather,15*60*1000);
 </script>
 </body></html>
