@@ -254,7 +254,33 @@ async function loadOverviewSummary(){
  }
 }
 
-async function loadAll(){const b=$('refresh-btn');b.disabled=true;setStatus('正在同步天氣與空氣品質資料');loadOverviewSummary();try{const url='https://api.open-meteo.com/v1/forecast?latitude='+current.lat+'&longitude='+current.lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index,visibility,dew_point_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=7';const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Weather API '+r.status);const d=await r.json();renderWeather(d);await loadAir();$('update-time').textContent='資料時間 '+new Date(d.current.time).toLocaleString('zh-TW',{hour12:false});$('sidebar-time').textContent='最後同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});setStatus('氣象資料同步完成')}catch(e){console.error('[Xuan Weather] 天氣資料同步失敗：',e);setStatus(e?.name==='AbortError'?'天氣 API 回應逾時，請稍後重試':'天氣資料載入或畫面更新失敗，請查看主控台錯誤',false)}finally{b.disabled=false}}
+async function loadAir(){
+ const ids=['aqi-score','air-grade','air-place','air-pm25','air-pm10','air-aqi','air-aqi-grade'];
+ try{
+  const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+current.lat+'&longitude='+current.lon+'&current=pm10,pm2_5,european_aqi&timezone=Asia%2FTaipei';
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw Error('Air Quality API HTTP '+response.status);
+  const data=await response.json(),c=data.current||{};
+  const pm25=Number(c.pm2_5),pm10=Number(c.pm10),aqi=Number(c.european_aqi);
+  if(!Number.isFinite(aqi)&&!Number.isFinite(pm25)&&!Number.isFinite(pm10))throw Error('空品 API 未回傳有效數值');
+  const grade=Number.isFinite(aqi)?(aqi<=20?'良好':aqi<=40?'普通':aqi<=60?'中度污染':aqi<=80?'較差':aqi<=100?'很差':'嚴重'):'資料不足';
+  $('aqi-score').innerHTML=(Number.isFinite(aqi)?Math.round(aqi):'--')+'<small>EURO AQI</small>';
+  $('air-grade').textContent=grade;
+  $('air-place').textContent=current.name+' · Open-Meteo 模式資料 · '+(c.time||'');
+  $('air-pm25').textContent=Number.isFinite(pm25)?pm25.toFixed(1)+' μg/m³':'-- μg/m³';
+  $('air-pm10').textContent=Number.isFinite(pm10)?pm10.toFixed(1)+' μg/m³':'-- μg/m³';
+  $('air-aqi').textContent=Number.isFinite(aqi)?Math.round(aqi):'--';
+  $('air-aqi-grade').textContent=grade;
+  return true;
+ }catch(error){
+  console.warn('[Xuan Weather] 空氣品質資料載入失敗：',error);
+  $('air-grade').textContent='空氣品質暫時無法載入';
+  $('air-place').textContent=current.name+' · 請稍後重試';
+  $('air-aqi-grade').textContent='資料暫不可用';
+  return false;
+ }
+}
+async function loadAll(){const b=$('refresh-btn');b.disabled=true;setStatus('正在同步天氣資料');loadOverviewSummary();try{const url='https://api.open-meteo.com/v1/forecast?latitude='+current.lat+'&longitude='+current.lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index,visibility,dew_point_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=7';const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Weather API HTTP '+r.status);const d=await r.json();renderWeather(d);$('update-time').textContent='資料時間 '+new Date(d.current.time).toLocaleString('zh-TW',{hour12:false});$('sidebar-time').textContent='最後同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});setStatus('氣象資料同步完成');const airOK=await loadAir();if(!airOK)setStatus('氣象資料已更新；空氣品質資料暫時無法載入',true)}catch(e){console.error('[Xuan Weather] 天氣資料同步失敗：',e);setStatus(e?.name==='AbortError'?'天氣 API 回應逾時，請稍後重試':'天氣資料載入或畫面更新失敗：'+(e?.message||'未知錯誤'),false)}finally{b.disabled=false}}
 function updateMapMarkers(){mapMarkers.forEach((m,i)=>{const selected=cities[i][0]===current.name;m.setStyle({radius:selected?8:5,color:selected?'#e9fbff':'#b9f4ff',weight:selected?3:1,fillColor:selected?'#62d6a7':'#45bdd4',fillOpacity:1});if(selected)m.bringToFront()})}
 function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,preferCanvas:true}).setView([23.7,120.9],7);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);mapMarkers=cities.map(c=>{const m=L.circleMarker([c[1],c[2]],{radius:5,color:'#b9f4ff',weight:1,fillColor:'#45bdd4',fillOpacity:1}).addTo(map).bindTooltip(c[0],{direction:'top',offset:[0,-5]});m.on('click',()=>chooseCity(c[0]));return m});updateMapMarkers();setTimeout(()=>map.invalidateSize(),350)}
 async function showRadar(){try{$('map-status').textContent='正在讀取雷達影像…';if(!radarFrames.length){const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');if(!r.ok)throw Error('Radar API');const d=await r.json();radarFrames=d.radar?.past||[]}if(!radarFrames.length)throw Error('No radar');const f=radarFrames[radarFrames.length-1];if(radarLayer)map.removeLayer(radarLayer);radarLayer=L.tileLayer('https://tilecache.rainviewer.com'+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'© RainViewer',maxZoom:12}).addTo(map);$('map-status').textContent='RainViewer 最新雷達 · '+new Date(f.time*1000).toLocaleTimeString('zh-TW',{hour12:false})}catch(e){$('map-status').textContent='雷達影像暫時無法載入';console.warn(e)}}
