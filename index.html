@@ -224,7 +224,6 @@ async function loadOverviewSummary(){
   $('ov-min-temp').textContent=minTemp.temp.toFixed(1)+'°C';$('ov-min-temp-city').textContent=minTemp.name;
   $('ov-max-rain').textContent=maxRain?maxRain.rain.toFixed(1)+' mm':'暫無資料';$('ov-max-rain-city').textContent=maxRain?maxRain.name+' · 當前預報時段':'無有效資料';
   $('ov-max-gust').textContent=maxGust?maxGust.gust.toFixed(1)+' km/h':'暫無資料';$('ov-max-gust-city').textContent=maxGust?maxGust.name:'無有效資料';
-  $('ov-avg-humidity').textContent===undefined?null:null;
   const humidity=avg('humidity');$('ov-avg-humidity').textContent=humidity===null?'--%':Math.round(humidity)+'%';
   $('overview-regions').innerHTML=regionGroups.map(g=>{const subset=records.filter(r=>g.cities.includes(r.name)),t=subset.length?subset.reduce((s,x)=>s+x.temp,0)/subset.length:null,hm=subset.map(x=>x.humidity).filter(Number.isFinite),havg=hm.length?Math.round(hm.reduce((s,n)=>s+n,0)/hm.length):null;return '<article class="card overview-region-card"><small>'+g.name+'區</small><b>'+(t===null?'--':t.toFixed(1))+'°C</b><span>'+subset.length+' 個縣市有效資料 · 平均濕度 '+(havg===null?'--':havg+'%')+'</span></article>'}).join('');
   $('overview-extremes').innerHTML='<div><span>🌡️ 最高氣溫</span><b>'+maxTemp.temp.toFixed(1)+'°C · '+maxTemp.name+'</b></div><div><span>❄️ 最低氣溫</span><b>'+minTemp.temp.toFixed(1)+'°C · '+minTemp.name+'</b></div><div><span>🌧️ 最大時雨量</span><b>'+(maxRain?maxRain.rain.toFixed(1)+' mm · '+maxRain.name:'暫無有效資料')+'</b></div><div><span>💨 最大陣風</span><b>'+(maxGust?maxGust.gust.toFixed(1)+' km/h · '+maxGust.name:'暫無有效資料')+'</b></div>';
