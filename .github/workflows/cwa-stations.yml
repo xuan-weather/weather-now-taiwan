@@ -28,8 +28,28 @@ jobs:
           curl --fail --location --silent --show-error \
             "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0003-001.json" \
             -o data/cwa-stations.json
-          jq -e '.records.Station | type == "array" and length > 0' data/cwa-stations.json >/dev/null
-          echo "Fetched $(jq '.records.Station | length' data/cwa-stations.json) CWA stations"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("data/cwa-stations.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          stations = (
+              data.get("records", {}).get("Station")
+              or data.get("cwaopendata", {}).get("dataset", {}).get("Station")
+              or data.get("cwaopendata", {}).get("Station")
+              or data.get("dataset", {}).get("Station")
+          )
+          if not isinstance(stations, list) or not stations:
+              print("Unexpected CWA JSON root:", list(data)[:20] if isinstance(data, dict) else type(data).__name__)
+              raise SystemExit("No station records found in CWA response")
+          normalized = {
+              "success": "true",
+              "result": {"resource_id": "O-A0003-001"},
+              "records": {"Station": stations}
+          }
+          path.write_text(json.dumps(normalized, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+          print(f"Fetched and normalized {len(stations)} CWA stations")
+          PY
 
       - name: Commit updated station data
         run: |
