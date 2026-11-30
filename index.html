@@ -240,6 +240,12 @@ function hideRadar(){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);const c=e.target.closest('[data-city]');if(c)chooseCity(c.dataset.city);const l=e.target.closest('[data-layer]');if(l){document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===l));if(l.dataset.layer==='rain')showRadar();else hideRadar()}});
 $('city-search').addEventListener('change',e=>chooseCity(e.target.value.trim()));$('refresh-btn').addEventListener('click',loadAll);
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}navigator.geolocation.getCurrentPosition(p=>{current={name:'我的所在地',lat:p.coords.latitude,lon:p.coords.longitude};$('place-name').textContent=current.name;loadAll();map.setView([current.lat,current.lon],10)},()=>alert('定位失敗，請確認瀏覽器定位權限'),{enableHighAccuracy:true,timeout:12000,maximumAge:300000})});
-buildCities();initMap();loadAll();setInterval(loadAll,15*60*1000);
+buildCities();
+try{
+ if(window.L&&typeof window.L.map==='function'){initMap()}
+ else{console.warn('[Xuan Weather] Leaflet 尚未載入，先略過地圖初始化，不影響氣象資料')}
+}catch(mapError){console.warn('[Xuan Weather] 地圖初始化失敗，氣象資料仍會繼續載入',mapError)}
+loadAll();
+setInterval(loadAll,15*60*1000);
 </script>
 </body></html>
