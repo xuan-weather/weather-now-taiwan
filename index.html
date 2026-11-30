@@ -187,16 +187,69 @@ function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').sty
 function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'即時天氣監測',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='radar'&&map)setTimeout(()=>map.invalidateSize(),120)}
 function chooseCity(name){const c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadAll();if(map)map.setView([c[1],c[2]],8)}
 function drawChart(id,values,unit){const el=$(id);if(!el||!values?.length)return;const W=600,H=190,L=34,R=12,T=12,B=25,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1,pts=values.map((n,i)=>[L+i*(W-L-R)/Math.max(1,values.length-1),T+(max-n)/range*(H-T-B)]);const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+' L '+pts[pts.length-1][0]+' '+(H-B)+' L '+pts[0][0]+' '+(H-B)+' Z';el.innerHTML='<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5bd1e4"/><stop offset="1" stop-color="#5bd1e4" stop-opacity="0"/></linearGradient></defs>'+[0,.33,.66,1].map(q=>'<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+q*(H-T-B))+'" y2="'+(T+q*(H-T-B))+'"/>').join('')+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+[0,Math.floor(values.length/2),values.length-1].map(i=>'<text x="'+pts[i][0]+'" y="'+(H-5)+'" text-anchor="middle">'+i+'</text>').join('')+'<text x="2" y="14">'+Math.round(max)+unit+'</text><text x="2" y="'+(H-B)+'">'+Math.round(min)+unit+'</text>'}
-function renderWeather(d){weatherData=d;const c=d.current,day=d.daily,h=d.hourly,wi=wx(c.weather_code),uv=day.uv_index_max[0]??0;const temp=Math.round(c.temperature_2m),feels=Math.round(c.apparent_temperature),hum=v(c.relative_humidity_2m),wind=Math.round(c.wind_speed_10m),gust=Math.round(c.wind_gusts_10m),pressure=Math.round(c.pressure_msl),cloud=v(c.cloud_cover);
-$('place-name').textContent=current.name;$('temperature').textContent=temp+'°';$('weather-icon').textContent=wi[1];$('condition').textContent=wi[0];$('feels').textContent='體感溫度 '+feels+'°C';$('highlow').textContent='今日高低溫 '+Math.round(day.temperature_2m_max[0])+'° / '+Math.round(day.temperature_2m_min[0])+'°';$('humidity').textContent=hum+'%';$('wind').textContent=wind+' km/h';$('gust').textContent=gust+' km/h';$('rain').textContent=v(h.precipitation_probability[0])+'%';$('pressure').textContent=pressure+' hPa';$('uv').textContent=uv;$('uv-label').textContent=uvLabel(uv)+' · 今日最高';$('uv-meter').style.width=Math.min(100,uv/11*100)+'%';$('sunrise').textContent=clock(day.sunrise[0]);$('sunset').textContent=clock(day.sunset[0]);
-const now=new Date(c.time).getTime(),start=Math.max(0,h.time.findIndex(t=>new Date(t).getTime()>=now)),idx=Math.max(0,h.time.findIndex(t=>new Date(t).getTime()>=now));const vis=h.visibility?.[idx],dew=h.dew_point_2m?.[idx],visText=vis===undefined?'--':(vis/1000).toFixed(1),dewText=dew===undefined?'--':Math.round(dew);
-$('visibility').textContent=visText+' km';$('dewpoint').textContent=dewText+'°C';
-const hourlyHTML=Array.from({length:24},(_,n)=>{let i=Math.min(start+n,h.time.length-1),z=wx(h.weather_code[i]);return '<div class="hour"><small>'+(n===0?'現在':clock(h.time[i]))+'</small><div class="ico">'+z[1]+'</div><b>'+Math.round(h.temperature_2m[i])+'°</b><em>☂ '+v(h.precipitation_probability[i],0)+'%</em></div>'}).join('');$('hourly').innerHTML=hourlyHTML;$('forecast-hourly').innerHTML=hourlyHTML;
-const lo=day.temperature_2m_min,hi=day.temperature_2m_max,mn=Math.min(...lo),mx=Math.max(...hi),dailyHTML=day.time.map((t,i)=>{const z=wx(day.weather_code[i]),left=(lo[i]-mn)/(mx-mn||1)*100,width=(hi[i]-lo[i])/(mx-mn||1)*100,label=i===0?'今天':new Date(t+'T00:00:00').toLocaleDateString('zh-TW',{weekday:'short'});return '<div class="day"><span>'+label+'</span><span class="ico">'+z[1]+'</span><span style="text-align:right">'+Math.round(hi[i])+'°</span><div class="range"><i style="--left:'+left+'%;--width:'+Math.max(10,width)+'%"></i></div><span class="lo">'+Math.round(lo[i])+'°</span></div>'}).join('');$('daily').innerHTML=dailyHTML;$('forecast-daily').innerHTML=dailyHTML;
-$('current-place').textContent=current.name;$('current-temp').textContent=temp+'°';$('current-icon').textContent=wi[1];$('current-condition').textContent=wi[0];$('current-feels').textContent='體感溫度 '+feels+'°C';$('c-humidity').textContent=hum+'%';$('c-wind').textContent=wind+' km/h';$('c-gust').textContent=gust+' km/h';$('c-pressure').textContent=pressure+' hPa';$('c-cloud').textContent=cloud+'%';$('c-dew').textContent=dewText+'°C';$('c-vis').textContent=visText+' km';$('c-dir').textContent=dir(c.wind_direction_10m);$('c-rain').textContent=v(c.precipitation)+' mm';$('c-surface').textContent=v(Math.round(c.surface_pressure))+' hPa';$('c-uv').textContent=uv;
-$('m-feels').textContent=feels+'°C';$('m-humidity').textContent=hum+'%';$('m-pressure').textContent=pressure+' hPa';$('map-place').textContent=current.name;$('map-temp').textContent=temp+'°C';$('map-condition').textContent=wi[0];
-$('e-uv').textContent=uv;$('e-uv-label').textContent=uvLabel(uv);$('e-pressure').textContent=pressure+' hPa';$('e-surface').textContent=v(Math.round(c.surface_pressure))+' hPa';$('e-vis').textContent=visText+' km';$('e-dew').textContent=dewText+'°C';$('e-cloud').textContent=cloud+'%';
-drawChart('temp-chart',h.temperature_2m.slice(start,start+24),'°');drawChart('rain-chart',h.precipitation_probability.slice(start,start+24),'%');drawChart('wind-chart',h.wind_speed_10m.slice(start,start+24),'');drawChart('uv-chart',h.uv_index.slice(start,start+24),'');
+function setWeatherText(id,value){const el=$(id);if(el)el.textContent=value}
+function renderWeather(d){
+ if(!d||!d.current||!d.daily||!d.hourly)throw Error('天氣 API 回傳資料結構不完整');
+ weatherData=d;
+ const c=d.current,day=d.daily,h=d.hourly,wi=wx(c.weather_code);
+ const uv=day.uv_index_max?.[0]??0;
+ const temp=Number(c.temperature_2m),feels=Number(c.apparent_temperature);
+ const hum=v(c.relative_humidity_2m),wind=Number(c.wind_speed_10m),gust=Number(c.wind_gusts_10m),pressure=Number(c.pressure_msl),cloud=v(c.cloud_cover);
+ if(!Number.isFinite(temp))throw Error('天氣資料缺少有效氣溫');
+ const now=new Date(c.time).getTime();
+ let idx=h.time?.findIndex(t=>new Date(t).getTime()>=now)??0;
+ if(idx<0)idx=0;
+ const vis=h.visibility?.[idx],dew=h.dew_point_2m?.[idx];
+ const visText=vis===undefined?'--':(vis/1000).toFixed(1),dewText=dew===undefined?'--':Math.round(dew);
+ setWeatherText('current-place',current.name);
+ setWeatherText('current-temp',Math.round(temp)+'°');
+ setWeatherText('current-icon',wi[1]);
+ setWeatherText('current-condition',wi[0]);
+ setWeatherText('current-feels','體感溫度 '+Math.round(feels)+'°C');
+ setWeatherText('c-humidity',hum+'%');
+ setWeatherText('c-wind',Number.isFinite(wind)?Math.round(wind)+' km/h':'-- km/h');
+ setWeatherText('c-gust',Number.isFinite(gust)?Math.round(gust)+' km/h':'-- km/h');
+ setWeatherText('c-pressure',Number.isFinite(pressure)?Math.round(pressure)+' hPa':'-- hPa');
+ setWeatherText('c-cloud',cloud+'%');
+ setWeatherText('c-dew',dewText+'°C');
+ setWeatherText('c-vis',visText+' km');
+ setWeatherText('c-dir',Number.isFinite(Number(c.wind_direction_10m))?dir(Number(c.wind_direction_10m)):'--');
+ setWeatherText('c-rain',v(c.precipitation)+' mm');
+ setWeatherText('c-surface',v(Math.round(c.surface_pressure))+' hPa');
+ setWeatherText('c-uv',uv);
+ setWeatherText('m-feels',Math.round(feels)+'°C');
+ setWeatherText('m-humidity',hum+'%');
+ setWeatherText('m-pressure',Number.isFinite(pressure)?Math.round(pressure)+' hPa':'-- hPa');
+ setWeatherText('map-place',current.name);
+ setWeatherText('map-temp',Math.round(temp)+'°C');
+ setWeatherText('map-condition',wi[0]);
+ setWeatherText('e-uv',uv);
+ setWeatherText('e-uv-label',uvLabel(uv));
+ setWeatherText('e-pressure',Number.isFinite(pressure)?Math.round(pressure)+' hPa':'-- hPa');
+ setWeatherText('e-surface',v(Math.round(c.surface_pressure))+' hPa');
+ setWeatherText('e-vis',visText+' km');
+ setWeatherText('e-dew',dewText+'°C');
+ setWeatherText('e-cloud',cloud+'%');
+ const hourlyHTML=Array.from({length:24},(_,n)=>{
+  const i=Math.min(idx+n,h.time.length-1),z=wx(h.weather_code[i]);
+  return '<div class="hour"><small>'+(n===0?'現在':clock(h.time[i]))+'</small><div class="ico">'+z[1]+'</div><b>'+Math.round(h.temperature_2m[i])+'°</b><em>☂ '+v(h.precipitation_probability[i],0)+'%</em></div>';
+ }).join('');
+ setWeatherText('forecast-hourly','');
+ const hourlyEl=$('forecast-hourly');if(hourlyEl)hourlyEl.innerHTML=hourlyHTML;
+ const lo=day.temperature_2m_min||[],hi=day.temperature_2m_max||[];
+ if(lo.length&&hi.length){
+  const mn=Math.min(...lo),mx=Math.max(...hi);
+  const dailyHTML=day.time.map((t,i)=>{
+   const z=wx(day.weather_code[i]),left=(lo[i]-mn)/(mx-mn||1)*100,width=(hi[i]-lo[i])/(mx-mn||1)*100;
+   const label=i===0?'今天':new Date(t+'T00:00:00').toLocaleDateString('zh-TW',{weekday:'short'});
+   return '<div class="day"><span>'+label+'</span><span class="ico">'+z[1]+'</span><span style="text-align:right">'+Math.round(hi[i])+'°</span><div class="range"><i style="--left:'+left+'%;--width:'+Math.max(10,width)+'%"></i></div><span class="lo">'+Math.round(lo[i])+'°</span></div>';
+  }).join('');
+  const dailyEl=$('forecast-daily');if(dailyEl)dailyEl.innerHTML=dailyHTML;
+ }
+ drawChart('temp-chart',h.temperature_2m.slice(idx,idx+24),'°');
+ drawChart('rain-chart',h.precipitation_probability.slice(idx,idx+24),'%');
+ drawChart('wind-chart',h.wind_speed_10m.slice(idx,idx+24),'');
+ drawChart('uv-chart',h.uv_index.slice(idx,idx+24),'');
 }
 
 const regionGroups=[{name:'北部',cities:['基隆市','臺北市','新北市','桃園市','新竹市','新竹縣']},{name:'中部',cities:['苗栗縣','臺中市','彰化縣','南投縣','雲林縣']},{name:'南部',cities:['嘉義市','嘉義縣','臺南市','高雄市','屏東縣']},{name:'東部',cities:['宜蘭縣','花蓮縣','臺東縣']}];
