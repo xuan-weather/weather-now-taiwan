@@ -1,6 +1,9 @@
 name: Sync CWA Station Observations
 
 on:
+  push:
+    paths:
+      - '.github/workflows/cwa-stations.yml'
   workflow_dispatch:
   schedule:
     - cron: "*/10 * * * *"
