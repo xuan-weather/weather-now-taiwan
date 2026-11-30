@@ -13,20 +13,6 @@
 @media(max-width:1000px){.layout{grid-template-columns:205px minmax(0,1fr)}.main{padding:0 19px 30px}.hero-grid{grid-template-columns:1fr}.two-col{grid-template-columns:1fr}}
 @media(max-width:700px){.layout{display:block;padding-bottom:65px}.sidebar{display:none}.main{padding:0 13px 28px}.topbar{height:auto;min-height:70px;align-items:flex-start;flex-direction:column;justify-content:center;padding:12px 0;gap:10px}.tools{width:100%}.search{flex:1;width:auto}.page-heading h1{font-size:15px}.statusbar{font-size:8px}.page-intro h2{font-size:18px}.current{padding:19px 17px;min-height:0}.current-main{gap:14px}.temp{font-size:68px}.weather-icon{font-size:50px}.stats{grid-template-columns:repeat(3,1fr);row-gap:13px}.stat b{font-size:13px}.side-card{padding:15px}.three-col{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-grid{grid-template-columns:repeat(2,1fr)}#weather-map{height:390px}.mobile-nav{position:fixed;display:flex;bottom:0;left:0;right:0;z-index:50;background:#091725f5;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}.mobile-nav button{border:0;background:none;color:#8198b0;font-size:8px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 7px}.mobile-nav button.active{color:#73d9e9}.mobile-nav i{font-style:normal;font-size:17px}.page-intro{align-items:flex-start}.aqi-band{padding:14px}.aqi-score{width:78px;height:78px;font-size:23px}.day{grid-template-columns:60px 25px 33px minmax(35px,1fr) 32px;gap:6px;font-size:10px}}
 
-.taiwan-summary-grid{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:4px}
-.taiwan-summary-card{padding:15px 16px;min-width:0}
-.taiwan-summary-card small{display:block;color:var(--muted);font-size:9px}
-.taiwan-summary-card b{display:block;font-size:clamp(19px,2.2vw,27px);margin:9px 0 4px;white-space:nowrap}
-.taiwan-summary-card em{display:block;color:var(--muted);font-size:9px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.overview-map-card{overflow:hidden}
-#overview-map{height:390px;background:#0a1a2a}
-.map-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:11px 15px;color:var(--muted);font-size:9px}
-.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-.legend-dot.cool{background:#63b7f5}.legend-dot.mild{background:#62d6a7}.legend-dot.warm{background:#f4bd68}
-.overview-temp-marker{background:#10243a;border:1px solid #78d9e9;color:#edfaff;border-radius:10px;padding:3px 6px;font:700 10px 'DM Sans','Noto Sans TC',sans-serif;white-space:nowrap;box-shadow:0 3px 12px #0006}
-.overview-temp-marker.selected{background:#116e88;border-color:#a4f1ff;box-shadow:0 0 0 3px #58cfe544}
-@media(max-width:900px){.taiwan-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.taiwan-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.taiwan-summary-card{padding:12px}.taiwan-summary-card b{font-size:22px}#overview-map{height:340px}.map-legend{gap:10px}}
 </style>
 </head>
 <body>
@@ -36,8 +22,8 @@
 <div class="nav-label">氣象總覽</div><nav class="nav">
 <button class="active" data-page="overview"><span class="nav-ico">▦</span>總覽首頁</button>
 <button data-page="current"><span class="nav-ico">☀</span>即時天氣</button>
+<button data-page="radar"><span class="nav-ico">⌖</span>地圖</button>
 <button data-page="forecast"><span class="nav-ico">◷</span>天氣預報</button>
-<button data-page="radar"><span class="nav-ico">◉</span>氣象地圖與雷達</button>
 </nav>
 <div class="nav-label">環境監測</div><nav class="nav">
 <button data-page="air"><span class="nav-ico">◌</span>空氣品質</button>
@@ -57,11 +43,6 @@
 <div class="card taiwan-summary-card"><small>目前最低氣溫</small><b id="tw-low-temp">--</b><em id="tw-low-city">等待資料</em></div>
 <div class="card taiwan-summary-card"><small>最大逐時雨量</small><b id="tw-max-rain">-- mm</b><em id="tw-rain-city">等待資料</em></div>
 <div class="card taiwan-summary-card"><small>最大陣風</small><b id="tw-max-gust">-- km/h</b><em id="tw-gust-city">等待資料</em></div>
-</div>
-<div class="section">
-<div class="section-head"><h3>全台氣象分布</h3><span id="overview-map-time">正在取得 22 縣市資料</span></div>
-<div class="card map-card overview-map-card"><div id="overview-map"></div><div class="map-legend"><span><i class="legend-dot cool"></i>低溫</span><span><i class="legend-dot mild"></i>舒適</span><span><i class="legend-dot warm"></i>偏暖</span><span>點選標記查看縣市天氣</span></div></div>
-<p class="notice">資料來源：Open-Meteo 多地點天氣模式資料；縣市代表座標估算，非氣象署官方測站即時觀測。各地實際天氣可能有所差異。</p>
 </div>
 <div class="section">
 <div class="section-head"><h3>縣市快速切換</h3><span>共 22 個縣市</span></div><div class="city-strip" id="city-chips"></div>
@@ -91,7 +72,7 @@
 </section>
 
 <section class="page" id="page-radar">
-<div class="page-intro"><div><h2>氣象地圖與雷達</h2><p>台灣地理位置、縣市定位與即時降雨雷達圖層</p></div><div class="tabs"><button class="tab active" data-layer="city">縣市定位</button><button class="tab" data-layer="rain">降雨雷達</button></div></div>
+<div class="page-intro"><div><h2>氣象地圖</h2><p>台灣地理位置、縣市定位與即時降雨雷達圖層</p></div><div class="tabs"><button class="tab active" data-layer="city">縣市定位</button><button class="tab" data-layer="rain">降雨雷達</button></div></div>
 <div class="card map-card"><div class="map-head"><b>台灣互動氣象地圖</b><span id="map-status">點選標記切換縣市天氣</span></div><div id="weather-map"></div><div class="map-head"><span>底圖 © OpenStreetMap</span><span>雷達影像 © RainViewer</span></div></div>
 <div class="grid three-col section"><div class="card metric-card"><small>目前觀測地點</small><b id="map-place">臺北市</b><em>地圖選取位置</em></div><div class="card metric-card"><small>目前氣溫</small><b id="map-temp">--°C</b><em>模式即時資料</em></div><div class="card metric-card"><small>天氣狀態</small><b id="map-condition">載入中</b><em>選定地點</em></div></div>
 </section>
@@ -110,19 +91,19 @@
 <footer class="footer"><span>© 2026 Xuan Weather · Taiwan Weather Intelligence</span><span>Weather & Air Quality: Open-Meteo · Map: OpenStreetMap · Radar: RainViewer</span></footer>
 </main>
 </div>
-<nav class="mobile-nav"><button class="active" data-page="overview"><i>▦</i>總覽</button><button data-page="current"><i>☀</i>即時</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="radar"><i>◉</i>雷達</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
+<nav class="mobile-nav"><button class="active" data-page="overview"><i>▦</i>總覽</button><button data-page="current"><i>☀</i>即時</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
 <datalist id="city-list"></datalist>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
 const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新北市',25.0169,121.4628],['桃園市',24.9937,121.301],['新竹市',24.8138,120.9675],['新竹縣',24.8387,121.0177],['苗栗縣',24.5602,120.8214],['臺中市',24.1477,120.6736],['彰化縣',24.0518,120.5161],['南投縣',23.9609,120.9719],['雲林縣',23.7092,120.4313],['嘉義市',23.4801,120.4491],['嘉義縣',23.4589,120.2919],['臺南市',22.9999,120.2269],['高雄市',22.6273,120.3014],['屏東縣',22.5519,120.5487],['宜蘭縣',24.7021,121.7378],['花蓮縣',23.9911,121.6112],['臺東縣',22.7972,121.0714],['澎湖縣',23.5711,119.5793],['金門縣',24.4493,118.3767],['連江縣',26.1605,119.9517]];
-const $=id=>document.getElementById(id);let current={name:'臺北市',lat:25.033,lon:121.5654},weatherData=null,airData=null,map=null,radarLayer=null,radarFrames=[],overviewMap=null,overviewMarkers=null,taiwanOverviewData=[];
+const $=id=>document.getElementById(id);let current={name:'臺北市',lat:25.033,lon:121.5654},weatherData=null,airData=null,map=null,radarLayer=null,radarFrames=[];
 const codes={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],56:['凍毛毛雨','🌧️'],57:['凍毛毛雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],66:['凍雨','🌧️'],67:['凍雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],77:['雪粒','🌨️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],85:['陣雪','🌨️'],86:['強陣雪','🌨️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
 const wx=c=>codes[c]||['天氣資訊','🌡️'],v=(x,s='--')=>x===null||x===undefined||!Number.isFinite(Number(x))?s:x,clock=t=>t?String(t).slice(11,16):'--:--',dir=d=>['北','東北','東','東南','南','西南','西','西北'][Math.round((d%360)/45)%8]+'風',uvLabel=n=>n<3?'低':n<6?'中等':n<8?'高':n<11?'非常高':'極端',aqLabel=n=>n<=20?'良好':n<=40?'普通':n<=60?'中度污染':n<=80?'較差':n<=100?'很差':'嚴重';
 function buildCities(){$('city-chips').innerHTML=cities.map(c=>'<button class="city '+(c[0]===current.name?'active':'')+'" data-city="'+c[0]+'">'+c[0]+'</button>').join('');$('city-list').innerHTML=cities.map(c=>'<option value="'+c[0]+'"></option>').join('')}
 function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').style.background=ok?'var(--green)':'var(--amber)'}
-function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'即時天氣監測',forecast:'天氣預報中心',radar:'氣象地圖與雷達',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='radar'&&map)setTimeout(()=>map.invalidateSize(),120)}
-function chooseCity(name){const c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadAll();renderOverviewMarkers();if(map)map.setView([c[1],c[2]],8);if(overviewMap)overviewMap.panTo([c[1],c[2]])}
+function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'即時天氣監測',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='radar'&&map)setTimeout(()=>map.invalidateSize(),120)}
+function chooseCity(name){const c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadAll();if(map)map.setView([c[1],c[2]],8)}
 function drawChart(id,values,unit){const el=$(id);if(!el||!values?.length)return;const W=600,H=190,L=34,R=12,T=12,B=25,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1,pts=values.map((n,i)=>[L+i*(W-L-R)/Math.max(1,values.length-1),T+(max-n)/range*(H-T-B)]);const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+' L '+pts[pts.length-1][0]+' '+(H-B)+' L '+pts[0][0]+' '+(H-B)+' Z';el.innerHTML='<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5bd1e4"/><stop offset="1" stop-color="#5bd1e4" stop-opacity="0"/></linearGradient></defs>'+[0,.33,.66,1].map(q=>'<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+q*(H-T-B))+'" y2="'+(T+q*(H-T-B))+'"/>').join('')+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+[0,Math.floor(values.length/2),values.length-1].map(i=>'<text x="'+pts[i][0]+'" y="'+(H-5)+'" text-anchor="middle">'+i+'</text>').join('')+'<text x="2" y="14">'+Math.round(max)+unit+'</text><text x="2" y="'+(H-B)+'">'+Math.round(min)+unit+'</text>'}
 function renderWeather(d){weatherData=d;const c=d.current,day=d.daily,h=d.hourly,wi=wx(c.weather_code),uv=day.uv_index_max[0]??0;const temp=Math.round(c.temperature_2m),feels=Math.round(c.apparent_temperature),hum=v(c.relative_humidity_2m),wind=Math.round(c.wind_speed_10m),gust=Math.round(c.wind_gusts_10m),pressure=Math.round(c.pressure_msl),cloud=v(c.cloud_cover);
 $('place-name').textContent=current.name;$('temperature').textContent=temp+'°';$('weather-icon').textContent=wi[1];$('condition').textContent=wi[0];$('feels').textContent='體感溫度 '+feels+'°C';$('highlow').textContent='今日高低溫 '+Math.round(day.temperature_2m_max[0])+'° / '+Math.round(day.temperature_2m_min[0])+'°';$('humidity').textContent=hum+'%';$('wind').textContent=wind+' km/h';$('gust').textContent=gust+' km/h';$('rain').textContent=v(h.precipitation_probability[0])+'%';$('pressure').textContent=pressure+' hPa';$('uv').textContent=uv;$('uv-label').textContent=uvLabel(uv)+' · 今日最高';$('uv-meter').style.width=Math.min(100,uv/11*100)+'%';$('sunrise').textContent=clock(day.sunrise[0]);$('sunset').textContent=clock(day.sunset[0]);
@@ -137,56 +118,12 @@ drawChart('temp-chart',h.temperature_2m.slice(start,start+24),'°');drawChart('r
 }
 async function loadAir(){try{const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+current.lat+'&longitude='+current.lon+'&current=european_aqi,pm10,pm2_5&timezone=Asia%2FTaipei';const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Air API '+r.status);const d=await r.json(),a=d.current;airData=a;const aqi=Math.round(a.european_aqi),grade=aqLabel(aqi),pm25=Number(a.pm2_5).toFixed(1),pm10=Number(a.pm10).toFixed(1);$('aqi').textContent=aqi;$('aqi-label').textContent=grade;$('pm25').textContent=pm25;$('pm10').textContent=pm10;$('aqi-score').innerHTML=aqi+'<small>EURO AQI</small>';$('air-grade').textContent=grade;$('air-place').textContent=current.name+' · 模式估算';$('air-pm25').textContent=pm25+' μg/m³';$('air-pm10').textContent=pm10+' μg/m³';$('air-aqi').textContent=aqi;$('air-aqi-grade').textContent=grade}catch(e){console.warn(e);['aqi','pm25','pm10','aqi-score','air-pm25','air-pm10','air-aqi'].forEach(id=>$(id).textContent='—');$('aqi-label').textContent=$('air-grade').textContent='暫無資料'}}
 async function loadAll(){const b=$('refresh-btn');b.disabled=true;setStatus('正在同步天氣與空氣品質資料');try{const url='https://api.open-meteo.com/v1/forecast?latitude='+current.lat+'&longitude='+current.lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index,visibility,dew_point_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=7';const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('Weather API '+r.status);const d=await r.json();renderWeather(d);await loadAir();$('update-time').textContent='資料時間 '+new Date(d.current.time).toLocaleString('zh-TW',{hour12:false});$('sidebar-time').textContent='最後同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});setStatus('氣象資料同步完成')}catch(e){console.error('[Xuan Weather] 天氣資料同步失敗：',e);setStatus(e?.name==='AbortError'?'天氣 API 回應逾時，請稍後重試':'天氣資料載入或畫面更新失敗，請查看主控台錯誤',false)}finally{b.disabled=false}}
-async function loadTaiwanOverview(){
- const status=$('overview-map-time');
- try{
-  const latitudes=cities.map(c=>c[1]).join(','),longitudes=cities.map(c=>c[2]).join(',');
-  const url='https://api.open-meteo.com/v1/forecast?latitude='+latitudes+'&longitude='+longitudes+'&current=temperature_2m,weather_code,precipitation,wind_speed_10m,wind_gusts_10m&timezone=Asia%2FTaipei';
-  const response=await fetch(url,{cache:'no-store'});
-  if(!response.ok)throw Error('Taiwan overview API '+response.status);
-  const payload=await response.json(),rows=Array.isArray(payload)?payload:[payload];
-  if(rows.length!==cities.length)throw Error('縣市資料筆數不完整：'+rows.length);
-  taiwanOverviewData=rows.map((row,i)=>({name:cities[i][0],lat:cities[i][1],lon:cities[i][2],temp:Number(row.current?.temperature_2m),code:Number(row.current?.weather_code),rain:Number(row.current?.precipitation),wind:Number(row.current?.wind_speed_10m),gust:Number(row.current?.wind_gusts_10m),time:row.current?.time})).filter(x=>Number.isFinite(x.temp));
-  if(!taiwanOverviewData.length)throw Error('沒有有效縣市天氣資料');
-  const avg=taiwanOverviewData.reduce((sum,x)=>sum+x.temp,0)/taiwanOverviewData.length;
-  const high=taiwanOverviewData.reduce((a,b)=>b.temp>a.temp?b:a),low=taiwanOverviewData.reduce((a,b)=>b.temp<a.temp?b:a);
-  const rain=taiwanOverviewData.reduce((a,b)=>(Number.isFinite(b.rain)&&b.rain>a.rain)?b:a,{rain:-Infinity});
-  const gust=taiwanOverviewData.reduce((a,b)=>(Number.isFinite(b.gust)&&b.gust>a.gust)?b:a,{gust:-Infinity});
-  $('tw-avg-temp').textContent=avg.toFixed(1)+'°C';
-  $('tw-high-temp').textContent=high.temp.toFixed(1)+'°C';$('tw-high-city').textContent=high.name;
-  $('tw-low-temp').textContent=low.temp.toFixed(1)+'°C';$('tw-low-city').textContent=low.name;
-  $('tw-max-rain').textContent=(Number.isFinite(rain.rain)?rain.rain.toFixed(1):'--')+' mm';$('tw-rain-city').textContent=rain.name||'無資料';
-  $('tw-max-gust').textContent=(Number.isFinite(gust.gust)?gust.gust.toFixed(1):'--')+' km/h';$('tw-gust-city').textContent=gust.name||'無資料';
-  status.textContent='22 縣市 · '+new Date().toLocaleTimeString('zh-TW',{hour12:false})+' 更新';
-  renderOverviewMarkers();
- }catch(error){console.warn('[Xuan Weather] 全台縣市概況載入失敗',error);status.textContent='全台分布資料暫時無法載入';}
-}
-function renderOverviewMarkers(){
- if(!overviewMap||!overviewMarkers||!taiwanOverviewData.length)return;
- overviewMarkers.clearLayers();
- taiwanOverviewData.forEach(point=>{
-  const color=point.temp<20?'#63b7f5':point.temp<27?'#62d6a7':'#f4bd68';
-  const icon=L.divIcon({className:'',html:'<div class="overview-temp-marker '+(point.name===current.name?'selected':'')+'">'+Math.round(point.temp)+'°</div>',iconSize:[42,25],iconAnchor:[21,12]});
-  const marker=L.marker([point.lat,point.lon],{icon}).addTo(overviewMarkers);
-  const condition=wx(point.code)[0];
-  marker.bindPopup('<b>'+point.name+'</b><br>'+point.temp.toFixed(1)+'°C · '+condition+'<br>降雨 '+(Number.isFinite(point.rain)?point.rain.toFixed(1):'--')+' mm<br>風速 '+(Number.isFinite(point.wind)?point.wind.toFixed(1):'--')+' km/h · 陣風 '+(Number.isFinite(point.gust)?point.gust.toFixed(1):'--')+' km/h');
-  marker.on('click',()=>chooseCity(point.name));
- });
-}
-function initOverviewMap(){
- if(!window.L||!$('overview-map'))return;
- overviewMap=L.map('overview-map',{zoomControl:false,scrollWheelZoom:false}).setView([23.7,120.9],6.7);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'© OpenStreetMap'}).addTo(overviewMap);
- L.control.zoom({position:'bottomright'}).addTo(overviewMap);
- overviewMarkers=L.layerGroup().addTo(overviewMap);
- setTimeout(()=>overviewMap.invalidateSize(),350);
-}
 function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:false}).setView([23.7,120.9],7);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);cities.forEach(c=>{const m=L.circleMarker([c[1],c[2]],{radius:5,color:'#d8f6ff',weight:1,fillColor:'#45bdd4',fillOpacity:.95}).addTo(map).bindTooltip(c[0]);m.on('click',()=>chooseCity(c[0]))});setTimeout(()=>map.invalidateSize(),350)}
 async function showRadar(){try{$('map-status').textContent='正在讀取雷達影像…';if(!radarFrames.length){const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');if(!r.ok)throw Error('Radar API');const d=await r.json();radarFrames=d.radar?.past||[]}if(!radarFrames.length)throw Error('No radar');const f=radarFrames[radarFrames.length-1];if(radarLayer)map.removeLayer(radarLayer);radarLayer=L.tileLayer('https://tilecache.rainviewer.com'+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'© RainViewer',maxZoom:12}).addTo(map);$('map-status').textContent='RainViewer 最新雷達 · '+new Date(f.time*1000).toLocaleTimeString('zh-TW',{hour12:false})}catch(e){$('map-status').textContent='雷達影像暫時無法載入';console.warn(e)}}
 function hideRadar(){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}$('map-status').textContent='縣市定位 · 點選標記查看地點'}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);const c=e.target.closest('[data-city]');if(c)chooseCity(c.dataset.city);const l=e.target.closest('[data-layer]');if(l){document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===l));if(l.dataset.layer==='rain')showRadar();else hideRadar()}});
 $('city-search').addEventListener('change',e=>chooseCity(e.target.value.trim()));$('refresh-btn').addEventListener('click',loadAll);
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}navigator.geolocation.getCurrentPosition(p=>{current={name:'我的所在地',lat:p.coords.latitude,lon:p.coords.longitude};$('place-name').textContent=current.name;loadAll();map.setView([current.lat,current.lon],10)},()=>alert('定位失敗，請確認瀏覽器定位權限'),{enableHighAccuracy:true,timeout:12000,maximumAge:300000})});
-buildCities();initOverviewMap();initMap();loadAll();loadTaiwanOverview();setInterval(loadAll,15*60*1000);setInterval(loadTaiwanOverview,15*60*1000);
+buildCities();initMap();loadAll();setInterval(loadAll,15*60*1000);
 </script>
 </body></html>
