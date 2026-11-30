@@ -17,6 +17,8 @@
 /* Overview cleanup */
 .taiwan-summary-grid,.taiwan-summary-card{display:none!important}
 
+.map-layer-label{display:inline-flex;align-items:center;padding:9px 13px;border:1px solid rgba(130,190,220,.24);border-radius:11px;background:rgba(7,17,29,.82);backdrop-filter:blur(12px);box-shadow:0 5px 20px #0005;color:#d8eaf6;font-size:11px}
+.leaflet-control-attribution{display:none!important}
 /* Full-screen map mode: remove non-map chrome and let the map fill the view */
 body.map-mode{overflow:hidden}
 body.map-mode .sidebar,
@@ -182,7 +184,7 @@ body.map-mode .mobile-nav{z-index:900}
 
 <section class="page" id="page-radar">
 <div class="map-hero-head"><div><small>TAIWAN WEATHER MAP</small><h2>全台互動氣象地圖</h2><p>縣市觀測定位、即時降雨雷達與地點天氣查詢</p></div><span class="live">LIVE MAP</span></div>
-<div class="map-toolbar"><div class="tabs"><button class="tab active" data-layer="city">縣市觀測</button><button class="tab" data-layer="rain">降雨雷達</button></div><span>選取地圖標記即可切換縣市天氣</span></div>
+<div class="map-toolbar"><span class="map-layer-label">縣市觀測</span></div>
 <div class="card map-stage"><div class="map-stage-head"><div><b>台灣全境</b><span id="map-status">縣市定位 · 點選標記查看地點</span></div><div class="map-key"><i></i>縣市位置 <i class="radar-key"></i>降雨雷達</div></div><div id="weather-map"></div><div class="map-stage-foot"><span>底圖 © OpenStreetMap</span><span>雷達影像 © RainViewer</span></div></div>
 <div class="card map-selected section"><div><small>目前選取縣市</small><b id="map-place">臺北市</b></div><div><small>目前氣溫</small><b id="map-temp">--°C</b></div><div><small>天氣狀態</small><b id="map-condition">載入中</b></div><button class="btn primary" data-page="current">查看即時天氣　→</button></div>
 <p class="notice">天氣資訊採用 Open-Meteo 縣市代表座標模式資料，非氣象署官方測站即時觀測；降雨雷達圖層由 RainViewer 提供。</p>
@@ -464,10 +466,10 @@ async function startAutomaticSync(){
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
 function updateMapMarkers(){mapMarkers.forEach((m,i)=>{const selected=cities[i][0]===current.name;m.setStyle({radius:selected?8:5,color:selected?'#e9fbff':'#b9f4ff',weight:selected?3:1,fillColor:selected?'#62d6a7':'#45bdd4',fillOpacity:1});if(selected)m.bringToFront()})}
-function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,preferCanvas:true}).setView([23.7,120.9],7);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);mapMarkers=cities.map(c=>{const m=L.circleMarker([c[1],c[2]],{radius:5,color:'#b9f4ff',weight:1,fillColor:'#45bdd4',fillOpacity:1}).addTo(map).bindTooltip(c[0],{direction:'top',offset:[0,-5]});m.on('click',()=>chooseCity(c[0]));return m});updateMapMarkers();setTimeout(()=>map.invalidateSize(),350)}
+function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,preferCanvas:true,attributionControl:false}).setView([23.7,120.9],7);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:''}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);mapMarkers=cities.map(c=>{const m=L.circleMarker([c[1],c[2]],{radius:5,color:'#b9f4ff',weight:1,fillColor:'#45bdd4',fillOpacity:1}).addTo(map).bindTooltip(c[0],{direction:'top',offset:[0,-5]});m.on('click',()=>chooseCity(c[0]));return m});updateMapMarkers();setTimeout(()=>map.invalidateSize(),350)}
 async function showRadar(){try{$('map-status').textContent='正在讀取雷達影像…';if(!radarFrames.length){const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');if(!r.ok)throw Error('Radar API');const d=await r.json();radarFrames=d.radar?.past||[]}if(!radarFrames.length)throw Error('No radar');const f=radarFrames[radarFrames.length-1];if(radarLayer)map.removeLayer(radarLayer);radarLayer=L.tileLayer('https://tilecache.rainviewer.com'+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,attribution:'© RainViewer',maxZoom:12}).addTo(map);$('map-status').textContent='RainViewer 最新雷達 · '+new Date(f.time*1000).toLocaleTimeString('zh-TW',{hour12:false})}catch(e){$('map-status').textContent='雷達影像暫時無法載入';console.warn(e)}}
 function hideRadar(){if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}$('map-status').textContent='縣市定位 · 點選標記查看地點'}
-document.addEventListener('click',e=>{const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);const c=e.target.closest('[data-city]');if(c)chooseCity(c.dataset.city);const l=e.target.closest('[data-layer]');if(l){document.querySelectorAll('[data-layer]').forEach(x=>x.classList.toggle('active',x===l));if(l.dataset.layer==='rain')showRadar();else hideRadar()}});
+document.addEventListener('click',e=>{const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);const c=e.target.closest('[data-city]');if(c)chooseCity(c.dataset.city)});
 $('city-search').addEventListener('change',e=>chooseCity(e.target.value.trim()));$('refresh-btn').addEventListener('click',()=>document.querySelector('#page-current.active')?loadImmediateLocal():loadAll());
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}navigator.geolocation.getCurrentPosition(p=>{if(document.querySelector('#page-current.active')){immediateLocation={lat:p.coords.latitude,lon:p.coords.longitude};loadImmediateLocal()}else{current={name:'我的所在地',lat:p.coords.latitude,lon:p.coords.longitude};const place=$('place-name');if(place)place.textContent=current.name;loadAll();if(map)map.setView([current.lat,current.lon],10)}},()=>alert('定位失敗，請確認瀏覽器定位權限'),{enableHighAccuracy:false,timeout:15000,maximumAge:300000})});
 buildCities();
