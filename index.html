@@ -182,7 +182,12 @@ const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新
 const $=id=>document.getElementById(id);let current={name:'臺北市',lat:25.033,lon:121.5654},weatherData=null,airData=null,map=null,radarLayer=null,radarFrames=[],mapMarkers=[];
 const codes={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],56:['凍毛毛雨','🌧️'],57:['凍毛毛雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],66:['凍雨','🌧️'],67:['凍雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],77:['雪粒','🌨️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],85:['陣雪','🌨️'],86:['強陣雪','🌨️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
 const wx=c=>codes[c]||['天氣資訊','🌡️'],v=(x,s='--')=>x===null||x===undefined||!Number.isFinite(Number(x))?s:x,clock=t=>t?String(t).slice(11,16):'--:--',dir=d=>['北','東北','東','東南','南','西南','西','西北'][Math.round((d%360)/45)%8]+'風',uvLabel=n=>n<3?'低':n<6?'中等':n<8?'高':n<11?'非常高':'極端',aqLabel=n=>n<=20?'良好':n<=40?'普通':n<=60?'中度污染':n<=80?'較差':n<=100?'很差':'嚴重';
-function buildCities(){$('city-chips').innerHTML=cities.map(c=>'<button class="city '+(c[0]===current.name?'active':'')+'" data-city="'+c[0]+'">'+c[0]+'</button>').join('');$('city-list').innerHTML=cities.map(c=>'<option value="'+c[0]+'"></option>').join('')}
+function buildCities(){
+ const chips=$('city-chips'),list=$('city-list');
+ // 縣市快速按鈕已從目前版面移除，不能因不存在的容器而中斷整個氣象同步
+ if(chips)chips.innerHTML=cities.map(c=>'<button class="city '+(c[0]===current.name?'active':'')+'" data-city="'+c[0]+'">'+c[0]+'</button>').join('');
+ if(list)list.innerHTML=cities.map(c=>'<option value="'+c[0]+'"></option>').join('');
+}
 function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').style.background=ok?'var(--green)':'var(--amber)'}
 function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'即時天氣監測',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='radar'&&map)setTimeout(()=>map.invalidateSize(),120)}
 function chooseCity(name){const c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadAll();if(map)map.setView([c[1],c[2]],8)}
