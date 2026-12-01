@@ -645,7 +645,7 @@ function overpassElementsToGeoJSON(elements,zoom){
     if(closed)features.push({type:'Feature',properties:{...tags,_kind:tags.building?'building':tags.natural==='water'?'water':'green'},geometry:{type:'Polygon',coordinates:[coords]}});
    }else if(tags.waterway)features.push({type:'Feature',properties:{...tags,_kind:'waterway'},geometry:{type:'LineString',coordinates:coords}});
    else if(tags.highway)features.push({type:'Feature',properties:{...tags,_kind:'road'},geometry:{type:'LineString',coordinates:coords}});
-   if(name&&tags.highway&&/^(motorway|trunk|primary|secondary)$/.test(tags.highway)&&zoom>=12){const mid=coords[Math.floor(coords.length/2)];labels.push({lat:mid[1],lon:mid[0],name,kind:'road'})}
+   if(name&&tags.highway&&/^(motorway|trunk|primary|secondary)$/.test(tags.highway)&&zoom>=10){const mid=coords[Math.floor(coords.length/2)];labels.push({lat:mid[1],lon:mid[0],name,kind:'road'})}
   }else if(el.type==='node'&&el.lat&&el.lon&&name&&tags.place){
    labels.push({lat:el.lat,lon:el.lon,name,kind:tags.place});
   }else if(el.type==='node'&&el.lat&&el.lon&&name&&zoom>=14&&(tags.amenity||tags.tourism||tags.shop)){
@@ -680,24 +680,26 @@ function drawCustomVectorData(data){
  customVectorLabelLayer.addTo(map);
 }
 async function fetchCustomVectorData(){
- const z=map.getZoom();if(z<11)return null;
+ const z=map.getZoom();if(z<9)return null;
  const b=map.getBounds(),south=b.getSouth().toFixed(4),west=b.getWest().toFixed(4),north=b.getNorth().toFixed(4),east=b.getEast().toFixed(4);
  const area=(b.getNorth()-b.getSouth())*(b.getEast()-b.getWest());
- if(area>.85&&z<13)return null;
- const key=[z>=14?14:z>=12?12:11,south,west,north,east].join('|');
+ if(area>10&&z<10)return null;
+ const level=z>=14?14:z>=12?12:z>=10?10:9;
+ const key=[level,south,west,north,east].join('|');
  if(customVectorCache.has(key))return customVectorCache.get(key);
  const bbox=south+','+west+','+north+','+east;
- const roadFilter=z>=14?'["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|living_street)$"]':'["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]';
+ const roadFilter=z>=14?'["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|living_street)$"]':z>=12?'["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]':'["highway"~"^(motorway|trunk|primary|secondary)$"]';
+ const waterFilter=z>=12?'["waterway"~"^(river|canal|stream)$"]':'["waterway"~"^(river|canal)$"]';
  const buildingQuery=z>=14?'way["building"]('+bbox+');way["landuse"~"^(grass|forest)$"]('+bbox+');way["leisure"="park"]('+bbox+');way["natural"="water"]('+bbox+');node["amenity"~"^(hospital|school|university)$"]('+bbox+');':'';
- const query='[out:json][timeout:22];(way'+roadFilter+'('+bbox+');way["waterway"~"^(river|canal|stream)$"]('+bbox+');node["place"~"^(city|town|village|suburb|neighbourhood|hamlet)$"]('+bbox+');'+buildingQuery+');out geom;';
- const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+ const query='[out:json][timeout:25];(way'+roadFilter+'('+bbox+');way'+waterFilter+'('+bbox+');node["place"~"^(city|town|village|suburb|neighbourhood|hamlet)$"]('+bbox+');'+buildingQuery+');out geom;';
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
  let lastError;
  for(const endpoint of endpoints){
   try{
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:customVectorRequest?.signal});
    if(!response.ok)throw new Error('Overpass HTTP '+response.status);
    const json=await response.json();const data=overpassElementsToGeoJSON(json.elements||[],z);
-   customVectorCache.set(key,data);if(customVectorCache.size>12)customVectorCache.delete(customVectorCache.keys().next().value);
+   customVectorCache.set(key,data);if(customVectorCache.size>18)customVectorCache.delete(customVectorCache.keys().next().value);
    return data;
   }catch(error){lastError=error;if(error.name==='AbortError')throw error}
  }
@@ -706,8 +708,8 @@ async function fetchCustomVectorData(){
 async function refreshCustomVectorMap(force=false){
  if(!map||activeBaseLayer!=='行政區界線')return;
  const z=map.getZoom();
- if(z<11){if(customVectorLayer)map.removeLayer(customVectorLayer);if(customVectorLabelLayer)map.removeLayer(customVectorLabelLayer);return}
- const b=map.getBounds(),key=[z>=14?14:z>=12?12:11,b.getSouth().toFixed(2),b.getWest().toFixed(2),b.getNorth().toFixed(2),b.getEast().toFixed(2)].join('|');
+ if(z<9){if(customVectorLayer)map.removeLayer(customVectorLayer);if(customVectorLabelLayer)map.removeLayer(customVectorLabelLayer);return}
+ const b=map.getBounds(),key=[z>=14?14:z>=12?12:z>=10?10:9,b.getSouth().toFixed(2),b.getWest().toFixed(2),b.getNorth().toFixed(2),b.getEast().toFixed(2)].join('|');
  if(!force&&key===customVectorKey)return;
  customVectorKey=key;
  clearTimeout(customVectorTimer);
@@ -716,7 +718,7 @@ async function refreshCustomVectorMap(force=false){
    customVectorRequest?.abort();customVectorRequest=new AbortController();
    const data=await fetchCustomVectorData();if(data&&activeBaseLayer==='行政區界線')drawCustomVectorData(data);
   }catch(error){if(error.name!=='AbortError')console.warn('[Xuan Weather] 自製向量圖資載入失敗',error)}
- },650);
+ },450);
 }
 function clearCustomVectorMap(){
  clearTimeout(customVectorTimer);customVectorRequest?.abort();customVectorKey='';
