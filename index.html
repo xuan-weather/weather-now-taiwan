@@ -239,6 +239,45 @@ body.map-mode.map-fullscreen .mobile-nav{
 }
 body.map-mode.map-fullscreen .main{bottom:0!important}
 
+
+/* Dark / light appearance switch */
+.heading-title-row{display:flex;align-items:center;gap:12px}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:10px;white-space:nowrap;transition:background .2s,border-color .2s}
+.theme-toggle:hover{border-color:var(--cyan)}
+.theme-toggle-icon{font-size:14px;line-height:1}
+@media(max-width:700px){.heading-title-row{width:100%;justify-content:space-between}.theme-toggle{padding:7px 9px;font-size:9px}}
+body.light-mode{color-scheme:light;--bg:#edf4f8;--panel:#fff;--panel2:#e7f0f6;--panel3:#dce9f1;--line:rgba(49,83,108,.18);--text:#183044;--muted:#647d91;background:radial-gradient(ellipse at 85% -12%,#c9e8f1 0,transparent 36%),var(--bg);color:var(--text)}
+body.light-mode .sidebar{background:#f7fbfd}
+body.light-mode .brand b,body.light-mode .page-heading h1{color:#183044}
+body.light-mode .nav button{color:#587187}
+body.light-mode .nav button:hover{background:#e6f0f5;color:#183044}
+body.light-mode .nav button.active{background:#d9edf4;border-color:#9acbd9;color:#14536a}
+body.light-mode .topbar,body.light-mode .statusbar,body.light-mode .footer{border-color:var(--line)}
+body.light-mode .search,body.light-mode .btn,body.light-mode .city,body.light-mode .tab{background:#f5f9fc;color:#29465c;border-color:var(--line)}
+body.light-mode .btn.primary{background:#d8f0f5;border-color:#83c7d5;color:#14536a}
+body.light-mode .card{background:linear-gradient(145deg,#fff,#f3f8fb);border-color:var(--line);box-shadow:0 8px 25px rgba(37,70,92,.08)}
+body.light-mode .overview-banner{background:linear-gradient(110deg,#e2f3f8,#edf6fa 65%,#dceef4);border-color:#b7dce6}
+body.light-mode .overview-banner h2,body.light-mode .overview-summary-card b,body.light-mode .overview-region-card b,body.light-mode .overview-extremes b{color:#183044}
+body.light-mode .overview-summary-card span,body.light-mode .overview-region-card span,body.light-mode .overview-extremes span{color:#60798d}
+body.light-mode .mini,body.light-mode .hour,body.light-mode .aq-card,body.light-mode .detail,body.light-mode .map-stage-foot{background:#f0f6fa;border-color:var(--line);color:#29465c}
+body.light-mode .map-stage-head{background:#e5f1f6;border-color:var(--line)}
+body.light-mode .map-stage-head b,body.light-mode .map-stage-head span{color:#29465c}
+body.light-mode .mobile-nav{background:rgba(247,251,253,.96);border-color:var(--line)}
+body.light-mode .mobile-nav button{color:#60798d}
+body.light-mode .mobile-nav button.active{color:#087b91}
+body.light-mode .city.active,body.light-mode .city:hover,body.light-mode .tab.active{background:#d9edf4;border-color:#83c7d5;color:#14536a}
+body.light-mode .chart text{fill:#647d91}
+body.light-mode .chart .gridline{stroke:#d4e1e9}
+body.light-mode .leaflet-popup-content-wrapper,body.light-mode .leaflet-popup-tip{background:#fff;color:#183044}
+body.light-mode .leaflet-tooltip{background:#fff!important;color:#183044!important}
+body.light-mode .leaflet-control-basemap .metric-trigger,body.light-mode .leaflet-control-basemap .basemap-trigger{background:rgba(255,255,255,.95);color:#14536a}
+body.light-mode .leaflet-control-basemap .metric-menu,body.light-mode .leaflet-control-basemap .basemap-menu{background:rgba(255,255,255,.98);border-color:#cbdce6}
+body.light-mode .leaflet-control-basemap .metric-menu-title,body.light-mode .leaflet-control-basemap .basemap-menu-title{color:#29465c}
+body.light-mode .leaflet-control-basemap .metric-option,body.light-mode .leaflet-control-basemap .basemap-option{color:#29465c}
+body.light-mode .leaflet-control-basemap .metric-option.active,body.light-mode .leaflet-control-basemap .basemap-option.active{background:#d9edf4;color:#14536a}
+body.light-mode .temperature-legend-control{background:rgba(255,255,255,.95);color:#183044;border-color:#cbdce6}
+body.light-mode .temperature-legend-labels{color:#29465c}
+
 </style>
 </head>
 <body>
@@ -258,7 +297,7 @@ body.map-mode.map-fullscreen .main{bottom:0!important}
 <div class="sidebar-bottom">XUAN WEATHER<br>台灣氣象資訊平台<br><span id="sidebar-time">資料同步中</span></div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><h1 id="page-title">氣象總覽</h1></div><div class="tools"><label class="search">⌕ <input id="city-search" list="city-list" placeholder="搜尋縣市…" autocomplete="off"><datalist id="city-list"></datalist></label><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
+<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">氣象總覽</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><label class="search">⌕ <input id="city-search" list="city-list" placeholder="搜尋縣市…" autocomplete="off"><datalist id="city-list"></datalist></label><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
 <div class="statusbar"><span><i class="status-dot" id="status-dot"></i><span id="status-text">正在連線氣象資料</span></span><span id="update-time">尚未更新</span></div>
 
 <section class="page active" id="page-overview">
@@ -348,6 +387,35 @@ body.map-mode.map-fullscreen .main{bottom:0!important}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
+
+function applyTheme(mode){
+ const light=mode==='light';
+ document.body.classList.toggle('light-mode',light);
+ const button=document.getElementById('theme-toggle');
+ if(button){
+  button.setAttribute('aria-pressed',String(light));
+  button.setAttribute('aria-label',light?'切換深色模式':'切換淺色模式');
+  const icon=button.querySelector('.theme-toggle-icon');
+  const label=button.querySelector('.theme-toggle-label');
+  if(icon)icon.textContent=light?'☾':'☀';
+  if(label)label.textContent=light?'深色模式':'淺色模式';
+ }
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.setAttribute('content',light?'#edf4f8':'#07111d');
+}
+function initThemeToggle(){
+ let saved='dark';
+ try{saved=localStorage.getItem('xuan-weather-theme')||'dark'}catch(error){}
+ applyTheme(saved);
+ const button=document.getElementById('theme-toggle');
+ if(button)button.addEventListener('click',()=>{
+  const next=document.body.classList.contains('light-mode')?'dark':'light';
+  applyTheme(next);
+  try{localStorage.setItem('xuan-weather-theme',next)}catch(error){}
+ });
+}
+
+initThemeToggle();
 const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新北市',25.0169,121.4628],['桃園市',24.9937,121.301],['新竹市',24.8138,120.9675],['新竹縣',24.8387,121.0177],['苗栗縣',24.5602,120.8214],['臺中市',24.1477,120.6736],['彰化縣',24.0518,120.5161],['南投縣',23.9609,120.9719],['雲林縣',23.7092,120.4313],['嘉義市',23.4801,120.4491],['嘉義縣',23.4589,120.2919],['臺南市',22.9999,120.2269],['高雄市',22.6273,120.3014],['屏東縣',22.5519,120.5487],['宜蘭縣',24.7021,121.7378],['花蓮縣',23.9911,121.6112],['臺東縣',22.7972,121.0714],['澎湖縣',23.5711,119.5793],['金門縣',24.4493,118.3767],['連江縣',26.1605,119.9517]];
 const $=id=>document.getElementById(id);let current={name:'臺北市',lat:25.033,lon:121.5654},weatherData=null,airData=null,map=null,mapMarkers=[],cwaStations=[],cwaLastUpdated=null,mapMetric='temperature',stationAqiValues=new Map(),stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
 const codes={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],56:['凍毛毛雨','🌧️'],57:['凍毛毛雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],66:['凍雨','🌧️'],67:['凍雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],77:['雪粒','🌨️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],85:['陣雪','🌨️'],86:['強陣雪','🌨️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
