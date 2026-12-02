@@ -877,7 +877,7 @@ function updateStationNameLabels(){
  if(!map||!stationLabelLayer)return;
  stationLabelLayer.clearLayers();
  const zoom=map.getZoom();
- if(zoom<10)return;
+ if(zoom<12)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
  // Zoom 10 少量顯示；11 優先測站；12-13 增加密度；14+ 依實際標籤碰撞決定。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
