@@ -203,8 +203,8 @@ body.map-mode .mobile-nav{
 .leaflet-container.basemap-boundary{background:#eaf3f8!important}
 .leaflet-container.basemap-boundary .leaflet-tile-pane{display:none}
 .leaflet-container.basemap-boundary .leaflet-map-pane{background:#eaf3f8!important}
-.township-name{display:inline-block;padding:2px 4px;border:1px solid rgba(255,255,255,.8);border-radius:4px;background:rgba(238,246,249,.88);color:#193246;font:600 9px 'Noto Sans TC',sans-serif;white-space:nowrap;box-shadow:0 1px 4px #0002}
-.leaflet-container.basemap-satellite-labels .township-name{border-color:rgba(225,232,238,.72);background:rgba(38,46,55,.76);color:#f4f6f8;text-shadow:0 1px 2px #000;box-shadow:0 1px 4px #0006}
+.township-name{display:inline-block;padding:0;border:0!important;border-radius:0;background:transparent!important;color:#193246;font:600 9px 'Noto Sans TC',sans-serif;white-space:nowrap;box-shadow:none!important;text-shadow:0 1px 2px rgba(255,255,255,.9)}
+.leaflet-container.basemap-satellite-labels .township-name{border:0!important;background:transparent!important;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.62);box-shadow:none!important}
 @media(max-width:700px){.leaflet-control-basemap .basemap-trigger{width:40px;height:40px;font-size:20px}.leaflet-control-basemap .basemap-menu{width:178px}}
 
 /* Map fullscreen toggle control */
@@ -360,40 +360,15 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
  text-shadow:0 1px 2px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.85),1px 0 3px rgba(0,0,0,.9),-1px 0 3px rgba(0,0,0,.9),0 -1px 3px rgba(0,0,0,.9)!important;
 }
 
-/* 2026-12-03 第三次微調：測站標籤取消底框，僅保留白字與柔和陰影 */
-.cwa-station-label-card{
- height:44px!important;gap:3px!important;padding:3px 5px!important;
+/* 2026-12-03：全台視野隱藏鄉鎮名稱；所有縮放層級皆不顯示鄉鎮標籤底框 */
+.township-name{
  border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;
-}
-.cwa-station-label-name,.cwa-station-label-value{
- color:#fff!important;-webkit-text-stroke:0!important;
- text-shadow:0 1px 2px rgba(0,0,0,.58),0 0 3px rgba(0,0,0,.28)!important;
-}
-.cwa-station-label-name{font-size:11px!important;font-weight:800!important}
-.cwa-station-label-value{font-size:12px!important;font-weight:800!important}
-.cwa-station-label-card.compact .cwa-station-label-name{font-size:10px!important}
-.cwa-station-label-card.compact .cwa-station-label-value{font-size:11px!important}
-.cwa-station-label-card.dense .cwa-station-label-name{font-size:9px!important}
-.cwa-station-label-card.dense .cwa-station-label-value{font-size:10px!important}
-.township-name{
- color:#071f33!important;font-weight:800!important;
- text-shadow:0 1px 0 rgba(255,255,255,.9)!important;
- background:rgba(248,251,253,.94)!important;
+ padding:0!important;
 }
 .leaflet-container.basemap-satellite-labels .township-name{
- color:#fff!important;font-weight:800!important;
- text-shadow:0 1px 2px rgba(0,0,0,.72)!important;
- background:rgba(25,35,45,.82)!important;
-}
-@media(max-width:700px){
- .cwa-station-label-card{height:42px!important;padding:2px 4px!important}
- .cwa-station-label-name{font-size:10px!important}
- .cwa-station-label-value{font-size:11px!important}
- .cwa-station-label-card.compact .cwa-station-label-name{font-size:9px!important}
- .cwa-station-label-card.compact .cwa-station-label-value{font-size:10px!important}
- .cwa-station-label-card.dense .cwa-station-label-name{font-size:9px!important}
- .cwa-station-label-card.dense .cwa-station-label-value{font-size:10px!important}
+ border:0!important;background:transparent!important;box-shadow:none!important;
+ color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.62)!important;
 }
 
 </style>
@@ -799,7 +774,7 @@ function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
- if(!source||zoom<7)return;
+ if(!source||zoom<=9)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
