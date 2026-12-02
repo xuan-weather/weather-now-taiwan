@@ -7,6 +7,8 @@ on:
       - 'index.html'
   workflow_dispatch:
   schedule:
+    # Poll the official feed regularly; station observation timestamps remain source-defined.
+    # This does not impose a 5-minute observation/update interval on individual stations.
     - cron: "*/5 * * * *"
 
 permissions:
@@ -56,7 +58,13 @@ jobs:
               if isinstance(station, dict)
           ]
           latest = max(obs_times, default="unknown")
-          print(f"Fetched and normalized {len(stations)} CWA stations; latest observation: {latest}")
+          time_groups = {}
+          for obs_time in obs_times:
+              time_groups[obs_time] = time_groups.get(obs_time, 0) + 1
+          print(f"Fetched {len(stations)} CWA stations; newest source observation: {latest}")
+          print(f"Distinct station observation timestamps: {len(time_groups)}")
+          for obs_time, count in sorted(time_groups.items()):
+              print(f"  {obs_time}: {count} stations")
           PY
 
       - name: Commit updated station data
