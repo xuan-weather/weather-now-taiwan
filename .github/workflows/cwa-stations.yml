@@ -6,10 +6,6 @@ on:
       - '.github/workflows/cwa-stations.yml'
       - 'index.html'
   workflow_dispatch:
-  schedule:
-    # Poll the official feed regularly; station observation timestamps remain source-defined.
-    # This does not impose a 5-minute observation/update interval on individual stations.
-    - cron: "*/5 * * * *"
 
 permissions:
   contents: write
