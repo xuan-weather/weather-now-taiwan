@@ -726,7 +726,7 @@ function rainDistributionGradient(){return 'linear-gradient(to top,'+rainDistrib
 const CWA_TEMP_COLOR_STOPS=[[0,"#08798A"],[2,"#16899A"],[4,"#2999A9"],[6,"#48AAB6"],[8,"#70C0CA"],[10,"#A1DCE0"],[12,"#078F55"],[14,"#149E5C"],[16,"#2EAA61"],[18,"#55B96B"],[20,"#7BC978"],[22,"#A0D985"],[24,"#C1E694"],[26,"#E5EEA0"],[28,"#F6E18A"],[30,"#F5C05D"],[32,"#F49A30"],[34,"#EE4C50"],[36,"#A60026"],[38,"#7D2691"],[40,"#541477"]];
 const temperatureDistributionStops=CWA_TEMP_COLOR_STOPS;
 const temperatureDistributionColors=CWA_TEMP_COLOR_STOPS.map(item=>item[1]);
-const temperatureDistributionColors=temperatureDistributionStops.map(stop=>stop[1]);
+
 const genericMapMetricColors=["#08798A","#16899A","#2999A9","#48AAB6","#70C0CA","#A1DCE0","#078F55","#149E5C","#2EAA61","#55B96B","#7BC978","#A0D985","#C1E694","#E5EEA0","#F6E18A","#F5C05D","#F49A30","#EE4C50","#A60026","#7D2691"];
 function temperatureDistributionGradient(){return 'linear-gradient(to top,'+CWA_TEMP_COLOR_STOPS.map(([v,c])=>c+' '+(v/40*100).toFixed(2)+'%').join(',')+')'}
 const mapMetricConfig={
