@@ -104,7 +104,7 @@ jobs:
               "records": {"Station": merged}
           }
           Path("data/cwa-stations.json").write_text(
-              json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\\n",
+              json.dumps(output, ensure_ascii=False, separators=(",", ":")) + chr(10),
               encoding="utf-8"
           )
           source_counts = {}
