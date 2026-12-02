@@ -730,7 +730,7 @@ const temperatureDistributionColors=CWA_TEMP_COLOR_STOPS.map(item=>item[1]);
 const genericMapMetricColors=["#08798A","#16899A","#2999A9","#48AAB6","#70C0CA","#A1DCE0","#078F55","#149E5C","#2EAA61","#55B96B","#7BC978","#A0D985","#C1E694","#E5EEA0","#F6E18A","#F5C05D","#F49A30","#EE4C50","#A60026","#7D2691"];
 function temperatureDistributionGradient(){return 'linear-gradient(to top,'+CWA_TEMP_COLOR_STOPS.map(([v,c])=>c+' '+(v/40*100).toFixed(2)+'%').join(',')+')'}
 const mapMetricConfig={
- temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,38,35,34,33,32,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
+ temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
  rain:{label:'雨量（mm）',icon:'🌧️',unit:'mm',min:0,max:300,ticks:[300,200,150,130,110,90,70,50,40,30,20,15,10,6,2,1,0],value:w=>{const x=w.Now?.Precipitation??w.Precipitation;if(String(x??'').trim().toUpperCase()==='T')return 0.05;return cwaMapNumber(x,0,500)},format:v=>v.toFixed(1)+' mm'},
  feels:{label:'體感溫度',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>{const t=cwaTemperatureValue(w.AirTemperature),rh=cwaMapNumber(w.RelativeHumidity,0,100),wind=cwaMapNumber(w.WindSpeed,0,80);if(!Number.isFinite(t)||!Number.isFinite(rh)||!Number.isFinite(wind))return NaN;const e=(rh/100)*6.105*Math.exp(17.27*t/(237.7+t));return t+0.33*e-0.70*wind-4},format:v=>v.toFixed(1)+'°C'},
  humidity:{label:'濕度',icon:'💧',unit:'%',min:0,max:100,ticks:[100,80,60,40,20,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
