@@ -352,26 +352,13 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
 @media(max-width:700px){.cwa-station-label-card{height:32px;padding:1px 2px}.cwa-station-label-name{font-size:8px}.cwa-station-label-value{font-size:9px}}
 
 
-/* 測站標籤文字改為黑色高對比，數值不再跟隨測站色階變綠 */
-body.light-mode .cwa-station-label-name,
-body.light-mode .cwa-station-label-value{
- color:#17212b!important;
- -webkit-text-stroke:.25px rgba(255,255,255,.96);
- text-shadow:0 1px 3px rgba(255,255,255,.98),1px 0 3px rgba(255,255,255,.96),-1px 0 3px rgba(255,255,255,.96),0 -1px 3px rgba(255,255,255,.96),0 0 5px rgba(255,255,255,.8);
+/* 測站標籤採白字與深色陰影，圓點下方數值清楚可讀 */
+.cwa-station-label-name,
+.cwa-station-label-value{
+ color:#fff!important;
+ -webkit-text-stroke:0!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.85),1px 0 3px rgba(0,0,0,.9),-1px 0 3px rgba(0,0,0,.9),0 -1px 3px rgba(0,0,0,.9)!important;
 }
-body.light-mode .township-name{
- color:#243746!important;
- background:transparent!important;
- border:0!important;
- border-radius:0!important;
- box-shadow:none!important;
- text-shadow:0 1px 3px rgba(255,255,255,.98),1px 0 3px rgba(255,255,255,.96),-1px 0 3px rgba(255,255,255,.96),0 -1px 3px rgba(255,255,255,.96);
-}
-body.light-mode.basemap-satellite-labels .township-name{
- color:#f5f8fb!important;
- text-shadow:0 1px 3px rgba(0,0,0,.98),1px 0 3px rgba(0,0,0,.96),-1px 0 3px rgba(0,0,0,.96),0 -1px 3px rgba(0,0,0,.96);
-}
-
 </style>
 </head>
 <body>
@@ -770,7 +757,7 @@ let baseLayers={},activeBaseLayer='標準地圖',townshipBoundaryLayer=null,town
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
-function townshipLabelOpacity(zoom){if(zoom<=9)return 1;if(zoom<=11)return .42;if(zoom<=13)return .22;return .13}
+function townshipLabelOpacity(zoom){if(zoom<=9)return 1;if(zoom===10)return .48;if(zoom===11)return .28;if(zoom<=13)return .12;return .045}
 function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
@@ -880,20 +867,25 @@ function updateStationNameLabels(){
  const zoom=map.getZoom();
  if(zoom<10)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
- const density=zoom>=14?'dense':zoom>=12?'compact':'normal';const width=zoom>=14?66:zoom>=12?80:96,height=zoom>=14?26:zoom>=12?30:34,occupied=[];
+ // Zoom 10 少量顯示；11 優先測站；12-13 增加密度；14+ 依實際標籤碰撞決定。
+ const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
+ const width=zoom>=14?62:zoom>=12?78:zoom===11?88:96;
+ const height=zoom>=14?24:zoom>=12?28:32;
+ const minAnchorGap=zoom===10?150:zoom===11?72:zoom<=13?22:0;
+ const occupied=[],acceptedAnchors=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point));
- // 固定在圓點正下方；碰撞時隱藏後順位標籤，不改變標籤錨點。
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
   const anchor=map.latLngToContainerPoint(item.point);
+  if(minAnchorGap&&acceptedAnchors.some(p=>Math.hypot(p.x-anchor.x,p.y-anchor.y)<minAnchorGap))continue;
   const rect={left:anchor.x-width/2-3,right:anchor.x+width/2+3,top:anchor.y+10,bottom:anchor.y+10+height};
   if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)continue;
   const overlaps=occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom));
   if(overlaps)continue;
-  occupied.push(rect);
+  occupied.push(rect);acceptedAnchors.push(anchor);
   const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
-  const html='<div class="cwa-station-label-card '+density+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value" style="--label-value-color:'+stationLabelValueColor(item.value)+'">'+escapeMapHtml(valueText)+'</span></div>';
+  const html='<div class="cwa-station-label-card '+density+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span></div>';
   const target=map.containerPointToLatLng([anchor.x,anchor.y+10]);
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
