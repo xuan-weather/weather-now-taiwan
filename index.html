@@ -739,11 +739,39 @@ async function startAutomaticSync(){
  }
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
-let baseLayers={},activeBaseLayer='標準地圖',townshipBoundaryLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null;
+let baseLayers={},activeBaseLayer='標準地圖',townshipBoundaryLayer=null,townshipLabelDataLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null;
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
-function updateTownshipLabels(){if(!map||!townshipBoundaryLayer)return;clearTownshipLabels();if(map.getZoom()<11)return;const bounds=map.getBounds();townshipBoundaryLayer.eachLayer(layer=>{const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;const label=L.marker(b.getCenter(),{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-name">'+escapeMapHtml(townshipFeatureName(layer.feature))+'</span>',iconSize:null,iconAnchor:[0,0]})});label.addTo(map);townshipLabelMarkers.push(label)})}
+function townshipLabelOpacity(zoom){if(zoom<=9)return 1;if(zoom<=11)return .42;if(zoom<=13)return .22;return .13}
+function updateTownshipLabels(){
+ if(!map)return;
+ clearTownshipLabels();
+ const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
+ if(!source||zoom<7)return;
+ const bounds=map.getBounds(),size=map.getSize(),occupied=[];
+ source.eachLayer(layer=>{
+  const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
+  const name=townshipFeatureName(layer.feature),center=map.latLngToContainerPoint(b.getCenter());
+  const width=Math.max(38,Math.min(78,name.length*12+12)),height=22;
+  const rect={left:center.x-width/2-3,right:center.x+width/2+3,top:center.y-height/2-3,bottom:center.y+height/2+3};
+  if(rect.left<0||rect.top<0||rect.right>size.x||rect.bottom>size.y)return;
+  if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;
+  occupied.push(rect);
+  const opacity=townshipLabelOpacity(zoom);
+  const label=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-name" style="opacity:'+opacity+'">'+escapeMapHtml(name)+'</span>',iconSize:null,iconAnchor:[0,0]})});
+  label.addTo(map);townshipLabelMarkers.push(label);
+ });
+}
+async function loadTownshipLabelData(){
+ if(!map||townshipLabelDataLayer)return;
+ try{
+  if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
+  const data=await townshipGeoJsonPromise;
+  if(!townshipLabelDataLayer)townshipLabelDataLayer=L.geoJSON(data);
+  updateTownshipLabels();
+ }catch(error){console.warn('[Xuan Weather] 鄉鎮名稱圖資載入失敗',error)}
+}
 let geographicLabelLayer=null;
 function syncGeographicLabels(){
  if(!map)return;
@@ -823,15 +851,15 @@ function updateStationNameLabels(){
  if(!map||!stationLabelLayer)return;
  stationLabelLayer.clearLayers();
  const zoom=map.getZoom();
- if(zoom<9)return;
+ if(zoom<10)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
- const occupied=[];
+ const width=zoom>=14?76:zoom>=12?86:96,height=zoom>=14?30:34,occupied=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point));
- // 標籤固定在各自測站圓點正下方；發生碰撞時隱藏後順位標籤，不將數值移到其他位置。
+ // 固定在圓點正下方；碰撞時隱藏後順位標籤，不改變標籤錨點。
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
-  const width=96,height=34,anchor=map.latLngToContainerPoint(item.point);
+  const anchor=map.latLngToContainerPoint(item.point);
   const rect={left:anchor.x-width/2-3,right:anchor.x+width/2+3,top:anchor.y+10,bottom:anchor.y+10+height};
   if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)continue;
   const overlaps=occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom));
@@ -848,7 +876,7 @@ async function loadCwaStations(){const status=$('map-status');if(status)status.t
 async function loadStationAqi(){if(stationAqiValues.size&&Date.now()-stationAqiUpdatedAt<10*60*1000)return true;if(stationAqiLoading)return stationAqiLoading;stationAqiLoading=(async()=>{const points=cwaStations.map(station=>({station,point:cwaCoordinate(station)})).filter(x=>x.point);const batches=[];for(let i=0;i<points.length;i+=25)batches.push(points.slice(i,i+25));const next=new Map();for(let i=0;i<batches.length;i+=4){await Promise.all(batches.slice(i,i+4).map(async batch=>{const lat=batch.map(x=>x.point[0]).join(','),lon=batch.map(x=>x.point[1]).join(',');const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lat+'&longitude='+lon+'&current=european_aqi&domains=cams_global&timezone=Asia%2FTaipei';const response=await fetch(url);if(!response.ok)throw Error('AQI 模式資料 HTTP '+response.status);const data=await response.json(),rows=Array.isArray(data)?data:[data];rows.forEach((row,index)=>{const value=Number(row?.current?.european_aqi);if(Number.isFinite(value)&&batch[index])next.set(String(batch[index].station.StationId||''),value)})}))}stationAqiValues=next;stationAqiUpdatedAt=Date.now();return true})().catch(error=>{console.warn('[Xuan Weather] 測站 AQI 模式資料載入失敗',error);const status=$('map-status');if(status)status.textContent='AQI 模式資料暫時無法取得，請稍後重試';return false}).finally(()=>{stationAqiLoading=null});return stationAqiLoading}
 async function selectMapMetric(metric){if(!mapMetricConfig[metric])return;mapMetric=metric;mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];updateMapMetricLegend();updateMapMetricControl();if(metric==='aqi'){const status=$('map-status');if(status)status.textContent='正在取得各測站附近的 Open-Meteo AQI 模式資料…';const ok=await loadStationAqi();if(!ok){stationAqiValues=new Map();renderCwaStations([]);return}}if(cwaStations.length)renderCwaStations(cwaStations)}
 function updateMapMarkers(){mapMarkers.forEach(m=>{if(m&&typeof m.setOpacity==='function')m.setOpacity(.95)})}
-function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:false}).setView([23.7,120.9],8);baseLayers['標準地圖']=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:''});baseLayers['衛星影像']=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:''});baseLayers['標準地圖'].addTo(map);map.createPane('stationLabelsPane');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';stationLabelLayer=L.layerGroup().addTo(map);addBasemapControl();addTemperatureLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();if(activeBaseLayer==='行政區界線'||activeBaseLayer==='衛星影像')updateTownshipLabels()});L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
+function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:false}).setView([23.7,120.9],8);baseLayers['標準地圖']=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:''});baseLayers['衛星影像']=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:''});baseLayers['標準地圖'].addTo(map);map.createPane('stationLabelsPane');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';stationLabelLayer=L.layerGroup().addTo(map);addBasemapControl();addTemperatureLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels()});loadTownshipLabelData();L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);const c=e.target.closest('[data-city]');if(c)chooseCity(c.dataset.city)});
 $('city-search').addEventListener('change',e=>chooseCity(e.target.value.trim()));$('refresh-btn').addEventListener('click',()=>document.querySelector('#page-current.active')?loadImmediateLocal():loadAll());
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}navigator.geolocation.getCurrentPosition(p=>{if(document.querySelector('#page-current.active')){immediateLocation={lat:p.coords.latitude,lon:p.coords.longitude};loadImmediateLocal()}else{current={name:'我的所在地',lat:p.coords.latitude,lon:p.coords.longitude};const place=$('place-name');if(place)place.textContent=current.name;loadAll();if(map)map.setView([current.lat,current.lon],10)}},()=>alert('定位失敗，請確認瀏覽器定位權限'),{enableHighAccuracy:false,timeout:15000,maximumAge:300000})});
