@@ -360,16 +360,15 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
  text-shadow:0 1px 2px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.85),1px 0 3px rgba(0,0,0,.9),-1px 0 3px rgba(0,0,0,.9),0 -1px 3px rgba(0,0,0,.9)!important;
 }
 
-/* 2026-12-03 第二次微調：黑底白字、放大測站標籤、加深鄉鎮名稱 */
+/* 2026-12-03 第三次微調：測站標籤取消底框，僅保留白字與柔和陰影 */
 .cwa-station-label-card{
  height:44px!important;gap:3px!important;padding:3px 5px!important;
- border:1px solid rgba(255,255,255,.22)!important;border-radius:5px!important;
- background:rgba(10,18,27,.78)!important;
- box-shadow:0 1px 2px rgba(0,0,0,.16)!important;
+ border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;
 }
 .cwa-station-label-name,.cwa-station-label-value{
  color:#fff!important;-webkit-text-stroke:0!important;
- text-shadow:0 1px 1px rgba(0,0,0,.22)!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.58),0 0 3px rgba(0,0,0,.28)!important;
 }
 .cwa-station-label-name{font-size:11px!important;font-weight:800!important}
 .cwa-station-label-value{font-size:12px!important;font-weight:800!important}
