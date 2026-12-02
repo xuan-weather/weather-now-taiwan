@@ -50,7 +50,13 @@ jobs:
               "records": {"Station": stations}
           }
           path.write_text(json.dumps(normalized, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
-          obs_times = [\n              station.get("ObsTime", {}).get("DateTime", "")\n              for station in stations\n              if isinstance(station, dict)\n          ]\n          latest = max(obs_times, default="unknown")\n          print(f"Fetched and normalized {len(stations)} CWA stations; latest observation: {latest}")
+          obs_times = [
+              station.get("ObsTime", {}).get("DateTime", "")
+              for station in stations
+              if isinstance(station, dict)
+          ]
+          latest = max(obs_times, default="unknown")
+          print(f"Fetched and normalized {len(stations)} CWA stations; latest observation: {latest}")
           PY
 
       - name: Commit updated station data
