@@ -31,10 +31,15 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
             "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0001-001.json" \
             -o /tmp/cwa-hourly.json
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+            "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0002-001.json" \
+            -o /tmp/cwa-rainfall.json
           python - <<'PY'
           import json
           from pathlib import Path
           from datetime import datetime
+
+          INVALID = {"X", "-99", "-98", "--", "-"}
 
           def stations_from(path):
               data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -45,7 +50,7 @@ jobs:
                   data.get("dataset", {}).get("Station") if isinstance(data, dict) else None,
               ]
               stations = next((x for x in candidates if isinstance(x, list)), None)
-              if not stations:
+              if stations is None:
                   raise SystemExit(f"No station records found in {path}")
               return stations
 
@@ -55,19 +60,6 @@ jobs:
                   value = value.get("DateTime", "")
               return str(value or station.get("DateTime") or "")
 
-          def valid_temp(station):
-              value = station.get("WeatherElement", {}).get("AirTemperature")
-              if value is None:
-                  return False
-              raw = str(value).strip()
-              if not raw or raw.upper() in {"X", "-99", "-98", "--", "-"}:
-                  return False
-              try:
-                  number = float(raw)
-                  return -50 <= number <= 60
-              except (TypeError, ValueError):
-                  return False
-
           def timestamp_key(station):
               value = obs_time(station)
               try:
@@ -75,45 +67,144 @@ jobs:
               except (TypeError, ValueError):
                   return -1
 
+          def valid_number(value, minimum=0, maximum=500):
+              if value is None:
+                  return False
+              raw = str(value).strip()
+              if not raw or raw.upper() in INVALID:
+                  return False
+              if raw.upper() == "T":
+                  return True
+              try:
+                  number = float(raw)
+                  return minimum <= number <= maximum
+              except (TypeError, ValueError):
+                  return False
+
+          def daily_rain_value(station):
+              weather = station.get("WeatherElement", {})
+              rainfall = station.get("RainfallElement", {})
+              candidates = [
+                  weather.get("Now", {}).get("Precipitation"),
+                  rainfall.get("Now", {}).get("Precipitation"),
+                  weather.get("Precipitation"),
+                  rainfall.get("Precipitation"),
+              ]
+              return next((value for value in candidates if valid_number(value)), None)
+
+          def valid_temp(station):
+              value = station.get("WeatherElement", {}).get("AirTemperature")
+              if value is None:
+                  return False
+              raw = str(value).strip()
+              if not raw or raw.upper() in INVALID:
+                  return False
+              try:
+                  number = float(raw)
+                  return -50 <= number <= 60
+              except (TypeError, ValueError):
+                  return False
+
+          def valid_coordinates(station):
+              geo = station.get("GeoInfo", {})
+              coordinates = geo.get("Coordinates", []) if isinstance(geo, dict) else []
+              if not isinstance(coordinates, list):
+                  coordinates = []
+              candidates = sorted(
+                  coordinates,
+                  key=lambda item: 0 if str(item.get("CoordinateName", "")).upper() == "WGS84" else 1
+              )
+              for coordinate in candidates:
+                  try:
+                      lat = float(coordinate.get("StationLatitude"))
+                      lon = float(coordinate.get("StationLongitude"))
+                      if 5 <= lat <= 35 and 110 <= lon <= 130:
+                          return True
+                  except (TypeError, ValueError):
+                      continue
+              return False
+
           ten_min = stations_from("/tmp/cwa-10min.json")
           hourly = stations_from("/tmp/cwa-hourly.json")
-          # Keep the newest valid temperature observation for each station.
-          # This combines 10-minute and hourly CWA stations without inventing
-          # a common update interval or replacing source observation times.
+          rainfall_stations = stations_from("/tmp/cwa-rainfall.json")
+
+          # Keep the newest valid temperature observation for the existing weather map.
           selected = {}
           for source_name, rows in (("O-A0003-001", ten_min), ("O-A0001-001", hourly)):
               for station in rows:
-                  if not isinstance(station, dict) or not valid_temp(station):
+                  if not isinstance(station, dict):
                       continue
                   station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
                   if not station_id:
                       continue
                   previous = selected.get(station_id)
-                  if previous is None or timestamp_key(station) > timestamp_key(previous[0]):
-                      station = dict(station)
-                      station["_temperatureSource"] = source_name
-                      selected[station_id] = (station, source_name)
+                  if valid_temp(station) and (
+                      previous is None or timestamp_key(station) > timestamp_key(previous)
+                  ):
+                      selected[station_id] = dict(station)
 
-          merged = [item[0] for item in selected.values()]
+          # Also retain every geolocated station with a valid daily-rain value,
+          # even when its temperature is missing. This prevents rain-only stations
+          # from disappearing from the rainfall map.
+          rain_candidates = []
+          for source_name, rows in (("O-A0003-001", ten_min), ("O-A0001-001", hourly)):
+              for station in rows:
+                  if not isinstance(station, dict):
+                      continue
+                  station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
+                  if station_id and valid_coordinates(station) and daily_rain_value(station) is not None:
+                      rain_candidates.append((station_id, dict(station), source_name))
+
+          # O-A0002 is the dedicated automatic rainfall-station dataset. Its daily
+          # accumulation is RainfallElement.Now.Precipitation; include rain-only
+          # stations and preserve their rainfall element when IDs overlap.
+          for station in rainfall_stations:
+              if not isinstance(station, dict):
+                  continue
+              station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
+              if station_id and valid_coordinates(station) and daily_rain_value(station) is not None:
+                  rain_candidates.append((station_id, dict(station), "O-A0002-001"))
+
+          for station_id, rain_station, source_name in rain_candidates:
+              current = selected.get(station_id)
+              if current is None:
+                  current = dict(rain_station)
+                  current.setdefault("WeatherElement", {})
+                  selected[station_id] = current
+              else:
+                  # Preserve existing meteorological fields while attaching the
+                  # dedicated rainfall observation and its coordinates/metadata.
+                  if rain_station.get("RainfallElement"):
+                      current["RainfallElement"] = rain_station["RainfallElement"]
+                  if not current.get("GeoInfo") and rain_station.get("GeoInfo"):
+                      current["GeoInfo"] = rain_station["GeoInfo"]
+                  if timestamp_key(rain_station) > timestamp_key(current):
+                      current["ObsTime"] = rain_station.get("ObsTime", current.get("ObsTime"))
+              current["_rainfallSource"] = source_name
+
+          merged = list(selected.values())
           if not merged:
-              raise SystemExit("No stations with valid CWA air temperature found across both datasets")
+              raise SystemExit("No stations with valid CWA temperature or daily-rain observations found")
 
           output = {
               "success": "true",
-              "result": {"resource_id": "O-A0003-001+O-A0001-001"},
+              "result": {"resource_id": "O-A0003-001+O-A0001-001+O-A0002-001"},
               "records": {"Station": merged}
           }
           Path("data/cwa-stations.json").write_text(
               json.dumps(output, ensure_ascii=False, separators=(",", ":")) + chr(10),
               encoding="utf-8"
           )
-          source_counts = {}
-          for station, source in selected.values():
-              source_counts[source] = source_counts.get(source, 0) + 1
+          temp_count = sum(1 for station in merged if valid_temp(station))
+          rain_count = sum(1 for station in merged if daily_rain_value(station) is not None and valid_coordinates(station))
+          rain_only_count = sum(1 for station in merged if not valid_temp(station) and daily_rain_value(station) is not None and valid_coordinates(station))
           print(f"CWA 10-minute source stations: {len(ten_min)}")
           print(f"CWA hourly source stations: {len(hourly)}")
-          print(f"Unique stations with valid temperature: {len(merged)}")
-          print(f"Selected latest valid observation by source: {source_counts}")
+          print(f"CWA dedicated rainfall source stations: {len(rainfall_stations)}")
+          print(f"Unique stations retained: {len(merged)}")
+          print(f"Stations with valid temperature: {temp_count}")
+          print(f"Stations with valid daily rainfall and coordinates: {rain_count}")
+          print(f"Rain-only stations included: {rain_only_count}")
           print(f"Newest observation timestamp: {max((obs_time(x) for x in merged), default='unknown')}")
           PY
 
