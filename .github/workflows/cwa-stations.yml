@@ -27,40 +27,94 @@ jobs:
           mkdir -p data
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
             "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0003-001.json" \
-            -o data/cwa-stations.json
+            -o /tmp/cwa-10min.json
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+            "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0001-001.json" \
+            -o /tmp/cwa-hourly.json
           python - <<'PY'
           import json
           from pathlib import Path
-          path = Path("data/cwa-stations.json")
-          data = json.loads(path.read_text(encoding="utf-8"))
-          stations = (
-              data.get("records", {}).get("Station")
-              or data.get("cwaopendata", {}).get("dataset", {}).get("Station")
-              or data.get("cwaopendata", {}).get("Station")
-              or data.get("dataset", {}).get("Station")
-          )
-          if not isinstance(stations, list) or not stations:
-              print("Unexpected CWA JSON root:", list(data)[:20] if isinstance(data, dict) else type(data).__name__)
-              raise SystemExit("No station records found in CWA response")
-          normalized = {
+          from datetime import datetime
+
+          def stations_from(path):
+              data = json.loads(Path(path).read_text(encoding="utf-8"))
+              candidates = [
+                  data.get("records", {}).get("Station") if isinstance(data, dict) else None,
+                  data.get("cwaopendata", {}).get("dataset", {}).get("Station") if isinstance(data, dict) else None,
+                  data.get("cwaopendata", {}).get("Station") if isinstance(data, dict) else None,
+                  data.get("dataset", {}).get("Station") if isinstance(data, dict) else None,
+              ]
+              stations = next((x for x in candidates if isinstance(x, list)), None)
+              if not stations:
+                  raise SystemExit(f"No station records found in {path}")
+              return stations
+
+          def obs_time(station):
+              value = station.get("ObsTime", {})
+              if isinstance(value, dict):
+                  value = value.get("DateTime", "")
+              return str(value or station.get("DateTime") or "")
+
+          def valid_temp(station):
+              value = station.get("WeatherElement", {}).get("AirTemperature")
+              if value is None:
+                  return False
+              raw = str(value).strip()
+              if not raw or raw.upper() in {"X", "-99", "-98", "--", "-"}:
+                  return False
+              try:
+                  number = float(raw)
+                  return -50 <= number <= 60
+              except (TypeError, ValueError):
+                  return False
+
+          def timestamp_key(station):
+              value = obs_time(station)
+              try:
+                  return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+              except (TypeError, ValueError):
+                  return -1
+
+          ten_min = stations_from("/tmp/cwa-10min.json")
+          hourly = stations_from("/tmp/cwa-hourly.json")
+          # Keep the newest valid temperature observation for each station.
+          # This combines 10-minute and hourly CWA stations without inventing
+          # a common update interval or replacing source observation times.
+          selected = {}
+          for source_name, rows in (("O-A0003-001", ten_min), ("O-A0001-001", hourly)):
+              for station in rows:
+                  if not isinstance(station, dict) or not valid_temp(station):
+                      continue
+                  station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
+                  if not station_id:
+                      continue
+                  previous = selected.get(station_id)
+                  if previous is None or timestamp_key(station) > timestamp_key(previous[0]):
+                      station = dict(station)
+                      station["_temperatureSource"] = source_name
+                      selected[station_id] = (station, source_name)
+
+          merged = [item[0] for item in selected.values()]
+          if not merged:
+              raise SystemExit("No stations with valid CWA air temperature found across both datasets")
+
+          output = {
               "success": "true",
-              "result": {"resource_id": "O-A0003-001"},
-              "records": {"Station": stations}
+              "result": {"resource_id": "O-A0003-001+O-A0001-001"},
+              "records": {"Station": merged}
           }
-          path.write_text(json.dumps(normalized, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
-          obs_times = [
-              station.get("ObsTime", {}).get("DateTime", "")
-              for station in stations
-              if isinstance(station, dict)
-          ]
-          latest = max(obs_times, default="unknown")
-          time_groups = {}
-          for obs_time in obs_times:
-              time_groups[obs_time] = time_groups.get(obs_time, 0) + 1
-          print(f"Fetched {len(stations)} CWA stations; newest source observation: {latest}")
-          print(f"Distinct station observation timestamps: {len(time_groups)}")
-          for obs_time, count in sorted(time_groups.items()):
-              print(f"  {obs_time}: {count} stations")
+          Path("data/cwa-stations.json").write_text(
+              json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\\n",
+              encoding="utf-8"
+          )
+          source_counts = {}
+          for station, source in selected.values():
+              source_counts[source] = source_counts.get(source, 0) + 1
+          print(f"CWA 10-minute source stations: {len(ten_min)}")
+          print(f"CWA hourly source stations: {len(hourly)}")
+          print(f"Unique stations with valid temperature: {len(merged)}")
+          print(f"Selected latest valid observation by source: {source_counts}")
+          print(f"Newest observation timestamp: {max((obs_time(x) for x in merged), default='unknown')}")
           PY
 
       - name: Commit updated station data
