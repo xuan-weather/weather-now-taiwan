@@ -351,6 +351,27 @@ body:not(.light-mode) .cwa-station-label-name{color:#f1fbff;-webkit-text-stroke:
 body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke:0;text-shadow:0 1px 3px rgba(0,0,0,.98),1px 0 3px rgba(0,0,0,.9),-1px 0 3px rgba(0,0,0,.9),0 -1px 3px rgba(0,0,0,.9)}
 @media(max-width:700px){.cwa-station-label-card{height:32px;padding:1px 2px}.cwa-station-label-name{font-size:8px}.cwa-station-label-value{font-size:9px}}
 
+
+/* 測站標籤文字改為黑色高對比，數值不再跟隨測站色階變綠 */
+body.light-mode .cwa-station-label-name,
+body.light-mode .cwa-station-label-value{
+ color:#17212b!important;
+ -webkit-text-stroke:.25px rgba(255,255,255,.96);
+ text-shadow:0 1px 3px rgba(255,255,255,.98),1px 0 3px rgba(255,255,255,.96),-1px 0 3px rgba(255,255,255,.96),0 -1px 3px rgba(255,255,255,.96),0 0 5px rgba(255,255,255,.8);
+}
+body.light-mode .township-name{
+ color:#243746!important;
+ background:transparent!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ text-shadow:0 1px 3px rgba(255,255,255,.98),1px 0 3px rgba(255,255,255,.96),-1px 0 3px rgba(255,255,255,.96),0 -1px 3px rgba(255,255,255,.96);
+}
+body.light-mode.basemap-satellite-labels .township-name{
+ color:#f5f8fb!important;
+ text-shadow:0 1px 3px rgba(0,0,0,.98),1px 0 3px rgba(0,0,0,.96),-1px 0 3px rgba(0,0,0,.96),0 -1px 3px rgba(0,0,0,.96);
+}
+
 </style>
 </head>
 <body>
