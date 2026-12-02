@@ -359,6 +359,27 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
  -webkit-text-stroke:0!important;
  text-shadow:0 1px 2px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.85),1px 0 3px rgba(0,0,0,.9),-1px 0 3px rgba(0,0,0,.9),0 -1px 3px rgba(0,0,0,.9)!important;
 }
+
+/* 2026-12-03：測站標籤陰影柔化、字級放大；鄉鎮名稱提高辨識度 */
+.cwa-station-label-card{height:36px!important;gap:3px!important}
+.cwa-station-label-name{font-size:10px!important;text-shadow:0 1px 2px rgba(0,0,0,.58),0 1px 3px rgba(0,0,0,.38)!important}
+.cwa-station-label-value{font-size:11px!important;text-shadow:0 1px 2px rgba(0,0,0,.58),0 1px 3px rgba(0,0,0,.38)!important}
+.cwa-station-label-card.compact .cwa-station-label-name{font-size:9px!important}
+.cwa-station-label-card.compact .cwa-station-label-value{font-size:10px!important}
+.cwa-station-label-card.dense .cwa-station-label-name{font-size:8px!important}
+.cwa-station-label-card.dense .cwa-station-label-value{font-size:9px!important}
+.township-name{color:#102b40!important;font-weight:700!important;text-shadow:0 1px 1px rgba(255,255,255,.72)!important}
+.leaflet-container.basemap-satellite-labels .township-name{color:#fff!important;font-weight:700!important;text-shadow:0 1px 2px rgba(0,0,0,.88)!important}
+@media(max-width:700px){
+ .cwa-station-label-card{height:34px!important;padding:1px 2px!important}
+ .cwa-station-label-name{font-size:9px!important}
+ .cwa-station-label-value{font-size:10px!important}
+ .cwa-station-label-card.compact .cwa-station-label-name{font-size:8px!important}
+ .cwa-station-label-card.compact .cwa-station-label-value{font-size:9px!important}
+ .cwa-station-label-card.dense .cwa-station-label-name{font-size:8px!important}
+ .cwa-station-label-card.dense .cwa-station-label-value{font-size:9px!important}
+}
+
 </style>
 </head>
 <body>
@@ -757,7 +778,7 @@ let baseLayers={},activeBaseLayer='標準地圖',townshipBoundaryLayer=null,town
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
-function townshipLabelOpacity(zoom){if(zoom<=9)return 1;if(zoom===10)return .48;if(zoom===11)return .28;if(zoom<=13)return .12;return .045}
+function townshipLabelOpacity(zoom){if(zoom<=9)return 1;if(zoom===10)return .68;if(zoom===11)return .48;if(zoom<=13)return .32;return .16}
 function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
@@ -869,8 +890,8 @@ function updateStationNameLabels(){
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
  // Zoom 10 少量顯示；11 優先測站；12-13 增加密度；14+ 依實際標籤碰撞決定。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
- const width=zoom>=14?62:zoom>=12?78:zoom===11?88:96;
- const height=zoom>=14?24:zoom>=12?28:32;
+ const width=zoom>=14?72:zoom>=12?88:zoom===11?98:108;
+ const height=zoom>=14?28:zoom>=12?32:36;
  const minAnchorGap=zoom===10?150:zoom===11?72:zoom<=13?22:0;
  const occupied=[],acceptedAnchors=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
