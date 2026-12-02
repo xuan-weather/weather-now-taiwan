@@ -769,12 +769,12 @@ let baseLayers={},activeBaseLayer='標準地圖',townshipBoundaryLayer=null,town
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
-function townshipLabelOpacity(zoom){if(zoom<=9)return 1;if(zoom===10)return .82;if(zoom===11)return .68;if(zoom<=13)return .56;return .30}
+function townshipLabelOpacity(zoom){if(zoom<=10)return 0;if(zoom===11)return .58;if(zoom<=13)return .42;return .24}
 function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
- if(!source||zoom<=9)return;
+ if(!source||zoom<=10)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
