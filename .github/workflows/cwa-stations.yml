@@ -26,7 +26,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download latest CWA 10-minute observations
+      - name: Download latest CWA station observations
         run: |
           mkdir -p data
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
