@@ -497,6 +497,29 @@ body.light-mode .leaflet-control-basemap .metric-control-group .metric-trigger{
  .leaflet-control-basemap .metric-control-group .metric-trigger{height:38px;min-width:86px;padding:0 8px;font-size:10px}
 }
 
+
+/* 收緊圖層圖示與觀測項目之間的寬度，避免控制列過度橫向展開 */
+.leaflet-control-basemap .metric-control-group{
+ width:max-content!important;max-width:calc(100vw - 110px);gap:0!important;
+}
+.leaflet-control-basemap .metric-control-group .layers-trigger{
+ width:34px!important;min-width:34px!important;max-width:34px!important;
+}
+.leaflet-control-basemap .metric-control-group .metric-trigger{
+ width:auto!important;min-width:0!important;max-width:none!important;
+ flex:0 0 auto!important;padding-left:5px!important;padding-right:8px!important;
+ white-space:nowrap!important;
+}
+@media(max-width:700px){
+ .leaflet-control-basemap .metric-control-group .layers-trigger{
+  width:32px!important;min-width:32px!important;max-width:32px!important;
+ }
+ .leaflet-control-basemap .metric-control-group .metric-trigger{
+  width:auto!important;min-width:0!important;padding-left:4px!important;padding-right:7px!important;
+  font-size:10px!important;
+ }
+}
+
 </style>
 </head>
 <body>
