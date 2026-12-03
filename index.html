@@ -916,9 +916,15 @@ function updateStationNameLabels(){
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point))
   .map(item=>({...item,anchor:map.latLngToContainerPoint(item.point)}));
- // 由畫面中央向外安排，降低邊緣標籤先占位造成中央測站消失的情況。
- const center=size.divideBy(2);
- candidates.sort((a,b)=>Math.hypot(a.anchor.x-center.x,a.anchor.y-center.y)-Math.hypot(b.anchor.x-center.x,b.anchor.y-center.y));
+ // 使用固定地理座標排序，不依畫面中心或拖曳後的像素位置排序。
+ // 地圖平移時各測站相對位置不變，因此標籤優先順序也不變，避免每次滑動就換站或消失。
+ candidates.sort((a,b)=>{
+  const latDiff=b.point.lat-a.point.lat;
+  if(Math.abs(latDiff)>1e-7)return latDiff;
+  const lngDiff=a.point.lng-b.point.lng;
+  if(Math.abs(lngDiff)>1e-7)return lngDiff;
+  return String(a.station.StationId||a.station.StationName||'').localeCompare(String(b.station.StationId||b.station.StationName||''));
+ });
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
   const anchor=item.anchor;
