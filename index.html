@@ -905,7 +905,7 @@ function updateStationNameLabels(){
  if(!map||!stationLabelLayer)return;
  stationLabelLayer.clearLayers();
  const zoom=map.getZoom();
- if(zoom<10)return;
+ if(zoom<11)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
  // 11 級起顯示名稱與數值；標籤只放在測站圓點正下方，重疊時略過。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
