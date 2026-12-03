@@ -697,6 +697,68 @@ body.light-mode .cwa-popup-grid strong{color:#183044!important}
 body.light-mode .cwa-popup .cwa-popup-time{border-top-color:#D4E1E9!important;color:#647D91!important}
 body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!important;border-color:#CBDCE6!important}
 
+
+/* 2026-12-04 專業極簡測站彈窗 */
+.leaflet-popup-content-wrapper{border-radius:15px!important;box-shadow:0 16px 42px rgba(0,0,0,.28)!important}
+.leaflet-popup-content{margin:13px 14px!important;width:300px!important;max-width:calc(100vw - 78px)!important}
+.cwa-popup{width:100%;min-width:0;padding:1px 0 0;color:#edf5fc;font-family:'DM Sans','Noto Sans TC',sans-serif}
+.cwa-popup-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:1px 1px 11px;border-bottom:1px solid rgba(155,184,204,.18)}
+.cwa-popup-heading-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cwa-popup-kicker{display:flex;align-items:center;gap:5px;color:#63cbd7;font-size:8px;font-weight:700;letter-spacing:1px}
+.cwa-popup-kicker i{width:6px;height:6px;border-radius:50%;background:#49d5a1;box-shadow:0 0 8px #49d5a1;display:inline-block}
+.cwa-popup-heading-copy>b{font-size:17px;line-height:1.3;font-weight:800;letter-spacing:.1px}
+.cwa-popup-heading-copy>small{font-size:10px;color:#9eb2c3}
+.cwa-popup-source{flex:none;padding:4px 7px;border-radius:6px;background:rgba(69,190,207,.12);color:#75d7e2;font-size:9px}
+.cwa-popup-hero{display:flex;justify-content:space-between;align-items:center;padding:13px 3px 12px}
+.cwa-popup-hero>div:first-child{display:flex;flex-direction:column;gap:3px}
+.cwa-popup-hero>div:first-child>span{font-size:10px;color:#9eb2c3}
+.cwa-popup-hero>div:first-child>strong{font-size:39px;line-height:1;font-weight:700;letter-spacing:-1.8px;color:#f3bd68;font-variant-numeric:tabular-nums}
+.cwa-popup-hero>div:first-child>strong small{font-size:16px;letter-spacing:0;margin-left:2px}
+.cwa-popup-weather{max-width:112px;text-align:right;color:#dceaf3;font-size:13px;font-weight:700;line-height:1.4}
+.cwa-popup-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:9px;background:rgba(128,159,183,.10);margin:0 0 10px}
+.cwa-popup-tab{border:0;border-radius:7px;background:transparent;color:#9eb2c3;padding:8px 3px;font:600 10px 'Noto Sans TC',sans-serif;white-space:nowrap}
+.cwa-popup-tab.active{background:#17475c;color:#eafaff;box-shadow:0 1px 4px #0002}
+.cwa-popup-page{display:none}
+.cwa-popup-page.active{display:block}
+.cwa-popup-section-label{font-size:9px;font-weight:700;color:#83a4b9;letter-spacing:.5px;margin:0 1px 7px}
+.cwa-popup-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cwa-popup-metric{min-width:0;padding:9px 10px;border:1px solid rgba(155,184,204,.13);border-radius:9px;background:rgba(112,147,174,.075);display:flex;flex-direction:column;gap:5px}
+.cwa-popup-metric>span{font-size:9px;color:#9eb2c3}
+.cwa-popup-metric>strong{font-size:14px;line-height:1.2;color:#f1f7fc;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cwa-popup-metric>strong.humidity{color:#71c9ed}
+.cwa-popup-metric>strong.rain{color:#7ed6c1}
+.cwa-popup-metric>strong.wind,.cwa-popup-metric>strong.gust{color:#83c9df}
+.cwa-popup-metric>strong.pressure{color:#d4c0f2}
+.cwa-popup-info{padding:1px 2px}
+.cwa-popup-info-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid rgba(155,184,204,.14);font-size:10px}
+.cwa-popup-info-row:last-child{border-bottom:0}
+.cwa-popup-info-row>span{color:#9eb2c3;flex:none}
+.cwa-popup-info-row>strong{color:#edf5fc;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.cwa-popup-note{font-size:9px;line-height:1.6;color:#8299ad;margin:8px 2px 0}
+.cwa-popup-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:9px 2px 1px;border-top:1px solid rgba(155,184,204,.18);font-size:9px;color:#9eb2c3}
+.cwa-popup-footer strong{color:#dbe9f3;font-size:9px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+body.light-mode .cwa-popup{color:#183044}
+body.light-mode .cwa-popup-heading{border-color:#dce6ed}
+body.light-mode .cwa-popup-kicker{color:#087e91}
+body.light-mode .cwa-popup-heading-copy>small,body.light-mode .cwa-popup-hero>div:first-child>span,body.light-mode .cwa-popup-section-label,body.light-mode .cwa-popup-metric>span,body.light-mode .cwa-popup-info-row>span,body.light-mode .cwa-popup-footer{color:#647d91}
+body.light-mode .cwa-popup-source{background:#e5f4f7;color:#14758a}
+body.light-mode .cwa-popup-hero>div:first-child>strong{color:#b87518}
+body.light-mode .cwa-popup-weather{color:#29465c}
+body.light-mode .cwa-popup-tabs{background:#edf3f7}
+body.light-mode .cwa-popup-tab{color:#60798d}
+body.light-mode .cwa-popup-tab.active{background:#d9edf4;color:#14536a}
+body.light-mode .cwa-popup-metric{background:#f3f7fa;border-color:#dce6ed}
+body.light-mode .cwa-popup-metric>strong,body.light-mode .cwa-popup-info-row>strong,body.light-mode .cwa-popup-footer strong{color:#183044}
+body.light-mode .cwa-popup-note{color:#71879a}
+body.light-mode .cwa-popup-footer{border-color:#dce6ed}
+@media(max-width:700px){
+ .leaflet-popup-content{width:286px!important;max-width:calc(100vw - 76px)!important;margin:12px!important}
+ .cwa-popup-heading-copy>b{font-size:16px}
+ .cwa-popup-hero>div:first-child>strong{font-size:36px}
+ .cwa-popup-metric{padding:8px}
+ .cwa-popup-metric>strong{font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -1165,8 +1227,17 @@ function setBasemap(name){if(!map||(!baseLayers[name]&&name!=='行政區界線')
 function addBasemapControl(){const control=L.control({position:'topright'});control.onAdd=function(){const root=L.DomUtil.create('div','leaflet-control-basemap');const settings=L.DomUtil.create('button','basemap-trigger',root);settings.type='button';settings.innerHTML='<svg class="basemap-settings-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="18" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/></svg>';settings.setAttribute('aria-label','地圖設定');settings.title='地圖設定';settings.setAttribute('aria-expanded','false');const basemapMenu=L.DomUtil.create('div','basemap-menu',root);const menuTitle=L.DomUtil.create('div','basemap-menu-title',basemapMenu);menuTitle.innerHTML='地圖設定<small>選擇底圖樣式</small>';[['標準地圖','目前道路與地名底圖'],['行政區界線','鄉鎮市區邊界與名稱'],['衛星影像','衛星空照影像']].forEach(([name])=>{const b=L.DomUtil.create('button','basemap-option',basemapMenu);b.type='button';b.dataset.basemap=name;b.innerHTML='<span class="basemap-option-label">'+name+'</span><span class="basemap-current"></span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);setBasemap(name);root.classList.remove('open');settings.setAttribute('aria-expanded','false')})});const metricGroup=L.DomUtil.create('div','metric-control-group',root);const layers=L.DomUtil.create('button','layers-trigger',metricGroup);layers.type='button';layers.innerHTML='<svg class="basemap-layers-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';layers.setAttribute('aria-label','圖層選擇');layers.title='選擇地圖圖層';layers.setAttribute('aria-expanded','false');const metricTrigger=L.DomUtil.create('button','metric-trigger',metricGroup);metricTrigger.type='button';metricTrigger.setAttribute('aria-expanded','false');const metricMenu=L.DomUtil.create('div','metric-menu',root);const metricTitle=L.DomUtil.create('div','metric-menu-title',metricMenu);metricTitle.textContent='選擇地圖觀測項目';[['temperature','🌡️ 氣溫'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度'],['wind','💨 風速'],['gust','🌬️ 陣風'],['aqi','😷 空氣 AQI']].forEach(([key,label])=>{const b=L.DomUtil.create('button','metric-option',metricMenu);b.type='button';b.dataset.metric=key;b.innerHTML='<span class="metric-option-label">'+label+'</span><span class="metric-current">目前</span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);selectMapMetric(key);root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')})});updateMapMetricControl();L.DomEvent.disableClickPropagation(root);L.DomEvent.on(settings,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('open');root.classList.remove('metric-open');settings.setAttribute('aria-expanded',String(root.classList.contains('open')));layers.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});L.DomEvent.on(layers,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('open');root.classList.remove('metric-open');layers.setAttribute('aria-expanded',String(root.classList.contains('open')));settings.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});L.DomEvent.on(metricTrigger,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('metric-open');root.classList.remove('open');metricTrigger.setAttribute('aria-expanded',String(root.classList.contains('metric-open')));settings.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false')});return root};control.addTo(map);updateMapMetricControl()}
 function cwaText(value,unit=''){if(value===null||value===undefined||value===''||['X','-99','-98'].includes(String(value).trim()))return '--';if(String(value).trim()==='T')return '微量';const n=Number(value);return Number.isFinite(n)?n+unit:String(value)+unit}
 function cwaCoordinate(station){const coords=station?.GeoInfo?.Coordinates||[];const c=coords.find(x=>String(x.CoordinateName||'').toUpperCase()==='WGS84')||coords.find(x=>Number.isFinite(Number(x.StationLatitude))&&Number.isFinite(Number(x.StationLongitude)));if(!c)return null;const lat=Number(c.StationLatitude),lon=Number(c.StationLongitude);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130?[lat,lon]:null}
-function cwaPopup(station){const w=station.WeatherElement||{},rain=station.RainfallElement?.Now?.Precipitation??w.Now?.Precipitation??w.Precipitation,obs=station.ObsTime?.DateTime||'時間未提供';const name=station.StationName||'未命名測站',id=station.StationId||'--',county=station.GeoInfo?.CountyName||'',town=station.GeoInfo?.TownName||'',temp=cwaText(w.AirTemperature,''),weather=escapeMapHtml(w.Weather||'--');return '<div class="cwa-popup"><div class="cwa-popup-head"><div><div class="cwa-popup-title">'+escapeMapHtml(name)+'</div><div class="cwa-popup-meta"><span class="cwa-popup-live">即時觀測</span><span>· '+escapeMapHtml(id)+'</span></div><div class="cwa-popup-place">'+escapeMapHtml(county+town)+'</div></div></div><div class="cwa-popup-temp"><div><div class="cwa-popup-temp-label">目前氣溫</div><div class="cwa-popup-temp-value">'+escapeMapHtml(temp)+'<small>°C</small></div></div><div class="cwa-popup-weather">'+weather+'</div></div><div class="cwa-popup-grid"><div><span>當日雨量</span><strong>'+cwaText(rain,' mm')+'</strong></div><div><span>風速</span><strong>'+cwaText(w.WindSpeed,' m/s')+'</strong></div><div><span>風向</span><strong>'+cwaText(w.WindDirection,'°')+'</strong></div><div><span>相對濕度</span><strong>'+cwaText(w.RelativeHumidity,'%')+'</strong></div><div><span>測站氣壓</span><strong>'+cwaText(w.AirPressure,' hPa')+'</strong></div><div><span>最大陣風</span><strong>'+cwaText(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,' m/s')+'</strong></div></div><small class="cwa-popup-time">觀測時間　'+escapeMapHtml(obs)+'</small></div>'}
-function escapeMapHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function cwaPopup(station){
+ const w=station.WeatherElement||{},rain=station.RainfallElement?.Now?.Precipitation??w.Now?.Precipitation??w.Precipitation,obs=station.ObsTime?.DateTime||'時間未提供';
+ const name=station.StationName||'未命名測站',id=station.StationId||'--',county=station.GeoInfo?.CountyName||'',town=station.GeoInfo?.TownName||'',temp=cwaText(w.AirTemperature,''),weather=escapeMapHtml(w.Weather||'觀測資料');
+ const coords=cwaCoordinate(station),elevation=station.GeoInfo?.StationAltitude??station.GeoInfo?.Altitude;
+ const rows=[['相對濕度',cwaText(w.RelativeHumidity,'%'),'humidity'],['累積雨量',cwaText(rain,' mm'),'rain'],['平均風速',cwaText(w.WindSpeed,' m/s'),'wind'],['風向',cwaText(w.WindDirection,'°'),'direction'],['最大陣風',cwaText(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,' m/s'),'gust'],['測站氣壓',cwaText(w.AirPressure,' hPa'),'pressure']];
+ const environment=[['能見度',cwaText(w.Visibility,' km')],['日照時數',cwaText(w.SunshineDuration,' 小時')],['日射量',cwaText(w.SunshineHours,'')],['天氣現象',weather]];
+ const rowHTML=rows.map(([label,value,kind])=>'<div class="cwa-popup-metric"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></div>').join('');
+ const envHTML=environment.map(([label,value])=>'<div class="cwa-popup-metric"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
+ const infoHTML=[['測站編號',id],['行政區',county+town||'--'],['海拔高度',elevation===undefined?'--':cwaText(elevation,' m')],['經緯度',coords?coords[0].toFixed(4)+'°, '+coords[1].toFixed(4)+'°':'--']].map(([label,value])=>'<div class="cwa-popup-info-row"><span>'+label+'</span><strong>'+escapeMapHtml(String(value))+'</strong></div>').join('');
+ return '<div class="cwa-popup"><div class="cwa-popup-heading"><div class="cwa-popup-heading-copy"><span class="cwa-popup-kicker"><i></i> CWA STATION · LIVE</span><b>'+escapeMapHtml(name)+'</b><small>'+escapeMapHtml(county+town)+'</small></div><span class="cwa-popup-source">即時觀測</span></div><div class="cwa-popup-hero"><div><span>目前氣溫</span><strong>'+escapeMapHtml(temp)+'<small>°C</small></strong></div><div class="cwa-popup-weather">'+weather+'</div></div><div class="cwa-popup-tabs" role="tablist"><button type="button" class="cwa-popup-tab active" data-cwa-page="0">即時觀測</button><button type="button" class="cwa-popup-tab" data-cwa-page="1">環境資訊</button><button type="button" class="cwa-popup-tab" data-cwa-page="2">測站資料</button></div><section class="cwa-popup-page active" data-cwa-panel="0"><div class="cwa-popup-section-label">即時氣象數據</div><div class="cwa-popup-metrics">'+rowHTML+'</div></section><section class="cwa-popup-page" data-cwa-panel="1"><div class="cwa-popup-section-label">環境觀測項目</div><div class="cwa-popup-metrics">'+envHTML+'</div><p class="cwa-popup-note">僅顯示中央氣象署此測站資料中實際提供的欄位；缺測或未提供項目以「--」表示。</p></section><section class="cwa-popup-page" data-cwa-panel="2"><div class="cwa-popup-section-label">測站基本資料</div><div class="cwa-popup-info">'+infoHTML+'</div></section><div class="cwa-popup-footer"><span>觀測時間</span><strong>'+escapeMapHtml(obs)+'</strong></div></div>';
+}
 const rainDistributionStops=[[0,'#BDBDBD'],[1,'#B4F9FB'],[2,'#5FCEF5'],[6,'#48A0F2'],[10,'#3372F5'],[15,'#4FA035'],[20,'#73F555'],[30,'#FEFE60'],[40,'#F9D450'],[50,'#F0A942'],[70,'#E74127'],[90,'#C63520'],[110,'#9C2716'],[130,'#9E2C9E'],[150,'#CB3BCC'],[200,'#EA49F4'],[300,'#F6CBF8']];
 function rainDistributionPosition(value){const n=Math.max(0,Number(value)||0);if(n>=300)return 1;for(let i=1;i<rainDistributionStops.length;i++){const v1=rainDistributionStops[i-1][0],v2=rainDistributionStops[i][0];if(n<=v2)return ((i-1)+(n-v1)/(v2-v1))/16}return 1}
 function rainDistributionColor(value){const n=Number(value);if(!Number.isFinite(n)||n<=0)return '#BDBDBD';if(n>300)return '#F6CBF8';for(let i=1;i<rainDistributionStops.length;i++){const [v1,c1]=rainDistributionStops[i-1],[v2,c2]=rainDistributionStops[i];if(n<=v2){const t=(n-v1)/(v2-v1),a=[1,3,5].map(k=>parseInt(c1.slice(k,k+2),16)),b=[1,3,5].map(k=>parseInt(c2.slice(k,k+2),16));return '#'+a.map((x,j)=>Math.round(x+(b[j]-x)*t).toString(16).padStart(2,'0')).join('').toUpperCase()}}return '#F6CBF8'}
