@@ -671,6 +671,19 @@ body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 
+
+/* Dedicated branded landing page; detailed monitoring remains on Overview */
+.home-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:320px;margin:23px 0 27px;padding:clamp(25px,5vw,54px);overflow:hidden;border:1px solid rgba(95,190,213,.2);border-radius:22px;background:radial-gradient(ellipse at 82% 50%,rgba(51,159,190,.2),transparent 34%),linear-gradient(115deg,#102b43,#102238 58%,#123c50)}
+body.light-mode .home-hero{background:radial-gradient(ellipse at 82% 50%,rgba(51,159,190,.13),transparent 34%),linear-gradient(115deg,#e4f3f7,#edf6fa 58%,#dceff4)}
+.home-hero-copy{position:relative;z-index:2;max-width:620px}.home-kicker{font-size:9px;letter-spacing:2.3px;color:var(--cyan);font-weight:700}.home-hero h2{font-size:clamp(29px,4.4vw,49px);line-height:1.25;letter-spacing:-1.4px;margin:17px 0 12px}.home-hero h2 em{font-style:normal;color:#72d5e2}.home-hero p{max-width:480px;color:#b3c7d8;font-size:12px;line-height:1.9;margin:0}.home-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:24px}.home-actions .btn{padding:12px 15px}
+.home-hero-art{position:relative;flex:0 0 290px;height:235px;display:grid;place-items:center}.home-orbit{position:absolute;border:1px solid rgba(115,211,229,.22);border-radius:50%;width:220px;height:220px}.orbit-two{width:165px;height:165px;border-style:dashed;animation:homeSpin 32s linear infinite}.home-sun{position:absolute;font-size:105px;color:#f6c875;filter:drop-shadow(0 0 35px #eebc5a55)}.home-cloud{position:absolute;font-size:68px;right:15px;bottom:28px;filter:drop-shadow(0 10px 18px #0005)}.home-art-caption{position:absolute;left:0;bottom:8px;font-size:8px;letter-spacing:2px;line-height:1.7;color:#8baabd}@keyframes homeSpin{to{transform:rotate(360deg)}}
+.home-welcome-row{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 15px}.home-welcome-row small{font-size:9px;letter-spacing:1.8px;color:var(--cyan)}.home-welcome-row h3{font-size:18px;margin:6px 0}.home-welcome-row p{font-size:10px;color:var(--muted);margin:0}.home-live-pill{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:9px;white-space:nowrap}.home-live-pill i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #62d6a7}
+.home-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.home-feature{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:185px;padding:18px;background:linear-gradient(145deg,rgba(18,39,59,.97),rgba(10,25,41,.98));transition:transform .18s ease,border-color .18s ease}.home-feature:hover{transform:translateY(-3px);border-color:rgba(66,198,210,.48)}.home-feature-icon{font-size:25px;margin-bottom:13px}.home-feature>small{font-size:8px;letter-spacing:1.4px;color:var(--cyan)}.home-feature>b{font-size:14px;margin:7px 0}.home-feature p{font-size:10px;line-height:1.7;color:var(--muted);margin:0 0 13px}.home-feature-link{font-size:9px;color:#7bd5e2;margin-top:auto}
+.home-bottom-note{display:flex;align-items:center;gap:13px;margin-top:20px;padding:16px 18px;border:1px solid var(--line);border-radius:15px;background:rgba(16,36,58,.55)}.home-bottom-note>span{font-size:25px}.home-bottom-note b{font-size:11px}.home-bottom-note p{font-size:9px;color:var(--muted);margin:5px 0 0}.home-bottom-note button{margin-left:auto}
+body.light-mode .home-hero p{color:#587286}body.light-mode .home-hero h2 em{color:#168da5}body.light-mode .home-feature{background:linear-gradient(145deg,#fff,#f2f8fb)}body.light-mode .home-bottom-note{background:#f5fafc}
+@media(max-width:850px){.home-hero-art{flex-basis:220px}.home-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.home-hero{min-height:300px;margin:14px 0 22px;padding:22px 19px}.home-hero-art{position:absolute;right:-62px;bottom:-28px;opacity:.45;transform:scale(.8)}.home-hero-copy{max-width:100%}.home-hero h2{font-size:30px}.home-hero p{max-width:290px;font-size:11px}.home-actions{gap:7px;margin-top:19px}.home-actions .btn{font-size:9px;padding:10px 11px}.home-welcome-row{align-items:flex-start;flex-direction:column}.home-welcome-row h3{font-size:16px}.home-live-pill{font-size:8px}.home-feature-grid{gap:8px}.home-feature{min-height:174px;padding:13px}.home-feature p{font-size:9px}.home-feature>b{font-size:12px}.home-bottom-note{align-items:flex-start;padding:13px}.home-bottom-note button{font-size:8px;padding:8px;margin-top:2px}}
+
 </style>
 </head>
 <body>
@@ -678,7 +691,8 @@ body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!
 <aside class="sidebar">
 <div class="brand"><div class="brand-icon">🌦</div><div><b>Xuan Weather</b><small>WEATHER INTELLIGENCE</small></div></div>
 <div class="nav-label">氣象總覽</div><nav class="nav">
-<button class="active" data-page="overview"><span class="nav-ico">▦</span>總覽首頁</button>
+<button class="active" data-page="home"><span class="nav-ico">⌂</span>首頁</button>
+<button data-page="overview"><span class="nav-ico">▦</span>總覽</button>
 <button data-page="current"><span class="nav-ico">☀</span>即時天氣</button>
 <button data-page="radar"><span class="nav-ico">⌖</span>地圖</button>
 <button data-page="forecast"><span class="nav-ico">◷</span>天氣預報</button>
@@ -690,10 +704,32 @@ body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!
 <div class="sidebar-bottom">XUAN WEATHER<br>台灣氣象資訊平台<br><span id="sidebar-time">資料同步中</span></div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">氣象總覽</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><label class="search">⌕ <input id="city-search" list="city-list" placeholder="搜尋縣市…" autocomplete="off"><datalist id="city-list"></datalist></label><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
+<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">首頁</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><label class="search">⌕ <input id="city-search" list="city-list" placeholder="搜尋縣市…" autocomplete="off"><datalist id="city-list"></datalist></label><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
 <div class="statusbar"><span><i class="status-dot" id="status-dot"></i><span id="status-text">正在連線氣象資料</span></span><span id="update-time">尚未更新</span></div>
 
-<section class="page active" id="page-overview">
+<section class="page active" id="page-home">
+  <div class="home-hero">
+    <div class="home-hero-copy">
+      <span class="home-kicker">XUAN WEATHER · TAIWAN</span>
+      <h2>掌握天氣變化，<br><em>看見全台即時動態。</em></h2>
+      <p>整合即時觀測、天氣預報與環境監測，提供清晰可靠的台灣氣象資訊。</p>
+      <div class="home-actions"><button class="btn primary" data-page="overview">進入氣象總覽　→</button><button class="btn" data-page="radar">探索全台觀測地圖</button></div>
+    </div>
+    <div class="home-hero-art" aria-hidden="true"><div class="home-orbit orbit-one"></div><div class="home-orbit orbit-two"></div><div class="home-sun">☀</div><div class="home-cloud">☁</div><span class="home-art-caption">WEATHER<br>INTELLIGENCE</span></div>
+  </div>
+  <div class="home-welcome-row"><div><small>EXPLORE XUAN WEATHER</small><h3>台灣氣象資訊，一站掌握</h3><p>從全台觀測到在地預報，快速前往你需要的資訊。</p></div><div class="home-live-pill"><i></i>氣象資料自動同步中</div></div>
+  <div class="home-feature-grid">
+    <button class="card home-feature home-feature-map" data-page="radar"><span class="home-feature-icon">🗺️</span><small>LIVE OBSERVATION</small><b>全台觀測地圖</b><p>查看中央氣象署測站分布與即時觀測數值。</p><span class="home-feature-link">開啟互動地圖　→</span></button>
+    <button class="card home-feature" data-page="forecast"><span class="home-feature-icon">🌤️</span><small>WEATHER FORECAST</small><b>天氣預報</b><p>掌握未來逐時天氣、溫度變化與七日預報。</p><span class="home-feature-link">查看天氣預報　→</span></button>
+    <button class="card home-feature" data-page="air"><span class="home-feature-icon">◌</span><small>AIR QUALITY</small><b>空氣品質</b><p>追蹤 AQI、PM2.5 與空氣品質變化。</p><span class="home-feature-link">查看空氣品質　→</span></button>
+    <button class="card home-feature" data-page="environment"><span class="home-feature-icon">⌁</span><small>ENVIRONMENT</small><b>環境監測</b><p>整合紫外線、氣壓、能見度等環境資訊。</p><span class="home-feature-link">查看環境監測　→</span></button>
+    <button class="card home-feature" data-page="current"><span class="home-feature-icon">📍</span><small>LOCAL WEATHER</small><b>所在地天氣</b><p>查看所在地即時天氣與主要環境指標。</p><span class="home-feature-link">查看即時天氣　→</span></button>
+    <button class="card home-feature" data-page="overview"><span class="home-feature-icon">📊</span><small>TAIWAN OVERVIEW</small><b>全台氣象總覽</b><p>快速掌握縣市氣象摘要、區域概況與即時極值。</p><span class="home-feature-link">進入氣象總覽　→</span></button>
+  </div>
+  <div class="home-bottom-note"><span>🌦</span><div><b>由觀測資料出發，讓天氣資訊更容易理解。</b><p>Xuan Weather 台灣氣象監測平台</p></div><button class="btn" data-page="overview">開始探索　→</button></div>
+</section>
+
+<section class="page" id="page-overview">
 <div class="overview-banner">
   <div><small>TAIWAN WEATHER INTELLIGENCE</small><h2>全台即時氣象監測</h2><p>掌握全台 22 縣市氣溫、區域差異與即時氣象極值</p></div>
   <span class="live">TAIWAN LIVE</span>
@@ -775,7 +811,7 @@ body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!
 <footer class="footer"><span>© 2026 Xuan Weather · Taiwan Weather Intelligence</span><span>Weather & Air Quality: Open-Meteo · Map: OpenStreetMap · Radar: RainViewer</span></footer>
 </main>
 </div>
-<nav class="mobile-nav"><button class="active" data-page="overview"><i>▦</i>總覽</button><button data-page="current"><i>☀</i>即時</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
+<nav class="mobile-nav"><button class="active" data-page="home"><i>⌂</i>首頁</button><button data-page="overview"><i>▦</i>總覽</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
 <datalist id="city-list"></datalist>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -820,7 +856,7 @@ function buildCities(){
  if(list)list.innerHTML=cities.map(c=>'<option value="'+c[0]+'"></option>').join('');
 }
 function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').style.background=ok?'var(--green)':'var(--amber)'}
-function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'所在地即時天氣',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';const search=$('city-search')?.closest('.search');if(search)search.style.display=page==='current'?'none':'';if(page==='current')loadImmediateLocal();if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});map.setView([23.7,120.9],8,{animate:false});loadCwaStations()},180)}
+function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={home:'Xuan Weather｜首頁',overview:'氣象總覽',current:'所在地即時天氣',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';const search=$('city-search')?.closest('.search');if(search)search.style.display=page==='current'?'none':'';if(page==='current')loadImmediateLocal();if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});map.setView([23.7,120.9],8,{animate:false});loadCwaStations()},180)}
 function chooseCity(name){const c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadAll();if(map)map.setView([c[1],c[2]],8)}
 function drawChart(id,values,unit){const el=$(id);if(!el||!values?.length)return;const W=600,H=190,L=34,R=12,T=12,B=25,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1,pts=values.map((n,i)=>[L+i*(W-L-R)/Math.max(1,values.length-1),T+(max-n)/range*(H-T-B)]);const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+' L '+pts[pts.length-1][0]+' '+(H-B)+' L '+pts[0][0]+' '+(H-B)+' Z';el.innerHTML='<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5bd1e4"/><stop offset="1" stop-color="#5bd1e4" stop-opacity="0"/></linearGradient></defs>'+[0,.33,.66,1].map(q=>'<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+q*(H-T-B))+'" y2="'+(T+q*(H-T-B))+'"/>').join('')+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+[0,Math.floor(values.length/2),values.length-1].map(i=>'<text x="'+pts[i][0]+'" y="'+(H-5)+'" text-anchor="middle">'+i+'</text>').join('')+'<text x="2" y="14">'+Math.round(max)+unit+'</text><text x="2" y="'+(H-B)+'">'+Math.round(min)+unit+'</text>'}
 function setWeatherText(id,value){const el=$(id);if(el)el.textContent=value}
