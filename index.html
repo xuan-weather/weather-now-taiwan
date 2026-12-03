@@ -932,7 +932,7 @@ function updateStationNameLabels(){
   const width=Math.max(48,Math.min(126,Math.ceil(Math.max(nameWidth,valueWidth)+10)));
   const anchor=item.anchor;
   // 僅放在測站圓點正下方；只在實際文字矩形重疊時略過。
-  const cx=anchor.x,top=anchor.y+10;
+  const cx=anchor.x,top=anchor.y+8;
   const rect={left:cx-width/2-1,right:cx+width/2+1,top:top-1,bottom:top+height+1};
   if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)continue;
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
