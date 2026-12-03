@@ -907,17 +907,13 @@ function updateStationNameLabels(){
  const zoom=map.getZoom();
  if(zoom<11)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
- // 11 級起顯示名稱與數值；標籤只放在測站圓點正下方，重疊時略過。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
- const width=zoom>=14?82:zoom>=12?98:zoom===11?104:118;
- const height=zoom>=14?34:zoom>=12?38:44;
- const gap=5;
+ const height=zoom>=14?34:zoom>=12?38:40;
  const occupied=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point))
   .map(item=>({...item,anchor:map.latLngToContainerPoint(item.point)}));
- // 使用固定地理座標排序，不依畫面中心或拖曳後的像素位置排序。
- // 地圖平移時各測站相對位置不變，因此標籤優先順序也不變，避免每次滑動就換站或消失。
+ // 固定使用地理座標排序，拖曳地圖不會改變標籤優先順序。
  candidates.sort((a,b)=>{
   const latDiff=b.point.lat-a.point.lat;
   if(Math.abs(latDiff)>1e-7)return latDiff;
@@ -927,17 +923,22 @@ function updateStationNameLabels(){
  });
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
+  const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
+  // 依每個測站實際名稱長度估算標籤寬度，不再所有標籤都用固定大寬度；
+  // 讓紅圈中有足夠空間的測站也能顯示，碰撞判斷更貼近實際文字範圍。
+  const fontSize=zoom>=14?7:zoom>=12?8:10;
+  const nameWidth=Array.from(name).reduce((sum,ch)=>sum+(/[\u0000-\u00ff]/.test(ch)?fontSize*.62:fontSize),0);
+  const valueWidth=Array.from(valueText).reduce((sum,ch)=>sum+(/[\u0000-\u00ff]/.test(ch)?fontSize*.68:fontSize*.9),0);
+  const width=Math.max(48,Math.min(126,Math.ceil(Math.max(nameWidth,valueWidth)+10)));
   const anchor=item.anchor;
-  // 標籤固定放在測站圓點正下方；若下方空間不足或與其他標籤重疊，就略過，不移到上方、左側或右側。
+  // 僅放在測站圓點正下方；只在實際文字矩形重疊時略過。
   const cx=anchor.x,top=anchor.y+10;
-  const rect={left:cx-width/2-2,right:cx+width/2+2,top:top-1,bottom:top+height+1};
-  if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)continue;
+  const rect={left:cx-width/2-1,right:cx+width/2+1,top:top-1,bottom:top+height+1};
+  if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)continue;
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
   occupied.push(rect);
-  const chosen=[cx,top];
-  const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
-  const html='<div class="cwa-station-label-card '+density+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span></div>';
-  const target=map.containerPointToLatLng(chosen);
+  const html='<div class="cwa-station-label-card '+density+'" style="width:'+width+'px;height:'+height+'px"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span></div>';
+  const target=map.containerPointToLatLng([cx,top]);
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
 }
