@@ -646,6 +646,52 @@ body.light-mode .cwa-popup-grid strong{color:#183044!important}
 body.light-mode .cwa-popup .cwa-popup-time{border-top-color:#D4E1E9!important;color:#647D91!important}
 body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!important;border-color:#CBDCE6!important}
 
+
+/* 2026-12-03：精簡浮動氣溫圖例寬度，收掉右側多餘留白；不改變色階與刻度 */
+.temperature-legend-control{
+  width:94px!important;
+  padding:7px 6px 8px!important;
+}
+.temperature-legend-scale{
+  gap:5px!important;
+}
+.temperature-legend-gradient{
+  width:14px!important;
+}
+.temperature-legend-labels{
+  min-width:32px!important;
+}
+.temperature-legend-labels span{
+  left:8px!important;
+}
+.temperature-legend-labels i.tick-mark{
+  left:-2px!important;
+  width:7px!important;
+}
+.temperature-legend-labels i.tick-mark.major{
+  left:-2px!important;
+  width:9px!important;
+}
+@media(max-width:700px){
+  .temperature-legend-control{
+    width:92px!important;
+    padding:6px 6px 7px!important;
+  }
+  .temperature-legend-scale{
+    gap:5px!important;
+  }
+  .temperature-legend-gradient{
+    width:13px!important;
+  }
+  .temperature-legend-labels{
+    min-width:30px!important;
+    font-size:8px!important;
+  }
+  .temperature-legend-labels span{
+    left:8px!important;
+  }
+}
+
 </style>
 </head>
 <body>
