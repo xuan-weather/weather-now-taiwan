@@ -371,6 +371,16 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
  color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.62)!important;
 }
 
+
+/* Zoom 11：先顯示測站名稱，數值從 Zoom 12 起顯示；碰撞時自動避讓 */
+.cwa-station-label-card.name-only{
+ height:22px!important;min-height:22px!important;padding:1px 2px!important;
+ justify-content:center!important;gap:0!important;
+}
+.cwa-station-label-card.name-only .cwa-station-label-name{
+ font-size:10px!important;font-weight:800!important;
+}
+
 </style>
 </head>
 <body>
@@ -877,13 +887,13 @@ function updateStationNameLabels(){
  if(!map||!stationLabelLayer)return;
  stationLabelLayer.clearLayers();
  const zoom=map.getZoom();
- if(zoom<12)return;
+ if(zoom<11)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
  // Zoom 10 少量顯示；11 優先測站；12-13 增加密度；14+ 依實際標籤碰撞決定。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
- const width=zoom>=14?82:zoom>=12?98:zoom===11?108:118;
- const height=zoom>=14?34:zoom>=12?38:44;
- const minAnchorGap=zoom===10?150:zoom===11?72:zoom<=13?22:0;
+ const width=zoom>=14?82:zoom>=12?98:zoom===11?104:118;
+ const height=zoom===11?22:zoom>=14?34:zoom>=12?38:44;
+ const minAnchorGap=zoom===11?48:zoom<=13?22:0;
  const occupied=[],acceptedAnchors=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point));
@@ -897,7 +907,8 @@ function updateStationNameLabels(){
   if(overlaps)continue;
   occupied.push(rect);acceptedAnchors.push(anchor);
   const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
-  const html='<div class="cwa-station-label-card '+density+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span></div>';
+  const nameOnly=zoom===11;
+  const html='<div class="cwa-station-label-card '+density+(nameOnly?' name-only':'')+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span>'+(nameOnly?'':'<span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span>')+'</div>';
   const target=map.containerPointToLatLng([anchor.x,anchor.y+10]);
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
