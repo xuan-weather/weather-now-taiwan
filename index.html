@@ -411,6 +411,30 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
 .cwa-popup-grid strong{color:#fff;font-size:12px;font-weight:700;text-align:right}
 .cwa-popup-time{display:block;border-top:1px solid rgba(180,210,230,.18);padding-top:8px;margin-top:2px;color:#a9bfd0;font-size:10px}
 
+
+/* 測站觀測彈窗依網站深淺模式同步切換文字、分隔線與關閉按鈕 */
+body:not(.light-mode) .leaflet-popup-content-wrapper,
+body:not(.light-mode) .leaflet-popup-tip{background:#10243a!important;color:#edf5fc!important}
+body:not(.light-mode) .cwa-popup{color:#edf5fc!important}
+body:not(.light-mode) .cwa-popup>small,
+body:not(.light-mode) .cwa-popup-grid span,
+body:not(.light-mode) .cwa-popup-time{color:#a9bfd0!important}
+body:not(.light-mode) .cwa-popup-grid strong{color:#fff!important}
+body:not(.light-mode) .cwa-popup-grid,
+body:not(.light-mode) .cwa-popup-time{border-color:rgba(180,210,230,.18)!important}
+body:not(.light-mode) .leaflet-popup-close-button{color:#d5e5f1!important}
+body.light-mode .leaflet-popup-content-wrapper,
+body.light-mode .leaflet-popup-tip{background:#fff!important;color:#183044!important}
+body.light-mode .cwa-popup{color:#183044!important}
+body.light-mode .cwa-popup>b{color:#183044!important}
+body.light-mode .cwa-popup>small,
+body.light-mode .cwa-popup-grid span,
+body.light-mode .cwa-popup-time{color:#647d91!important}
+body.light-mode .cwa-popup-grid strong{color:#183044!important}
+body.light-mode .cwa-popup-grid,
+body.light-mode .cwa-popup-time{border-color:#d8e4ec!important}
+body.light-mode .leaflet-popup-close-button{color:#49677d!important}
+
 </style>
 </head>
 <body>
