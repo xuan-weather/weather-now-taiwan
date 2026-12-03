@@ -892,7 +892,7 @@ function updateStationNameLabels(){
  // Zoom 10 少量顯示；11 優先測站；12-13 增加密度；14+ 依實際標籤碰撞決定。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
  const width=zoom>=14?82:zoom>=12?98:zoom===11?104:118;
- const height=zoom===11?22:zoom>=14?34:zoom>=12?38:44;
+ const height=zoom>=14?34:zoom>=12?38:44;
  const minAnchorGap=zoom===11?48:zoom<=13?22:0;
  const occupied=[],acceptedAnchors=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
@@ -907,8 +907,7 @@ function updateStationNameLabels(){
   if(overlaps)continue;
   occupied.push(rect);acceptedAnchors.push(anchor);
   const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
-  const nameOnly=zoom===11;
-  const html='<div class="cwa-station-label-card '+density+(nameOnly?' name-only':'')+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span>'+(nameOnly?'':'<span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span>')+'</div>';
+  const html='<div class="cwa-station-label-card '+density+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span></div>';
   const target=map.containerPointToLatLng([anchor.x,anchor.y+10]);
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
