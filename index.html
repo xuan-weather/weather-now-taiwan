@@ -1109,8 +1109,9 @@ function updateStationNameLabels(){
  const zoom=map.getZoom();
  if(zoom<11)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
- const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
- const height=zoom>=14?34:zoom>=12?38:40;
+ const density='normal';
+ // 測站標籤固定使用相同高度；地圖放大時不再縮小字級或標籤尺寸。
+ const height=40;
  const occupied=[];
  const candidates=cwaStations.map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point))
@@ -1128,7 +1129,7 @@ function updateStationNameLabels(){
   const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
   // 依每個測站實際名稱長度估算標籤寬度，不再所有標籤都用固定大寬度；
   // 讓紅圈中有足夠空間的測站也能顯示，碰撞判斷更貼近實際文字範圍。
-  const fontSize=zoom>=14?7:zoom>=12?8:10;
+  const fontSize=10;
   const nameWidth=Array.from(name).reduce((sum,ch)=>sum+(/[\u0000-\u00ff]/.test(ch)?fontSize*.62:fontSize),0);
   const valueWidth=Array.from(valueText).reduce((sum,ch)=>sum+(/[\u0000-\u00ff]/.test(ch)?fontSize*.68:fontSize*.9),0);
   const width=Math.max(48,Math.min(126,Math.ceil(Math.max(nameWidth,valueWidth)+10)));
