@@ -906,7 +906,7 @@ function updateStationNameLabels(){
  const zoom=map.getZoom();
  if(zoom<11)return;
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
- // 11 級起顯示名稱與數值；先嘗試測站下方，再嘗試上下左右及斜向空位，盡量保留不重疊標籤。
+ // 11 級起顯示名稱與數值；標籤只放在測站圓點正下方，重疊時略過。
  const density=zoom>=14?'dense':zoom>=12?'compact':'normal';
  const width=zoom>=14?82:zoom>=12?98:zoom===11?104:118;
  const height=zoom>=14?34:zoom>=12?38:44;
@@ -921,27 +921,13 @@ function updateStationNameLabels(){
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
   const anchor=item.anchor;
-  const placements=[
-   [0,10],
-   [0,-height-10],
-   [width/2+gap,-height/2],
-   [-width/2-gap,-height/2],
-   [width/2+gap,10],
-   [-width/2-gap,10],
-   [0,height+gap],
-   [width/2+gap,-height-10],
-   [-width/2-gap,-height-10]
-  ];
-  let chosen=null,chosenRect=null;
-  for(const [dx,dy] of placements){
-   const cx=anchor.x+dx,top=anchor.y+dy;
-   const rect={left:cx-width/2-2,right:cx+width/2+2,top:top-1,bottom:top+height+1};
-   if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)continue;
-   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
-   chosen=[cx,top];chosenRect=rect;break;
-  }
-  if(!chosen)continue;
-  occupied.push(chosenRect);
+  // 標籤固定放在測站圓點正下方；若下方空間不足或與其他標籤重疊，就略過，不移到上方、左側或右側。
+  const cx=anchor.x,top=anchor.y+10;
+  const rect={left:cx-width/2-2,right:cx+width/2+2,top:top-1,bottom:top+height+1};
+  if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)continue;
+  if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
+  occupied.push(rect);
+  const chosen=[cx,top];
   const valueText=cfg.format(item.value)+(mapMetric==='aqi'?' 模式':'');
   const html='<div class="cwa-station-label-card '+density+'"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value">'+escapeMapHtml(valueText)+'</span></div>';
   const target=map.containerPointToLatLng(chosen);
