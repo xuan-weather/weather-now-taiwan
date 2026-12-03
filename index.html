@@ -600,6 +600,19 @@ body.light-mode .cwa-popup-grid strong{color:#183044!important}
 body.light-mode .cwa-popup .cwa-popup-time{border-top-color:#D4E1E9!important;color:#647D91!important}
 body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!important;border-color:#CBDCE6!important}
 
+
+/* 測站名稱取消陰影：淺色地圖使用深藍灰字，深色模式保留淺色字 */
+.cwa-station-label-name{
+  color:#183448!important;
+  -webkit-text-stroke:0!important;
+  text-shadow:none!important;
+}
+body:not(.light-mode) .cwa-station-label-name{
+  color:#f1fbff!important;
+  -webkit-text-stroke:0!important;
+  text-shadow:none!important;
+}
+
 </style>
 </head>
 <body>
