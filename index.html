@@ -692,6 +692,49 @@ body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!
   }
 }
 
+
+/* 2026-12-03：圖例改為內容緊貼式寬度，移除右側多餘白色空間 */
+.temperature-legend-control{
+  width:74px!important;
+  max-width:calc(100vw - 16px)!important;
+  padding:6px 5px 7px!important;
+}
+.temperature-legend-title{
+  width:100%!important;
+  flex:0 0 100%!important;
+  font-size:9px!important;
+  letter-spacing:-.2px!important;
+}
+.temperature-legend-scale{
+  width:100%!important;
+  justify-content:flex-start!important;
+  gap:4px!important;
+}
+.temperature-legend-gradient{
+  width:13px!important;
+}
+.temperature-legend-labels{
+  flex:0 0 30px!important;
+  width:30px!important;
+  min-width:30px!important;
+}
+.temperature-legend-labels span{left:8px!important}
+.temperature-legend-labels i.tick-mark,
+.temperature-legend-labels i.tick-mark.major{left:-2px!important}
+@media(max-width:700px){
+  .temperature-legend-control{
+    width:74px!important;
+    padding:6px 5px 7px!important;
+  }
+  .temperature-legend-scale{gap:4px!important}
+  .temperature-legend-gradient{width:13px!important}
+  .temperature-legend-labels{
+    flex:0 0 30px!important;
+    width:30px!important;
+    min-width:30px!important;
+  }
+}
+
 </style>
 </head>
 <body>
