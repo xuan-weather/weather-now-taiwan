@@ -985,7 +985,7 @@ function initThemeToggle(){
 
 initThemeToggle();
 const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新北市',25.0169,121.4628],['桃園市',24.9937,121.301],['新竹市',24.8138,120.9675],['新竹縣',24.8387,121.0177],['苗栗縣',24.5602,120.8214],['臺中市',24.1477,120.6736],['彰化縣',24.0518,120.5161],['南投縣',23.9609,120.9719],['雲林縣',23.7092,120.4313],['嘉義市',23.4801,120.4491],['嘉義縣',23.4589,120.2919],['臺南市',22.9999,120.2269],['高雄市',22.6273,120.3014],['屏東縣',22.5519,120.5487],['宜蘭縣',24.7021,121.7378],['花蓮縣',23.9911,121.6112],['臺東縣',22.7972,121.0714],['澎湖縣',23.5711,119.5793],['金門縣',24.4493,118.3767],['連江縣',26.1605,119.9517]];
-const $=id=>document.getElementById(id);let current={name:'臺北市',lat:25.033,lon:121.5654},weatherData=null,airData=null,map=null,mapMarkers=[],stationLabelLayer=null,cwaStations=[],cwaLastUpdated=null,mapMetric='temperature',stationAqiValues=new Map(),stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
+const $=id=>document.getElementById(id);let current={name:'全台灣',lat:23.7,lon:120.9},weatherData=null,airData=null,map=null,mapMarkers=[],stationLabelLayer=null,cwaStations=[],cwaLastUpdated=null,mapMetric='temperature',stationAqiValues=new Map(),stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
 const codes={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],56:['凍毛毛雨','🌧️'],57:['凍毛毛雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],66:['凍雨','🌧️'],67:['凍雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],77:['雪粒','🌨️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],85:['陣雪','🌨️'],86:['強陣雪','🌨️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
 const wx=c=>codes[c]||['天氣資訊','🌡️'],v=(x,s='--')=>x===null||x===undefined||!Number.isFinite(Number(x))?s:x,clock=t=>t?String(t).slice(11,16):'--:--',dir=d=>['北','東北','東','東南','南','西南','西','西北'][Math.round((d%360)/45)%8]+'風',uvLabel=n=>n<3?'低':n<6?'中等':n<8?'高':n<11?'非常高':'極端',aqLabel=n=>n<=20?'良好':n<=40?'普通':n<=60?'中度污染':n<=80?'較差':n<=100?'很差':'嚴重';
 function buildCities(){
@@ -995,8 +995,8 @@ function buildCities(){
  if(list)list.innerHTML=cities.map(c=>'<option value="'+c[0]+'"></option>').join('');
 }
 function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').style.background=ok?'var(--green)':'var(--amber)'}
-function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'所在地即時天氣',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';const search=$('city-search')?.closest('.search');if(search)search.style.display=page==='current'?'none':'';if(page==='current')loadImmediateLocal();if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});map.setView([23.7,120.9],8,{animate:false});loadCwaStations()},180)}
-function chooseCity(name){const c=cities.find(x=>x[0]===name);if(!c)return;current={name:c[0],lat:c[1],lon:c[2]};buildCities();loadAll();if(map)map.setView([c[1],c[2]],8)}
+function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'即時天氣中心',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';const search=$('city-search')?.closest('.search');if(search)search.style.display='';if(page==='current'){$('immediate-location-status').textContent='目前選取地區：'+selectedArea.name+(weatherData?' · 天氣資料已同步':' · 正在載入天氣資料');if(!weatherData)loadAll()}if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});const view=getAreaView();map.setView(view.center,view.zoom,{animate:false});if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()},180)}
+function chooseCity(name){if(cities.some(x=>x[0]===name))applyAreaSelection('city',name)}
 function drawChart(id,values,unit){const el=$(id);if(!el||!values?.length)return;const W=600,H=190,L=34,R=12,T=12,B=25,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1,pts=values.map((n,i)=>[L+i*(W-L-R)/Math.max(1,values.length-1),T+(max-n)/range*(H-T-B)]);const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+' L '+pts[pts.length-1][0]+' '+(H-B)+' L '+pts[0][0]+' '+(H-B)+' Z';el.innerHTML='<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5bd1e4"/><stop offset="1" stop-color="#5bd1e4" stop-opacity="0"/></linearGradient></defs>'+[0,.33,.66,1].map(q=>'<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+q*(H-T-B))+'" y2="'+(T+q*(H-T-B))+'"/>').join('')+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+[0,Math.floor(values.length/2),values.length-1].map(i=>'<text x="'+pts[i][0]+'" y="'+(H-5)+'" text-anchor="middle">'+i+'</text>').join('')+'<text x="2" y="14">'+Math.round(max)+unit+'</text><text x="2" y="'+(H-B)+'">'+Math.round(min)+unit+'</text>'}
 function setWeatherText(id,value){const el=$(id);if(el)el.textContent=value}
 function renderWeather(d){
@@ -1126,6 +1126,55 @@ const overviewRegionGroups=[
  {name:'東部',counties:['花蓮縣','臺東縣']},
  {name:'離島',counties:['澎湖縣','金門縣','連江縣']}
 ];
+let selectedArea={type:'all',name:'全台灣'};
+function getAreaCoordinates(type=selectedArea.type,name=selectedArea.name){
+ if(type==='city'){const city=cities.find(item=>item[0]===name);return city?{lat:city[1],lon:city[2]}:{lat:23.7,lon:120.9}}
+ if(type==='region'){const group=overviewRegionGroups.find(item=>item.name===name);const members=cities.filter(city=>group&&group.counties.includes(city[0]));if(members.length)return{lat:members.reduce((sum,x)=>sum+x[1],0)/members.length,lon:members.reduce((sum,x)=>sum+x[2],0)/members.length}}
+ return{lat:23.7,lon:120.9};
+}
+function getAreaView(){const p=getAreaCoordinates();return{center:[p.lat,p.lon],zoom:selectedArea.type==='city'?10:selectedArea.type==='region'?8.5:7.8}}
+function areaMatchesCounty(county){if(selectedArea.type==='all')return true;if(selectedArea.type==='city')return county===selectedArea.name;const group=overviewRegionGroups.find(item=>item.name===selectedArea.name);return !!group&&group.counties.includes(county)}
+function stationMatchesSelectedArea(station){return areaMatchesCounty(station&&station.GeoInfo&&station.GeoInfo.CountyName||'')}
+function updateAreaPicker(){
+ const label=$('selected-area-label'),panel=$('area-picker-panel'),toggle=$('area-picker-toggle');
+ if(label)label.textContent=selectedArea.name;
+ if(toggle)toggle.setAttribute('aria-expanded',String(!!panel&&!panel.hidden));
+ if(!panel)return;
+ const regions=overviewRegionGroups.map(group=>{
+  const active=selectedArea.type==='region'&&selectedArea.name===group.name;
+  const citiesHtml=group.counties.map(name=>'<button type="button" class="area-picker-option '+(selectedArea.type==='city'&&selectedArea.name===name?'active':'')+'" data-area-type="city" data-area-name="'+name+'">'+name+'</button>').join('');
+  return '<section class="area-picker-region"><div class="area-picker-region-title"><span>'+group.name+'</span><button type="button" data-area-type="region" data-area-name="'+group.name+'" class="'+(active?'active':'')+'">查看整區</button></div><div class="area-picker-city-grid">'+citiesHtml+'</div></section>';
+ }).join('');
+ panel.innerHTML='<div class="area-picker-panel-head"><b>快速切換地區</b><small>選擇區域或縣市</small></div><button type="button" class="area-picker-all '+(selectedArea.type==='all'?'active':'')+'" data-area-type="all" data-area-name="全台灣">🌏 全台灣 · 顯示全部觀測</button>'+regions;
+}
+function applyAreaSelection(type,name){
+ if(type==='all')selectedArea={type:'all',name:'全台灣'};
+ else if(type==='region'&&overviewRegionGroups.some(group=>group.name===name))selectedArea={type:'region',name:name};
+ else if(type==='city'&&cities.some(city=>city[0]===name))selectedArea={type:'city',name:name};
+ else return;
+ const point=getAreaCoordinates();current={name:selectedArea.name,lat:point.lat,lon:point.lon};
+ try{localStorage.setItem('xuan-weather-area',JSON.stringify(selectedArea))}catch(error){}
+ const search=$('city-search');if(search)search.value=selectedArea.type==='city'?selectedArea.name:'';
+ buildCities();updateAreaPicker();
+ const panel=$('area-picker-panel'),toggle=$('area-picker-toggle');if(panel)panel.hidden=true;if(toggle)toggle.setAttribute('aria-expanded','false');
+ const status=$('immediate-location-status');if(status)status.textContent='目前選取地區：'+selectedArea.name+' · 正在更新資料';
+ loadAll();
+ if(map){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true});if(cwaStations.length)renderCwaStations(cwaStations)}
+}
+function initAreaPicker(){
+ try{const saved=JSON.parse(localStorage.getItem('xuan-weather-area')||'null');if(saved&&saved.type==='all')selectedArea={type:'all',name:'全台灣'};else if(saved&&saved.type==='region'&&overviewRegionGroups.some(group=>group.name===saved.name))selectedArea={type:'region',name:saved.name};else if(saved&&saved.type==='city'&&cities.some(city=>city[0]===saved.name))selectedArea={type:'city',name:saved.name}}catch(error){}
+ const point=getAreaCoordinates();current={name:selectedArea.name,lat:point.lat,lon:point.lon};
+ const toggle=$('area-picker-toggle'),panel=$('area-picker-panel');
+ if(toggle&&panel)toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden))});
+ updateAreaPicker();
+}
+function locateAndSelectNearestCity(lat,lon){
+ let nearest=null,best=Infinity;
+ cities.forEach(city=>{const d=(city[1]-lat)**2*Math.cos(lat*Math.PI/180)**2+(city[2]-lon)**2;if(d<best){best=d;nearest=city}});
+ if(nearest)applyAreaSelection('city',nearest[0]);
+ return nearest;
+}
+
 function overviewValidNumber(value,min,max){
  if(value===null||value===undefined||String(value).trim()==='')return NaN;
  const raw=String(value).trim().toUpperCase();
