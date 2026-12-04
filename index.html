@@ -1037,6 +1037,8 @@ body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-weather-label{color:#71808e}
 </style>
+<!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
+<link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=1">
 </head>
 <body>
 <div class="layout">
@@ -1062,6 +1064,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <header class="topbar"><div class="page-heading"><small>XUAN WEATHER · TAIWAN</small><div class="heading-title-row"><h1 id="page-title">即時天氣中心</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
 <div class="statusbar"><span><i class="status-dot" id="status-dot"></i><span id="status-text">正在連線氣象資料</span></span><span id="update-time">尚未更新</span></div>
 
+<!-- PAGE 02｜全台觀測總覽：測站統計、即時極值、區域平均 -->
 <section class="page" id="page-overview">
  <div class="module-heading"><div><span class="module-kicker">OBSERVATION CENTER</span><h2>全台觀測總覽</h2><p>整合中央氣象署自動測站，掌握全台即時觀測分布與極端值</p></div><span class="module-time" id="overview-summary-time">等待測站資料</span></div>
  <div class="overview-health-strip"><div><span class="health-dot"></span><b>測站資料狀態</b><small>僅統計具有效觀測值的測站</small></div><div class="coverage-value"><b id="ov-valid-rate">--%</b><span>氣溫資料有效率</span></div><div class="coverage-track"><i id="ov-coverage-bar"></i></div></div>
@@ -1089,6 +1092,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
  </div></section>
 </section>
 
+<!-- PAGE 01｜首頁：所在地即時天氣、今日概況、逐時與七日預報 -->
 <section class="page active" id="page-current">
   <div class="home-page-heading">
     <div><span class="home-eyebrow">XUAN WEATHER · LOCAL CONDITIONS</span><h2>即時天氣</h2><p id="immediate-location-status">正在取得天氣資料…</p></div>
@@ -1153,8 +1157,17 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
     </div>
     <div class="home-environment-extra" aria-hidden="true"><span id="m-feels">--°C</span><span id="m-humidity">--%</span><span id="m-pressure">-- hPa</span></div>
   </section>
+
+  <!-- 首頁快速入口：按鈕連到既有功能頁，不另造資料流程 -->
+  <section class="home-quick-grid" aria-label="快速前往">
+    <button type="button" data-page="overview"><span class="quick-icon">▦</span><span><strong>全台觀測總覽</strong><small>全台測站統計與即時極值</small></span></button>
+    <button type="button" data-page="radar"><span class="quick-icon">⌖</span><span><strong>全台觀測地圖</strong><small>測站分布與觀測圖層</small></span></button>
+    <button type="button" data-page="forecast"><span class="quick-icon">◷</span><span><strong>天氣預報中心</strong><small>逐時與未來一週預報</small></span></button>
+    <button type="button" data-page="air"><span class="quick-icon">◌</span><span><strong>空氣品質監測</strong><small>空品指標與微粒濃度</small></span></button>
+  </section>
 </section>
 
+<!-- PAGE 03｜天氣預報：逐時、趨勢、一週、日出日落 -->
 <section class="page" id="page-forecast">
  <div class="module-heading"><div><span class="module-kicker">FORECAST CENTER</span><h2>天氣預報中心</h2><p>掌握未來天氣變化、降雨機率與每日溫度區間</p></div><span class="module-time">資料依所選地區更新</span></div>
  <div class="forecast-subnav"><a href="#forecast-hourly-section">逐時預報</a><a href="#forecast-trend-section">氣象趨勢</a><a href="#forecast-week-section">一週預報</a><a href="#forecast-sun-section">日出日落</a></div>
@@ -1164,6 +1177,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
  <section class="module-block" id="forecast-sun-section"><div class="module-section-title"><div><span class="module-kicker">DAYLIGHT</span><h3>日照時間資訊</h3></div><span class="module-time">今日天文時間</span></div><div class="sunrise-sunset-grid"><div><span>🌅 日出時間</span><b id="forecast-sunrise">--:--</b></div><div><span>🌇 日落時間</span><b id="forecast-sunset">--:--</b></div><div><span>☀️ 日照時長</span><b id="forecast-daylight">--</b></div></div></section>
 </section>
 
+<!-- PAGE 04｜全台觀測地圖：保留原有 Leaflet、測站資料與互動邏輯 -->
 <section class="page" id="page-radar">
 <div class="map-hero-head"><div><small>TAIWAN WEATHER MAP</small><h2>全台測站觀測地圖</h2><p>中央氣象署即時測站觀測 · 點選測站圓點查看數值</p></div><span class="live">CWA LIVE</span></div>
 <div class="map-toolbar"><span class="map-layer-label">●　中央氣象署測站</span></div>
@@ -1172,6 +1186,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <p class="notice">地圖圓點代表中央氣象署實際觀測站位置；點選圓點可查看該站觀測時間、氣溫、雨量、風向風速、濕度與氣壓。無有效座標或缺測資料的測站不會以假數值呈現。</p>
 </section>
 
+<!-- PAGE 05｜空氣品質：AQI、PM2.5、PM10 與趨勢 -->
 <section class="page" id="page-air">
  <div class="module-heading"><div><span class="module-kicker">AIR QUALITY CENTER</span><h2>空氣品質監測</h2><p>追蹤空氣品質模式指標、懸浮微粒濃度與短期變化</p></div><span class="module-time" id="air-data-time">等待空品資料</span></div>
  <section class="air-overview-band"><div class="air-score-wrap"><span>EURO AQI</span><b id="aqi-score">--</b></div><div class="air-overview-copy"><span class="module-kicker">CURRENT AIR QUALITY</span><h3 id="air-grade">空氣品質載入中</h3><p id="air-place">臺灣 · 模式估算</p><small>此頁顯示 Open-Meteo 空氣品質模式資料，並非環境部官方測站即時 AQI。</small></div></section>
@@ -1184,6 +1199,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
  <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">HEALTH REFERENCE</span><h3>空氣品質健康提醒</h3></div><span class="module-time">依模式 AQI 提供參考</span></div><div class="air-advice"><b id="air-advice-title">等待空品資料</b><p id="air-advice-text">資料載入後，顯示一般性戶外活動提醒。</p></div></section>
 </section>
 
+<!-- PAGE 06｜環境監測：紫外線、氣壓、能見度與露點 -->
 <section class="page" id="page-environment">
  <div class="module-heading"><div><span class="module-kicker">ATMOSPHERIC MONITORING</span><h2>環境氣象監測</h2><p>監測紫外線、氣壓、能見度與大氣條件</p></div><span class="module-time">目前選取地區</span></div>
  <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">ENVIRONMENTAL INDICATORS</span><h3>環境即時指標</h3></div><span class="module-time">隨天氣資料同步</span></div><div class="environment-metric-grid">
