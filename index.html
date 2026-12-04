@@ -1117,7 +1117,7 @@ const overviewRegionGroups=[
 function overviewValidNumber(value,min,max){
  if(value===null||value===undefined||String(value).trim()==='')return NaN;
  const raw=String(value).trim().toUpperCase();
- if(['X','-99','-98','-990','-999','--','-','T'].includes(raw))return NaN;
+ if(raw==='T')return 0.05;if(['X','-99','-98','-990','-999','--','-'].includes(raw))return NaN;
  const number=Number(raw);
  return Number.isFinite(number)&&number>=min&&number<=max?number:NaN;
 }
