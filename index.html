@@ -1537,7 +1537,7 @@ async function loadAir(){
   const pm25=Number(c.pm2_5),pm10=Number(c.pm10),aqi=Number(c.european_aqi);
   if(!Number.isFinite(aqi)&&!Number.isFinite(pm25)&&!Number.isFinite(pm10))throw Error('空品 API 未回傳有效數值');
   const grade=Number.isFinite(aqi)?(aqi<=20?'良好':aqi<=40?'普通':aqi<=60?'中度污染':aqi<=80?'較差':aqi<=100?'很差':'嚴重'):'資料不足';
-  $('aqi-score').innerHTML=(Number.isFinite(aqi)?Math.round(aqi):'--')+'<small>EURO AQI</small>';
+  $('aqi-score').textContent=Number.isFinite(aqi)?Math.round(aqi):'--';
   $('air-grade').textContent=grade;
   $('air-place').textContent=current.name+' · Open-Meteo 模式資料 · '+(c.time||'');
   $('air-pm25').textContent=Number.isFinite(pm25)?pm25.toFixed(1)+' μg/m³':'-- μg/m³';
