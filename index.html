@@ -1183,7 +1183,7 @@ async function loadOverviewSummary(){
    return '<article class="card overview-region-card"><div><div class="region-name">'+group.name+'</div><div class="region-count">'+subset.length.toLocaleString('zh-TW')+' 站</div></div><b class="region-temp">'+(regionalMean===null?'--':regionalMean.toFixed(1))+'°C</b></article>';
   }).join('');
   const times=stations.map(station=>station.ObsTime?.DateTime).filter(Boolean).map(value=>new Date(value)).filter(date=>Number.isFinite(date.getTime())).sort((a,b)=>b-a);
-  if(status)status.textContent='資料時間 '+(times.length?times[0].toLocaleString('zh-TW',{hour12:false}):'未提供');
+  if(status)status.textContent='測站觀測 '+(times.length?times[0].toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'時間未提供');
  }catch(error){
   console.warn('[Xuan Weather] 全台 CWA 觀測摘要載入失敗',error);
   if(status)status.textContent='測站摘要載入失敗：'+(error?.message||'未知錯誤');
@@ -1231,9 +1231,9 @@ async function loadAll(){
    finally{clearTimeout(timer)}
    renderWeather(d);
    weatherSyncSucceeded=true;
-   $('update-time').textContent='資料時間 '+new Date(d.current.time).toLocaleString('zh-TW',{hour12:false});
+   $('update-time').textContent=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+' 更新';
    $('sidebar-time').textContent='最後同步 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
-   setStatus('氣象資料同步完成');
+   setStatus('資料已更新');
    const airOK=await loadAir();
    if(!airOK)setStatus('氣象資料已更新；空氣品質資料暫時無法載入',true);
    await summaryPromise;
