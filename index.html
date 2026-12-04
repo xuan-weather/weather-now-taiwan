@@ -1342,7 +1342,7 @@ const mapMetricConfig={
  temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
  rain:{label:'雨量（mm）',icon:'🌧️',unit:'mm',min:0,max:300,ticks:[300,200,150,130,110,90,70,50,40,30,20,15,10,6,2,1,0],value:(w,station)=>cwaRainValue(w,station),format:v=>v.toFixed(1)+' mm'},
  feels:{label:'體感溫度',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>{const t=cwaTemperatureValue(w.AirTemperature),rh=cwaMapNumber(w.RelativeHumidity,0,100),wind=cwaMapNumber(w.WindSpeed,0,80);if(!Number.isFinite(t)||!Number.isFinite(rh)||!Number.isFinite(wind))return NaN;const e=(rh/100)*6.105*Math.exp(17.27*t/(237.7+t));return t+0.33*e-0.70*wind-4},format:v=>v.toFixed(1)+'°C'},
- humidity:{label:'濕度',icon:'💧',unit:'%',min:0,max:100,ticks:[100,80,60,40,20,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
+ humidity:{label:'濕度',icon:'💧',unit:'%',min:0,max:100,ticks:[100,90,70,50,30,10,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
  wind:{label:'風速',icon:'💨',unit:'m/s',min:0,max:20,ticks:[20,15,10,5,0],value:w=>cwaMapNumber(w.WindSpeed,0,100),format:v=>v.toFixed(1)+' m/s'},
  gust:{label:'陣風',icon:'🌬️',unit:'m/s',min:0,max:30,ticks:[30,25,20,15,10,5,0],value:w=>cwaMapNumber(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,0,120),format:v=>v.toFixed(1)+' m/s'},
  aqi:{label:'空氣 AQI',icon:'😷',unit:'AQI',min:0,max:150,ticks:[150,125,100,75,50,25,0],value:(w,station)=>stationAqiValues.get(String(station.StationId||''))??NaN,format:v=>Math.round(v)+' AQI'}
