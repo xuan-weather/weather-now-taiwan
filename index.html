@@ -14,92 +14,115 @@
 @media(max-width:700px){.layout{display:block;padding-bottom:65px}.sidebar{display:none}.main{padding:0 13px 28px}.topbar{height:auto;min-height:70px;align-items:flex-start;flex-direction:column;justify-content:center;padding:12px 0;gap:10px}.tools{width:100%}.search{flex:1;width:auto}.page-heading h1{font-size:15px}.statusbar{font-size:8px}.page-intro h2{font-size:18px}.current{padding:19px 17px;min-height:0}.current-main{gap:14px}.temp{font-size:68px}.weather-icon{font-size:50px}.stats{grid-template-columns:repeat(3,1fr);row-gap:13px}.stat b{font-size:13px}.side-card{padding:15px}.three-col{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-grid{grid-template-columns:repeat(2,1fr)}#weather-map{height:390px}.mobile-nav{position:fixed;display:flex;bottom:0;left:0;right:0;z-index:50;background:#091725f5;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:7px 4px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}.mobile-nav button{border:0;background:none;color:#8198b0;font-size:8px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 7px}.mobile-nav button.active{color:#73d9e9}.mobile-nav i{font-style:normal;font-size:17px}.page-intro{align-items:flex-start}.aqi-band{padding:14px}.aqi-score{width:78px;height:78px;font-size:23px}.day{grid-template-columns:60px 25px 33px minmax(35px,1fr) 32px;gap:6px;font-size:10px}}
 
 
-/* New local-weather homepage */
-.home-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:19px 0 16px}
-.home-eyebrow,.home-section-kicker{display:block;color:var(--cyan);font-size:9px;font-weight:700;letter-spacing:1.7px}
-.home-page-heading h2{font-size:24px;letter-spacing:-.5px;margin:5px 0 4px}
-.home-page-heading p{font-size:10px;color:var(--muted);margin:0;line-height:1.6}
-.home-live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(98,214,167,.28);border-radius:99px;color:var(--green);font-size:9px;white-space:nowrap}
-.home-live i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
-.home-hero{padding:21px 22px 17px;overflow:hidden;background:linear-gradient(120deg,#123a55 0%,#10263e 54%,#0b1c30 100%);border-color:rgba(77,184,211,.3);position:relative}
-.home-hero:after{content:"";position:absolute;width:260px;height:260px;right:-100px;top:-140px;border-radius:50%;background:radial-gradient(circle,rgba(54,185,220,.2),transparent 68%);pointer-events:none}
-.home-hero-top,.home-hero-top>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.home-hero-top{justify-content:space-between;position:relative;z-index:1}
-.home-hero-top strong{font-size:16px;color:#f4fbff}
-.home-location-pin{color:#6cdaee;font-size:19px}
-.home-location-tag{border:1px solid rgba(87,197,222,.38);background:rgba(39,148,177,.13);border-radius:99px;padding:4px 8px;color:#8fe3f0;font-size:9px}
-.home-data-time{font-size:9px;color:#9bb7ca}
-.home-hero-main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(220px,.95fr);gap:22px;align-items:center;padding:22px 0 19px}
-.home-temp-line{display:flex;align-items:center;gap:13px}
-.home-temperature-block .temp{font-size:clamp(66px,8vw,88px);letter-spacing:-5px;color:#f5fbff}
-.home-temperature-block .weather-icon{font-size:55px}
-.home-temperature-block .condition{font-size:17px;color:#fff;margin:6px 0}
-.home-temperature-block .muted{color:#b4cbdc;font-size:11px}
-.home-primary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;border-left:1px solid rgba(172,210,228,.18);padding-left:20px}
-.home-primary-metrics>div{padding:10px 0;border-bottom:1px solid rgba(172,210,228,.13)}
-.home-primary-metrics>div:nth-last-child(-n+2){border-bottom:0}
-.home-primary-metrics span,.home-hero-footer span{display:block;color:#a9c1d2;font-size:9px;margin-bottom:6px}
-.home-primary-metrics b{font-size:17px;color:#f2f9ff;font-weight:700}
-.home-hero-footer{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(172,210,228,.18);padding-top:13px;gap:12px}
-.home-hero-footer b{font-size:13px;color:#f2f9ff}
-.home-panel{padding:17px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(17,39,59,.88),rgba(10,26,43,.94))}
-.home-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
-.home-section-head h3{font-size:15px;margin:4px 0 0}
-.home-section-kicker{font-size:8px;letter-spacing:1.5px}
-.home-text-link{border:0;background:transparent;color:#69d3e5;font-size:10px;padding:5px 0;white-space:nowrap}
-.home-hourly{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);gap:8px;overflow-x:auto;padding:1px 1px 5px;scrollbar-width:thin}
-.home-hour{min-width:0;text-align:center;border:1px solid rgba(130,174,203,.16);background:rgba(9,27,45,.62);border-radius:13px;padding:11px 5px}
-.home-hour.is-now{border-color:#43bfd4;background:rgba(22,104,133,.28);box-shadow:inset 0 0 0 1px rgba(67,191,212,.1)}
-.home-hour small{display:block;color:#a7bfd0;font-size:9px}
-.home-hour .ico{font-size:22px;margin:8px 0}
-.home-hour b{display:block;font-size:14px;color:#f3f9ff}
-.home-hour em{display:block;font-style:normal;font-size:9px;color:#72d3e5;margin-top:5px}
-.home-daily{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
-.home-day{border:1px solid rgba(130,174,203,.15);background:rgba(9,27,45,.48);border-radius:12px;padding:10px 5px;text-align:center;min-width:0}
-.home-day small{display:block;color:#b0c5d4;font-size:9px}
-.home-day .date{display:block;color:#7f9db2;font-size:8px;margin-top:3px}
-.home-day .ico{display:block;font-size:21px;margin:9px 0}
-.home-day b{display:block;color:#f3f9ff;font-size:12px}
-.home-day em{display:block;color:#a5bac9;font-size:9px;font-style:normal;margin-top:4px}
-.home-environment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.home-environment-item{background:rgba(8,26,44,.56);border:1px solid rgba(130,174,203,.15);border-radius:12px;padding:12px}
-.home-environment-item span{display:block;color:#a8bfd0;font-size:9px}
-.home-environment-item b{display:block;color:#f3f9ff;font-size:16px;margin-top:7px}
-.home-environment-extra{display:none}
-body.light-mode .home-hero{background:linear-gradient(120deg,#e2f4f8,#eaf3f9 58%,#d8eaf2);border-color:#b8dbe5}
-body.light-mode .home-hero-top strong,body.light-mode .home-temperature-block .temp,body.light-mode .home-temperature-block .condition,body.light-mode .home-primary-metrics b,body.light-mode .home-hero-footer b,body.light-mode .home-hour b,body.light-mode .home-day b,body.light-mode .home-environment-item b{color:#17364b}
-body.light-mode .home-data-time,body.light-mode .home-temperature-block .muted,body.light-mode .home-primary-metrics span,body.light-mode .home-hero-footer span,body.light-mode .home-hour small,body.light-mode .home-day small,body.light-mode .home-day em,body.light-mode .home-environment-item span{color:#617b90}
-body.light-mode .home-primary-metrics{border-color:rgba(49,83,108,.2)}
-body.light-mode .home-primary-metrics>div,body.light-mode .home-hero-footer{border-color:rgba(49,83,108,.16)}
-body.light-mode .home-panel{background:linear-gradient(145deg,#fff,#f2f8fb);border-color:rgba(49,83,108,.16)}
-body.light-mode .home-hour,body.light-mode .home-day,body.light-mode .home-environment-item{background:#f1f7fa;border-color:rgba(49,83,108,.14)}
-body.light-mode .home-hour.is-now{background:#e0f3f7;border-color:#8acbd8}
-body.light-mode .home-hour em{color:#087f99}
-body.light-mode .home-day .date{color:#7890a2}
-body.light-mode .home-location-tag{background:#d7f0f5;border-color:#a2d5df;color:#17677d}
-@media(max-width:700px){
- .home-page-heading{margin:14px 0 13px;align-items:center}
- .home-page-heading h2{font-size:21px}
- .home-hero{padding:17px 15px 14px;border-radius:19px}
- .home-hero-main{grid-template-columns:minmax(0,1fr) minmax(132px,.82fr);gap:12px;padding:18px 0 15px}
- .home-temperature-block .temp{font-size:clamp(56px,14vw,70px);letter-spacing:-4px}
- .home-temperature-block .weather-icon{font-size:39px}
- .home-primary-metrics{padding-left:12px;gap:0 8px}
- .home-primary-metrics>div{padding:8px 0}
- .home-primary-metrics b{font-size:13px}
- .home-primary-metrics span{font-size:8px}
- .home-hero-footer{padding-top:11px}
- .home-panel{padding:14px 12px;border-radius:16px}
- .home-section-head h3{font-size:14px}
- .home-hourly{grid-auto-columns:68px;gap:6px}
- .home-hour{padding:10px 4px}
- .home-daily{grid-template-columns:repeat(7,68px);overflow-x:auto;padding-bottom:5px}
- .home-day{padding:9px 4px}
- .home-environment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .home-environment-item{padding:11px}
- .home-environment-item b{font-size:15px}
- .home-live{font-size:8px;padding:6px 8px}
+/* Homepage C: professional weather dashboard, paired light/dark themes */
+#page-current .home-page-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:18px 0 16px}
+#page-current .home-eyebrow,#page-current .home-section-kicker{display:block;color:var(--cyan);font-size:9px;font-weight:750;letter-spacing:1.55px}
+#page-current .home-page-heading h2{font-size:24px;letter-spacing:-.4px;margin:5px 0 4px}
+#page-current .home-page-heading p{font-size:10px;color:var(--muted);margin:0;line-height:1.55}
+#page-current .home-update{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;white-space:nowrap;padding-bottom:3px}
+#page-current .home-update i{width:7px;height:7px;border-radius:50%;background:#25c58a;box-shadow:0 0 0 4px rgba(37,197,138,.12)}
+#page-current .home-dashboard-top{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(245px,.8fr);gap:14px;align-items:stretch}
+#page-current .home-hero,#page-current .home-today-card{border:1px solid var(--line);border-radius:18px;box-shadow:0 7px 22px rgba(0,0,0,.08)}
+#page-current .home-hero{padding:20px 22px 16px;background:#10263b;border-color:rgba(94,166,201,.25);color:#f3f8fc}
+#page-current .home-hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#page-current .home-place{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#page-current .home-place strong{font-size:19px;color:inherit}
+#page-current .home-location-pin{font-size:21px;color:#56c5df}
+#page-current .home-location-tag{font-size:9px;padding:4px 9px;border-radius:99px;border:1px solid rgba(93,193,220,.35);color:#91ddec;background:rgba(48,151,180,.12)}
+#page-current .home-observed{font-size:9px;color:#9db6c8}
+#page-current .home-weather-main{display:flex;align-items:center;min-height:158px;padding:15px 0 18px}
+#page-current .home-temperature-block{min-width:0}
+#page-current .home-temp-line{display:flex;align-items:center;gap:13px}
+#page-current .home-temperature-block .temp{font-size:clamp(68px,8vw,88px);font-weight:750;letter-spacing:-5px;line-height:1;color:#fff}
+#page-current .home-temperature-block .weather-icon{font-size:49px}
+#page-current .home-temperature-block .condition{font-size:17px;font-weight:650;color:#f5fbff;margin:7px 0 4px}
+#page-current .home-temperature-block .muted{font-size:11px;color:#a9c0d0}
+#page-current .home-primary-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgba(183,211,229,.18);padding-top:14px;gap:0}
+#page-current .home-primary-metrics>div{padding:2px 12px;border-right:1px solid rgba(183,211,229,.18);min-width:0}
+#page-current .home-primary-metrics>div:first-child{padding-left:0}
+#page-current .home-primary-metrics>div:last-child{border-right:0;padding-right:0}
+#page-current .home-primary-metrics span,#page-current .home-hero-footer span{display:block;color:#a9c0d0;font-size:9px;margin-bottom:6px}
+#page-current .home-primary-metrics b{display:block;font-size:clamp(13px,1.6vw,17px);color:#f3f8fc;white-space:nowrap}
+#page-current .home-hero-footer{display:flex;gap:25px;border-top:1px solid rgba(183,211,229,.13);margin-top:13px;padding-top:11px}
+#page-current .home-hero-footer>div{min-width:0}
+#page-current .home-hero-footer b{font-size:12px;color:#f3f8fc}
+#page-current .home-today-card{padding:19px 19px 14px;background:var(--card);color:var(--text)}
+#page-current .home-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+#page-current .home-section-head h3{font-size:15px;margin:4px 0 0;color:var(--text)}
+#page-current .home-section-kicker{font-size:8px;letter-spacing:1.45px}
+#page-current .home-today-icon{font-size:23px;color:var(--cyan);font-weight:700}
+#page-current .home-today-list{margin-top:8px}
+#page-current .home-today-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+#page-current .home-today-row:last-child{border-bottom:0}
+#page-current .home-today-row>span{display:flex;align-items:center;gap:9px}
+#page-current .home-today-row b{font-size:15px;color:var(--text);white-space:nowrap}
+#page-current .today-symbol{font-style:normal;font-size:14px;color:var(--cyan);width:17px;text-align:center}
+#page-current .home-forecast-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:14px;margin-top:14px}
+#page-current .home-panel{padding:16px;border:1px solid var(--line);border-radius:17px;background:var(--card);color:var(--text);box-shadow:0 5px 18px rgba(0,0,0,.045)}
+#page-current .home-text-link{border:0;background:transparent;color:var(--cyan);font-size:10px;padding:5px 0;white-space:nowrap}
+#page-current .home-hourly{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(58px,1fr);gap:7px;overflow-x:auto;padding:1px 1px 5px;scrollbar-width:thin}
+#page-current .home-hour{min-width:0;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:10px 4px}
+#page-current .home-hour.is-now{border-color:var(--cyan);background:var(--soft-cyan)}
+#page-current .home-hour small{display:block;color:var(--muted);font-size:9px}
+#page-current .home-hour .ico{font-size:21px;margin:8px 0}
+#page-current .home-hour b{display:block;font-size:14px;color:var(--text)}
+#page-current .home-hour em{display:block;font-style:normal;font-size:9px;color:var(--muted);margin-top:5px}
+#page-current .home-daily{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#page-current .home-day{border-right:1px solid var(--line);padding:8px 3px;text-align:center;min-width:0}
+#page-current .home-day:last-child{border-right:0}
+#page-current .home-day small{display:block;color:var(--text);font-size:9px;font-weight:650}
+#page-current .home-day .date{display:block;color:var(--muted);font-size:8px;margin-top:3px}
+#page-current .home-day .ico{display:block;font-size:19px;margin:8px 0}
+#page-current .home-day b{display:block;color:var(--text);font-size:11px}
+#page-current .home-day em{display:block;color:var(--muted);font-size:9px;font-style:normal;margin-top:4px}
+#page-current .home-environment-panel{margin-top:14px}
+#page-current .home-environment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#page-current .home-environment-item{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:12px}
+#page-current .home-environment-item span{display:block;color:var(--muted);font-size:9px}
+#page-current .home-environment-item b{display:block;color:var(--text);font-size:15px;margin-top:7px}
+#page-current .home-environment-extra{display:none}
+body.light-mode #page-current .home-hero{background:#fff;color:#142d45;border-color:#d8e2eb}
+body.light-mode #page-current .home-temperature-block .temp,body.light-mode #page-current .home-temperature-block .condition,body.light-mode #page-current .home-primary-metrics b,body.light-mode #page-current .home-hero-footer b{color:#142d45}
+body.light-mode #page-current .home-observed,body.light-mode #page-current .home-temperature-block .muted,body.light-mode #page-current .home-primary-metrics span,body.light-mode #page-current .home-hero-footer span{color:#6b7f91}
+body.light-mode #page-current .home-primary-metrics>div,body.light-mode #page-current .home-primary-metrics{border-color:#e0e8ef}
+body.light-mode #page-current .home-location-tag{background:#edf8fb;border-color:#c6e5ed;color:#16758b}
+body:not(.light-mode) #page-current .home-today-card,body:not(.light-mode) #page-current .home-panel{background:#10263b;border-color:rgba(94,166,201,.22)}
+body:not(.light-mode) #page-current .home-today-row{border-color:rgba(183,211,229,.15)}
+body:not(.light-mode) #page-current .home-today-row b,body:not(.light-mode) #page-current .home-section-head h3,body:not(.light-mode) #page-current .home-day small,body:not(.light-mode) #page-current .home-day b,body:not(.light-mode) #page-current .home-hour b,body:not(.light-mode) #page-current .home-environment-item b{color:#f3f8fc}
+body:not(.light-mode) #page-current .home-hour,body:not(.light-mode) #page-current .home-day,body:not(.light-mode) #page-current .home-environment-item{background:#0c1e30;border-color:rgba(130,174,203,.17)}
+body:not(.light-mode) #page-current .home-hour.is-now{background:rgba(25,125,151,.22);border-color:#45bdd2}
+@media(max-width:900px){
+ #page-current .home-dashboard-top{grid-template-columns:minmax(0,1.25fr) minmax(220px,.85fr)}
+ #page-current .home-forecast-grid{grid-template-columns:1fr}
 }
+@media(max-width:700px){
+ #page-current .home-page-heading{margin:13px 0;align-items:center}
+ #page-current .home-page-heading h2{font-size:21px}
+ #page-current .home-dashboard-top{grid-template-columns:1fr;gap:10px}
+ #page-current .home-hero{padding:16px 15px 13px;border-radius:16px}
+ #page-current .home-weather-main{min-height:126px;padding:12px 0 15px}
+ #page-current .home-temperature-block .temp{font-size:67px;letter-spacing:-4px}
+ #page-current .home-temperature-block .weather-icon{font-size:39px}
+ #page-current .home-temperature-block .condition{font-size:15px}
+ #page-current .home-primary-metrics>div{padding:2px 7px}
+ #page-current .home-primary-metrics>div:first-child{padding-left:0}
+ #page-current .home-primary-metrics span{font-size:8px}
+ #page-current .home-primary-metrics b{font-size:12px}
+ #page-current .home-hero-footer{gap:18px}
+ #page-current .home-today-card{padding:14px 15px 8px}
+ #page-current .home-today-row{padding:10px 0}
+ #page-current .home-forecast-grid{grid-template-columns:1fr;gap:10px;margin-top:10px}
+ #page-current .home-panel{padding:13px 11px;border-radius:14px}
+ #page-current .home-section-head h3{font-size:14px}
+ #page-current .home-hourly{grid-auto-columns:62px;gap:6px}
+ #page-current .home-hour{padding:9px 3px}
+ #page-current .home-daily{grid-template-columns:repeat(7,61px);overflow-x:auto;padding-bottom:5px}
+ #page-current .home-day{padding:8px 3px}
+ #page-current .home-environment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-current .home-environment-item{padding:10px}
+ #page-current .home-environment-item b{font-size:14px}
+}
+
 
 /* Overview cleanup */
 .taiwan-summary-grid,.taiwan-summary-card{display:none!important}
@@ -991,45 +1014,69 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 </section>
 
 <section class="page active" id="page-current">
-<div class="home-page-heading">
-  <div><span class="home-eyebrow">LOCAL WEATHER · XUAN WEATHER</span><h2>所在地天氣</h2><p id="immediate-location-status">正在取得天氣資料…</p></div>
-  <span class="home-live"><i></i>即時觀測</span>
-</div>
-<article class="home-hero card">
-  <div class="home-hero-top"><div><span class="home-location-pin">⌖</span><strong id="current-place">臺北市</strong><span class="home-location-tag">目前位置</span></div><span class="home-data-time" id="home-data-time">資料同步中</span></div>
-  <div class="home-hero-main">
-    <div class="home-temperature-block"><div class="home-temp-line"><b class="temp" id="current-temp">--°</b><span class="weather-icon" id="current-icon">🌤️</span></div><div class="condition" id="current-condition">資料載入中</div><div class="muted" id="current-feels">體感溫度 --°C</div></div>
-    <div class="home-primary-metrics">
-      <div><span>相對濕度</span><b id="c-humidity">--%</b></div>
-      <div><span>平均風速</span><b id="c-wind">-- km/h</b></div>
-      <div><span>最大陣風</span><b id="c-gust">-- km/h</b></div>
-      <div><span>氣壓</span><b id="c-pressure">-- hPa</b></div>
+  <div class="home-page-heading">
+    <div><span class="home-eyebrow">XUAN WEATHER · LOCAL CONDITIONS</span><h2>即時天氣</h2><p id="immediate-location-status">正在取得天氣資料…</p></div>
+    <div class="home-update"><i></i><span id="home-data-time">資料同步中</span></div>
+  </div>
+
+  <div class="home-dashboard-top">
+    <article class="home-hero card">
+      <div class="home-hero-top">
+        <div class="home-place"><span class="home-location-pin">⌖</span><strong id="current-place">臺北市</strong><span class="home-location-tag">目前位置</span></div>
+        <span class="home-observed">即時觀測</span>
+      </div>
+      <div class="home-weather-main">
+        <div class="home-temperature-block">
+          <div class="home-temp-line"><b class="temp" id="current-temp">--°</b><span class="weather-icon" id="current-icon">🌤️</span></div>
+          <div class="condition" id="current-condition">資料載入中</div>
+          <div class="muted" id="current-feels">體感溫度 --°C</div>
+        </div>
+      </div>
+      <div class="home-primary-metrics">
+        <div><span>濕度</span><b id="c-humidity">--%</b></div>
+        <div><span>風速</span><b id="c-wind">-- km/h</b></div>
+        <div><span>陣風</span><b id="c-gust">-- km/h</b></div>
+        <div><span>氣壓</span><b id="c-pressure">-- hPa</b></div>
+      </div>
+      <div class="home-hero-footer">
+        <div><span>雲量</span><b id="c-cloud">--%</b></div>
+        <div><span>目前降雨</span><b id="c-rain">-- mm</b></div>
+        <div><span>風向</span><b id="c-dir">--</b></div>
+      </div>
+    </article>
+
+    <aside class="home-today-card card">
+      <div class="home-section-head"><div><span class="home-section-kicker">TODAY AT A GLANCE</span><h3>今日概況</h3></div><span class="home-today-icon">▥</span></div>
+      <div class="home-today-list">
+        <div class="home-today-row"><span><i class="today-symbol">↑</i>今日高溫</span><b id="home-today-high">--°C</b></div>
+        <div class="home-today-row"><span><i class="today-symbol">↓</i>今日低溫</span><b id="home-today-low">--°C</b></div>
+        <div class="home-today-row"><span><i class="today-symbol">☂</i>降雨機率</span><b id="home-today-rain">--%</b></div>
+        <div class="home-today-row"><span><i class="today-symbol">☼</i>紫外線</span><b id="home-today-uv">--</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="home-forecast-grid">
+    <section class="home-panel section">
+      <div class="home-section-head"><div><span class="home-section-kicker">NEXT HOURS</span><h3>逐時天氣預報</h3></div><button class="home-text-link" data-page="forecast">完整預報　→</button></div>
+      <div class="home-hourly" id="home-hourly"><div class="empty">正在載入逐時預報…</div></div>
+    </section>
+    <section class="home-panel section">
+      <div class="home-section-head"><div><span class="home-section-kicker">7-DAY OUTLOOK</span><h3>一週天氣預報</h3></div><button class="home-text-link" data-page="forecast">查看詳細　→</button></div>
+      <div class="home-daily" id="home-daily"><div class="empty">正在載入七日預報…</div></div>
+    </section>
+  </div>
+
+  <section class="home-panel section home-environment-panel">
+    <div class="home-section-head"><div><span class="home-section-kicker">ATMOSPHERE</span><h3>環境即時資訊</h3></div><button class="home-text-link" data-page="environment">環境監測　→</button></div>
+    <div class="home-environment-grid">
+      <div class="home-environment-item"><span>露點溫度</span><b id="c-dew">--°C</b></div>
+      <div class="home-environment-item"><span>能見度</span><b id="c-vis">-- km</b></div>
+      <div class="home-environment-item"><span>地面氣壓</span><b id="c-surface">-- hPa</b></div>
+      <div class="home-environment-item"><span>紫外線指數</span><b id="c-uv">--</b></div>
     </div>
-  </div>
-  <div class="home-hero-footer">
-    <div><span>雲量</span><b id="c-cloud">--%</b></div>
-    <div><span>目前降雨</span><b id="c-rain">-- mm</b></div>
-    <div><span>風向</span><b id="c-dir">--</b></div>
-  </div>
-</article>
-<section class="home-panel section">
-  <div class="home-section-head"><div><span class="home-section-kicker">NEXT HOURS</span><h3>逐時天氣</h3></div><button class="home-text-link" data-page="forecast">完整預報　→</button></div>
-  <div class="home-hourly" id="home-hourly"><div class="empty">正在載入逐時預報…</div></div>
-</section>
-<section class="home-panel section">
-  <div class="home-section-head"><div><span class="home-section-kicker">7-DAY OUTLOOK</span><h3>未來一週</h3></div><button class="home-text-link" data-page="forecast">查看詳細　→</button></div>
-  <div class="home-daily" id="home-daily"><div class="empty">正在載入七日預報…</div></div>
-</section>
-<section class="home-panel section">
-  <div class="home-section-head"><div><span class="home-section-kicker">ATMOSPHERE</span><h3>環境即時資訊</h3></div><button class="home-text-link" data-page="environment">環境監測　→</button></div>
-  <div class="home-environment-grid">
-    <div class="home-environment-item"><span>露點溫度</span><b id="c-dew">--°C</b></div>
-    <div class="home-environment-item"><span>能見度</span><b id="c-vis">-- km</b></div>
-    <div class="home-environment-item"><span>地面氣壓</span><b id="c-surface">-- hPa</b></div>
-    <div class="home-environment-item"><span>紫外線指數</span><b id="c-uv">--</b></div>
-  </div>
-  <div class="home-environment-extra" aria-hidden="true"><span id="m-feels">--°C</span><span id="m-humidity">--%</span><span id="m-pressure">-- hPa</span></div>
-</section>
+    <div class="home-environment-extra" aria-hidden="true"><span id="m-feels">--°C</span><span id="m-humidity">--%</span><span id="m-pressure">-- hPa</span></div>
+  </section>
 </section>
 
 <section class="page" id="page-forecast">
@@ -1132,6 +1179,12 @@ function renderHomeForecast(data,label){
   });
   dailyEl.innerHTML=items.length?items.join(''):'<div class="empty">目前沒有七日預報資料</div>';
  }
+ const todayHigh=Number(day.temperature_2m_max?.[0]),todayLow=Number(day.temperature_2m_min?.[0]);
+ const todayRain=Number(day.precipitation_probability_max?.[0]),todayUv=Number(day.uv_index_max?.[0]);
+ setWeatherText('home-today-high',Number.isFinite(todayHigh)?Math.round(todayHigh)+'°C':'--°C');
+ setWeatherText('home-today-low',Number.isFinite(todayLow)?Math.round(todayLow)+'°C':'--°C');
+ setWeatherText('home-today-rain',Number.isFinite(todayRain)?Math.round(todayRain)+'%':'--%');
+ setWeatherText('home-today-uv',Number.isFinite(todayUv)?todayUv+'（'+uvLabel(todayUv)+'）':'--');
  const timeEl=$('home-data-time');
  if(timeEl)timeEl.textContent='資料時間 '+new Date(data.current.time).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  if(label)setWeatherText('current-place',label);
