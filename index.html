@@ -1159,7 +1159,7 @@ function applyAreaSelection(type,name){
  buildCities();updateAreaPicker();
  const panel=$('area-picker-panel'),toggle=$('area-picker-toggle');if(panel)panel.hidden=true;if(toggle)toggle.setAttribute('aria-expanded','false');
  const status=$('immediate-location-status');if(status)status.textContent='目前選取地區：'+selectedArea.name+' · 正在更新資料';
- loadAll();
+ if(weatherSyncInFlight){const selectedName=selectedArea.name;weatherSyncInFlight.finally(()=>{if(current.name===selectedName)loadAll()})}else loadAll();
  if(map){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true});if(cwaStations.length)renderCwaStations(cwaStations)}
 }
 function initAreaPicker(){
@@ -1246,7 +1246,7 @@ async function loadOverviewSummary(){
    return '<article class="card overview-region-card"><div><div class="region-name">'+group.name+'</div><div class="region-count">'+subset.length.toLocaleString('zh-TW')+' 站</div></div><b class="region-temp">'+(regionalMean===null?'--':regionalMean.toFixed(1))+'°C</b></article>';
   }).join('');
   const overviewTitle=document.querySelector('#page-overview .overview-section-title');if(overviewTitle)overviewTitle.childNodes[0].textContent='📊 '+(selectedArea.type==='all'?'全台觀測概況':selectedArea.name+'觀測概況');
-   const times=stations.map(station=>station.ObsTime?.DateTime).filter(Boolean).map(value=>new Date(value)).filter(date=>Number.isFinite(date.getTime())).sort((a,b)=>b-a);
+   const times=rows.map(row=>row.station.ObsTime?.DateTime).filter(Boolean).map(value=>new Date(value)).filter(date=>Number.isFinite(date.getTime())).sort((a,b)=>b-a);
   if(status)status.textContent='測站觀測 '+(times.length?times[0].toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'時間未提供');
  }catch(error){
   console.warn('[Xuan Weather] 全台 CWA 觀測摘要載入失敗',error);
