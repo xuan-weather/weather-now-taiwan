@@ -845,9 +845,9 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <div class="layout">
 <aside class="sidebar">
 <div class="brand"><div class="brand-icon">🌦</div><div><b>Xuan Weather</b><small>WEATHER INTELLIGENCE</small></div></div>
-<div class="nav-label">氣象總覽</div><nav class="nav">
-<button class="active" data-page="overview"><span class="nav-ico">▦</span>總覽首頁</button>
-<button data-page="current"><span class="nav-ico">☀</span>即時天氣</button>
+<div class="nav-label">氣象首頁</div><nav class="nav">
+<button class="active" data-page="current"><span class="nav-ico">☀</span>首頁・即時天氣</button>
+<button data-page="overview"><span class="nav-ico">▦</span>全台總覽</button>
 <button data-page="radar"><span class="nav-ico">⌖</span>地圖</button>
 <button data-page="forecast"><span class="nav-ico">◷</span>天氣預報</button>
 </nav>
@@ -858,10 +858,10 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <div class="sidebar-bottom">XUAN WEATHER<br>台灣氣象資訊平台<br><span id="sidebar-time">資料同步中</span></div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">氣象總覽</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
+<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">即時天氣中心</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
 <div class="statusbar"><span><i class="status-dot" id="status-dot"></i><span id="status-text">正在連線氣象資料</span></span><span id="update-time">尚未更新</span></div>
 
-<section class="page active" id="page-overview">
+<section class="page" id="page-overview">
 <div class="section">
   <div class="overview-section-title">📊 全台觀測概況<span class="section-time" id="overview-summary-time">等待測站資料</span></div>
   <div class="overview-observation-grid">
@@ -903,7 +903,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 </div>
 </section>
 
-<section class="page" id="page-current">
+<section class="page active" id="page-current">
 <div class="page-intro"><div><h2>即時天氣</h2><p id="immediate-location-status">目前選取地區：全台灣</p></div><span class="live">LOCAL LIVE</span></div>
 <div class="grid hero-grid"><article class="card current"><div class="place-line"><strong id="current-place">臺北市</strong><span>即時天氣條件</span></div><div class="current-main"><div class="temp" id="current-temp">--°</div><div><div class="weather-icon" id="current-icon">🌤️</div><div class="condition" id="current-condition">資料載入中</div><div class="muted" id="current-feels">體感溫度 --°C</div></div></div><div class="stats"><div class="stat"><small>濕度</small><b id="c-humidity">--%</b></div><div class="stat"><small>風速</small><b id="c-wind">-- km/h</b></div><div class="stat"><small>陣風</small><b id="c-gust">-- km/h</b></div><div class="stat"><small>氣壓</small><b id="c-pressure">-- hPa</b></div><div class="stat"><small>雲量</small><b id="c-cloud">--%</b></div></div></article><div class="card" style="padding:18px"><div class="section-head"><h3>即時環境指標</h3><span>目前資料</span></div><div class="detail-grid"><div class="detail"><small>露點</small><b id="c-dew">--°C</b></div><div class="detail"><small>能見度</small><b id="c-vis">-- km</b></div><div class="detail"><small>風向</small><b id="c-dir">--</b></div><div class="detail"><small>降雨量</small><b id="c-rain">-- mm</b></div><div class="detail"><small>地面氣壓</small><b id="c-surface">-- hPa</b></div><div class="detail"><small>日最高 UV</small><b id="c-uv">--</b></div></div></div></div>
 <div class="grid three-col section"><div class="card metric-card"><small>體感溫度</small><b id="m-feels">--°C</b><em>人體感受溫度</em></div><div class="card metric-card"><small>相對濕度</small><b id="m-humidity">--%</b><em>空氣水氣含量</em></div><div class="card metric-card"><small>海平面氣壓</small><b id="m-pressure">-- hPa</b><em>大氣壓力</em></div></div>
@@ -938,7 +938,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <footer class="footer"><span>© 2026 Xuan Weather · Taiwan Weather Intelligence</span><span>Weather & Air Quality: Open-Meteo · Map: OpenStreetMap · Radar: RainViewer</span></footer>
 </main>
 </div>
-<nav class="mobile-nav"><button class="active" data-page="overview"><i>▦</i>總覽</button><button data-page="current"><i>☀</i>即時</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
+<nav class="mobile-nav"><button class="active" data-page="current"><i>☀</i>首頁</button><button data-page="overview"><i>▦</i>總覽</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
@@ -981,7 +981,7 @@ function buildCities(){
  if(chips)chips.innerHTML=cities.map(c=>'<button class="city '+(c[0]===current.name?'active':'')+'" data-city="'+c[0]+'">'+c[0]+'</button>').join('');
 }
 function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').style.background=ok?'var(--green)':'var(--amber)'}
-function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'氣象總覽',current:'即時天氣中心',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='current'){$('immediate-location-status').textContent='目前選取地區：'+selectedArea.name+(weatherData?' · 天氣資料已同步':' · 正在載入天氣資料');if(!weatherData)loadAll()}if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});const view=getAreaView();map.setView(view.center,view.zoom,{animate:false});if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()},180)}
+function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'全台氣象總覽',current:'即時天氣中心',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='current'){$('immediate-location-status').textContent=immediateLocation?'所在地天氣資料已同步':'正在取得所在地位置…';if(!immediateLocation)loadImmediateLocal();if(!weatherData)loadAll()}if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});const view=getAreaView();map.setView(view.center,view.zoom,{animate:false});if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()},180)}
 function chooseCity(name){if(cities.some(x=>x[0]===name))applyAreaSelection('city',name)}
 function drawChart(id,values,unit){const el=$(id);if(!el||!values?.length)return;const W=600,H=190,L=34,R=12,T=12,B=25,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1,pts=values.map((n,i)=>[L+i*(W-L-R)/Math.max(1,values.length-1),T+(max-n)/range*(H-T-B)]);const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+' L '+pts[pts.length-1][0]+' '+(H-B)+' L '+pts[0][0]+' '+(H-B)+' Z';el.innerHTML='<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5bd1e4"/><stop offset="1" stop-color="#5bd1e4" stop-opacity="0"/></linearGradient></defs>'+[0,.33,.66,1].map(q=>'<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+q*(H-T-B))+'" y2="'+(T+q*(H-T-B))+'"/>').join('')+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+[0,Math.floor(values.length/2),values.length-1].map(i=>'<text x="'+pts[i][0]+'" y="'+(H-5)+'" text-anchor="middle">'+i+'</text>').join('')+'<text x="2" y="14">'+Math.round(max)+unit+'</text><text x="2" y="'+(H-B)+'">'+Math.round(min)+unit+'</text>'}
 function setWeatherText(id,value){const el=$(id);if(el)el.textContent=value}
@@ -1505,7 +1505,7 @@ try{
  else{console.warn('[Xuan Weather] Leaflet 尚未載入，先略過地圖初始化，不影響氣象資料')}
 }catch(mapError){console.warn('[Xuan Weather] 地圖初始化失敗，氣象資料仍會繼續載入',mapError)}
 // DOM 已建立且所有必要元素可用，立即啟動，不等待 window.load
-setTimeout(startAutomaticSync,0);
+setTimeout(()=>{startAutomaticSync().then(()=>loadImmediateLocal())},0);
 // iPhone Safari 從背景返回或使用返回快取時，若首次資料未成功則補做同步
 window.addEventListener('pageshow',()=>{if(!weatherSyncSucceeded&&!weatherSyncInFlight)startAutomaticSync()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!weatherSyncSucceeded&&!weatherSyncInFlight)startAutomaticSync()});
