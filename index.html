@@ -358,18 +358,6 @@ body.map-mode.map-fullscreen .main{bottom:0!important}
 
 /* Dark / light appearance switch */
 .heading-title-row{display:flex;align-items:center;gap:12px}
-.page-heading{position:relative;z-index:120}.heading-actions{display:flex;align-items:center;gap:7px}.area-picker{position:relative;z-index:121}
-.area-picker-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(19,43,64,.78);color:var(--text);border-radius:10px;padding:8px 10px;font-size:10px;white-space:nowrap;min-height:34px}
-.area-picker-toggle:hover,.area-picker-toggle[aria-expanded="true"]{border-color:#42c6d2;background:rgba(24,67,91,.92)}.area-picker-chevron{color:var(--cyan);font-size:12px}
-.area-picker-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 26px));max-height:min(66vh,560px);overflow:auto;padding:13px;border:1px solid rgba(116,180,204,.35);border-radius:16px;background:var(--panel);box-shadow:0 18px 48px #0006;z-index:9999}
-.area-picker-panel[hidden]{display:none}.area-picker-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.area-picker-panel-head b{font-size:12px}.area-picker-panel-head small{font-size:9px;color:var(--muted)}
-.area-picker-all{width:100%;text-align:left;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:11px;margin-bottom:11px}
-.area-picker-region{padding:9px 0 7px;border-top:1px solid var(--line)}.area-picker-region-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:10px;font-weight:800;color:var(--muted)}.area-picker-region-title button{border:1px solid var(--line);background:transparent;border-radius:7px;padding:5px 9px;color:var(--cyan);font-size:9px}
-.area-picker-city-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.area-picker-option{border:1px solid var(--line);background:rgba(7,20,33,.3);color:var(--text);border-radius:8px;padding:8px 5px;font-size:10px;white-space:nowrap}
-.area-picker-option.active,.area-picker-all.active{border-color:var(--cyan);background:rgba(66,198,210,.15);color:var(--cyan)}
-body.light-mode .area-picker-toggle{background:#f5fbfd;color:#183044;border-color:#cbdde5}body.light-mode .area-picker-panel{background:#f7fbfd;border-color:#cbdde5;box-shadow:0 16px 42px #17354a2b}
-body.light-mode .area-picker-all,body.light-mode .area-picker-option{background:#fff;color:#183044;border-color:#d6e3e9}body.light-mode .area-picker-option.active,body.light-mode .area-picker-all.active{background:#e3f5f7;color:#126b78;border-color:#68c3cf}
-@media(max-width:700px){.heading-title-row{width:100%;justify-content:space-between}.heading-actions{gap:5px}.area-picker-toggle{padding:7px 8px;font-size:9px;min-height:32px}.area-picker-panel{position:fixed;top:150px;right:13px;width:min(360px,calc(100vw - 26px));max-height:58vh}.area-picker-city-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:10px;white-space:nowrap;transition:background .2s,border-color .2s}
 .theme-toggle:hover{border-color:var(--cyan)}
 .theme-toggle-icon{font-size:14px;line-height:1}
@@ -870,7 +858,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <div class="sidebar-bottom">XUAN WEATHER<br>台灣氣象資訊平台<br><span id="sidebar-time">資料同步中</span></div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">氣象總覽</h1><div class="heading-actions"><div class="area-picker"><button class="area-picker-toggle" id="area-picker-toggle" type="button" aria-expanded="false" aria-controls="area-picker-panel"><span>📍</span><span id="selected-area-label">全台灣</span><span class="area-picker-chevron">⌄</span></button><div class="area-picker-panel" id="area-picker-panel" hidden></div></div><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div></div><div class="tools"><label class="search">⌕ <input id="city-search" list="city-list" placeholder="搜尋縣市…" autocomplete="off"><datalist id="city-list"></datalist></label><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
+<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">氣象總覽</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><label class="search">⌕ <input id="city-search" list="city-list" placeholder="搜尋縣市…" autocomplete="off"><datalist id="city-list"></datalist></label><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
 <div class="statusbar"><span><i class="status-dot" id="status-dot"></i><span id="status-text">正在連線氣象資料</span></span><span id="update-time">尚未更新</span></div>
 
 <section class="page active" id="page-overview">
@@ -1136,18 +1124,6 @@ function getAreaCoordinates(type=selectedArea.type,name=selectedArea.name){
 function getAreaView(){const p=getAreaCoordinates();return{center:[p.lat,p.lon],zoom:selectedArea.type==='city'?10:selectedArea.type==='region'?8.5:7.8}}
 function areaMatchesCounty(county){if(selectedArea.type==='all')return true;if(selectedArea.type==='city')return county===selectedArea.name;const group=overviewRegionGroups.find(item=>item.name===selectedArea.name);return !!group&&group.counties.includes(county)}
 function stationMatchesSelectedArea(station){return areaMatchesCounty(station&&station.GeoInfo&&station.GeoInfo.CountyName||'')}
-function updateAreaPicker(){
- const label=$('selected-area-label'),panel=$('area-picker-panel'),toggle=$('area-picker-toggle');
- if(label)label.textContent=selectedArea.name;
- if(toggle)toggle.setAttribute('aria-expanded',String(!!panel&&!panel.hidden));
- if(!panel)return;
- const regions=overviewRegionGroups.map(group=>{
-  const active=selectedArea.type==='region'&&selectedArea.name===group.name;
-  const citiesHtml=group.counties.map(name=>'<button type="button" class="area-picker-option '+(selectedArea.type==='city'&&selectedArea.name===name?'active':'')+'" data-area-type="city" data-area-name="'+name+'">'+name+'</button>').join('');
-  return '<section class="area-picker-region"><div class="area-picker-region-title"><span>'+group.name+'</span><button type="button" data-area-type="region" data-area-name="'+group.name+'" class="'+(active?'active':'')+'">查看整區</button></div><div class="area-picker-city-grid">'+citiesHtml+'</div></section>';
- }).join('');
- panel.innerHTML='<div class="area-picker-panel-head"><b>快速切換地區</b><small>選擇區域或縣市</small></div><button type="button" class="area-picker-all '+(selectedArea.type==='all'?'active':'')+'" data-area-type="all" data-area-name="全台灣">🌏 全台灣 · 顯示全部觀測</button>'+regions;
-}
 function applyAreaSelection(type,name){
  if(type==='all')selectedArea={type:'all',name:'全台灣'};
  else if(type==='region'&&overviewRegionGroups.some(group=>group.name===name))selectedArea={type:'region',name:name};
@@ -1156,18 +1132,14 @@ function applyAreaSelection(type,name){
  const point=getAreaCoordinates();current={name:selectedArea.name,lat:point.lat,lon:point.lon};
  try{localStorage.setItem('xuan-weather-area',JSON.stringify(selectedArea))}catch(error){}
  const search=$('city-search');if(search)search.value=selectedArea.type==='city'?selectedArea.name:'';
- buildCities();updateAreaPicker();
- const panel=$('area-picker-panel'),toggle=$('area-picker-toggle');if(panel)panel.hidden=true;if(toggle)toggle.setAttribute('aria-expanded','false');
+ buildCities();
  const status=$('immediate-location-status');if(status)status.textContent='目前選取地區：'+selectedArea.name+' · 正在更新資料';
  if(weatherSyncInFlight){const selectedName=selectedArea.name;weatherSyncInFlight.finally(()=>{if(current.name===selectedName)loadAll()})}else loadAll();
  if(map){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true});if(cwaStations.length)renderCwaStations(cwaStations)}
 }
-function initAreaPicker(){
+function initSelectedArea(){
  try{const saved=JSON.parse(localStorage.getItem('xuan-weather-area')||'null');if(saved&&saved.type==='all')selectedArea={type:'all',name:'全台灣'};else if(saved&&saved.type==='region'&&overviewRegionGroups.some(group=>group.name===saved.name))selectedArea={type:'region',name:saved.name};else if(saved&&saved.type==='city'&&cities.some(city=>city[0]===saved.name))selectedArea={type:'city',name:saved.name}}catch(error){}
  const point=getAreaCoordinates();current={name:selectedArea.name,lat:point.lat,lon:point.lon};
- const toggle=$('area-picker-toggle'),panel=$('area-picker-panel');
- if(toggle&&panel)toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden))});
- updateAreaPicker();
 }
 function locateAndSelectNearestCity(lat,lon){
  let nearest=null,best=Infinity;
@@ -1524,16 +1496,13 @@ document.addEventListener('click',e=>{
    popup.querySelectorAll('.cwa-popup-page').forEach(panel=>panel.classList.toggle('active',panel.dataset.cwaPanel===page));
   }
  }
- const area=e.target.closest('[data-area-type]');if(area){applyAreaSelection(area.dataset.areaType,area.dataset.areaName);return}
  const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);
  const c=e.target.closest('[data-city]');if(c)chooseCity(c.dataset.city)
 });
-document.addEventListener('click',e=>{const picker=document.querySelector('.area-picker');if(picker&&!picker.contains(e.target)){const panel=$('area-picker-panel'),toggle=$('area-picker-toggle');if(panel&&!panel.hidden){panel.hidden=true;if(toggle)toggle.setAttribute('aria-expanded','false')}}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){const panel=$('area-picker-panel'),toggle=$('area-picker-toggle');if(panel&&!panel.hidden){panel.hidden=true;if(toggle)toggle.setAttribute('aria-expanded','false')}}});
 $('city-search').addEventListener('change',e=>chooseCity(e.target.value.trim()));$('refresh-btn').addEventListener('click',()=>loadAll());
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}const button=$('locate-btn');if(button)button.disabled=true;navigator.geolocation.getCurrentPosition(p=>{const nearest=locateAndSelectNearestCity(p.coords.latitude,p.coords.longitude);if(button)button.disabled=false;if(nearest)setStatus('已定位，切換至最近縣市：'+nearest[0])},()=>{if(button)button.disabled=false;alert('定位失敗，請確認瀏覽器定位權限')},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})});
 buildCities();
-initAreaPicker();
+initSelectedArea();
 try{
  if(window.L&&typeof window.L.map==='function'){initMap()}
  else{console.warn('[Xuan Weather] Leaflet 尚未載入，先略過地圖初始化，不影響氣象資料')}
