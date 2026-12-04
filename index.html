@@ -759,6 +759,53 @@ body.light-mode .cwa-popup-footer{border-color:#dce6ed}
  .cwa-popup-metric>strong{font-size:13px}
 }
 
+
+/* 2026-12-04 compact station popup */
+.leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
+ width:270px!important;
+ max-width:calc(100vw - 92px)!important;
+ margin:10px 11px!important;
+}
+.leaflet-popup:has(.cwa-popup) .leaflet-popup-content-wrapper{
+ border-radius:13px!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.22)!important;
+}
+.cwa-popup-heading{padding:0 1px 8px!important;gap:6px!important}
+.cwa-popup-heading-copy>b{font-size:15px!important}
+.cwa-popup-heading-copy>small{font-size:9px!important}
+.cwa-popup-kicker{font-size:7px!important;letter-spacing:.7px!important}
+.cwa-popup-source{font-size:8px!important;padding:3px 6px!important}
+.cwa-popup-hero{padding:9px 2px 8px!important}
+.cwa-popup-hero>div:first-child>span{font-size:9px!important}
+.cwa-popup-hero>div:first-child>strong{font-size:32px!important;letter-spacing:-1px!important}
+.cwa-popup-hero>div:first-child>strong small{font-size:13px!important}
+.cwa-popup-weather{font-size:11px!important}
+.cwa-popup-tabs{gap:3px!important;padding:3px!important;margin-bottom:7px!important}
+.cwa-popup-tab{font-size:9px!important;padding:6px 2px!important}
+.cwa-popup-section-label{font-size:8px!important;margin-bottom:5px!important}
+.cwa-popup-metrics{gap:5px!important}
+.cwa-popup-metric{padding:7px 8px!important;border-radius:8px!important;gap:3px!important}
+.cwa-popup-metric>span{font-size:8px!important}
+.cwa-popup-metric>strong{font-size:12px!important}
+.cwa-popup-info-row{padding:7px 0!important;font-size:9px!important}
+.cwa-popup-note{font-size:8px!important;margin-top:6px!important}
+.cwa-popup-footer{margin-top:7px!important;padding:7px 1px 0!important;font-size:8px!important}
+.cwa-popup-footer strong{font-size:8px!important}
+@media(max-width:700px){
+ .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
+  width:258px!important;max-width:calc(100vw - 92px)!important;
+  margin:9px 10px!important;
+ }
+ .cwa-popup-heading-copy>b{font-size:14px!important}
+ .cwa-popup-hero>div:first-child>strong{font-size:30px!important}
+ .cwa-popup-metric{padding:6px 7px!important}
+ .cwa-popup-metric>strong{font-size:11px!important}
+}
+@media(max-width:380px){
+ .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{width:238px!important;max-width:calc(100vw - 88px)!important}
+ .cwa-popup-tab{font-size:8px!important}
+}
+
 </style>
 </head>
 <body>
