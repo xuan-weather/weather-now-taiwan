@@ -118,6 +118,99 @@ body:not(.light-mode) #page-current .home-hero,body:not(.light-mode) #page-curre
 }
 
 
+/* Xuan Weather information architecture: non-map pages only */
+.module-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:15px 0 20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.module-kicker{display:block;color:var(--cyan);font-size:9px;font-weight:750;letter-spacing:1.5px}
+.module-heading h2{font-size:23px;letter-spacing:-.4px;margin:5px 0}
+.module-heading p{font-size:11px;color:var(--muted);margin:0;line-height:1.6}
+.module-time{font-size:10px;color:var(--muted);white-space:nowrap}
+.module-block{margin:21px 0 25px}
+.module-section-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.module-section-title h3{font-size:16px;margin:4px 0 0;color:var(--text)}
+.overview-health-strip{display:grid;grid-template-columns:minmax(190px,1fr) auto minmax(130px,1.1fr);align-items:center;gap:18px;padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.overview-health-strip>div:first-child{display:grid;grid-template-columns:8px auto;gap:2px 9px;align-items:center}
+.overview-health-strip>div:first-child small{grid-column:2;color:var(--muted);font-size:9px}
+.health-dot{width:7px;height:7px;border-radius:50%;background:var(--green);grid-row:span 2}
+.overview-health-strip b{font-size:11px}.coverage-value{text-align:right}.coverage-value b{display:block;font-size:19px;color:var(--cyan)}.coverage-value span{font-size:9px;color:var(--muted)}
+.coverage-track{height:6px;border-radius:9px;background:var(--panel3);overflow:hidden}.coverage-track i{display:block;width:0;height:100%;background:var(--cyan);border-radius:9px;transition:width .35s}
+#page-overview .overview-observation-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#page-overview .overview-observation-card,#page-overview .overview-extreme-card,#page-overview .overview-region-card{min-width:0;padding:15px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#page-overview .overview-card-label{font-size:10px;color:var(--muted)}
+#page-overview .overview-card-value{display:block;font-size:25px;font-weight:750;letter-spacing:-.5px;margin:11px 0 6px;color:var(--text)}
+#page-overview .overview-card-note,#page-overview .overview-extreme-location{font-size:9px;color:var(--muted);line-height:1.5}
+#page-overview .overview-extreme-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#page-overview .overview-extreme-station{display:block;color:var(--cyan);font-size:12px;margin:7px 0 3px}
+#page-overview .overview-region-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#page-overview .overview-region-card{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#page-overview .region-name{font-size:11px;font-weight:700;color:var(--text)}
+#page-overview .region-count{font-size:9px;color:var(--muted);margin-top:5px}
+#page-overview .region-temp{font-size:17px;color:var(--cyan)}
+#page-overview .overview-source{font-size:9px;line-height:1.7;color:var(--muted);margin-top:12px}
+.module-shortcuts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.module-shortcuts button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text)}
+.module-shortcuts button>b{font-size:19px;color:var(--cyan)}.module-shortcuts button span{font-size:11px;font-weight:700}.module-shortcuts button small{font-size:9px;color:var(--muted)}
+.forecast-subnav{display:flex;gap:7px;flex-wrap:wrap;margin:-5px 0 16px}
+.forecast-subnav a{padding:7px 12px;border:1px solid var(--line);border-radius:7px;color:var(--muted);text-decoration:none;font-size:10px}
+.forecast-subnav a:hover{border-color:var(--cyan);color:var(--cyan)}
+#page-forecast .hourly{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);overflow-x:auto;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 4px}
+#page-forecast .hour{background:transparent;border:0;border-right:1px solid var(--line);border-radius:0;padding:9px 4px}
+#page-forecast .hour:last-child{border-right:0}
+#page-forecast .chart-card{padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+#page-forecast .chart-title,#page-environment .chart-title,#page-air .chart-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#page-forecast .chart-title b,#page-environment .chart-title b,#page-air .chart-title b{font-size:12px}
+#page-forecast .chart-title span,#page-environment .chart-title span,#page-air .chart-title span{font-size:10px;color:var(--muted)}
+#page-forecast .forecast-list{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 14px}
+#page-forecast .sunrise-sunset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#page-forecast .sunrise-sunset-grid>div{padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#page-forecast .sunrise-sunset-grid span{display:block;font-size:10px;color:var(--muted)}
+#page-forecast .sunrise-sunset-grid b{display:block;font-size:20px;margin-top:7px;color:var(--text)}
+#page-air .air-overview-band{display:flex;align-items:center;gap:20px;padding:19px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+#page-air .air-score-wrap{width:104px;height:104px;flex:none;border:6px solid var(--green);border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#page-air .air-score-wrap span{font-size:8px;color:var(--muted)}#page-air .air-score-wrap b{font-size:30px;color:var(--text)}
+#page-air .air-overview-copy h3{font-size:19px;margin:5px 0;color:var(--text)}
+#page-air .air-overview-copy p{font-size:10px;color:var(--muted);margin:4px 0}
+#page-air .air-overview-copy small{display:block;color:var(--muted);font-size:9px;line-height:1.6;margin-top:8px}
+#page-air .air-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#page-air .air-metric-grid article,#page-environment .environment-metric-grid article{padding:15px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+#page-air .air-metric-grid span,#page-environment .environment-metric-grid span{display:block;font-size:10px;color:var(--muted)}
+#page-air .air-metric-grid b,#page-environment .environment-metric-grid b{display:block;font-size:23px;margin:9px 0 5px;color:var(--text)}
+#page-air .air-metric-grid small,#page-environment .environment-metric-grid small{font-size:9px;color:var(--muted)}
+#page-air .chart-card{padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#page-air .chart-note{font-size:9px;color:var(--muted);margin:7px 0 0}
+#page-air .air-advice{padding:16px;border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;background:var(--panel)}
+#page-air .air-advice b{font-size:12px;color:var(--text)}#page-air .air-advice p{font-size:10px;color:var(--muted);line-height:1.7;margin:7px 0 0}
+#page-environment .environment-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#page-environment .chart-card{padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+#page-overview .overview-observation-card,#page-overview .overview-extreme-card,#page-overview .overview-region-card,#page-forecast .chart-card,#page-forecast .forecast-list,#page-air .air-overview-band,#page-air .air-metric-grid article,#page-air .chart-card,#page-air .air-advice,#page-environment .environment-metric-grid article,#page-environment .chart-card{box-shadow:none}
+body.light-mode #page-overview .overview-health-strip,body.light-mode #page-overview .overview-observation-card,body.light-mode #page-overview .overview-extreme-card,body.light-mode #page-overview .overview-region-card,body.light-mode .module-shortcuts button,body.light-mode #page-forecast .hourly,body.light-mode #page-forecast .chart-card,body.light-mode #page-forecast .forecast-list,body.light-mode #page-forecast .sunrise-sunset-grid>div,body.light-mode #page-air .air-overview-band,body.light-mode #page-air .air-metric-grid article,body.light-mode #page-air .chart-card,body.light-mode #page-air .air-advice,body.light-mode #page-environment .environment-metric-grid article,body.light-mode #page-environment .chart-card{background:#fff}
+body.light-mode #page-overview .coverage-track{background:#e4edf2}
+@media(max-width:1000px){#page-overview .overview-region-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.module-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ .module-heading{align-items:flex-start;margin:12px 0 16px}.module-heading h2{font-size:20px}.module-heading p{font-size:10px}.module-time{font-size:9px}
+ .overview-health-strip{grid-template-columns:1fr auto;gap:9px}.coverage-track{grid-column:1/-1}
+ #page-overview .overview-observation-grid,#page-overview .overview-extreme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #page-overview .overview-observation-card,#page-overview .overview-extreme-card{padding:12px}
+ #page-overview .overview-card-value{font-size:22px}
+ #page-overview .overview-region-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .module-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .module-shortcuts button{padding:12px}
+ #page-forecast .hourly{grid-auto-columns:61px}
+ #page-forecast .grid.two-col,#page-environment .grid.two-col{grid-template-columns:1fr}
+ #page-forecast .sunrise-sunset-grid{gap:7px}
+ #page-forecast .sunrise-sunset-grid>div{padding:11px 9px}
+ #page-forecast .sunrise-sunset-grid b{font-size:17px}
+ #page-air .air-overview-band{padding:14px;gap:13px}
+ #page-air .air-score-wrap{width:82px;height:82px}
+ #page-air .air-score-wrap b{font-size:25px}
+ #page-air .air-overview-copy h3{font-size:16px}
+ #page-air .air-metric-grid{grid-template-columns:1fr}
+ #page-air .air-metric-grid article{padding:12px}
+ #page-air .air-metric-grid b{font-size:20px}
+ #page-environment .environment-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #page-environment .environment-metric-grid article{padding:12px}
+ #page-environment .environment-metric-grid b{font-size:19px}
+}
+
 /* Overview cleanup */
 .taiwan-summary-grid,.taiwan-summary-card{display:none!important}
 
@@ -949,62 +1042,51 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 <div class="layout">
 <aside class="sidebar">
 <div class="brand"><div class="brand-icon">🌦</div><div><b>Xuan Weather</b><small>WEATHER INTELLIGENCE</small></div></div>
-<div class="nav-label">氣象首頁</div><nav class="nav">
-<button class="active" data-page="current"><span class="nav-ico">☀</span>首頁・即時天氣</button>
-<button data-page="overview"><span class="nav-ico">▦</span>全台總覽</button>
-<button data-page="radar"><span class="nav-ico">⌖</span>地圖</button>
-<button data-page="forecast"><span class="nav-ico">◷</span>天氣預報</button>
+<div class="nav-label">首頁與總覽</div><nav class="nav">
+<button class="active" data-page="current"><span class="nav-ico">⌂</span>首頁・所在地天氣</button>
+<button data-page="overview"><span class="nav-ico">▦</span>全台觀測總覽</button>
 </nav>
-<div class="nav-label">環境監測</div><nav class="nav">
+<div class="nav-label">觀測監測</div><nav class="nav">
+<button data-page="radar"><span class="nav-ico">⌖</span>全台觀測地圖</button>
+</nav>
+<div class="nav-label">天氣預報</div><nav class="nav">
+<button data-page="forecast"><span class="nav-ico">◷</span>逐時與一週預報</button>
+</nav>
+<div class="nav-label">環境品質</div><nav class="nav">
 <button data-page="air"><span class="nav-ico">◌</span>空氣品質</button>
-<button data-page="environment"><span class="nav-ico">⌁</span>環境監測</button>
+<button data-page="environment"><span class="nav-ico">⌁</span>環境氣象監測</button>
 </nav>
 <div class="sidebar-bottom">XUAN WEATHER<br>台灣氣象資訊平台<br><span id="sidebar-time">資料同步中</span></div>
 </aside>
 <main class="main">
-<header class="topbar"><div class="page-heading"><small>TAIWAN WEATHER INTELLIGENCE</small><div class="heading-title-row"><h1 id="page-title">即時天氣中心</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
+<header class="topbar"><div class="page-heading"><small>XUAN WEATHER · TAIWAN</small><div class="heading-title-row"><h1 id="page-title">即時天氣中心</h1><button class="theme-toggle" id="theme-toggle" type="button" aria-label="切換淺色模式" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">淺色模式</span></button></div></div><div class="tools"><button class="btn" id="locate-btn">◎ 定位</button><button class="btn primary" id="refresh-btn">↻ 更新</button></div></header>
 <div class="statusbar"><span><i class="status-dot" id="status-dot"></i><span id="status-text">正在連線氣象資料</span></span><span id="update-time">尚未更新</span></div>
 
 <section class="page" id="page-overview">
-<div class="section">
-  <div class="overview-section-title">📊 全台觀測概況<span class="section-time" id="overview-summary-time">等待測站資料</span></div>
+ <div class="module-heading"><div><span class="module-kicker">OBSERVATION CENTER</span><h2>全台觀測總覽</h2><p>整合中央氣象署自動測站，掌握全台即時觀測分布與極端值</p></div><span class="module-time" id="overview-summary-time">等待測站資料</span></div>
+ <div class="overview-health-strip"><div><span class="health-dot"></span><b>測站資料狀態</b><small>僅統計具有效觀測值的測站</small></div><div class="coverage-value"><b id="ov-valid-rate">--%</b><span>氣溫資料有效率</span></div><div class="coverage-track"><i id="ov-coverage-bar"></i></div></div>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">NATIONAL OBSERVATION</span><h3>全台觀測概況</h3></div><span class="module-time">即時測站統計</span></div>
   <div class="overview-observation-grid">
-    <article class="card overview-observation-card"><div class="overview-card-label"><span class="overview-card-icon">🌡️</span>全台平均氣溫</div><b class="overview-card-value" id="ov-avg-temp">--°C</b><span class="overview-card-note" id="ov-avg-temp-note">等待有效氣溫資料</span></article>
-    <article class="card overview-observation-card"><div class="overview-card-label"><span class="overview-card-icon">📍</span>有效氣溫測站</div><b class="overview-card-value" id="ov-temp-count">-- 站</b><span class="overview-card-note" id="ov-temp-total">總測站 -- 站</span></article>
-    <article class="card overview-observation-card"><div class="overview-card-label"><span class="overview-card-icon">🌧️</span>有效雨量測站</div><b class="overview-card-value" id="ov-rain-count">-- 站</b><span class="overview-card-note">僅統計有有效雨量數值的測站</span></article>
-    <article class="card overview-observation-card"><div class="overview-card-label"><span class="overview-card-icon">💨</span>有效風速測站</div><b class="overview-card-value" id="ov-wind-count">-- 站</b><span class="overview-card-note">僅統計有有效風速數值的測站</span></article>
+   <article class="overview-observation-card"><div class="overview-card-label">🌡️ 全台平均氣溫</div><b class="overview-card-value" id="ov-avg-temp">--°C</b><span class="overview-card-note" id="ov-avg-temp-note">等待有效氣溫資料</span></article>
+   <article class="overview-observation-card"><div class="overview-card-label">📍 有效氣溫測站</div><b class="overview-card-value" id="ov-temp-count">-- 站</b><span class="overview-card-note" id="ov-temp-total">總測站 -- 站</span></article>
+   <article class="overview-observation-card"><div class="overview-card-label">🌧️ 有效雨量測站</div><b class="overview-card-value" id="ov-rain-count">-- 站</b><span class="overview-card-note">具有效雨量數值</span></article>
+   <article class="overview-observation-card"><div class="overview-card-label">💨 有效風速測站</div><b class="overview-card-value" id="ov-wind-count">-- 站</b><span class="overview-card-note">具有效風速數值</span></article>
   </div>
-</div>
-<div class="section">
-  <div class="overview-section-title">🌡️ 全台即時極值</div>
-  <div class="overview-extreme-grid" id="overview-extremes">
-    <article class="card overview-extreme-card"><div class="overview-card-label">🔥 最高氣溫</div><b class="overview-card-value">--°C</b><span class="overview-card-note">等待測站資料</span></article>
-    <article class="card overview-extreme-card"><div class="overview-card-label">❄️ 最低氣溫</div><b class="overview-card-value">--°C</b><span class="overview-card-note">等待測站資料</span></article>
-    <article class="card overview-extreme-card"><div class="overview-card-label">💨 最大陣風</div><b class="overview-card-value">-- m/s</b><span class="overview-card-note">等待測站資料</span></article>
-    <article class="card overview-extreme-card"><div class="overview-card-label">🌧️ 最大雨量</div><b class="overview-card-value">-- mm</b><span class="overview-card-note">過去 1 小時</span></article>
-  </div>
-</div>
-<div class="section">
-  <div class="overview-section-title">🧭 各區平均氣溫</div>
-  <div class="overview-region-grid" id="overview-regions">
-    <article class="card overview-region-card"><div><div class="region-name">北部</div><div class="region-count">-- 站</div></div><b class="region-temp">--°C</b></article>
-    <article class="card overview-region-card"><div><div class="region-name">中部</div><div class="region-count">-- 站</div></div><b class="region-temp">--°C</b></article>
-    <article class="card overview-region-card"><div><div class="region-name">南部</div><div class="region-count">-- 站</div></div><b class="region-temp">--°C</b></article>
-    <article class="card overview-region-card"><div><div class="region-name">東部</div><div class="region-count">-- 站</div></div><b class="region-temp">--°C</b></article>
-    <article class="card overview-region-card"><div><div class="region-name">離島</div><div class="region-count">-- 站</div></div><b class="region-temp">--°C</b></article>
-  </div>
-  <p class="overview-source">資料來源：中央氣象署自動氣象站觀測資料（O-A0003-001、O-A0001-001、O-A0002-001）。各統計僅計入有效觀測值；陣風單位為 m/s，雨量為過去 1 小時累積量。</p>
-</div>
-<div class="section overview-quick-links">
-  <div class="section-head"><h3>快速前往</h3><span>其他監測功能</span></div>
-  <div class="overview-link-grid">
-    <button class="card" data-page="current"><span>☀️</span><b>即時天氣</b><small>所在地與縣市天氣</small></button>
-    <button class="card" data-page="radar"><span>🗺️</span><b>全台地圖</b><small>互動地圖與降雨雷達</small></button>
-    <button class="card" data-page="forecast"><span>◷</span><b>天氣預報</b><small>逐時與未來七日</small></button>
-    <button class="card" data-page="air"><span>◌</span><b>空氣品質</b><small>PM2.5 與 AQI</small></button>
-    <button class="card" data-page="environment"><span>⌁</span><b>環境監測</b><small>紫外線、氣壓與能見度</small></button>
-  </div>
-</div>
+ </section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">LIVE EXTREMES</span><h3>全台即時氣象極值</h3></div><span class="module-time">依有效測站資料計算</span></div><div class="overview-extreme-grid" id="overview-extremes">
+  <article class="overview-extreme-card"><div class="overview-card-label">🔥 最高氣溫</div><b class="overview-card-value">--°C</b><span class="overview-card-note">等待測站資料</span></article>
+  <article class="overview-extreme-card"><div class="overview-card-label">❄️ 最低氣溫</div><b class="overview-card-value">--°C</b><span class="overview-card-note">等待測站資料</span></article>
+  <article class="overview-extreme-card"><div class="overview-card-label">💨 最大陣風</div><b class="overview-card-value">-- m/s</b><span class="overview-card-note">等待測站資料</span></article>
+  <article class="overview-extreme-card"><div class="overview-card-label">🌧️ 最大雨量</div><b class="overview-card-value">-- mm</b><span class="overview-card-note">過去 1 小時</span></article>
+ </div></section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">REGIONAL COMPARISON</span><h3>各區平均氣溫</h3></div><span class="module-time">北・中・南・東・離島</span></div><div class="overview-region-grid" id="overview-regions"></div><p class="overview-source">資料來源：中央氣象署自動氣象站觀測資料（O-A0003-001、O-A0001-001、O-A0002-001）。僅計入有效觀測值；陣風單位 m/s，雨量為過去 1 小時累積量。</p></section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">EXPLORE</span><h3>觀測與監測入口</h3></div></div><div class="module-shortcuts">
+  <button data-page="current"><b>☀️</b><span>所在地即時天氣</span><small>目前天氣與生活指標</small></button>
+  <button data-page="forecast"><b>◷</b><span>天氣預報中心</span><small>逐時、一週與趨勢</small></button>
+  <button data-page="air"><b>◌</b><span>空氣品質監測</span><small>PM2.5、PM10、AQI</small></button>
+  <button data-page="environment"><b>⌁</b><span>環境氣象監測</span><small>紫外線、風場、能見度</small></button>
+  <button data-page="radar"><b>⌖</b><span>全台觀測地圖</span><small>測站與圖層監測</small></button>
+ </div></section>
 </section>
 
 <section class="page active" id="page-current">
@@ -1074,10 +1156,12 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 </section>
 
 <section class="page" id="page-forecast">
-<div class="page-intro"><div><h2>天氣預報中心</h2><p>逐時變化、溫度趨勢與未來一週天氣展望</p></div></div>
-<div class="section-head"><h3>逐時預報</h3><span>未來 24 小時 · 氣溫與降雨機率</span></div><div class="hourly" id="forecast-hourly"></div>
-<div class="grid two-col section"><div class="card chart-card"><div class="chart-title"><b>24 小時氣溫趨勢</b><span>°C</span></div><svg class="chart" id="temp-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div><div class="card chart-card"><div class="chart-title"><b>逐時降雨機率</b><span>%</span></div><svg class="chart" id="rain-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div></div>
-<div class="section"><div class="section-head"><h3>未來 7 日天氣預報</h3><span>每日最高 / 最低溫</span></div><div class="card forecast-list" id="forecast-daily"></div></div>
+ <div class="module-heading"><div><span class="module-kicker">FORECAST CENTER</span><h2>天氣預報中心</h2><p>掌握未來天氣變化、降雨機率與每日溫度區間</p></div><span class="module-time">資料依所選地區更新</span></div>
+ <div class="forecast-subnav"><a href="#forecast-hourly-section">逐時預報</a><a href="#forecast-trend-section">氣象趨勢</a><a href="#forecast-week-section">一週預報</a><a href="#forecast-sun-section">日出日落</a></div>
+ <section class="module-block" id="forecast-hourly-section"><div class="module-section-title"><div><span class="module-kicker">NEXT 24 HOURS</span><h3>逐時天氣預報</h3></div><span class="module-time">未來 24 小時</span></div><div class="hourly forecast-hourly-view" id="forecast-hourly"></div></section>
+ <section class="module-block" id="forecast-trend-section"><div class="module-section-title"><div><span class="module-kicker">WEATHER TRENDS</span><h3>氣象變化趨勢</h3></div><span class="module-time">未來 24 小時</span></div><div class="grid two-col"><div class="chart-card"><div class="chart-title"><b>氣溫變化</b><span>°C</span></div><svg class="chart" id="temp-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div><div class="chart-card"><div class="chart-title"><b>降雨機率</b><span>%</span></div><svg class="chart" id="rain-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div></div></section>
+ <section class="module-block" id="forecast-week-section"><div class="module-section-title"><div><span class="module-kicker">7-DAY OUTLOOK</span><h3>未來一週天氣</h3></div><span class="module-time">每日最高／最低溫</span></div><div class="forecast-list" id="forecast-daily"></div></section>
+ <section class="module-block" id="forecast-sun-section"><div class="module-section-title"><div><span class="module-kicker">DAYLIGHT</span><h3>日照時間資訊</h3></div><span class="module-time">今日天文時間</span></div><div class="sunrise-sunset-grid"><div><span>🌅 日出時間</span><b id="forecast-sunrise">--:--</b></div><div><span>🌇 日落時間</span><b id="forecast-sunset">--:--</b></div><div><span>☀️ 日照時長</span><b id="forecast-daylight">--</b></div></div></section>
 </section>
 
 <section class="page" id="page-radar">
@@ -1089,17 +1173,30 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 </section>
 
 <section class="page" id="page-air">
-<div class="page-intro"><div><h2>空氣品質監測</h2><p>空氣品質指標與主要懸浮微粒濃度</p></div></div>
-<div class="card aqi-band"><div class="aqi-score" id="aqi-score">--<small>EURO AQI</small></div><div><div class="condition" id="air-grade">空氣品質載入中</div><div class="muted" id="air-place">臺北市 · 模式估算</div><p class="notice">此處顯示 Open-Meteo 空氣品質模式資料，並非環境部官方測站即時 AQI。</p></div></div>
-<div class="grid three-col section"><div class="card metric-card"><small>PM2.5 細懸浮微粒</small><b id="air-pm25">-- μg/m³</b><em>微粒濃度</em></div><div class="card metric-card"><small>PM10 懸浮微粒</small><b id="air-pm10">-- μg/m³</b><em>微粒濃度</em></div><div class="card metric-card"><small>歐洲 AQI</small><b id="air-aqi">--</b><em id="air-aqi-grade">等待資料</em></div></div>
+ <div class="module-heading"><div><span class="module-kicker">AIR QUALITY CENTER</span><h2>空氣品質監測</h2><p>追蹤空氣品質模式指標、懸浮微粒濃度與短期變化</p></div><span class="module-time" id="air-data-time">等待空品資料</span></div>
+ <section class="air-overview-band"><div class="air-score-wrap"><span>EURO AQI</span><b id="aqi-score">--</b></div><div class="air-overview-copy"><span class="module-kicker">CURRENT AIR QUALITY</span><h3 id="air-grade">空氣品質載入中</h3><p id="air-place">臺灣 · 模式估算</p><small>此頁顯示 Open-Meteo 空氣品質模式資料，並非環境部官方測站即時 AQI。</small></div></section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">PARTICULATE MATTER</span><h3>主要空氣污染指標</h3></div><span class="module-time">目前模式資料</span></div><div class="air-metric-grid">
+  <article><span>PM2.5 細懸浮微粒</span><b id="air-pm25">-- μg/m³</b><small>細懸浮微粒濃度</small></article>
+  <article><span>PM10 懸浮微粒</span><b id="air-pm10">-- μg/m³</b><small>懸浮微粒濃度</small></article>
+  <article><span>歐洲空氣品質指標</span><b id="air-aqi">--</b><small id="air-aqi-grade">等待資料</small></article>
+ </div></section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">24-HOUR TREND</span><h3>PM2.5 濃度變化</h3></div><span class="module-time">未來 24 小時模式預估</span></div><div class="chart-card"><div class="chart-title"><b>逐時 PM2.5</b><span>μg/m³</span></div><svg class="chart" id="air-pm25-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg><p class="chart-note" id="air-trend-note">等待逐時空品資料</p></div></section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">HEALTH REFERENCE</span><h3>空氣品質健康提醒</h3></div><span class="module-time">依模式 AQI 提供參考</span></div><div class="air-advice"><b id="air-advice-title">等待空品資料</b><p id="air-advice-text">資料載入後，顯示一般性戶外活動提醒。</p></div></section>
 </section>
 
 <section class="page" id="page-environment">
-<div class="page-intro"><div><h2>環境氣象監測</h2><p>紫外線、風場、氣壓、能見度與大氣環境參數</p></div></div>
-<div class="grid three-col"><div class="card metric-card"><small>紫外線指數 · 今日最高</small><b id="e-uv">--</b><em id="e-uv-label">等待資料</em></div><div class="card metric-card"><small>海平面氣壓</small><b id="e-pressure">-- hPa</b><em>目前氣壓</em></div><div class="card metric-card"><small>地面氣壓</small><b id="e-surface">-- hPa</b><em>目前氣壓</em></div><div class="card metric-card"><small>能見度</small><b id="e-vis">-- km</b><em>逐時預報資料</em></div><div class="card metric-card"><small>露點溫度</small><b id="e-dew">--°C</b><em>水氣凝結參考</em></div><div class="card metric-card"><small>雲量</small><b id="e-cloud">--%</b><em>總雲量</em></div></div>
-<div class="grid two-col section"><div class="card chart-card"><div class="chart-title"><b>未來 24 小時風速變化</b><span>km/h</span></div><svg class="chart" id="wind-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div><div class="card chart-card"><div class="chart-title"><b>未來 24 小時紫外線指數</b><span>UV</span></div><svg class="chart" id="uv-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div></div>
+ <div class="module-heading"><div><span class="module-kicker">ATMOSPHERIC MONITORING</span><h2>環境氣象監測</h2><p>監測紫外線、氣壓、能見度與大氣條件</p></div><span class="module-time">目前選取地區</span></div>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">ENVIRONMENTAL INDICATORS</span><h3>環境即時指標</h3></div><span class="module-time">隨天氣資料同步</span></div><div class="environment-metric-grid">
+  <article><span>☀️ 紫外線指數・今日最高</span><b id="e-uv">--</b><small id="e-uv-label">等待資料</small></article>
+  <article><span>◉ 海平面氣壓</span><b id="e-pressure">-- hPa</b><small>目前氣壓</small></article>
+  <article><span>◉ 地面氣壓</span><b id="e-surface">-- hPa</b><small>目前氣壓</small></article>
+  <article><span>◎ 能見度</span><b id="e-vis">-- km</b><small>逐時模式資料</small></article>
+  <article><span>💧 露點溫度</span><b id="e-dew">--°C</b><small>水氣凝結參考</small></article>
+  <article><span>☁️ 總雲量</span><b id="e-cloud">--%</b><small>目前雲量</small></article>
+ </div></section>
+ <section class="module-block"><div class="module-section-title"><div><span class="module-kicker">ATMOSPHERIC TRENDS</span><h3>未來 24 小時環境變化</h3></div></div><div class="grid two-col"><div class="chart-card"><div class="chart-title"><b>風速變化</b><span>km/h</span></div><svg class="chart" id="wind-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div><div class="chart-card"><div class="chart-title"><b>紫外線指數</b><span>UV</span></div><svg class="chart" id="uv-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div><div class="chart-card"><div class="chart-title"><b>能見度變化</b><span>km</span></div><svg class="chart" id="visibility-chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg></div></div></section>
 </section>
-<footer class="footer"><span>© 2026 Xuan Weather · Taiwan Weather Intelligence</span><span>Weather & Air Quality: Open-Meteo · Map: OpenStreetMap · Radar: RainViewer</span></footer>
+
 </main>
 </div>
 <nav class="mobile-nav"><button class="active" data-page="current"><i>☀</i>首頁</button><button data-page="overview"><i>▦</i>總覽</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
@@ -1145,7 +1242,7 @@ function buildCities(){
  if(chips)chips.innerHTML=cities.map(c=>'<button class="city '+(c[0]===current.name?'active':'')+'" data-city="'+c[0]+'">'+c[0]+'</button>').join('');
 }
 function setStatus(t,ok=true){$('status-text').textContent=t;$('status-dot').style.background=ok?'var(--green)':'var(--amber)'}
-function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'全台氣象總覽',current:'即時天氣中心',forecast:'天氣預報中心',radar:'氣象地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='current'){$('immediate-location-status').textContent=immediateLocation?'所在地天氣資料已同步':'正在取得所在地位置…';if(!immediateLocation)loadImmediateLocal();if(!weatherData)loadAll()}if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});const view=getAreaView();map.setView(view.center,view.zoom,{animate:false});if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()},180)}
+function navigate(page){document.body.classList.toggle('map-mode',page==='radar');document.body.classList.remove('map-fullscreen');document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));const titles={overview:'全台觀測總覽',current:'所在地即時天氣',forecast:'天氣預報中心',radar:'全台觀測地圖',air:'空氣品質監測',environment:'環境氣象監測'};$('page-title').textContent=titles[page]||'Xuan Weather';if(page==='current'){$('immediate-location-status').textContent=immediateLocation?'所在地天氣資料已同步':'正在取得所在地位置…';if(!immediateLocation)loadImmediateLocal();if(!weatherData)loadAll()}if(page==='radar'&&map)setTimeout(()=>{map.invalidateSize({pan:false});const view=getAreaView();map.setView(view.center,view.zoom,{animate:false});if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()},180)}
 function chooseCity(name){if(cities.some(x=>x[0]===name))applyAreaSelection('city',name)}
 function drawChart(id,values,unit){const el=$(id);if(!el||!values?.length)return;const W=600,H=190,L=34,R=12,T=12,B=25,min=Math.min(0,...values),max=Math.max(1,...values),range=max-min||1,pts=values.map((n,i)=>[L+i*(W-L-R)/Math.max(1,values.length-1),T+(max-n)/range*(H-T-B)]);const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+' L '+pts[pts.length-1][0]+' '+(H-B)+' L '+pts[0][0]+' '+(H-B)+' Z';el.innerHTML='<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5bd1e4"/><stop offset="1" stop-color="#5bd1e4" stop-opacity="0"/></linearGradient></defs>'+[0,.33,.66,1].map(q=>'<line class="gridline" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+q*(H-T-B))+'" y2="'+(T+q*(H-T-B))+'"/>').join('')+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/>'+[0,Math.floor(values.length/2),values.length-1].map(i=>'<text x="'+pts[i][0]+'" y="'+(H-5)+'" text-anchor="middle">'+i+'</text>').join('')+'<text x="2" y="14">'+Math.round(max)+unit+'</text><text x="2" y="'+(H-B)+'">'+Math.round(min)+unit+'</text>'}
 function setWeatherText(id,value){const el=$(id);if(el)el.textContent=value}
@@ -1227,6 +1324,10 @@ function renderWeather(d){
  setWeatherText('e-dew',dewText+'°C');
  setWeatherText('e-cloud',cloud+'%');
  renderHomeForecast(d,current.name);
+ const sunrise=day.sunrise?.[0],sunset=day.sunset?.[0];
+ setWeatherText('forecast-sunrise',sunrise?clock(sunrise):'--:--');
+ setWeatherText('forecast-sunset',sunset?clock(sunset):'--:--');
+ if(sunrise&&sunset){const mins=Math.max(0,Math.round((new Date(sunset)-new Date(sunrise))/60000));setWeatherText('forecast-daylight',Math.floor(mins/60)+' 小時 '+(mins%60)+' 分');}else setWeatherText('forecast-daylight','--');
  const hourlyHTML=Array.from({length:24},(_,n)=>{
   const i=Math.min(idx+n,h.time.length-1),z=wx(h.weather_code[i]);
   return '<div class="hour"><small>'+(n===0?'現在':clock(h.time[i]))+'</small><div class="ico">'+z[1]+'</div><b>'+Math.round(h.temperature_2m[i])+'°</b><em>☂ '+v(h.precipitation_probability[i],0)+'%</em></div>';
@@ -1247,6 +1348,7 @@ function renderWeather(d){
  drawChart('rain-chart',h.precipitation_probability.slice(idx,idx+24),'%');
  drawChart('wind-chart',h.wind_speed_10m.slice(idx,idx+24),'');
  drawChart('uv-chart',h.uv_index.slice(idx,idx+24),'');
+ drawChart('visibility-chart',(h.visibility||[]).slice(idx,idx+24).map(x=>Number(x)/1000),' km');
 }
 
 let immediateLocation=null,immediateLoadInFlight=null;
@@ -1397,6 +1499,9 @@ async function loadOverviewSummary(){
   $('ov-temp-total').textContent='總測站 '+rows.length.toLocaleString('zh-TW')+' 站';
   $('ov-rain-count').textContent=rainRows.length.toLocaleString('zh-TW')+' 站';
   $('ov-wind-count').textContent=windRows.length.toLocaleString('zh-TW')+' 站';
+  const coverage=rows.length?Math.round(tempRows.length/rows.length*100):0;
+  setWeatherText('ov-valid-rate',coverage+'%');
+  const coverageBar=$('ov-coverage-bar');if(coverageBar)coverageBar.style.width=coverage+'%';
   const extremeCard=(icon,label,row,key,unit,precision,detail)=>{
    if(!row)return '<article class="card overview-extreme-card"><div class="overview-card-label">'+icon+' '+label+'</div><b class="overview-card-value">-- '+unit+'</b><span class="overview-card-note">目前沒有有效觀測值</span></article>';
    const value=row[key].toFixed(precision)+' '+unit;
@@ -1425,7 +1530,7 @@ async function loadOverviewSummary(){
 async function loadAir(){
  const ids=['aqi-score','air-grade','air-place','air-pm25','air-pm10','air-aqi','air-aqi-grade'];
  try{
-  const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+current.lat+'&longitude='+current.lon+'&current=pm10,pm2_5,european_aqi&timezone=Asia%2FTaipei';
+  const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+current.lat+'&longitude='+current.lon+'&current=pm10,pm2_5,european_aqi&hourly=pm2_5&forecast_hours=24&timezone=Asia%2FTaipei';
   const response=await fetch(url,{cache:'no-store'});
   if(!response.ok)throw Error('Air Quality API HTTP '+response.status);
   const data=await response.json(),c=data.current||{};
@@ -1439,6 +1544,13 @@ async function loadAir(){
   $('air-pm10').textContent=Number.isFinite(pm10)?pm10.toFixed(1)+' μg/m³':'-- μg/m³';
   $('air-aqi').textContent=Number.isFinite(aqi)?Math.round(aqi):'--';
   $('air-aqi-grade').textContent=grade;
+  const advice=Number.isFinite(aqi)?(aqi<=20?['空氣品質良好','一般戶外活動通常不受影響。']:aqi<=40?['空氣品質普通','可正常活動；對空氣品質敏感者可留意自身狀況。']:aqi<=60?['空氣品質中等','敏感族群可減少長時間或劇烈戶外活動。']:aqi<=80?['空氣品質偏差','建議減少戶外劇烈活動，敏感族群留意不適。']:aqi<=100?['空氣品質很差','建議減少戶外活動並留意官方空品資訊。']:['空氣品質極差','建議避免長時間戶外活動，並留意官方空品警示。']):['暫無可用指標','目前無法提供空品提醒，請稍後更新。'];
+  setWeatherText('air-advice-title',advice[0]);setWeatherText('air-advice-text',advice[1]);
+  setWeatherText('air-data-time',c.time?'模式資料 '+clock(c.time):'目前模式資料');
+  const pmHours=data.hourly?.pm2_5||[];
+  if(pmHours.length){drawChart('air-pm25-chart',pmHours.slice(0,24),' μg/m³');setWeatherText('air-trend-note','逐時模式預估 · 非官方測站實測');}
+  else{setWeatherText('air-trend-note','目前沒有逐時 PM2.5 模式資料');}
+
   return true;
  }catch(error){
   console.warn('[Xuan Weather] 空氣品質資料載入失敗：',error);
