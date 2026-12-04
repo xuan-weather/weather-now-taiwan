@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111d"><meta name="description" content="Xuan Weather 台灣專業氣象監測平台">
+<meta name="theme-color" content="#edf4f8"><meta name="description" content="Xuan Weather 台灣專業氣象監測平台">
 <title>Xuan Weather｜台灣氣象監測中心</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1038,7 +1038,7 @@ body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-weather-label{color:#71808e}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
-<link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=1">
+<link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -1236,8 +1236,8 @@ function applyTheme(mode){
  if(meta)meta.setAttribute('content',light?'#edf4f8':'#0B1928');
 }
 function initThemeToggle(){
- let saved='dark';
- try{saved=localStorage.getItem('xuan-weather-theme')||'dark'}catch(error){}
+ let saved='light';
+ try{saved=localStorage.getItem('xuan-weather-theme')||'light'}catch(error){}
  applyTheme(saved);
  const button=document.getElementById('theme-toggle');
  if(button)button.addEventListener('click',()=>{
