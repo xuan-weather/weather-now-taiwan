@@ -250,3 +250,100 @@ body.light-mode .footer{border-color:#d9e4eb}
  body.map-mode .main{padding:0;height:100dvh}
  body.map-mode #page-radar{height:calc(100dvh - 65px - env(safe-area-inset-bottom))}
 }
+
+
+/* XUAN WEATHER UI SYSTEM v2 — light weather workspace, dark monitoring option */
+:root{--ui-accent:#087fae;--ui-accent-soft:#e4f4fa;--ui-radius:14px}
+body{background:var(--bg);transition:background-color .2s,color .2s}
+.sidebar{transition:background .2s,border-color .2s}
+.nav button{font-weight:600;letter-spacing:.1px}
+.nav button.active{box-shadow:0 5px 16px rgba(0,117,170,.16)}
+.topbar{backdrop-filter:blur(16px)}
+.page-heading h1{font-weight:750;letter-spacing:.15px}
+.search:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(8,142,181,.10)}
+.btn,.theme-toggle{transition:all .18s ease}
+.card,.chart-card,.forecast-list,.overview-observation-card,.overview-extreme-card,.overview-region-card{transition:background .2s,border-color .2s,box-shadow .2s}
+#page-current .home-page-heading{margin-top:10px}
+#page-current .home-panel,#page-current .home-today-card{min-width:0}
+#page-current .home-hourly,#page-current .home-daily{scrollbar-color:var(--cyan) transparent}
+#page-current .home-hour.is-now{border-bottom:2px solid var(--cyan)}
+#page-current .home-environment-item{min-width:0}
+#page-forecast .chart-card,#page-air .chart-card,#page-environment .chart-card{min-width:0}
+#page-radar .map-stage{background:#0a1a2a}
+#page-radar .map-stage-head{background:#10243a;color:#f1f7fc}
+#page-radar .map-stage-head b,#page-radar .map-stage-head span{color:#e5f2fb}
+
+/* Light workspace: clear paper-like surfaces and high-contrast data */
+body.light-mode .main{background:linear-gradient(180deg,#f7fafc 0,#edf3f8 280px)}
+body.light-mode .sidebar{background:#f9fcfe;border-right:1px solid #dce7ee;box-shadow:5px 0 22px rgba(35,75,100,.035)}
+body.light-mode .brand{border-color:#dce7ee}
+body.light-mode .brand b{color:#17364c}
+body.light-mode .brand small{color:#7891a4}
+body.light-mode .nav-label{color:#7891a4}
+body.light-mode .nav button{color:#49677d}
+body.light-mode .nav button.active{background:linear-gradient(100deg,#d9f0f8,#eaf6fb);border-color:#b7dce9;color:#075d7c;box-shadow:inset 3px 0 #138bb5}
+body.light-mode .sidebar-bottom{border-color:#dce7ee;color:#71899b}
+body.light-mode .topbar{background:rgba(249,252,254,.94);border-color:#dce7ee}
+body.light-mode .page-heading small{color:#078eb5}
+body.light-mode .page-heading h1{color:#18364c}
+body.light-mode .search,body.light-mode .btn,body.light-mode .theme-toggle{background:#fff;color:#294a60;border-color:#d7e4ec;box-shadow:0 2px 8px rgba(31,72,98,.035)}
+body.light-mode .search input{color:#18364c}
+body.light-mode .btn.primary{background:#087fae;color:#fff;border-color:#087fae}
+body.light-mode .statusbar{color:#647d91}
+body.light-mode .card,body.light-mode .chart-card,body.light-mode .forecast-list{background:#fff;border-color:#dce7ee;box-shadow:0 5px 18px rgba(32,73,98,.055)}
+body.light-mode .home-page-heading h2,body.light-mode .module-heading h2,body.light-mode .module-section-title h3,body.light-mode .section-head h3{color:#18364c}
+body.light-mode #page-current .home-hero{background:linear-gradient(120deg,#e6f5fb 0%,#f5fbfe 62%,#dceff8 100%);border:1px solid #c8e2ed;color:#18364c;box-shadow:0 7px 22px rgba(36,107,139,.09)}
+body.light-mode #page-current .home-hero:after{background:rgba(30,155,197,.09)}
+body.light-mode #page-current .home-place strong,body.light-mode #page-current .home-temperature-block .condition,body.light-mode #page-current .home-temperature-block .muted,body.light-mode #page-current .home-temp-line .temp{color:#18364c}
+body.light-mode #page-current .home-location-pin{color:#087fae}
+body.light-mode #page-current .home-location-tag{background:#fff;border-color:#cbdfe9;color:#59778b}
+body.light-mode #page-current .home-observed{background:#e4f6ef;color:#16815f;border-color:#b8e5d5}
+body.light-mode #page-current .home-primary-metrics{border-color:#cbdfe9}
+body.light-mode #page-current .home-primary-metrics>div{border-color:#cbdfe9}
+body.light-mode #page-current .home-primary-metrics span,body.light-mode #page-current .home-hero-footer span{color:#627e91}
+body.light-mode #page-current .home-primary-metrics b,body.light-mode #page-current .home-hero-footer b{color:#18364c}
+body.light-mode #page-current .home-hero-footer{border-color:#cbdfe9}
+body.light-mode #page-current .home-today-card,body.light-mode #page-current .home-panel{background:#fff;border:1px solid #dce7ee;box-shadow:0 5px 18px rgba(32,73,98,.055)}
+body.light-mode #page-current .home-today-row{background:#f4f8fb;border-color:#e0e9ef}
+body.light-mode #page-current .home-today-row span,body.light-mode #page-current .home-hour small,body.light-mode #page-current .home-hour em,body.light-mode #page-current .home-day .date,body.light-mode #page-current .home-day em{color:#6a8294}
+body.light-mode #page-current .home-today-row b,body.light-mode #page-current .home-hour b,body.light-mode #page-current .home-day b,body.light-mode #page-current .home-day small{color:#18364c}
+body.light-mode #page-current .home-hour,body.light-mode #page-current .home-day{background:#f7fafc;border-color:#e0e9ef}
+body.light-mode #page-current .home-hour.is-now{background:#e7f5fa;border-color:#b9dfea}
+body.light-mode #page-current .home-environment-item{background:#f5f9fb;border-color:#dfe9ef}
+body.light-mode #page-current .home-environment-item span{color:#687f91}
+body.light-mode #page-current .home-environment-item b{color:#18364c}
+body.light-mode .home-quick-grid button{background:#fff;border-color:#dce7ee;color:#18364c;box-shadow:0 4px 14px rgba(32,73,98,.045)}
+body.light-mode .home-quick-grid button:hover{border-color:#8dc8dc}
+body.light-mode .home-quick-grid button small{color:#6a8294}
+body.light-mode #page-overview .overview-health-strip,body.light-mode #page-overview .overview-observation-card,body.light-mode #page-overview .overview-extreme-card,body.light-mode #page-overview .overview-region-card{background:#fff;border-color:#dce7ee;box-shadow:0 5px 18px rgba(32,73,98,.05)}
+body.light-mode #page-overview .overview-card-value,body.light-mode #page-overview .region-name,body.light-mode #page-overview .region-temp{color:#18364c}
+body.light-mode #page-overview .overview-card-label,body.light-mode #page-overview .overview-card-note,body.light-mode #page-overview .overview-source{color:#6a8294}
+body.light-mode #page-forecast .hourly{background:#fff;border-color:#dce7ee}
+body.light-mode #page-forecast .hour{background:#f6fafc;border-color:#e0e9ef;color:#18364c}
+body.light-mode #page-forecast .hour small,body.light-mode #page-forecast .hour em{color:#6a8294}
+body.light-mode #page-forecast .day{border-color:#e5edf2;color:#18364c}
+body.light-mode #page-forecast .day .lo{color:#6a8294}
+body.light-mode #page-forecast .sunrise-sunset-grid>div{background:#f6fafc;border-color:#dce7ee}
+body.light-mode #page-air .air-metric-grid article,body.light-mode #page-air .air-advice,body.light-mode #page-environment .environment-metric-grid article{background:#fff;border-color:#dce7ee;color:#18364c}
+body.light-mode #page-air .air-metric-grid b,body.light-mode #page-environment .environment-metric-grid b{color:#18364c}
+body.light-mode #page-air .air-metric-grid small,body.light-mode #page-environment .environment-metric-grid small{color:#6a8294}
+body.light-mode #page-air .air-overview-band{box-shadow:0 7px 20px rgba(16,105,143,.10)}
+body.light-mode .chart text{fill:#647d91}
+body.light-mode .chart .gridline{stroke:#dbe6ed}
+body.light-mode .footer{color:#71899b;border-color:#dce7ee}
+
+/* Keep the original map canvas, layers, controls, station markers and popup design */
+body.light-mode #page-radar .map-stage{background:#0a1a2a;border-color:#243d52}
+body.light-mode #page-radar .map-stage-head{background:#10243a;color:#f1f7fc}
+body.light-mode #page-radar .map-stage-head b,body.light-mode #page-radar .map-stage-head span{color:#e5f2fb}
+body.light-mode #page-radar .map-selected{background:#fff;color:#18364c}
+body.light-mode #page-radar .map-toolbar .tab{background:#f4f8fb;color:#49677d;border-color:#d7e4ec}
+body.light-mode #page-radar .map-toolbar .tab.active{background:#d9edf4;color:#14536a;border-color:#83c7d5}
+
+@media(max-width:700px){
+ body.light-mode .mobile-nav{background:rgba(249,252,254,.97);border-color:#dce7ee}
+ body.light-mode .mobile-nav button{color:#60798d}
+ body.light-mode .mobile-nav button.active{color:#087fae}
+ #page-current .home-weather-main{min-width:0}
+ #page-current .home-primary-metrics{row-gap:10px}
+}
