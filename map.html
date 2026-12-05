@@ -1724,7 +1724,7 @@ async function loadSeaTemperatureObservations(){
  const status=document.querySelector('#map-status');if(status)status.textContent='正在同步海洋浮標海水溫度觀測…';
  seaTemperatureLoading=(async()=>{
   const base='https://nodass.namr.gov.tw/noapi/namr/v1/';
-  const listResponse=await fetch(base+'obs/stations/CWA',{cache:'no-store'});
+  const listResponse=await fetch(base+'obs/stations/NAMR',{cache:'no-store'});
   if(!listResponse.ok)throw Error('NODASS 測站清單 HTTP '+listResponse.status);
   const stations=await listResponse.json();
   const eligible=(Array.isArray(stations)?stations:[]).filter(st=>st.AccessURL&&seaTemperatureCoordinate(st));
@@ -1746,7 +1746,7 @@ async function loadSeaTemperatureObservations(){
   seaTemperatureLayer=L.layerGroup();
   points.forEach(item=>{
    const marker=L.circleMarker(item.point,{radius:9,color:'#F4FBFF',weight:1.5,fillColor:seaTemperatureColor(item.value),fillOpacity:.96,interactive:true});
-   marker.bindPopup('<div class="cwa-popup"><b>'+escapeMapHtml(item.station.Title||item.station.StationNameLocal||'海洋浮標')+'</b><p>海水溫度：<strong>'+item.value.toFixed(1)+' °C</strong></p><small>資料來源：NODASS／中央氣象署 · '+escapeMapHtml(item.time||'觀測時間未提供')+'</small></div>');
+   marker.bindPopup('<div class="cwa-popup"><b>'+escapeMapHtml(item.station.Title||item.station.StationNameLocal||'海洋浮標')+'</b><p>海水溫度：<strong>'+item.value.toFixed(1)+' °C</strong></p><small>資料來源：NODASS／國家海洋研究院 · '+escapeMapHtml(item.time||'觀測時間未提供')+'</small></div>');
    seaTemperatureLayer.addLayer(marker);
   });
   seaTemperatureUpdatedAt=Date.now();
