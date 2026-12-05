@@ -867,7 +867,8 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
 /* 地圖全螢幕：同步隱藏外層品牌列與底部導覽 */
 body.xuan-map-fullscreen-active{overflow:hidden!important;height:100dvh!important}
 body.xuan-map-fullscreen-active header,
-body.xuan-map-fullscreen-active .xuan-bottom-nav{display:none!important}
+body.xuan-map-fullscreen-active #xuan-bottom-nav,
+body.xuan-map-fullscreen-active .xuan-bottom-nav{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 body.xuan-map-fullscreen-active>main#overview{
   position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;
   height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important;
