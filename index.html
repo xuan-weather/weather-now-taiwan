@@ -2694,13 +2694,16 @@ startWeather();
   const buttons = [...document.querySelectorAll('.xuan-bottom-nav button[data-page]')];
   const bottomNav = document.getElementById('xuan-bottom-nav');
   const navToggle = document.getElementById('xuan-nav-toggle');
+  // 導覽列收合函式必須位於 showPage() 可存取的作用範圍，
+  // 否則切換至全台地圖時會因 ReferenceError 中斷整個分頁切換流程。
+  const setNavCollapsed = collapsed => {
+    if (!bottomNav || !navToggle) return;
+    bottomNav.classList.toggle('is-collapsed', collapsed);
+    navToggle.classList.toggle('is-collapsed', collapsed);
+    navToggle.setAttribute('aria-expanded', String(!collapsed));
+    navToggle.setAttribute('aria-label', collapsed ? '展開導覽' : '收合導覽');
+  };
   if (bottomNav && navToggle) {
-    const setNavCollapsed = collapsed => {
-      bottomNav.classList.toggle('is-collapsed', collapsed);
-      navToggle.classList.toggle('is-collapsed', collapsed);
-      navToggle.setAttribute('aria-expanded', String(!collapsed));
-      navToggle.setAttribute('aria-label', collapsed ? '展開導覽' : '收合導覽');
-    };
     navToggle.addEventListener('click', () => {
       setNavCollapsed(!bottomNav.classList.contains('is-collapsed'));
     });
