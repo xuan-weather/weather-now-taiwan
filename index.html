@@ -1384,6 +1384,20 @@ function formatTime(value) {
 let theme = window.matchMedia('(prefers-color-scheme: light)').matches
   ? 'light' : 'dark';
 
+function syncMapTheme() {
+  const frame = document.querySelector('.xuan-legacy-map-frame');
+  if (!frame) return;
+  const mode = theme === 'light' ? 'light' : 'dark';
+  try {
+    if (frame.contentDocument?.body) {
+      frame.contentDocument.body.classList.toggle('light-mode', mode === 'light');
+    }
+    frame.contentWindow?.postMessage({ type: 'xuan-map-theme', mode }, window.location.origin);
+  } catch (error) {
+    frame.contentWindow?.postMessage({ type: 'xuan-map-theme', mode }, window.location.origin);
+  }
+}
+
 function applyTheme() {
   document.body.classList.toggle('light', theme === 'light');
   const button = $('#theme');
@@ -1391,6 +1405,7 @@ function applyTheme() {
     button.textContent = theme === 'light'
       ? '☾　切換深色' : '☼　切換淺色';
   }
+  syncMapTheme();
 }
 
 applyTheme();
@@ -2693,6 +2708,8 @@ startWeather();
     // 同源 iframe 的直接事件備援：確保 iPhone Safari 點擊地圖全螢幕鍵時，
     // 外層網站一定同步隱藏整條品牌列與底部導覽。
     frame.addEventListener('load', () => {
+      // 地圖是獨立 iframe，載入完成後立即同步主網站目前的淺／深色模式。
+      syncMapTheme();
       try {
         const mapDocument = frame.contentDocument;
         if (!mapDocument) return;
