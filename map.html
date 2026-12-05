@@ -1052,6 +1052,89 @@ body.map-only #page-radar .map-selected,body.map-only #page-radar>.notice{displa
 body.map-only .footer{display:none!important}
 @media(max-width:700px){body.map-only .main{height:100dvh!important;inset:0!important}body.map-only #page-radar{height:100dvh!important}}
 </style>
+
+<style id="xuan-light-map-controls">
+/* 淺色模式：圖例、地圖設定／圖層切換、縮放、全螢幕與測站彈窗統一白色介面 */
+body.light-mode .temperature-legend-control{
+  background:rgba(255,255,255,.97)!important;color:#18364D!important;
+  border:1px solid #CBDCE6!important;box-shadow:0 7px 22px rgba(35,67,91,.16)!important;
+}
+body.light-mode .temperature-legend-title{color:#18364D!important}
+body.light-mode .temperature-legend-labels{color:#40596D!important}
+body.light-mode .temperature-legend-labels i.tick-mark{background:#91A4B3!important}
+body.light-mode .temperature-legend-labels i.tick-mark.major{background:#647F92!important}
+
+body.light-mode .leaflet-control-basemap .basemap-trigger,
+body.light-mode .leaflet-control-basemap .metric-trigger{
+  background:rgba(255,255,255,.97)!important;color:#18364D!important;
+  border:1px solid #C8D9E5!important;box-shadow:0 5px 18px rgba(35,67,91,.16)!important;
+}
+body.light-mode .leaflet-control-basemap .basemap-trigger svg,
+body.light-mode .leaflet-control-basemap .basemap-trigger .basemap-settings-icon{color:#087E91!important}
+body.light-mode .leaflet-control-basemap .metric-trigger .metric-caret{color:#087E91!important}
+body.light-mode .leaflet-control-basemap .basemap-menu,
+body.light-mode .leaflet-control-basemap .metric-menu{
+  background:rgba(255,255,255,.985)!important;border:1px solid #C8D9E5!important;
+  box-shadow:0 10px 28px rgba(35,67,91,.18)!important;
+}
+body.light-mode .leaflet-control-basemap .basemap-menu-title{color:#18364D!important;border-bottom-color:#DCE7EE!important}
+body.light-mode .leaflet-control-basemap .basemap-menu-title small,
+body.light-mode .leaflet-control-basemap .metric-menu-title{color:#71889A!important;border-bottom-color:#DCE7EE!important}
+body.light-mode .leaflet-control-basemap .basemap-option,
+body.light-mode .leaflet-control-basemap .metric-option{color:#38556B!important}
+body.light-mode .leaflet-control-basemap .basemap-option:hover,
+body.light-mode .leaflet-control-basemap .metric-option:hover{background:#F0F7FA!important}
+body.light-mode .leaflet-control-basemap .basemap-option.active,
+body.light-mode .leaflet-control-basemap .metric-option.active{
+  background:#E2F3F6!important;border-color:#A8D4DE!important;color:#14576A!important;
+}
+body.light-mode .leaflet-control-basemap .basemap-current,
+body.light-mode .leaflet-control-basemap .metric-current{background:#DDF1F5!important;color:#087E91!important}
+
+body.light-mode .leaflet-control-zoom{
+  border:1px solid #C8D9E5!important;border-radius:9px!important;overflow:hidden;
+  box-shadow:0 5px 18px rgba(35,67,91,.16)!important;
+}
+body.light-mode .leaflet-control-zoom a{
+  background:rgba(255,255,255,.97)!important;color:#18364D!important;
+  border-color:#D7E3EA!important;
+}
+body.light-mode .leaflet-control-zoom a:hover{background:#EAF5F8!important;color:#087E91!important}
+body.light-mode .leaflet-control-mapfullscreen a{
+  background:rgba(255,255,255,.97)!important;color:#18364D!important;
+  border:1px solid #C8D9E5!important;box-shadow:0 5px 18px rgba(35,67,91,.16)!important;
+}
+
+body.light-mode .leaflet-popup-content-wrapper,
+body.light-mode .leaflet-popup-tip{
+  background:#FFFFFF!important;color:#18364D!important;border-color:#D5E2EA!important;
+  box-shadow:0 12px 30px rgba(35,67,91,.18)!important;
+}
+body.light-mode .cwa-popup{color:#18364D!important}
+body.light-mode .cwa-popup-heading{border-bottom-color:#DCE7EE!important}
+body.light-mode .cwa-popup-kicker{color:#087E91!important}
+body.light-mode .cwa-popup-heading-copy>b{color:#18364D!important}
+body.light-mode .cwa-popup-heading-copy>small,
+body.light-mode .cwa-popup-hero>div:first-child>span,
+body.light-mode .cwa-popup-section-label,
+body.light-mode .cwa-popup-metric>span,
+body.light-mode .cwa-popup-info-row>span,
+body.light-mode .cwa-popup-footer{color:#71889A!important}
+body.light-mode .cwa-popup-source{background:#E6F4F7!important;color:#14758A!important}
+body.light-mode .cwa-popup-weather{color:#29465C!important}
+body.light-mode .cwa-popup-tabs{background:#EDF3F7!important}
+body.light-mode .cwa-popup-tab{color:#60798C!important}
+body.light-mode .cwa-popup-tab.active{background:#D9EEF3!important;color:#14576A!important}
+body.light-mode .cwa-popup-metric{background:#F5F9FB!important;border-color:#DCE7EE!important}
+body.light-mode .cwa-popup-metric>strong,
+body.light-mode .cwa-popup-info-row>strong{color:#18364D!important}
+body.light-mode .cwa-popup-info-row{border-bottom-color:#E1EAF0!important}
+body.light-mode .cwa-popup-footer{border-top-color:#DCE7EE!important}
+body.light-mode .cwa-popup-footer strong{color:#38556B!important}
+body.light-mode .cwa-popup-note{color:#71889A!important}
+body.light-mode .leaflet-popup-close-button{color:#60798C!important}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
