@@ -1986,7 +1986,7 @@ function townshipTemperatureStyle(feature,temperatureByTown){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  const value=temperatureByTown.get(county+'|'+town);
- if(!Number.isFinite(value))return {fillColor:'#ffffff',fillOpacity:0,opacity:0,weight:0,interactive:false};
+ if(!Number.isFinite(value))return {fillColor:'#D9DEE3',fillOpacity:.55,color:'#ffffff',opacity:.62,weight:.55,interactive:false};
  return {fillColor:mapMetricColor(value,'temperature'),fillOpacity:.34,color:'#ffffff',opacity:.48,weight:.55,interactive:false};
 }
 async function refreshTownshipTemperatureLayer(){
