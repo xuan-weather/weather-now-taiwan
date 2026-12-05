@@ -2734,6 +2734,13 @@ startWeather();
       button.style.removeProperty('border-color');
       button.style.removeProperty('color');
     });
+    // 立即同步導覽列狀態，避免 iOS Safari 保留前一個分頁的選取框。
+    bottomNav?.querySelectorAll('button[data-page]').forEach(button => {
+      const active = button.dataset.page === id;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
     window.scrollTo({top:0, behavior:'smooth'});
     if (id === 'map') {
       requestAnimationFrame(() => {
@@ -2753,17 +2760,20 @@ startWeather();
     history.replaceState(null, '', '#' + id);
   }
 
-  // 每個導覽按鈕直接綁定自己的目的頁，不再依賴父層事件委派。
-  // iOS Safari 點擊圖示 SVG 或文字時，仍以 currentTarget 判斷正確分頁。
-  buttons.forEach(button => {
-    button.addEventListener('click', event => {
-      event.preventDefault();
-      event.stopPropagation();
-      const pageId = button.dataset.page;
-      if (!pageSpecs.some(spec => spec.id === pageId)) return;
-      showPage(pageId);
-    }, {capture:true});
-  });
+  // 使用 document capture 階段統一接收導覽點擊：
+  // iOS Safari 點到 SVG path、圖示或文字時，都由最近的 data-page 按鈕決定目的頁。
+  // 在 document 階段先攔截，也避免其他元件的事件處理器提前中止導覽切換。
+  document.addEventListener('click', event => {
+    const button = event.target instanceof Element
+      ? event.target.closest('.xuan-bottom-nav button[data-page]')
+      : null;
+    if (!button) return;
+    const pageId = button.dataset.page;
+    if (!pageSpecs.some(spec => spec.id === pageId)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    showPage(pageId);
+  }, true);
 
   // 首頁功能入口仍可直接切換到對應分類頁。
   const entryPage = {
