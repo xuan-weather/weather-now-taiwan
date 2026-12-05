@@ -1355,8 +1355,8 @@ function formatTime(value) {
 
 /* 主題 */
 
-let theme = window.matchMedia('(prefers-color-scheme: light)').matches
-  ? 'light' : 'dark';
+// Xuan Weather 預設採用深色模式，不跟隨裝置的淺色外觀
+let theme = 'dark';
 
 function applyTheme() {
   document.body.classList.toggle('light', theme === 'light');
