@@ -1104,6 +1104,55 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
   </div>
 
+  <section class="xuan-feature-section" id="xuan-local-monitor-center-home" aria-label="首頁所在地即時氣象監測">
+    <div class="xuan-feature-heading">
+      <div><span class="xuan-kicker">LOCAL WEATHER MONITORING</span><h2>📡 所在地即時氣象監測</h2><p>依所在地最近測站顯示紫外線、降雨、風場、氣壓與能見度觀測</p></div>
+      <span class="xuan-live-pill"><i></i> 最近測站觀測</span>
+    </div>
+    <div class="xuan-local-extra" aria-label="所在地專業監測與日照資訊">
+        <div class="xuan-local-monitor-grid" aria-label="所在地專業氣象監測">
+          <section class="xuan-local-info-card xuan-monitor-card" aria-label="紫外線監測">
+            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">UV INDEX</span><h3>☀️ 紫外線監測</h3></div><span class="xuan-local-date" id="xuan-uv-level-home">等待資料</span></div>
+            <div class="xuan-monitor-value"><strong id="xuan-uv-value-home">--</strong><span>UV 指數</span></div>
+            <p class="xuan-local-source" id="xuan-uv-meta-home">資料來源：中央氣象署最近測站觀測</p>
+          </section>          <section class="xuan-local-info-card xuan-monitor-card" aria-label="當地降雨監測">            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">LOCAL RAINFALL</span><h3>🌧️ 當地降雨監測</h3></div><span class="xuan-local-date" id="xuan-rain-status-home">等待資料</span></div>
+            <div class="xuan-monitor-value"><strong id="xuan-rain-value-home">--</strong><span>mm</span></div>
+            <p class="xuan-local-source" id="xuan-rain-meta-home">最近測站目前降雨觀測</p>
+          </section>
+          <section class="xuan-local-info-card xuan-monitor-card xuan-monitor-wide" aria-label="風場資訊">
+            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">LOCAL WIND</span><h3>💨 風場資訊</h3></div><span class="xuan-local-date" id="xuan-wind-status-home">即時觀測</span></div>
+            <div class="xuan-monitor-wind-grid">
+              <div class="xuan-monitor-value"><strong id="xuan-wind-direction-home">--</strong><span id="xuan-wind-degrees-home">風向</span></div>
+              <div class="xuan-monitor-value"><strong id="xuan-wind-speed-home">--</strong><span>平均風速 m/s</span></div>
+              <div class="xuan-monitor-value"><strong id="xuan-wind-gust-home">--</strong><span>最大陣風 m/s</span></div>
+            </div>
+            <p class="xuan-local-source" id="xuan-wind-meta-home">資料來源：中央氣象署最近測站觀測</p>
+          </section>
+          <section class="xuan-local-info-card xuan-monitor-card" aria-label="氣壓監測">
+            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">AIR PRESSURE</span><h3>📊 氣壓監測</h3></div><span class="xuan-local-date">即時觀測</span></div>
+            <div class="xuan-monitor-value"><strong id="xuan-pressure-value-home">--</strong><span>hPa</span></div>
+            <p class="xuan-local-source" id="xuan-pressure-meta-home">測站氣壓｜中央氣象署</p>
+          </section>
+          <section class="xuan-local-info-card xuan-monitor-card" aria-label="能見度監測">
+            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">VISIBILITY</span><h3>🌫️ 能見度監測</h3></div><span class="xuan-local-date" id="xuan-visibility-status-home">等待資料</span></div>
+            <div class="xuan-monitor-value"><strong id="xuan-visibility-value-home">--</strong><span>km</span></div>
+            <p class="xuan-local-source" id="xuan-visibility-meta-home">資料來源：中央氣象署最近測站觀測</p>
+          </section>
+        </div>
+        <section class="xuan-local-info-card" aria-label="日出日落資訊">
+          <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">SUNRISE & SUNSET</span><h3>🌅 日出日落資訊</h3></div><span class="xuan-local-date" id="xuan-sun-date-home">今日</span></div>
+          <div class="xuan-sun-arc" aria-hidden="true"><span>🌄</span></div>
+          <div class="xuan-sun-times">
+            <div><small>🌅 日出</small><strong id="xuan-sunrise-home">--:--</strong></div>
+            <div><small>🌇 日落</small><strong id="xuan-sunset-home">--:--</strong></div>
+          </div>
+          <div class="xuan-daylight" id="xuan-daylight-home">請按「重新定位」取得所在地日照資訊</div>
+          <p class="xuan-local-source" id="xuan-sun-source-home">日出日落：Open-Meteo 天文日照資料｜需取得定位座標</p>
+        </section>
+
+    </div>
+  </section>
+
   <!-- 即時頁面保留所在地測站的專業監測卡片 -->
   <section class="xuan-feature-section" id="xuan-local-monitor-center" aria-label="即時氣象監測">
     <div class="xuan-feature-heading">
@@ -2262,8 +2311,10 @@ function updateLocal(station) {
     : uv <= 10 ? '非常高'
     : '危險級';
   const setCardText = (id,value) => {
-    const node = document.getElementById(id);
-    if (node) node.textContent = value;
+    [id,id+'-home'].forEach(targetId => {
+      const node = document.getElementById(targetId);
+      if (node) node.textContent = value;
+    });
   };
   setCardText('xuan-uv-value', uv === null ? '--' : uv.toFixed(0));
   setCardText('xuan-uv-level', uvLevel);
@@ -2596,7 +2647,7 @@ startWeather();
   if (!main) return;
 
   const pageSpecs = [
-    {id:'home', nodes:['.page-title','#live-weather']},
+    {id:'home', nodes:['.page-title','#live-weather','#xuan-local-monitor-center-home']},
     {id:'observation', nodes:['#xuan-local-monitor-center']},
     {id:'map', nodes:[]},
     {id:'forecast', nodes:['#xuan-forecast-center','#xuan-weather-favorites']},
@@ -3286,6 +3337,7 @@ startWeather();
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const setBoth = (id,value) => [id,id+'-home'].forEach(key=>{const node=$(key);if(node)node.textContent=value;});
   const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const taipeiDate = value => {const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(value);const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
   const clock = value => {const d=new Date(value);return Number.isNaN(d.getTime())?'--:--':d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});};
@@ -3311,21 +3363,21 @@ startWeather();
     if(!['xuan-sunrise','xuan-sunset','xuan-daylight','xuan-sun-date','xuan-sun-source'].every(id=>$(id))) return;
     if(!Number.isFinite(Number(data?.lat))||!Number.isFinite(Number(data?.lon)))return;
     if(solarAbort)solarAbort.abort();solarAbort=new AbortController();
-    $('xuan-sunrise').textContent='載入中';$('xuan-sunset').textContent='載入中';$('xuan-daylight').textContent='正在取得所在地日照時間…';
+    setBoth('xuan-sunrise','載入中');setBoth('xuan-sunset','載入中');setBoth('xuan-daylight','正在取得所在地日照時間…');
     try{
       const url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(data.lat)+'&longitude='+encodeURIComponent(data.lon)+'&daily=sunrise,sunset&timezone=Asia%2FTaipei&forecast_days=1';
       const response=await fetch(url,{signal:solarAbort.signal,cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
       const payload=await response.json(),sunrise=payload.daily?.sunrise?.[0],sunset=payload.daily?.sunset?.[0];if(!sunrise||!sunset)throw new Error('日照資料未提供');
-      $('xuan-sunrise').textContent=clock(sunrise);$('xuan-sunset').textContent=clock(sunset);
+      setBoth('xuan-sunrise',clock(sunrise));setBoth('xuan-sunset',clock(sunset));
       const duration=Math.max(0,Math.round((Date.parse(sunset)-Date.parse(sunrise))/60000));
-      $('xuan-daylight').textContent='今日可用日照約 '+Math.floor(duration/60)+' 小時 '+duration%60+' 分鐘';
-      $('xuan-sun-date').textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
-      $('xuan-sun-source').textContent='資料來源：Open-Meteo 天文日照資料｜座標：'+Number(data.lat).toFixed(3)+', '+Number(data.lon).toFixed(3)+'｜台灣時間';
-    }catch(error){if(error.name==='AbortError')return;$('xuan-sunrise').textContent='--:--';$('xuan-sunset').textContent='--:--';$('xuan-daylight').textContent='日照資料暫時無法取得，請稍後重試';$('xuan-sun-source').textContent='日出日落資料暫時無法載入｜請確認網路連線';console.warn('日出日落資料載入失敗',error);}
+      setBoth('xuan-daylight','今日可用日照約 '+Math.floor(duration/60)+' 小時 '+duration%60+' 分鐘');
+      setBoth('xuan-sun-date',new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'}));
+      setBoth('xuan-sun-source','資料來源：Open-Meteo 天文日照資料｜座標：'+Number(data.lat).toFixed(3)+', '+Number(data.lon).toFixed(3)+'｜台灣時間');
+    }catch(error){if(error.name==='AbortError')return;setBoth('xuan-sunrise','--:--');setBoth('xuan-sunset','--:--');setBoth('xuan-daylight','日照資料暫時無法取得，請稍後重試');setBoth('xuan-sun-source','日出日落資料暫時無法載入｜請確認網路連線');console.warn('日出日落資料載入失敗',error);}
   }
   window.addEventListener('xuan-location-updated',event=>loadSun(event.detail));
   const d=$('xuan-local-date');if(d)d.textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
-  $('xuan-sun-date').textContent=d?.textContent||'今日';
+  setBoth('xuan-sun-date',d?.textContent||'今日');
 })();
 </script>
 </body>
