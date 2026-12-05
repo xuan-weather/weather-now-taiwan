@@ -2957,7 +2957,13 @@ startWeather();
   const get = (obj,...keys) => { for(const key of keys){if(obj?.[key]!==undefined&&obj?.[key]!==null)return obj[key];} return null; };
   const records = payload => { const r=payload?.records||payload?.result?.records||{}; let a=r.Station||r.station||r.Location||r.location||[]; return Array.isArray(a)?a:(a?[a]:[]); };
   const timeLabel = value => {const d=new Date(value);return Number.isNaN(d.getTime())?String(value||'--'):d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});};
-  const fetchJSON = async path => {const url=/^https?:\\/\\//i.test(path)?path:'https://raw.githubusercontent.com/xuan-weather/weather-site/main/'+String(path).replace(/^\\.\\//,'');const r=await fetch(url+(url.includes('?')?'&':'?')+'v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();};
+  const fetchJSON = async path => {
+    const source=String(path);
+    const url=source.startsWith('http')?source:'https://raw.githubusercontent.com/xuan-weather/weather-site/main/'+(source.startsWith('./')?source.slice(2):source);
+    const response=await fetch(url+(url.includes('?')?'&':'?')+'v='+Date.now(),{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    return response.json();
+  }
   let liveStations=[],historyData=null,hydroData=null,lightningData=null,historyRange=24;
   let historyMetric='temp';
   const stationName = s => get(s,'StationName','stationName','name') || '未知測站';
@@ -2967,3 +2973,143 @@ startWeather();
   const geo = s => {const c=(s?.GeoInfo?.Coordinates||[]).find(x=>x.CoordinateName==='WGS84')||(s?.GeoInfo?.Coordinates||[])[0]||{};return {lat:num(c.StationLatitude),lon:num(c.StationLongitude)};};
   const weather = s => s?.WeatherElement || s?.weatherElement || {};
   const obsTime = s => get(s?.ObsTime,'DateTime','dateTime') || get(s,'time','DateTime') || '';
+  const temp = s => num(get(weather(s),'AirTemperature','TEMP','temperature'));
+  const wind = s => num(get(weather(s),'WindSpeed','WDSD','wind'));
+  const tile = (label,value,unit='') => `<div class="xuan-data-tile"><small>${esc(label)}</small><strong>${esc(value)}<em>${esc(unit)}</em></strong></div>`;
+  const row = (name,sub,value) => `<div class="xuan-data-row"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><strong>${esc(value)}</strong></div>`;
+  const showEmpty = (id,msg) => {const n=$id(id);if(n)n.innerHTML=`<div class="xuan-data-empty">${esc(msg)}</div>`;};
+
+  async function loadLiveStations(){
+    let payload=null;
+    for(const path of ['./data/cwa-O-A0003-001.json','./data/cwa-observations.json']){try{payload=await fetchJSON(path);if(payload)break;}catch(e){}}
+    if(!payload)throw new Error('目前找不到中央氣象署 O-A0003-001 資料檔');
+    if(Array.isArray(payload.stations)){liveStations=payload.stations.map(s=>({StationId:s.id,StationName:s.name,GeoInfo:{CountyName:s.county,TownName:s.town,Coordinates:[{CoordinateName:'WGS84',StationLatitude:s.lat,StationLongitude:s.lon}]},ObsTime:{DateTime:s.time},WeatherElement:{AirTemperature:s.temperature,WindSpeed:s.wind,UVIndex:s.uv,VisibilityDescription:s.visibility}}));}
+    else liveStations=records(payload);
+    if(!liveStations.length)throw new Error('官方資料中沒有有效測站');
+  }
+
+  function stationHistoryMap(){const map={};for(const s of liveStations)map[stationId(s)]={name:stationName(s),county:countyName(s),town:townName(s)};return map;}
+  function historyPoints(){const id=$id('xuan-history-station')?.value;const points=historyData?.stations?.[id]||[];const cutoff=Date.now()-historyRange*3600000;return points.filter(p=>Number(p.ts)>=cutoff&&num(p[historyMetric])!==null).sort((a,b)=>a.ts-b.ts);}
+  function drawHistory(){
+    const canvas=$id('xuan-history-chart');if(!canvas)return;const ctx=canvas.getContext('2d');const rect=canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(320,rect.width*dpr);canvas.height=Math.max(200,rect.height*dpr);ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
+    const pts=historyPoints();const meta=$id('xuan-history-meta');if(!pts.length){ctx.fillStyle='#8291a5';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('所選測站／時段目前沒有可用歷史資料',w/2,h/2);if(meta)meta.textContent='歷史資料來源：data/history/cwa-o-a0003-001-history.json｜請確認歷史同步工作流程已成功執行';$id('xuan-history-summary').innerHTML=[tile('最新數值','--'),tile('期間最高','--'),tile('資料筆數','0')].join('');return;}
+    const values=pts.map(p=>Number(p[historyMetric]));const min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min);const pad={l:42,r:12,t:15,b:28};const x=i=>pad.l+i*(w-pad.l-pad.r)/Math.max(1,pts.length-1);const y=v=>pad.t+(max-v)*(h-pad.t-pad.b)/span;
+    ctx.font='10px sans-serif';ctx.textAlign='right';ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--xw-line')||'#dfe8f2';ctx.fillStyle='#8291a5';
+    for(let i=0;i<4;i++){const yy=pad.t+i*(h-pad.t-pad.b)/3;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();const val=max-i*span/3;ctx.fillText(val.toFixed(1),pad.l-7,yy+3);}
+    ctx.beginPath();pts.forEach((p,i)=>{const xx=x(i),yy=y(Number(p[historyMetric]));if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);});ctx.strokeStyle='#2f83c7';ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.stroke();
+    const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,'rgba(47,131,199,.22)');grad.addColorStop(1,'rgba(47,131,199,0)');ctx.lineTo(x(pts.length-1),h-pad.b);ctx.lineTo(x(0),h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    ctx.fillStyle='#8291a5';ctx.textAlign='left';ctx.fillText(timeLabel(pts[0].ts),pad.l,h-8);ctx.textAlign='right';ctx.fillText(timeLabel(pts.at(-1).ts),w-pad.r,h-8);
+    const last=values.at(-1);$id('xuan-history-summary').innerHTML=[tile('最新數值',last.toFixed(1)),tile('期間最高',max.toFixed(1)),tile('資料筆數',pts.length+' 筆')].join('');
+    const names={temp:'氣溫 °C',rain24h:'過去24小時雨量 mm',windGust:'最大陣風 m/s',max10MinWind:'10分鐘最大平均風速 m/s'};
+    if(meta)meta.textContent=`測站：${$id('xuan-history-station')?.selectedOptions?.[0]?.textContent||''}｜項目：${names[historyMetric]}｜資料區間：${timeLabel(pts[0].ts)} 至 ${timeLabel(pts.at(-1).ts)}｜來源：中央氣象署歷史紀錄`;
+  }
+  async function loadHistory(){
+    try{historyData=await fetchJSON('./data/history/cwa-o-a0003-001-history.json');const select=$id('xuan-history-station');const meta=stationHistoryMap();const ids=Object.keys(historyData.stations||{}).filter(id=>(historyData.stations[id]||[]).some(p=>num(p.temp)!==null||num(p.rain24h)!==null||num(p.windGust)!==null));if(!ids.length)throw new Error('歷史檔尚無有效觀測點');
+      const previous=select.value;select.innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(meta[id]?.name||id)}${meta[id]?.county?'｜'+esc(meta[id].county):''}</option>`).join('');if(ids.includes(previous))select.value=previous;drawHistory();
+    }catch(e){showEmpty('xuan-history-summary','歷史資料尚未載入，請確認既有 CWA 歷史資料同步流程');const c=$id('xuan-history-chart');if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#8291a5';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('歷史資料尚未同步',c.clientWidth/2,100);}setText('xuan-history-meta','資料來源：data/history/cwa-o-a0003-001-history.json｜未取得歷史檔');}
+  }
+  function renderHydro(){
+    const type=$id('xuan-hydro-type')?.value||'reservoir',q=($id('xuan-hydro-search')?.value||'').toLowerCase();const list=$id('xuan-hydro-list');
+    const items=type==='reservoir'?(hydroData?.reservoirs||[]):(hydroData?.rivers||[]);const filtered=items.filter(x=>[x.name,x.county,x.stationId].join(' ').toLowerCase().includes(q));
+    if(!filtered.length){showEmpty('xuan-hydro-list',hydroData?'目前沒有符合條件的水文資料':'水文資料尚未同步，請確認水利署資料擷取工作流程');return;}
+    list.innerHTML=filtered.slice(0,80).map(x=>type==='reservoir'?row(x.name,`${x.county||'全台'}・觀測 ${timeLabel(x.time)}・有效蓄水量 ${x.storage??'--'} 萬m³`,x.percent===null?'--':x.percent+'%'):row(x.name,`${x.county||''}・站號 ${x.stationId||'--'}・觀測 ${timeLabel(x.time)}`,x.level===null?'--':x.level+' m')).join('');
+    setText('xuan-hydro-meta',`資料來源：經濟部水利署開放資料｜水庫 ${hydroData?.reservoirs?.length||0} 筆、河川水位 ${hydroData?.rivers?.length||0} 筆｜擷取時間：${hydroData?.fetchedAt||'--'}｜水位原始資料未經完整品管，請以官方公告為準`);
+  }
+  async function loadHydro(){try{hydroData=await fetchJSON('./data/hydrology-monitoring.json');$id('xuan-hydro-summary').innerHTML=[tile('水庫資料',(hydroData.reservoirs||[]).length+' 筆'),tile('河川水位站',(hydroData.rivers||[]).length+' 站'),tile('資料擷取',timeLabel(hydroData.fetchedAt))].join('');renderHydro();}catch(e){showEmpty('xuan-hydro-list','水文資料尚未同步；請檢查 Xuan Environment Monitoring 工作流程');}}
+  async function loadLightning(){try{lightningData=await fetchJSON('./data/lightning-observations.json');const strikes=lightningData.strikes||[];const ground=strikes.filter(x=>/對地|ground/i.test(x.type||'')).length;const latest=strikes.map(x=>x.time).filter(Boolean).sort().at(-1);$id('xuan-lightning-summary').innerHTML=[tile('近1小時閃電',strikes.length+' 次'),tile('對地閃電',ground+' 次'),tile('最新時間',latest?timeLabel(latest):'--')].join('');if(!strikes.length){showEmpty('xuan-lightning-list','近一小時沒有回傳閃電紀錄');}else{$id('xuan-lightning-list').innerHTML=strikes.slice(0,12).map(x=>row(x.type||'閃電',`${x.lat??'--'}, ${x.lon??'--'}｜${timeLabel(x.time)}`,x.type||'閃電')).join('');}setText('xuan-lightning-meta',`資料來源：中央氣象署 O-A0039-001｜擷取時間：${lightningData.fetchedAt||'--'}｜${lightningData.note||'近一小時資料'}`);}catch(e){showEmpty('xuan-lightning-list','雷電資料尚未同步；請檢查 CWA_API_KEY 與雷電資料擷取工作流程');}}
+
+  $id('xuan-history-station')?.addEventListener('change',drawHistory);$id('xuan-history-metric')?.addEventListener('change',e=>{historyMetric=e.target.value;drawHistory();});
+  document.querySelectorAll('[data-history-range]').forEach(b=>b.addEventListener('click',()=>{historyRange=Number(b.dataset.historyRange);document.querySelectorAll('[data-history-range]').forEach(x=>x.classList.toggle('active',x===b));drawHistory();}));
+  $id('xuan-hydro-type')?.addEventListener('change',renderHydro);$id('xuan-hydro-search')?.addEventListener('input',renderHydro);
+  let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawHistory,120);});
+  async function start(){try{await loadLiveStations();}catch(e){console.warn('CWA current observation unavailable',e);}}
+  window.loadXuanMonitoringModules=start;start();setInterval(start,10*60*1000);
+})();
+</script>
+
+
+<script id="xuan-weather-alerts-script">
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const time=v=>{if(!v)return '--';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});};
+  let alertMap=null,alertLayer=null,lastPayload=null;
+  function initMap(){
+    const node=$('xuan-alert-map');if(!node||!window.L||alertMap)return;
+    alertMap=L.map(node,{scrollWheelZoom:false,zoomControl:true}).setView([23.7,120.9],7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'&copy; OpenStreetMap'}).addTo(alertMap);
+    alertLayer=L.layerGroup().addTo(alertMap);
+    setTimeout(()=>alertMap.invalidateSize(),250);
+  }
+  function render(payload){
+    lastPayload=payload||{};
+    const alerts=Array.isArray(payload?.alerts)?payload.alerts:[];
+    const active=alerts.filter(a=>{if(!a.expires)return true;const t=Date.parse(a.expires);return !Number.isFinite(t)||t>=Date.now();});
+    const counties=[...new Set(active.flatMap(a=>String(a.areaDesc||'').split(/[、,，\s]+/).filter(Boolean)))];
+    $('xuan-alert-count').textContent=active.length+' 件';$('xuan-alert-county-count').textContent=counties.length+' 縣市';$('xuan-alert-updated').textContent=time(payload?.updatedAt);
+    $('xuan-alert-source').textContent='資料來源：中央氣象署 W-C0033-001｜資料同步時間：'+time(payload?.updatedAt)+'｜地圖依縣市代表座標標示';
+    const list=$('xuan-alert-list');
+    if(!active.length){list.innerHTML='<div class="xuan-fav-empty">目前沒有有效的氣象警特報。請留意中央氣象署後續發布資訊。</div>';}
+    else list.innerHTML=active.map(a=>'<article class="xuan-alert-item"><b>'+esc(a.headline||a.event||'氣象警特報')+'</b><small>影響範圍：'+esc(a.areaDesc||'未提供')+'<br>生效時間：'+esc(time(a.onset))+'<br>預計解除：'+esc(time(a.expires))+'</small><span class="xuan-alert-type">'+esc(a.event||'氣象警特報')+'</span></article>').join('');
+    initMap();
+    if(alertMap&&alertLayer){alertLayer.clearLayers();active.forEach(a=>{
+      const points=Array.isArray(a.centers)?a.centers:[];
+      points.forEach(pt=>{if(!Array.isArray(pt)||pt.length<2)return;const lat=Number(pt[0]),lon=Number(pt[1]);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+        L.circleMarker([lat,lon],{radius:10,color:'#b83c38',weight:2,fillColor:'#ed655c',fillOpacity:.82}).bindPopup('<b>'+esc(a.headline||a.event||'氣象警特報')+'</b><br>'+esc(a.areaDesc||'')+'<br>生效：'+esc(time(a.onset))+'<br>解除：'+esc(time(a.expires))).addTo(alertLayer);
+      });
+    });setTimeout(()=>alertMap.invalidateSize(),150);}
+  }
+  async function load(){try{const r=await fetch('https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/weather-alerts.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);render(await r.json());}catch(e){console.warn('氣象警特報載入失敗',e);const n=$('xuan-alert-list');if(n)n.innerHTML='<div class="xuan-fav-empty">警特報資料暫時無法載入，請確認 GitHub Actions 的警特報同步工作流程。</div>';}}
+  load();setInterval(load,10*60*1000);
+  window.addEventListener('resize',()=>{if(alertMap)setTimeout(()=>alertMap.invalidateSize(),150);});
+  // Leaflet 由既有即時觀測地圖非同步載入；若尚未就緒，稍後補建警戒地圖。
+  let tries=0;const wait=setInterval(()=>{tries++;if(window.L){initMap();if(lastPayload)render(lastPayload);clearInterval(wait);}else if(tries>30)clearInterval(wait);},500);
+})();
+</script>
+
+<script id="xuan-local-weather-extra-script">
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const taipeiDate = value => {const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(value);const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
+  const clock = value => {const d=new Date(value);return Number.isNaN(d.getTime())?'--:--':d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});};
+  const localToday = () => taipeiDate(new Date());
+  function renderToday(location){
+    const dateNode=$('xuan-local-date'); if(dateNode) dateNode.textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
+    const slots=(location?.slots||[]).filter(slot=>slot.time && taipeiDate(new Date(slot.time))===localToday()).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+    const temps=slots.map(x=>Number(x.temperature)).filter(Number.isFinite), rains=slots.map(x=>Number(x.rain)).filter(Number.isFinite);
+    $('xuan-today-high').textContent=temps.length?Math.max(...temps).toFixed(1)+'°C':'--°C';
+    $('xuan-today-low').textContent=temps.length?Math.min(...temps).toFixed(1)+'°C':'--°C';
+    $('xuan-today-rain').textContent=rains.length?Math.max(...rains)+'%':'--%';
+    const track=$('xuan-today-track');
+    if(!slots.length){const available=(location?.slots||[]).filter(slot=>slot.time).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));const nearest=available.filter(x=>Date.parse(x.time)>=Date.now()-12*60*60*1000).slice(0,6);if(nearest.length){const temps=nearest.map(x=>Number(x.temperature)).filter(Number.isFinite),rains=nearest.map(x=>Number(x.rain)).filter(Number.isFinite);$('xuan-today-high').textContent=temps.length?Math.max(...temps).toFixed(1)+'°C':'--°C';$('xuan-today-low').textContent=temps.length?Math.min(...temps).toFixed(1)+'°C':'--°C';$('xuan-today-rain').textContent=rains.length?Math.max(...rains)+'%':'--%';track.innerHTML=nearest.map(x=>'<div class="xuan-today-slot"><time>'+esc(clock(x.time))+'</time><span>🌤️</span><b>'+(x.temperature===null||x.temperature===undefined?'--':esc(x.temperature)+'°')+'</b><small>降雨 '+(x.rain===null||x.rain===undefined?'--':esc(x.rain)+'%')+'</small></div>').join('');$('xuan-today-source').textContent='資料來源：中央氣象署官方鄉鎮預報｜顯示目前可用預報時段';return;}track.innerHTML='<div class="xuan-local-empty">目前沒有可用的今日預報時段；已收到所在地鄉鎮，但官方資料尚未提供今日時段</div>';$('xuan-today-source').textContent='資料來源：中央氣象署官方鄉鎮預報｜今日時段未提供';return;}
+    const now=Date.now(),upcoming=slots.filter(x=>Date.parse(x.time)>=now-3600000),shown=(upcoming.length?upcoming:slots).slice(0,6);
+    track.innerHTML=shown.map(x=>{const icon=/雷|雨/.test(x.weather||'')?'🌧️':/陰|雲/.test(x.weather||'')?'☁️':'🌤️';return '<div class="xuan-today-slot"><time>'+esc(clock(x.time))+'</time><span>'+icon+'</span><b>'+(x.temperature===null||x.temperature===undefined?'--':esc(x.temperature)+'°')+'</b><small>降雨 '+(x.rain===null||x.rain===undefined?'--':esc(x.rain)+'%')+'</small></div>';}).join('');
+    $('xuan-today-source').textContent='資料來源：中央氣象署官方鄉鎮預報｜'+(location.county?location.county+'・':'')+location.name+'｜今日時段依官方發布資料呈現';
+  }
+  window.renderXuanTodayForecast=renderToday;
+  let solarAbort=null;
+  async function loadSun(data){
+    if(!Number.isFinite(Number(data?.lat))||!Number.isFinite(Number(data?.lon)))return;
+    if(solarAbort)solarAbort.abort();solarAbort=new AbortController();
+    $('xuan-sunrise').textContent='載入中';$('xuan-sunset').textContent='載入中';$('xuan-daylight').textContent='正在取得所在地日照時間…';
+    try{
+      const url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(data.lat)+'&longitude='+encodeURIComponent(data.lon)+'&daily=sunrise,sunset&timezone=Asia%2FTaipei&forecast_days=1';
+      const response=await fetch(url,{signal:solarAbort.signal,cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await response.json(),sunrise=payload.daily?.sunrise?.[0],sunset=payload.daily?.sunset?.[0];if(!sunrise||!sunset)throw new Error('日照資料未提供');
+      $('xuan-sunrise').textContent=clock(sunrise);$('xuan-sunset').textContent=clock(sunset);
+      const duration=Math.max(0,Math.round((Date.parse(sunset)-Date.parse(sunrise))/60000));
+      $('xuan-daylight').textContent='今日可用日照約 '+Math.floor(duration/60)+' 小時 '+duration%60+' 分鐘';
+      $('xuan-sun-date').textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
+      $('xuan-sun-source').textContent='資料來源：Open-Meteo 天文日照資料｜座標：'+Number(data.lat).toFixed(3)+', '+Number(data.lon).toFixed(3)+'｜台灣時間';
+    }catch(error){if(error.name==='AbortError')return;$('xuan-sunrise').textContent='--:--';$('xuan-sunset').textContent='--:--';$('xuan-daylight').textContent='日照資料暫時無法取得，請稍後重試';$('xuan-sun-source').textContent='日出日落資料暫時無法載入｜請確認網路連線';console.warn('日出日落資料載入失敗',error);}
+  }
+  window.addEventListener('xuan-location-updated',event=>loadSun(event.detail));
+  const d=$('xuan-local-date');if(d)d.textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
+  $('xuan-sun-date').textContent=d?.textContent||'今日';
+})();
+</script>
+</body>
+</html>
