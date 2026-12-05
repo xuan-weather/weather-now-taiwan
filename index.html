@@ -866,7 +866,36 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
 
 /* 地圖頁直接隱藏頂部品牌列；全螢幕時再隱藏底部導覽 */
 body.xuan-map-page-active>header{display:none!important}
-body.xuan-map-page-active>main#overview{padding-top:0!important}
+/* 一般地圖模式：鎖定整個頁面，地圖填滿導覽列上方的可視區域 */
+html.xuan-map-page-active,
+body.xuan-map-page-active{
+  width:100%!important;height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  overscroll-behavior:none!important;touch-action:pan-x pan-y;
+}
+body.xuan-map-page-active{
+  position:fixed!important;inset:0!important;
+}
+body.xuan-map-page-active>main#overview{
+  position:fixed!important;top:0!important;left:0!important;right:0!important;
+  bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+  width:100vw!important;max-width:none!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.xuan-map-page-active #page-map{
+  display:block!important;position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.xuan-map-page-active #page-map .xuan-legacy-map-frame{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+}
+body.xuan-map-page-active .xuan-bottom-nav{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+  z-index:1200!important;
+}
 body.xuan-map-fullscreen-active{overflow:hidden!important;height:100dvh!important}
 body.xuan-map-fullscreen-active header,
 body.xuan-map-fullscreen-active #xuan-bottom-nav,
@@ -2563,7 +2592,11 @@ startWeather();
     const target = document.getElementById('page-' + id);
     if (!target) return;
     document.body.classList.toggle('xuan-map-page-active', id === 'map');
-    if (id !== 'map') document.body.classList.remove('xuan-map-fullscreen-active');
+    document.documentElement.classList.toggle('xuan-map-page-active', id === 'map');
+    if (id !== 'map') {
+      document.body.classList.remove('xuan-map-fullscreen-active');
+      document.documentElement.classList.remove('xuan-map-fullscreen-active');
+    }
     document.querySelectorAll('.xuan-page').forEach(page => {
       const active = page === target;
       page.classList.toggle('is-active', active);
@@ -2580,6 +2613,7 @@ startWeather();
       requestAnimationFrame(() => {
         const frame = document.querySelector('#page-map .xuan-legacy-map-frame');
         if (frame && frame.contentWindow) frame.contentWindow.postMessage({type:'xuan-map-resize'}, '*');
+        window.scrollTo(0,0);
       });
     }
     if (id === 'map' || id === 'observation') {
