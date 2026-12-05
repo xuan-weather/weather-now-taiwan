@@ -2197,27 +2197,53 @@ document.addEventListener('click',e=>{
 $('refresh-btn').addEventListener('click',()=>loadAll());
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}const button=$('locate-btn');if(button)button.disabled=true;navigator.geolocation.getCurrentPosition(p=>{const nearest=locateAndSelectNearestCity(p.coords.latitude,p.coords.longitude);if(button)button.disabled=false;if(nearest)setStatus('已定位，切換至最近縣市：'+nearest[0])},()=>{if(button)button.disabled=false;alert('定位失敗，請確認瀏覽器定位權限')},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})});
 buildCities();initSelectedArea();navigate('radar');
-// Leaflet 主 CDN 若載入失敗，改由 jsDelivr 備援，避免地圖只剩深色空白底。
-(async()=>{
- try{
-  if(!window.L||typeof window.L.map!=='function'){
-   if(!document.querySelector('link[data-leaflet-fallback]')){
-    const css=document.createElement('link');css.rel='stylesheet';css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';css.dataset.leafletFallback='true';document.head.appendChild(css);
+// 地圖啟動診斷與多 CDN 備援：避免載入失敗時只留下深色背景。
+function showMapBootError(error){
+ const host=document.getElementById('weather-map');if(!host)return;
+ let panel=document.getElementById('xuan-map-boot-error');
+ if(!panel){panel=document.createElement('div');panel.id='xuan-map-boot-error';panel.style.cssText='position:absolute;z-index:99999;inset:16px;display:flex;align-items:center;justify-content:center;padding:22px;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(9,22,38,.96);color:#fff;font:14px/1.7 -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;';host.appendChild(panel)}
+ panel.textContent='全台地圖啟動失敗\n'+String(error&&error.message||error||'未知錯誤')+'\n請截圖此訊息回傳，以便精確修復。';
+}
+async function ensureLeaflet(){
+ if(window.L&&typeof window.L.map==='function')return;
+ const sources=[
+  {js:'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',css:'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'},
+  {js:'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',css:'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'}
+ ];
+ const errors=[];
+ for(const source of sources){
+  try{
+   if(!document.querySelector('link[data-xuan-leaflet-css="'+source.css+'"]')){
+    const link=document.createElement('link');link.rel='stylesheet';link.href=source.css;link.dataset.xuanLeafletCss=source.css;document.head.appendChild(link);
    }
    await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
-    script.onload=resolve;script.onerror=()=>reject(new Error('Leaflet 主站與備援 CDN 均無法載入'));
+    const script=document.createElement('script');script.src=source.js;script.async=true;
+    script.onload=resolve;script.onerror=()=>reject(new Error('無法載入 '+source.js));
     document.head.appendChild(script);
    });
-  }
-  if(!window.L||typeof window.L.map!=='function')throw new Error('Leaflet 地圖引擎不可用');
+   if(window.L&&typeof window.L.map==='function')return;
+   errors.push(source.js+'：載入後沒有 Leaflet API');
+  }catch(error){errors.push(error.message)}
+ }
+ throw new Error(errors.join('\n'));
+}
+(async()=>{
+ try{
+  await ensureLeaflet();
   if(!map)initMap();
-  setTimeout(()=>{if(map)map.invalidateSize({pan:false})},180);
- }catch(mapError){
-  console.error('[Xuan Weather] 地圖初始化失敗',mapError);
-  const status=document.getElementById('map-status');if(status)status.textContent='地圖程式載入失敗，請重新整理或稍後再試';
+  if(!map)throw new Error('initMap 執行後仍沒有建立地圖物件');
+  setTimeout(()=>{if(map)map.invalidateSize({pan:false})},250);
+ }catch(error){
+  console.error('[Xuan Weather] 全台地圖啟動失敗',error);
+  showMapBootError(error);
  }
 })();
+window.addEventListener('error',event=>{
+ if(event.filename&&/map\.html/.test(event.filename))showMapBootError(event.message+'（第 '+event.lineno+' 行）');
+});
+window.addEventListener('unhandledrejection',event=>{
+ showMapBootError(event.reason&&event.reason.message||event.reason||'非同步程式發生錯誤');
+});
 // DOM 已建立且所有必要元素可用，立即啟動，不等待 window.load
 setTimeout(()=>{startAutomaticSync().then(()=>loadImmediateLocal())},0);
 // iPhone Safari 從背景返回或使用返回快取時，若首次資料未成功則補做同步
