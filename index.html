@@ -855,37 +855,36 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
     .xuan-bottom-nav button .nav-icon svg{width:21px;height:21px}
     .xuan-bottom-nav button .nav-label{font-size:9px}
   }
-  /* 可收合底部導覽：預設收合，只留下清楚的展開把手 */
+  /* 極簡透明箭頭控制：收合時導覽列完全離開畫面 */
   .xuan-bottom-nav{transition:transform .28s cubic-bezier(.2,.75,.25,1)}
-  .xuan-bottom-nav .nav-collapse-toggle{
-    position:absolute;left:50%;top:-34px;transform:translateX(-50%);
-    z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;
-    min-width:116px;height:30px;padding:3px 13px;
-    border:1px solid rgba(125,151,183,.3);border-bottom:0;
-    border-radius:13px 13px 0 0;background:rgba(250,252,255,.97);
-    color:#55718f;font:inherit;font-size:11px;font-weight:800;
-    box-shadow:0 -5px 16px rgba(16,39,73,.06);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    cursor:pointer;-webkit-tap-highlight-color:transparent;
+  .xuan-bottom-nav.is-collapsed{
+    transform:translateY(calc(100% + 24px))!important;
+    pointer-events:none!important;
   }
-  .xuan-bottom-nav .nav-collapse-toggle svg{
-    width:15px;height:15px;fill:none;stroke:currentColor;
-    stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  .xuan-nav-arrow{
+    position:fixed;left:50%;bottom:calc(7px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-50%);z-index:1301;
+    width:48px;height:34px;padding:0;margin:0;
+    display:grid;place-items:center;
+    border:0!important;border-radius:0!important;background:transparent!important;
+    box-shadow:none!important;color:#607b99;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:bottom .28s ease,color .2s ease,opacity .2s ease;
+  }
+  .xuan-nav-arrow svg{
+    width:25px;height:25px;fill:none;stroke:currentColor;
+    stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
     transition:transform .25s ease;
   }
-  .xuan-bottom-nav.is-collapsed{
-    transform:translateY(calc(100% - 25px));
-  }
-  .xuan-bottom-nav.is-collapsed .nav-collapse-toggle{
-    top:-30px;border-bottom:1px solid rgba(125,151,183,.3);
-    border-radius:13px;background:rgba(250,252,255,.97);
-  }
-  .xuan-bottom-nav.is-collapsed .nav-collapse-toggle svg{transform:rotate(180deg)}
-  body:not(.light) .xuan-bottom-nav .nav-collapse-toggle{
-    background:rgba(9,21,37,.98);border-color:#29415e;color:#a9c4df;
-  }
+  .xuan-nav-arrow:not(.is-collapsed){bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .xuan-nav-arrow:not(.is-collapsed) svg{transform:rotate(180deg)}
+  body:not(.light) .xuan-nav-arrow{color:#b8cce2}
+  body.xuan-map-fullscreen-active .xuan-nav-arrow{display:none!important}
+  body.xuan-map-fullscreen-active .xuan-bottom-nav{display:none!important}
   @media(min-width:901px){
-    .xuan-bottom-nav.is-collapsed{transform:translate(-50%,calc(100% - 25px))}
+    .xuan-bottom-nav.is-collapsed{
+      transform:translate(-50%,calc(100% + 24px))!important;
+    }
   }
   @media(prefers-reduced-motion:reduce){
     .xuan-bottom-nav,.xuan-bottom-nav .nav-collapse-toggle svg{transition:none}
@@ -1211,11 +1210,10 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
 </main>
 
+<button class="xuan-nav-arrow is-collapsed" id="xuan-nav-toggle" type="button" aria-expanded="false" aria-controls="xuan-bottom-nav" aria-label="展開導覽">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+</button>
 <nav class="xuan-bottom-nav is-collapsed" id="xuan-bottom-nav" aria-label="底部主要導覽">
-  <button class="nav-collapse-toggle" id="xuan-nav-toggle" type="button" aria-expanded="false" aria-controls="xuan-bottom-nav" aria-label="展開底部導覽">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    <span>展開導覽</span>
-  </button>
   <button class="active" type="button" data-page="home" aria-current="page">
     <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5M9 21v-7h6v7"/></svg></span><span class="nav-label">首頁</span>
   </button>
@@ -2634,10 +2632,9 @@ startWeather();
   if (bottomNav && navToggle) {
     const setNavCollapsed = collapsed => {
       bottomNav.classList.toggle('is-collapsed', collapsed);
+      navToggle.classList.toggle('is-collapsed', collapsed);
       navToggle.setAttribute('aria-expanded', String(!collapsed));
-      navToggle.setAttribute('aria-label', collapsed ? '展開底部導覽' : '收合底部導覽');
-      const label = navToggle.querySelector('span');
-      if (label) label.textContent = collapsed ? '展開導覽' : '收合導覽';
+      navToggle.setAttribute('aria-label', collapsed ? '展開導覽' : '收合導覽');
     };
     navToggle.addEventListener('click', () => {
       setNavCollapsed(!bottomNav.classList.contains('is-collapsed'));
