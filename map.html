@@ -1991,14 +1991,22 @@ function townshipTemperatureStyle(feature,temperatureByTown){
 }
 async function refreshTownshipTemperatureLayer(){
  if(!map||!cwaStations.length)return;
- const temperatureByTown=new Map();
+ // 每個鄉鎮先累計所有有效測站的原始氣溫，再計算平均並四捨五入至整數。
+ const temperatureStatsByTown=new Map();
  cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
   const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
   if(!county||!town)return;
-  const rawValue=cwaTemperatureValue(station.WeatherElement?.AirTemperature);const value=Number.isFinite(rawValue)?Math.round(rawValue):NaN;
+  const value=cwaTemperatureValue(station.WeatherElement?.AirTemperature);
   if(!Number.isFinite(value))return;
-  const key=county+'|'+town,previous=temperatureByTown.get(key);
-  if(!Number.isFinite(previous)||value>previous)temperatureByTown.set(key,value);
+  const key=county+'|'+town;
+  const stats=temperatureStatsByTown.get(key)||{sum:0,count:0};
+  stats.sum+=value;
+  stats.count+=1;
+  temperatureStatsByTown.set(key,stats);
+ });
+ const temperatureByTown=new Map();
+ temperatureStatsByTown.forEach((stats,key)=>{
+  if(stats.count>0)temperatureByTown.set(key,Math.round(stats.sum/stats.count));
  });
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
