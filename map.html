@@ -1466,7 +1466,8 @@ function applyAreaSelection(type,name){
  if(map){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true});if(cwaStations.length)renderCwaStations(cwaStations)}
 }
 function initSelectedArea(){
- try{const saved=JSON.parse(localStorage.getItem('xuan-weather-area')||'null');if(saved&&saved.type==='all')selectedArea={type:'all',name:'全台灣'};else if(saved&&saved.type==='region'&&overviewRegionGroups.some(group=>group.name===saved.name))selectedArea={type:'region',name:saved.name};else if(saved&&saved.type==='city'&&cities.some(city=>city[0]===saved.name))selectedArea={type:'city',name:saved.name}}catch(error){}
+ // 獨立全台地圖不沿用首頁儲存的單一縣市篩選，固定顯示全台測站。
+ selectedArea={type:'all',name:'全台灣'};
  const point=getAreaCoordinates();current={name:selectedArea.name,lat:point.lat,lon:point.lon};
 }
 function locateAndSelectNearestCity(lat,lon){
