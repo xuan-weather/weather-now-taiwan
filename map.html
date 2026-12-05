@@ -1678,10 +1678,9 @@ function applyAreaSelection(type,name){
  if(map){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true});if(cwaStations.length)renderCwaStations(cwaStations)}
 }
 function initSelectedArea(){
- // 地圖頁獨立記住縣市篩選；首次開啟預設顯示全台。
- let saved='';
- try{saved=localStorage.getItem('xuan-weather-map-county')||''}catch(error){}
- selectedArea=saved&&cities.some(city=>city[0]===saved)?{type:'city',name:saved}:{type:'all',name:'全台灣'};
+ // 每次開啟全台地圖都預設顯示全台灣，不沿用上次選取的單一縣市。
+ selectedArea={type:'all',name:'全台灣'};
+ try{localStorage.removeItem('xuan-weather-map-county')}catch(error){}
  const point=getAreaCoordinates();current={name:selectedArea.name,lat:point.lat,lon:point.lon};
 }
 function updateCountyMapControl(){
@@ -1708,7 +1707,7 @@ function selectMapCounty(name){
  selectedArea=name?{type:'city',name}:{type:'all',name:'全台灣'};
  const point=getAreaCoordinates();
  current={name:selectedArea.name,lat:point.lat,lon:point.lon};
- try{localStorage.setItem('xuan-weather-map-county',name||'')}catch(error){}
+
  updateCountyMapControl();
  const root=document.querySelector('.leaflet-control-basemap');
  if(root)root.classList.remove('area-open');
