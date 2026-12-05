@@ -1281,6 +1281,14 @@ body.light-mode .leaflet-control-basemap .xuan-town-temp-toggle .toggle-track{ba
 body.light-mode .leaflet-control-basemap .xuan-town-temp-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
 </style>
 
+<style id="xuan-sea-temperature-toggle">
+.leaflet-control-basemap .xuan-sea-temp-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 11px;margin:5px 0 7px;border:1px solid rgba(130,190,220,.2);border-radius:10px;background:rgba(16,39,57,.72);color:#d8e8f2;font:600 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer}
+.leaflet-control-basemap .xuan-sea-temp-toggle .toggle-track{width:34px;height:19px;flex:none;border-radius:999px;background:#53697a;position:relative;transition:background .18s ease}
+.leaflet-control-basemap .xuan-sea-temp-toggle .toggle-track:after{content:'';position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .18s ease}
+.leaflet-control-basemap .xuan-sea-temp-toggle[aria-pressed="true"] .toggle-track{background:#1599a7}
+.leaflet-control-basemap .xuan-sea-temp-toggle[aria-pressed="true"] .toggle-track:after{transform:translateX(15px)}
+body.light-mode .leaflet-control-basemap .xuan-sea-temp-toggle{background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important}
+</style>
 </head>
 <body class="map-only">
 <div class="layout">
