@@ -958,6 +958,33 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
   margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
 }
 </style>
+
+<style id="xuan-page-isolation-hotfix">
+  /* 分頁互斥：確保非作用中頁面與地圖 iframe 不會覆蓋目前頁面 */
+  main#overview > .xuan-page:not(.is-active){
+    display:none!important;visibility:hidden!important;pointer-events:none!important;
+  }
+  main#overview > .xuan-page.is-active{
+    display:block!important;visibility:visible!important;pointer-events:auto!important;
+    position:relative!important;z-index:1;
+  }
+  body:not(.xuan-map-page-active)>main#overview{
+    position:relative!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+    width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;
+  }
+  body:not(.xuan-map-page-active)>header{display:block!important}
+  body:not(.xuan-map-page-active) #page-map .xuan-legacy-map-frame{
+    position:relative!important;inset:auto!important;display:block!important;
+    width:100%!important;height:calc(100dvh - 94px)!important;min-height:480px!important;
+  }
+  .xuan-bottom-nav button[data-page-active],
+  .xuan-bottom-nav button.active,
+  .xuan-bottom-nav button[aria-current="page"]{
+    color:#2468b2!important;background:linear-gradient(180deg,#edf6ff,#e5f1ff)!important;
+    border:1px solid #d8e9fb!important;box-shadow:0 2px 8px rgba(36,104,178,.08)!important;
+  }
+</style>
+
 </head>
 
 <body>
@@ -3274,6 +3301,8 @@ startWeather();
   const clock = value => {const d=new Date(value);return Number.isNaN(d.getTime())?'--:--':d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});};
   const localToday = () => taipeiDate(new Date());
   function renderToday(location){
+    // 目前分類頁版本未配置所在地逐時卡片；缺少容器時安全略過，避免中斷全台鄉鎮預報。
+    if(!['xuan-today-high','xuan-today-low','xuan-today-rain','xuan-today-track','xuan-today-source'].every(id=>$(id))) return;
     const dateNode=$('xuan-local-date'); if(dateNode) dateNode.textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
     const slots=(location?.slots||[]).filter(slot=>slot.time && taipeiDate(new Date(slot.time))===localToday()).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
     const temps=slots.map(x=>Number(x.temperature)).filter(Number.isFinite), rains=slots.map(x=>Number(x.rain)).filter(Number.isFinite);
@@ -3289,6 +3318,7 @@ startWeather();
   window.renderXuanTodayForecast=renderToday;
   let solarAbort=null;
   async function loadSun(data){
+    if(!['xuan-sunrise','xuan-sunset','xuan-daylight','xuan-sun-date','xuan-sun-source'].every(id=>$(id))) return;
     if(!Number.isFinite(Number(data?.lat))||!Number.isFinite(Number(data?.lon)))return;
     if(solarAbort)solarAbort.abort();solarAbort=new AbortController();
     $('xuan-sunrise').textContent='載入中';$('xuan-sunset').textContent='載入中';$('xuan-daylight').textContent='正在取得所在地日照時間…';
