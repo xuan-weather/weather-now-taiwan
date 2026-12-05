@@ -2196,10 +2196,28 @@ document.addEventListener('click',e=>{
 });
 $('refresh-btn').addEventListener('click',()=>loadAll());
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}const button=$('locate-btn');if(button)button.disabled=true;navigator.geolocation.getCurrentPosition(p=>{const nearest=locateAndSelectNearestCity(p.coords.latitude,p.coords.longitude);if(button)button.disabled=false;if(nearest)setStatus('已定位，切換至最近縣市：'+nearest[0])},()=>{if(button)button.disabled=false;alert('定位失敗，請確認瀏覽器定位權限')},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})});
-buildCities();initSelectedArea();navigate('radar');try{
- if(window.L&&typeof window.L.map==='function'){initMap()}
- else{console.warn('[Xuan Weather] Leaflet 尚未載入，先略過地圖初始化，不影響氣象資料')}
-}catch(mapError){console.warn('[Xuan Weather] 地圖初始化失敗，氣象資料仍會繼續載入',mapError)}
+buildCities();initSelectedArea();navigate('radar');
+// Leaflet 主 CDN 若載入失敗，改由 jsDelivr 備援，避免地圖只剩深色空白底。
+(async()=>{
+ try{
+  if(!window.L||typeof window.L.map!=='function'){
+   if(!document.querySelector('link[data-leaflet-fallback]')){
+    const css=document.createElement('link');css.rel='stylesheet';css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';css.dataset.leafletFallback='true';document.head.appendChild(css);
+   }
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    script.onload=resolve;script.onerror=()=>reject(new Error('Leaflet 主站與備援 CDN 均無法載入'));
+    document.head.appendChild(script);
+   });
+  }
+  if(!window.L||typeof window.L.map!=='function')throw new Error('Leaflet 地圖引擎不可用');
+  if(!map)initMap();
+  setTimeout(()=>{if(map)map.invalidateSize({pan:false})},180);
+ }catch(mapError){
+  console.error('[Xuan Weather] 地圖初始化失敗',mapError);
+  const status=document.getElementById('map-status');if(status)status.textContent='地圖程式載入失敗，請重新整理或稍後再試';
+ }
+})();
 // DOM 已建立且所有必要元素可用，立即啟動，不等待 window.load
 setTimeout(()=>{startAutomaticSync().then(()=>loadImmediateLocal())},0);
 // iPhone Safari 從背景返回或使用返回快取時，若首次資料未成功則補做同步
