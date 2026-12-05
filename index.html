@@ -864,7 +864,9 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
 #page-map .xuan-legacy-map-frame{display:block;width:100%;height:calc(100dvh - 94px);min-height:560px;border:0;border-radius:16px;background:#edf4f8}
 @media(max-width:600px){#page-map .xuan-legacy-map-frame{height:calc(100dvh - 84px);min-height:480px;border-radius:0}}
 
-/* 地圖全螢幕：同步隱藏外層品牌列與底部導覽 */
+/* 地圖頁直接隱藏頂部品牌列；全螢幕時再隱藏底部導覽 */
+body.xuan-map-page-active>header{display:none!important}
+body.xuan-map-page-active>main#overview{padding-top:0!important}
 body.xuan-map-fullscreen-active{overflow:hidden!important;height:100dvh!important}
 body.xuan-map-fullscreen-active header,
 body.xuan-map-fullscreen-active #xuan-bottom-nav,
@@ -2510,7 +2512,7 @@ startWeather();
   if (mapPage) {
     const frame = document.createElement('iframe');
     frame.className = 'xuan-legacy-map-frame';
-    frame.src = './map.html?v=20261205-fullscreen-fix2';
+    frame.src = './map.html?v=20261205-fullscreen-fix3';
     frame.title = 'Xuan Weather 全台測站觀測地圖';
     frame.loading = 'eager';
     frame.setAttribute('allow','geolocation; fullscreen');
@@ -2532,12 +2534,13 @@ startWeather();
       try {
         const mapDocument = frame.contentDocument;
         if (!mapDocument) return;
+        // 使用 capture=true，避免 Leaflet disableClickPropagation 阻止外層收到點擊。
         mapDocument.addEventListener('click', event => {
           if (!event.target.closest('.leaflet-control-mapfullscreen a')) return;
           window.setTimeout(() => {
             syncMapFullscreen(Boolean(frame.contentDocument?.body?.classList.contains('map-fullscreen')));
           }, 0);
-        });
+        }, true);
         mapDocument.addEventListener('keydown', event => {
           if (event.key !== 'Escape') return;
           window.setTimeout(() => {
@@ -2559,6 +2562,8 @@ startWeather();
   function showPage(id) {
     const target = document.getElementById('page-' + id);
     if (!target) return;
+    document.body.classList.toggle('xuan-map-page-active', id === 'map');
+    if (id !== 'map') document.body.classList.remove('xuan-map-fullscreen-active');
     document.querySelectorAll('.xuan-page').forEach(page => {
       const active = page === target;
       page.classList.toggle('is-active', active);
