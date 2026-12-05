@@ -826,9 +826,10 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
   .xuan-bottom-nav button .nav-label{
     font-size:10px;font-weight:800;line-height:1.2;letter-spacing:.01em;
   }
-  .xuan-bottom-nav button.active{
-    color:#2468b2;background:linear-gradient(180deg,#edf6ff,#e5f1ff);
-    border-color:#d8e9fb;
+  .xuan-bottom-nav button.active,
+  .xuan-bottom-nav button[aria-current="page"]{
+    color:#2468b2!important;background:linear-gradient(180deg,#edf6ff,#e5f1ff)!important;
+    border:1px solid #d8e9fb!important;box-shadow:0 2px 8px rgba(36,104,178,.08);
   }
   .xuan-bottom-nav button.active .nav-icon svg{stroke-width:2}
   body:not(.light) .xuan-bottom-nav{
@@ -836,9 +837,10 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
     box-shadow:0 -10px 30px rgba(0,0,0,.3)
   }
   body:not(.light) .xuan-bottom-nav button{color:#91a6bf}
-  body:not(.light) .xuan-bottom-nav button.active{
-    color:#a9d8ff;background:linear-gradient(180deg,#1b3b5d,#17324f);
-    border-color:#315575;
+  body:not(.light) .xuan-bottom-nav button.active,
+  body:not(.light) .xuan-bottom-nav button[aria-current="page"]{
+    color:#a9d8ff!important;background:linear-gradient(180deg,#1b3b5d,#17324f)!important;
+    border-color:#315575!important;
   }
   @media(min-width:901px){
     .xuan-bottom-nav{
@@ -2667,8 +2669,17 @@ startWeather();
     buttons.forEach(button => {
       const active = button.dataset.page === id;
       button.classList.toggle('active', active);
-      if (active) button.setAttribute('aria-current','page');
-      else button.removeAttribute('aria-current');
+      if (active) {
+        button.setAttribute('aria-current','page');
+        button.style.setProperty('background','linear-gradient(180deg,#edf6ff,#e5f1ff)','important');
+        button.style.setProperty('border-color','#d8e9fb','important');
+        button.style.setProperty('color','#2468b2','important');
+      } else {
+        button.removeAttribute('aria-current');
+        button.style.removeProperty('background');
+        button.style.removeProperty('border-color');
+        button.style.removeProperty('color');
+      }
     });
     window.scrollTo({top:0, behavior:'smooth'});
     if (id === 'map') {
@@ -2689,19 +2700,17 @@ startWeather();
     history.replaceState(null, '', '#' + id);
   }
 
-  // 使用導覽列捕獲階段統一處理點擊，避免 iOS Safari 點到 SVG/文字時
-  // 事件被其他頁面或地圖 iframe 的互動層干擾。
-  if (bottomNav) {
-    bottomNav.addEventListener('click', event => {
-      const button = event.target.closest('button[data-page]');
-      if (!button || !bottomNav.contains(button)) return;
-      const pageId = button.dataset.page;
-      if (!pageSpecs.some(spec => spec.id === pageId)) return;
+  // 每個導覽按鈕直接綁定自己的目的頁，不再依賴父層事件委派。
+  // iOS Safari 點擊圖示 SVG 或文字時，仍以 currentTarget 判斷正確分頁。
+  buttons.forEach(button => {
+    button.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
+      const pageId = button.dataset.page;
+      if (!pageSpecs.some(spec => spec.id === pageId)) return;
       showPage(pageId);
-    }, true);
-  }
+    }, {capture:true});
+  });
 
   // 首頁功能入口仍可直接切換到對應分類頁。
   const entryPage = {
