@@ -807,6 +807,7 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
     backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   }
   .xuan-bottom-nav button{
+    position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;
     min-width:0;min-height:58px;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:5px;padding:5px 2px;
     border:1px solid transparent;border-radius:15px;background:transparent;
@@ -1225,7 +1226,7 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
   <button type="button" data-page="observation">
     <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 18a4.5 4.5 0 1 1 .8-8.93A6 6 0 0 1 20 11.5 3.5 3.5 0 0 1 19 18H7.5Z"/><path d="M8 21v1M13 21v1M18 21v1"/></svg></span><span class="nav-label">即時</span>
   </button>
-  <button type="button" data-page="map">
+  <button id="xuan-nav-map" type="button" data-page="map" aria-label="切換至全台地圖">
     <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/><path d="m12 8 2 2-2 2-2-2 2-2Z"/></svg></span><span class="nav-label">全台地圖</span>
   </button>
   <button type="button" data-page="forecast">
@@ -2688,7 +2689,19 @@ startWeather();
     history.replaceState(null, '', '#' + id);
   }
 
-  buttons.forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+  // 使用導覽列捕獲階段統一處理點擊，避免 iOS Safari 點到 SVG/文字時
+  // 事件被其他頁面或地圖 iframe 的互動層干擾。
+  if (bottomNav) {
+    bottomNav.addEventListener('click', event => {
+      const button = event.target.closest('button[data-page]');
+      if (!button || !bottomNav.contains(button)) return;
+      const pageId = button.dataset.page;
+      if (!pageSpecs.some(spec => spec.id === pageId)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      showPage(pageId);
+    }, true);
+  }
 
   // 首頁功能入口仍可直接切換到對應分類頁。
   const entryPage = {
