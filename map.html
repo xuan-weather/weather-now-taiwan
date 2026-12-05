@@ -1995,7 +1995,7 @@ async function refreshTownshipTemperatureLayer(){
  cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
   const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
   if(!county||!town)return;
-  const value=cwaTemperatureValue(station.WeatherElement?.AirTemperature);
+  const rawValue=cwaTemperatureValue(station.WeatherElement?.AirTemperature);const value=Number.isFinite(rawValue)?Math.round(rawValue):NaN;
   if(!Number.isFinite(value))return;
   const key=county+'|'+town,previous=temperatureByTown.get(key);
   if(!Number.isFinite(previous)||value>previous)temperatureByTown.set(key,value);
