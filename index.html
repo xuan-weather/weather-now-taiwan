@@ -13,7 +13,7 @@
 <title>全台觀測地圖</title>
 
 <!-- CSS 快取版本 v4 -->
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 
 
 <style>
@@ -1151,6 +1151,36 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
 
 
+  <!-- 官方鄉鎮預報：補齊既有 JavaScript 所需的顯示容器 -->
+  <section class="xuan-feature-section" id="xuan-forecast-center" aria-label="全台鄉鎮天氣預報">
+    <div class="xuan-feature-heading">
+      <div><span class="xuan-kicker">TAIWAN TOWNSHIP FORECAST</span><h2>🌤️ 全台鄉鎮天氣預報</h2><p>中央氣象署官方鄉鎮預報｜依縣市與鄉鎮查看未來 24 小時天氣</p></div>
+      <span class="xuan-live-pill"><i></i> 官方預報資料</span>
+    </div>
+    <div class="xuan-feature-panel">
+      <div class="xuan-forecast-picker">
+        <div class="xuan-forecast-picker-group">
+          <h3 class="xuan-forecast-picker-title">選擇縣市</h3>
+          <div id="xuan-forecast-county-buttons" class="xuan-forecast-county-buttons"><span class="xuan-forecast-picker-hint">正在載入縣市資料…</span></div>
+        </div>
+        <div class="xuan-forecast-picker-group">
+          <h3 class="xuan-forecast-picker-title">選擇鄉鎮市區</h3>
+          <div id="xuan-forecast-town-buttons" class="xuan-forecast-town-buttons"><span class="xuan-forecast-picker-hint">等待鄉鎮預報資料…</span></div>
+        </div>
+      </div>
+      <div id="xuan-forecast-summary" class="xuan-forecast-summary"><div class="xuan-forecast-empty">正在載入官方預報資料…</div></div>
+      <div id="xuan-forecast-track" class="xuan-forecast-track"><div class="xuan-forecast-empty">預報資料載入後，將顯示未來 24 小時逐時預報</div></div>
+      <div class="xuan-forecast-source" id="xuan-forecast-meta">資料來源：中央氣象署官方鄉鎮預報｜等待資料同步</div>
+    </div>
+    <div class="xuan-feature-panel" style="margin-top:14px">
+      <div class="xuan-feature-heading"><div><h3>📍 所在地未來 12 小時預報</h3><p id="xuan-hourly-location">等待所在地定位</p></div></div>
+      <p class="xuan-hourly-summary" id="xuan-hourly-summary">定位完成後顯示所在地逐時預報</p>
+      <div id="xuan-hourly-track" class="xuan-hourly-track"><div class="xuan-local-empty">等待所在地與官方預報資料</div></div>
+      <div class="xuan-local-source" id="xuan-hourly-source">資料來源：中央氣象署官方鄉鎮預報</div>
+    </div>
+  </section>
+
+
   <!-- 首頁最上方：多地點天氣收藏 -->
   <!-- 多地點天氣收藏：獨立卡片，不與所在地天氣混在一起 -->
   <section class="xuan-favorite-section" id="xuan-weather-favorites" aria-label="多地點天氣收藏">
@@ -1244,7 +1274,7 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
 
 
-<!-- JavaScript 快取版本 v4 -->
+<!-- JavaScript 快取版本 v5 -->
 
 <script>
 'use strict';
@@ -2565,7 +2595,7 @@ startWeather();
     {id:'home', nodes:['#feature-center','.page-title']},
     {id:'observation', nodes:['#live-weather']},
     {id:'map', nodes:[]},
-    {id:'forecast', nodes:['#xuan-weather-favorites']},
+    {id:'forecast', nodes:['#xuan-forecast-center','#xuan-weather-favorites']},
     {id:'environment', nodes:['#nationwide-air-quality']},
     {id:'alerts', nodes:['#xuan-weather-alerts']}
   ];
@@ -2659,8 +2689,9 @@ startWeather();
       document.body.classList.remove('xuan-map-fullscreen-active');
       document.documentElement.classList.remove('xuan-map-fullscreen-active');
     }
-    // 地圖頁固定顯示完整導覽；其他頁面維持透明箭頭收合模式。
-    if (bottomNav && navToggle) setNavCollapsed(id !== 'map');
+    // 地圖頁必須顯示完整導覽；其他分頁保留使用者目前的展開／收合狀態。
+    // 不再因切換即時、預報、空品或警戒而自動把導覽列收起來。
+    if (id === 'map' && bottomNav && navToggle) setNavCollapsed(false);
     document.querySelectorAll('.xuan-page').forEach(page => {
       const active = page === target;
       page.classList.toggle('is-active', active);
@@ -2669,17 +2700,12 @@ startWeather();
     buttons.forEach(button => {
       const active = button.dataset.page === id;
       button.classList.toggle('active', active);
-      if (active) {
-        button.setAttribute('aria-current','page');
-        button.style.setProperty('background','linear-gradient(180deg,#edf6ff,#e5f1ff)','important');
-        button.style.setProperty('border-color','#d8e9fb','important');
-        button.style.setProperty('color','#2468b2','important');
-      } else {
-        button.removeAttribute('aria-current');
-        button.style.removeProperty('background');
-        button.style.removeProperty('border-color');
-        button.style.removeProperty('color');
-      }
+      button.toggleAttribute('data-page-active', active);
+      if (active) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+      button.style.removeProperty('background');
+      button.style.removeProperty('border-color');
+      button.style.removeProperty('color');
     });
     window.scrollTo({top:0, behavior:'smooth'});
     if (id === 'map') {
