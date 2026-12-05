@@ -1025,22 +1025,6 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
 <main class="wrap" id="overview">
 
-  <!-- 首頁第一區：氣象功能中心 -->
-  <!-- Xuan Weather 功能入口：依監測任務分區，不將所有模組堆在首頁 -->
-  <section class="xuan-center" id="feature-center" aria-label="氣象功能中心">
-    <div class="xuan-center-head"><div><span class="xuan-kicker">WEATHER OPERATIONS CENTER</span><h2>🧭 氣象功能中心</h2><p>依照監測任務快速進入各專業資訊中心</p></div><span class="xuan-live-pill"><i></i> 模組化入口</span></div>
-    <div class="xuan-center-panel"><div class="xuan-entry-grid">
-      <a class="xuan-entry" href="#live-weather"><span class="xuan-entry-icon">🌦️</span><span><b>即時氣象總覽</b><small>所在地天氣、全台觀測與即時極值</small></span></a>
-      <a class="xuan-entry" href="#weather-map"><span class="xuan-entry-icon">🗺️</span><span><b>全台觀測地圖</b><small>全台測站分布與即時氣象圖資</small></span></a>
-      <a class="xuan-entry" href="#nationwide-air-quality"><span class="xuan-entry-icon">🌱</span><span><b>空氣品質中心</b><small>AQI、PM2.5 與污染物觀測</small></span></a>
-      <a class="xuan-entry" href="#xuan-weather-alerts"><span class="xuan-entry-icon">🚨</span><span><b>氣象災害警戒地圖</b><small>全台官方警特報與影響縣市</small></span></a>
-      <a class="xuan-entry" href="#xuan-weather-favorites"><span class="xuan-entry-icon">📍</span><span><b>多地點天氣收藏</b><small>收藏常用縣市鄉鎮並比較預報</small></span></a>
-    </div></div>
-  </section>
-
-
-
-
   <!-- 首頁標題 -->
 
   <div class="page-title">
@@ -1048,13 +1032,13 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
     <div>
 
       <div class="eyebrow">
-        LIVE WEATHER OPERATIONS
+        LOCAL WEATHER
       </div>
 
-      <h1>台灣即時氣象總覽</h1>
+      <h1>所在地天氣</h1>
 
       <p>
-        整合官方觀測、天氣圖資與預報資訊的監測入口
+        依 GPS 定位顯示最近中央氣象署測站的即時天氣觀測
       </p>
 
     </div>
@@ -1116,9 +1100,17 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
       </div>
 
+    </section>
 
-      <!-- 所在地延伸資訊：今日天氣變化與日出日落 -->
-      <div class="xuan-local-extra" aria-label="所在地專業監測與日照資訊">
+  </div>
+
+  <!-- 即時頁面保留所在地測站的專業監測卡片 -->
+  <section class="xuan-feature-section" id="xuan-local-monitor-center" aria-label="即時氣象監測">
+    <div class="xuan-feature-heading">
+      <div><span class="xuan-kicker">LOCAL WEATHER MONITORING</span><h2>📡 即時氣象監測</h2><p>依所在地最近測站顯示紫外線、降雨、風場、氣壓與能見度觀測</p></div>
+      <span class="xuan-live-pill"><i></i> 最近測站觀測</span>
+    </div>
+    <div class="xuan-local-extra" aria-label="所在地專業監測與日照資訊">
         <div class="xuan-local-monitor-grid" aria-label="所在地專業氣象監測">
           <section class="xuan-local-info-card xuan-monitor-card" aria-label="紫外線監測">
             <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">UV INDEX</span><h3>☀️ 紫外線監測</h3></div><span class="xuan-local-date" id="xuan-uv-level">等待資料</span></div>
@@ -1159,23 +1151,8 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
           <p class="xuan-local-source" id="xuan-sun-source">日出日落：Open-Meteo 天文日照資料｜需取得定位座標</p>
         </section>
 
-      </div>
-
-    </section>
-
-
-
-    
-
-
-
-
-
-  </div>
-
-
-
-
+    </div>
+  </section>
 
 
   <!-- 官方鄉鎮預報：補齊既有 JavaScript 所需的顯示容器 -->
@@ -2619,8 +2596,8 @@ startWeather();
   if (!main) return;
 
   const pageSpecs = [
-    {id:'home', nodes:['#feature-center','.page-title']},
-    {id:'observation', nodes:['#live-weather']},
+    {id:'home', nodes:['.page-title','#live-weather']},
+    {id:'observation', nodes:['#xuan-local-monitor-center']},
     {id:'map', nodes:[]},
     {id:'forecast', nodes:['#xuan-forecast-center','#xuan-weather-favorites']},
     {id:'environment', nodes:['#nationwide-air-quality']},
@@ -2687,7 +2664,7 @@ startWeather();
     });
   }
 
-  // 即時觀測頁只顯示所在地天氣；地圖獨立顯示，避免原網格留下空欄。
+  // 首頁顯示所在地天氣；即時頁獨立顯示測站專業監測卡片。
   const observationGrid = document.querySelector('#page-observation #live-weather');
   if (observationGrid) observationGrid.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
 
