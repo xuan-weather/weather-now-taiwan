@@ -879,6 +879,11 @@ body:not(.light) .xuan-local-date{background:#1b3553;color:#b8d9fb}
   .xuan-nav-arrow:not(.is-collapsed){bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .xuan-nav-arrow:not(.is-collapsed) svg{transform:rotate(180deg)}
   body:not(.light) .xuan-nav-arrow{color:#b8cce2}
+  /* 地圖頁直接顯示完整底部導覽，不顯示收合箭頭 */
+  body.xuan-map-page-active .xuan-nav-arrow{display:none!important}
+  body.xuan-map-page-active .xuan-bottom-nav.is-collapsed{
+    transform:none!important;pointer-events:auto!important;
+  }
   body.xuan-map-fullscreen-active .xuan-nav-arrow{display:none!important}
   body.xuan-map-fullscreen-active .xuan-bottom-nav{display:none!important}
   @media(min-width:901px){
@@ -2651,6 +2656,8 @@ startWeather();
       document.body.classList.remove('xuan-map-fullscreen-active');
       document.documentElement.classList.remove('xuan-map-fullscreen-active');
     }
+    // 地圖頁固定顯示完整導覽；其他頁面維持透明箭頭收合模式。
+    if (bottomNav && navToggle) setNavCollapsed(id !== 'map');
     document.querySelectorAll('.xuan-page').forEach(page => {
       const active = page === target;
       page.classList.toggle('is-active', active);
