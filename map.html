@@ -2156,8 +2156,8 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);
  west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
  const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY;
- const width=320,height=Math.max(240,Math.min(450,Math.round(width*spanY/((east-west)*Math.PI/180))));
- const maskKey=['township-union-mask-v11-kriging-hd',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const width=520,height=Math.max(390,Math.min(730,Math.round(width*spanY/((east-west)*Math.PI/180))));
+ const maskKey=['township-union-mask-v12-kriging-hd2',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const ctx=mask.getContext('2d',{willReadFrequently:true});
