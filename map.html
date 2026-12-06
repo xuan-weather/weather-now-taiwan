@@ -2143,7 +2143,7 @@ function showMapToast(message){
  void toast.offsetWidth;
  toast.classList.add('is-visible');
  if(window.xuanMapToastTimer)window.clearTimeout(window.xuanMapToastTimer);
- window.xuanMapToastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),2400);
+ window.xuanMapToastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),4200);
 }
 function applyLayerToggleOutline(button,enabled){
  /* 開關本身維持原本外觀；綠色提示框由 showMapToast 套用在通知上 */
