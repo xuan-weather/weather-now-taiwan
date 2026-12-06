@@ -1320,7 +1320,7 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-press
  z-index:2147483647!important;transform:translate(-50%,12px)!important;
  opacity:0;visibility:hidden;display:block!important;
  max-width:calc(100vw - 34px);width:max-content;
- padding:11px 18px;border:1px solid rgba(255,255,255,.3);
+ padding:11px 18px;border:0!important;outline:none!important;
  border-radius:999px;background:rgba(16,39,57,.96);color:#fff;
  box-shadow:0 8px 24px rgba(9,27,44,.3);
  font:700 13px 'Noto Sans TC',sans-serif;line-height:1.4;text-align:center;
@@ -1328,9 +1328,9 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-press
  transition:opacity .2s ease,transform .2s ease,visibility .2s ease;
 }
 .xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
-.xuan-map-toast.is-enabled{border:2px solid #00A86B!important;box-shadow:0 0 0 2px rgba(0,168,107,.18),0 8px 24px rgba(9,27,44,.3)!important}
-body.light-mode .xuan-map-toast{background:rgba(255,255,255,.97);border-color:#d6e4ec;color:#18364d;box-shadow:0 8px 24px rgba(35,66,90,.18)}
-body.light-mode .xuan-map-toast.is-enabled{border:2px solid #00A86B!important;box-shadow:0 0 0 2px rgba(0,168,107,.16),0 8px 24px rgba(35,66,90,.18)!important}
+.xuan-map-toast.is-enabled{border:0!important;outline:none!important;color:#00A86B!important}
+body.light-mode .xuan-map-toast{background:rgba(255,255,255,.97);border:0!important;outline:none!important;color:#18364d;box-shadow:0 8px 24px rgba(35,55,75,.14)}
+body.light-mode .xuan-map-toast.is-enabled{border:0!important;outline:none!important;color:#00A86B!important}
 @media(max-width:540px){.xuan-map-toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px}}
 
 </style>
@@ -2123,11 +2123,13 @@ function showMapToast(message){
  let toast=document.getElementById('xuan-map-toast');
  if(!toast){toast=document.createElement('div');toast.id='xuan-map-toast';toast.className='xuan-map-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.appendChild(toast)}
  toast.textContent=message;
- /* 直接在通知本身設定綠框，避免樣式表優先序造成綠框跑到設定開關 */
+ /* 通知不顯示任何外框；開啟時只將通知文字改為綠色 */
  const isEnabledNotice=/已開啟$/.test(String(message));
  toast.classList.toggle('is-enabled',isEnabledNotice);
- toast.style.setProperty('border',isEnabledNotice?'2px solid #00A86B':'1px solid #D6E4EC','important');
- toast.style.setProperty('box-shadow',isEnabledNotice?'0 0 0 2px rgba(0,168,107,.18),0 8px 24px rgba(35,66,90,.18)':'0 8px 24px rgba(35,66,90,.18)','important');
+ toast.style.setProperty('border','0','important');
+ toast.style.setProperty('outline','none','important');
+ toast.style.setProperty('box-shadow','0 8px 24px rgba(35,66,90,.18)','important');
+ toast.style.setProperty('color',isEnabledNotice?'#00A86B':'#18364D','important');
  toast.classList.remove('is-visible');
  void toast.offsetWidth;
  toast.classList.add('is-visible');
