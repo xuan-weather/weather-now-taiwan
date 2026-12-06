@@ -1337,7 +1337,7 @@ body.light-mode #xuan-map-toast.xuan-map-toast{
 #xuan-map-toast.xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
 #xuan-map-toast.xuan-map-toast.is-enabled,
 body.light-mode #xuan-map-toast.xuan-map-toast.is-enabled{color:#00A86B!important;border:0!important;outline:0!important;box-shadow:0 6px 18px rgba(35,55,75,.12)!important}
-@media(max-width:540px){#xuan-map-toast.xuan-map-toast{bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important}}
+@media(max-width:700px){#xuan-map-toast.xuan-map-toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important;z-index:2147483647!important}}
 
 </style>
 
@@ -2127,27 +2127,31 @@ async function refreshTownshipTemperatureLayer(){
 }
 function showMapToast(message){
  let toast=document.getElementById('xuan-map-toast');
- if(!toast){toast=document.createElement('div');toast.id='xuan-map-toast';toast.className='xuan-map-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.appendChild(toast)}
- toast.textContent=message;
- toast.hidden=false;
- toast.style.setProperty('display','block','important');
- toast.style.setProperty('position','fixed','important');
- toast.style.setProperty('z-index','2147483647','important');
- /* 通知不顯示任何外框；開啟時只將通知文字改為綠色 */
+ if(!toast){
+  toast=document.createElement('div');toast.id='xuan-map-toast';toast.className='xuan-map-toast';
+  toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
+ }
+ // 固定通知掛在 HTML 根節點，脫離 Leaflet 地圖、控制面板與 body 的堆疊／裁切環境。
+ if(toast.parentNode!==document.documentElement)document.documentElement.appendChild(toast);
+ toast.textContent=message;toast.hidden=false;
+ const isMobile=window.matchMedia('(max-width:700px)').matches;
  const isEnabledNotice=/已開啟$/.test(String(message));
  toast.classList.toggle('is-enabled',isEnabledNotice);
- toast.style.setProperty('border','0','important');
- toast.style.setProperty('border-width','0','important');
- toast.style.setProperty('border-style','none','important');
- toast.style.setProperty('outline','0','important');
- toast.style.setProperty('box-shadow','0 6px 18px rgba(35,55,75,.12)','important');
- toast.style.setProperty('background','rgba(255,255,255,.97)','important');
- toast.style.setProperty('color',isEnabledNotice?'#00A86B':'#18364D','important');
- toast.classList.remove('is-visible');
- void toast.offsetWidth;
- requestAnimationFrame(()=>{toast.classList.add('is-visible')});
+ const set=(name,value)=>toast.style.setProperty(name,value,'important');
+ set('display','block');set('position','fixed');set('left','50%');
+ set('bottom',isMobile?'calc(150px + env(safe-area-inset-bottom,0px))':'32px');
+ set('top','auto');set('z-index','2147483647');set('max-width','calc(100vw - 34px)');
+ set('width','max-content');set('opacity','1');set('visibility','visible');
+ set('transform','translate(-50%,0)');set('pointer-events','none');
+ set('border','0');set('outline','0');set('box-shadow','0 6px 18px rgba(35,55,75,.12)');
+ set('background','rgba(255,255,255,.97)');set('color',isEnabledNotice?'#00A86B':'#18364D');
+ toast.classList.add('is-visible');
  if(window.xuanMapToastTimer)window.clearTimeout(window.xuanMapToastTimer);
- window.xuanMapToastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),4200);
+ window.xuanMapToastTimer=window.setTimeout(()=>{
+  toast.classList.remove('is-visible');
+  toast.style.setProperty('opacity','0','important');
+  toast.style.setProperty('visibility','hidden','important');
+ },4200);
 }
 function applyLayerToggleOutline(button,enabled){
  /* 開關本身維持原本外觀；綠色提示框由 showMapToast 套用在通知上 */
