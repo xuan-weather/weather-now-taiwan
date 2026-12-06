@@ -1995,35 +1995,76 @@ function featurePropertyByPattern(feature,pattern){
 function townshipTemperatureStyle(feature,temperatureByTown){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
- const value=temperatureByTown.get(county+'|'+town);
+ const key=county+'|'+town,value=temperatureByTown.get(key);
  if(!Number.isFinite(value))return {fillColor:'#D9DEE3',fillOpacity:.55,color:'#ffffff',opacity:.62,weight:.55,interactive:false};
  return {fillColor:mapMetricColor(value,'temperature'),fillOpacity:.34,color:'#ffffff',opacity:.48,weight:.55,interactive:false};
 }
 async function refreshTownshipTemperatureLayer(){
  if(!map||!cwaStations.length)return;
- // 每個鄉鎮先累計所有有效測站的原始氣溫，再計算平均並四捨五入至整數。
- const temperatureStatsByTown=new Map();
+ // 有測站鄉鎮：沿用原始測站平均後四捨五入；此既有邏輯保持不變。
+ const temperatureStatsByTown=new Map(),interpolationSamples=[];
  cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
   const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
   if(!county||!town)return;
   const value=cwaTemperatureValue(station.WeatherElement?.AirTemperature);
   if(!Number.isFinite(value))return;
-  const key=county+'|'+town;
-  const stats=temperatureStatsByTown.get(key)||{sum:0,count:0};
-  stats.sum+=value;
-  stats.count+=1;
-  temperatureStatsByTown.set(key,stats);
+  const key=county+'|'+town,stats=temperatureStatsByTown.get(key)||{sum:0,count:0};
+  stats.sum+=value;stats.count+=1;temperatureStatsByTown.set(key,stats);
+  const point=cwaCoordinate(station);
+  if(point&&Number.isFinite(Number(point[0]))&&Number.isFinite(Number(point[1])))interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),temp:value});
  });
  const temperatureByTown=new Map();
- temperatureStatsByTown.forEach((stats,key)=>{
-  if(stats.count>0)temperatureByTown.set(key,Math.round(stats.sum/stats.count));
- });
+ temperatureStatsByTown.forEach((stats,key)=>{if(stats.count>0)temperatureByTown.set(key,Math.round(stats.sum/stats.count))});
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const data=await townshipGeoJsonPromise;
+  // 僅對沒有本鄉鎮有效測站的行政區做普通克利金推估，不覆蓋實測平均值。
+  if(interpolationSamples.length>=4){
+   const covariance=d=>Math.exp(-3*d/115);
+   const solve=(matrix,rhs)=>{
+    const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
+    for(let col=0;col<n;col++){
+     let pivot=col;for(let row=col+1;row<n;row++)if(Math.abs(A[row][col])>Math.abs(A[pivot][col]))pivot=row;
+     if(Math.abs(A[pivot][col])<1e-10)return null;
+     if(pivot!==col)[A[pivot],A[col]]=[A[col],A[pivot]];
+     const div=A[col][col];for(let k=col;k<=n;k++)A[col][k]/=div;
+     for(let row=0;row<n;row++){if(row===col)continue;const factor=A[row][col];if(Math.abs(factor)<1e-14)continue;for(let k=col;k<=n;k++)A[row][k]-=factor*A[col][k]}
+    }
+    return A.map(row=>row[n]);
+   };
+   const geometryCenter=geometry=>{
+    const coords=[];
+    const walk=node=>{if(!Array.isArray(node))return;if(typeof node[0]==='number'&&typeof node[1]==='number'){coords.push(node);return}node.forEach(walk)};
+    walk(geometry?.coordinates);if(!coords.length)return null;
+    const lons=coords.map(c=>c[0]),lats=coords.map(c=>c[1]);
+    return {lon:(Math.min(...lons)+Math.max(...lons))/2,lat:(Math.min(...lats)+Math.max(...lats))/2};
+   };
+   (data.features||[]).forEach(feature=>{
+    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(feature)),key=county+'|'+town;
+    if(!county||!town||temperatureByTown.has(key))return;
+    const center=geometryCenter(feature.geometry);if(!center)return;
+    const cosLat=Math.cos(center.lat*Math.PI/180);
+    const nearest=interpolationSamples.map(st=>{
+     const dx=(center.lon-st.lon)*111.32*cosLat,dy=(center.lat-st.lat)*111.32;
+     return {distance:Math.hypot(dx,dy),temp:st.temp,lon:st.lon,lat:st.lat};
+    }).sort((x,y)=>x.distance-y.distance).slice(0,Math.min(8,interpolationSamples.length));
+    if(nearest.length<4||nearest[3].distance>180)return;
+    const n=nearest.length,matrix=Array.from({length:n+1},()=>new Array(n+1).fill(0)),rhs=new Array(n+1).fill(0);
+    for(let i=0;i<n;i++){
+     for(let j=0;j<n;j++){
+      const dx=(nearest[i].lon-nearest[j].lon)*111.32*cosLat,dy=(nearest[i].lat-nearest[j].lat)*111.32;
+      matrix[i][j]=covariance(Math.hypot(dx,dy))+(i===j?.035:0);
+     }
+     matrix[i][n]=1;matrix[n][i]=1;rhs[i]=covariance(nearest[i].distance);
+    }
+    rhs[n]=1;const weights=solve(matrix,rhs);if(!weights)return;
+    let estimate=0;for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].temp;
+    if(Number.isFinite(estimate))temperatureByTown.set(key,estimate);
+   });
+  }
   if(!map.getPane('temperatureTownshipPane'))map.createPane('temperatureTownshipPane');
-  map.getPane('temperatureTownshipPane').style.zIndex='390';
-  map.getPane('temperatureTownshipPane').style.pointerEvents='none';
+  map.getPane('temperatureTownshipPane').style.zIndex='390';map.getPane('temperatureTownshipPane').style.pointerEvents='none';
   const style=feature=>townshipTemperatureStyle(feature,temperatureByTown);
   if(!townshipTemperatureLayer)townshipTemperatureLayer=L.geoJSON(data,{pane:'temperatureTownshipPane',style,interactive:false});
   else townshipTemperatureLayer.setStyle(style);
