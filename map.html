@@ -2086,8 +2086,8 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);
  west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
  const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY;
- const width=260,height=Math.max(180,Math.min(360,Math.round(width*spanY/((east-west)*Math.PI/180))));
- const maskKey=['township-union-mask-v9',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const width=190,height=Math.max(150,Math.min(270,Math.round(width*spanY/((east-west)*Math.PI/180))));
+ const maskKey=['township-union-mask-v10-kriging',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const ctx=mask.getContext('2d',{willReadFrequently:true});
@@ -2129,28 +2129,63 @@ async function drawContinuousTemperatureCanvas(geojson,token){
   const output=document.createElement('canvas');output.width=width;output.height=height;
   const out=output.getContext('2d'),image=out.createImageData(width,height),pixels=image.data;
   const lonStep=(east-west)/width;
-  // 每個行政區內的每個網格都以最近有效測站做反距離加權，不設距離門檻。
-  // 以 16 個鄰近測站平滑內插，避免只在測站附近形成一團團色斑。
-  for(let y0=0;y0<height;y0+=4){
+  // 連續圖層獨立使用普通克利金（Ordinary Kriging）。
+  // 僅使用原始測站觀測值；不做算術平均、不四捨五入。
+  // 鄉鎮市區「平均值四捨五入」的既有填色流程完全不在此函式內，保持不變。
+  const krigingNeighbors=8,variogramRangeKm=115,nugget=0.035;
+  const solveKrigingSystem=(matrix,rhs)=>{
+   const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
+   for(let col=0;col<n;col++){
+    let pivot=col;
+    for(let row=col+1;row<n;row++)if(Math.abs(A[row][col])>Math.abs(A[pivot][col]))pivot=row;
+    if(Math.abs(A[pivot][col])<1e-10)return null;
+    if(pivot!==col)[A[pivot],A[col]]=[A[col],A[pivot]];
+    const divisor=A[col][col];
+    for(let k=col;k<=n;k++)A[col][k]/=divisor;
+    for(let row=0;row<n;row++){
+     if(row===col)continue;
+     const factor=A[row][col];
+     if(Math.abs(factor)<1e-14)continue;
+     for(let k=col;k<=n;k++)A[row][k]-=factor*A[col][k];
+    }
+   }
+   return A.map(row=>row[n]);
+  };
+  const covariance=distanceKm=>Math.exp(-3*distanceKm/variogramRangeKm);
+  for(let y0=0;y0<height;y0+=3){
    if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
-   for(let y=y0;y<Math.min(height,y0+4);y++){
+   for(let y=y0;y<Math.min(height,y0+3);y++){
     const lat=inverseMercatorY(northY-(y+.5)/height*spanY),cosLat=Math.cos(lat*Math.PI/180);
     for(let x=0;x<width;x++){
      const pixel=(y*width+x)*4,maskAlpha=continuousTemperatureMaskPixels[pixel+3];
      if(maskAlpha<80)continue;
      const lon=west+(x+.5)*lonStep,nearest=[];
      for(let j=0;j<samples.length;j++){
-      const st=samples[j],dx=(lon-st.lon)*111.32*cosLat,dy=(lat-st.lat)*111.32,d2=dx*dx+dy*dy;
-      if(nearest.length<16){nearest.push({d2,temp:st.temp});nearest.sort((a,b)=>a.d2-b.d2)}
-      else if(d2<nearest[15].d2){nearest[15]={d2,temp:st.temp};nearest.sort((a,b)=>a.d2-b.d2)}
+      const st=samples[j],dx=(lon-st.lon)*111.32*cosLat,dy=(lat-st.lat)*111.32,distance=Math.hypot(dx,dy);
+      if(nearest.length<krigingNeighbors){nearest.push({distance,temp:st.temp,lon:st.lon,lat:st.lat});nearest.sort((u,v)=>u.distance-v.distance)}
+      else if(distance<nearest[nearest.length-1].distance){nearest[nearest.length-1]={distance,temp:st.temp,lon:st.lon,lat:st.lat};nearest.sort((u,v)=>u.distance-v.distance)}
      }
-     let weighted=0,total=0;
-     for(const item of nearest){
-      const w=item.d2<.01?1e8:1/Math.pow(item.d2+36,.62);
-      weighted+=item.temp*w;total+=w;
+     if(nearest[0].distance<0.08){
+      const exact=continuousTemperatureRgb(nearest[0].temp);
+      pixels[pixel]=exact[0];pixels[pixel+1]=exact[1];pixels[pixel+2]=exact[2];
+      pixels[pixel+3]=Math.round(238*maskAlpha/255);continue;
      }
-     if(!total)continue;
-     const rgb=continuousTemperatureRgb(weighted/total);
+     const n=nearest.length,matrix=Array.from({length:n+1},()=>new Array(n+1).fill(0)),rhs=new Array(n+1).fill(0);
+     for(let i=0;i<n;i++){
+      for(let j=0;j<n;j++){
+       const dx=(nearest[i].lon-nearest[j].lon)*111.32*cosLat,dy=(nearest[i].lat-nearest[j].lat)*111.32;
+       matrix[i][j]=covariance(Math.hypot(dx,dy))+(i===j?nugget:0);
+      }
+      matrix[i][n]=1;matrix[n][i]=1;
+      rhs[i]=covariance(nearest[i].distance);
+     }
+     rhs[n]=1;
+     const weights=solveKrigingSystem(matrix,rhs);
+     if(!weights)continue;
+     let estimate=0;
+     for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].temp;
+     if(!Number.isFinite(estimate))continue;
+     const rgb=continuousTemperatureRgb(estimate);
      pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];
      pixels[pixel+3]=Math.round(238*maskAlpha/255);
     }
@@ -2169,7 +2204,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
  continuousTemperatureLayer=L.imageOverlay(continuousTemperatureImageUrl,[[south,west],[north,east]],{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
  continuousTemperatureLayer.addTo(map);
- const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜全行政區遮罩及平滑內插完成 · '+samples.length+' 個有效測站';
+ const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜全行政區遮罩及普通克利金內插完成 · '+samples.length+' 個有效測站';
 }
 async function refreshContinuousTemperatureLayer(){
  const token=++continuousTemperatureRenderToken;
