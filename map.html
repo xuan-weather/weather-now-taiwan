@@ -2068,7 +2068,9 @@ function continuousTemperatureRgb(value){
 }
 async function drawContinuousTemperatureCanvas(geojson,token){
  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
- // 依圖資實際範圍計算邊界，不再只框住臺灣本島；包含澎湖、金門、馬祖、綠島與蘭嶼。
+ // Leaflet 使用 EPSG:3857；遮罩、內插網格與 imageOverlay 必須共用墨卡托 Y 座標。
+ const mercatorY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/360));
+ const inverseMercatorY=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
  let west=Infinity,east=-Infinity,south=Infinity,north=-Infinity;
  const scanCoordinates=node=>{
   if(!Array.isArray(node))return;
@@ -2082,14 +2084,15 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  (geojson.features||[]).forEach(feature=>scanCoordinates(feature.geometry?.coordinates));
  if(!Number.isFinite(west)||!Number.isFinite(east)||!Number.isFinite(south)||!Number.isFinite(north)||east<=west||north<=south)throw new Error('行政區圖資沒有有效座標');
  const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);
- west-=padLon;east+=padLon;south-=padLat;north+=padLat;
- // 保持低解析度快速內插，網格依整體圖資比例配置。
- const width=128,height=Math.max(128,Math.min(180,Math.round(128*(north-south)/(east-west))));
- const maskKey=[west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length].join('|');
+ west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
+ const southY=mercatorY(south),northY=mercatorY(north),mercatorSpan=northY-southY;
+ // 網格比例也採用投影後的實際寬高，避免 imageOverlay 拉伸造成偏移。
+ const width=220,height=Math.max(160,Math.min(300,Math.round(width*mercatorSpan/((east-west)*Math.PI/180))));
+ const maskKey=['mercator-v2',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const mc=mask.getContext('2d',{willReadFrequently:true});mc.clearRect(0,0,width,height);
-  const project=coord=>[(coord[0]-west)/(east-west)*width,(north-coord[1])/(north-south)*height];
+  const project=coord=>[(coord[0]-west)/(east-west)*width,(northY-mercatorY(coord[1]))/mercatorSpan*height];
   const traceRing=(ctx,ring)=>{ring.forEach((coord,index)=>{const point=project(coord);if(index===0)ctx.moveTo(point[0],point[1]);else ctx.lineTo(point[0],point[1])});ctx.closePath()};
   const traceGeometry=(ctx,geometry)=>{
    if(!geometry)return;
@@ -2097,10 +2100,11 @@ async function drawContinuousTemperatureCanvas(geojson,token){
    else if(geometry.type==='MultiPolygon')geometry.coordinates.forEach(poly=>poly.forEach(ring=>traceRing(ctx,ring)));
    else if(geometry.type==='GeometryCollection')geometry.geometries.forEach(g=>traceGeometry(ctx,g));
   };
-  // 每個行政區獨立填色，避免不同離島／多部件多邊形在同一條路徑中互相抵銷。
+  // 每個鄉鎮獨立繪製；以極細描邊補足相鄰行政區邊界的抗鋸齒縫隙。
   (geojson.features||[]).forEach(feature=>{
    mc.beginPath();traceGeometry(mc,feature.geometry);
    try{mc.fill('evenodd')}catch(_){mc.fill()}
+   mc.lineJoin='round';mc.lineCap='round';mc.lineWidth=1.25;mc.strokeStyle='#fff';mc.stroke();
   });
   continuousTemperatureMaskPixels=mc.getImageData(0,0,width,height).data;
   continuousTemperatureMaskKey=maskKey;
@@ -2120,13 +2124,13 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  if(!continuousTemperatureImageUrl||continuousTemperatureDataKey!==dataKey){
   const output=document.createElement('canvas');output.width=width;output.height=height;
   const oc=output.getContext('2d'),image=oc.createImageData(width,height),pixels=image.data;
-  const latStep=(north-south)/height,lonStep=(east-west)/width;
-  // 每個格點取最近 10 個測站；提高搜尋半徑，讓離島也能取得合理的周邊內插值。
+  const lonStep=(east-west)/width;
+  // 使用墨卡托反算每列的真實緯度，讓每個格點與 Leaflet 底圖完全同投影。
   for(let y0=0;y0<height;y0+=4){
    if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
    const yEnd=Math.min(height,y0+4);
    for(let y=y0;y<yEnd;y++){
-    const lat=north-(y+.5)*latStep,cosLat=Math.cos(lat*Math.PI/180);
+    const lat=inverseMercatorY(northY-(y+.5)/height*mercatorSpan),cosLat=Math.cos(lat*Math.PI/180);
     for(let x=0;x<width;x++){
      const pixel=(y*width+x)*4;if(continuousTemperatureMaskPixels[pixel+3]<100)continue;
      const lon=west+(x+.5)*lonStep;let nearest=[];
@@ -2140,7 +2144,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
      if(!nearest.length)continue;
      let weighted=0,totalWeight=0;
      for(const item of nearest){const weight=item.d2===0?1:1/Math.pow(item.d2+25,1.12);weighted+=item.temp*weight;totalWeight+=weight;if(item.d2===0)break}
-     const rgb=continuousTemperatureRgb(weighted/totalWeight);pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];pixels[pixel+3]=196;
+     const rgb=continuousTemperatureRgb(weighted/totalWeight);pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];pixels[pixel+3]=220;
     }
    }
    await new Promise(resolve=>(window.requestAnimationFrame||((fn)=>setTimeout(fn,0)))(resolve));
@@ -2154,7 +2158,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
  continuousTemperatureLayer=L.imageOverlay(continuousTemperatureImageUrl,[[south,west],[north,east]],{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
  continuousTemperatureLayer.addTo(map);
- const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜含本島及離島，使用 '+samples.length+' 個有效測站進行空間內插';
+ const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜墨卡托投影對齊，包含本島及離島 '+samples.length+' 個有效測站';
 }
 
 async function refreshContinuousTemperatureLayer(){
