@@ -2020,7 +2020,7 @@ function townshipTemperatureStyle(feature,temperatureByTown){
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  const key=county+'|'+town,value=temperatureByTown.get(key);
  if(!Number.isFinite(value))return {fillColor:'#D9DEE3',fillOpacity:.55,color:'#ffffff',opacity:.62,weight:.55,interactive:false};
- return {fillColor:mapMetricColor(value,'temperature'),fillOpacity:.34,color:'#ffffff',opacity:.48,weight:.55,interactive:false};
+ return {fillColor:mapMetricColor(value,'temperature'),fillOpacity:.65,color:'#ffffff',opacity:.55,weight:.6,interactive:false};
 }
 async function refreshTownshipTemperatureLayer(){
  if(!map||!cwaStations.length)return;
@@ -2087,7 +2087,7 @@ async function refreshTownshipTemperatureLayer(){
    });
   }
   if(!map.getPane('temperatureTownshipPane'))map.createPane('temperatureTownshipPane');
-  map.getPane('temperatureTownshipPane').style.zIndex='365';map.getPane('temperatureTownshipPane').style.pointerEvents='none';
+  map.getPane('temperatureTownshipPane').style.zIndex='365';map.getPane('temperatureTownshipPane').style.pointerEvents='none';map.getPane('temperatureTownshipPane').style.filter='saturate(1.22)';
   const style=feature=>townshipTemperatureStyle(feature,temperatureByTown);
   if(!townshipTemperatureLayer)townshipTemperatureLayer=L.geoJSON(data,{pane:'temperatureTownshipPane',style,interactive:false});
   else townshipTemperatureLayer.setStyle(style);
