@@ -2088,7 +2088,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  const southY=mercatorY(south),northY=mercatorY(north),mercatorSpan=northY-southY;
  // 網格比例也採用投影後的實際寬高，避免 imageOverlay 拉伸造成偏移。
  const width=220,height=Math.max(160,Math.min(300,Math.round(width*mercatorSpan/((east-west)*Math.PI/180))));
- const maskKey=['mercator-strict-v3',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const maskKey=['mercator-full-coverage-v4',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const mc=mask.getContext('2d',{willReadFrequently:true});mc.clearRect(0,0,width,height);
@@ -2135,15 +2135,15 @@ async function drawContinuousTemperatureCanvas(geojson,token){
      const lon=west+(x+.5)*lonStep;let nearest=[];
      for(let j=0;j<samples.length;j++){
       const station=samples[j],dx=(lon-station.lon)*111.32*cosLat,dy=(lat-station.lat)*111.32,d2=dx*dx+dy*dy;
-      if(d2>420*420)continue;
+      // 不設距離截斷：全台每個行政區內的網格都使用最近測站內插，避免遠離測站處出現透明空洞。
       if(d2<.04){nearest=[{d2:0,temp:station.temp}];break}
-      if(nearest.length<10){nearest.push({d2,temp:station.temp});nearest.sort((a,b)=>a.d2-b.d2)}
+      if(nearest.length<12){nearest.push({d2,temp:station.temp});nearest.sort((a,b)=>a.d2-b.d2)}
       else if(d2<nearest[nearest.length-1].d2){nearest[nearest.length-1]={d2,temp:station.temp};nearest.sort((a,b)=>a.d2-b.d2)}
      }
      if(!nearest.length)continue;
      let weighted=0,totalWeight=0;
-     for(const item of nearest){const weight=item.d2===0?1:1/Math.pow(item.d2+25,1.12);weighted+=item.temp*weight;totalWeight+=weight;if(item.d2===0)break}
-     const rgb=continuousTemperatureRgb(weighted/totalWeight);pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];pixels[pixel+3]=220;
+     for(const item of nearest){const weight=item.d2===0?1:1/Math.pow(item.d2+100,0.78);weighted+=item.temp*weight;totalWeight+=weight;if(item.d2===0)break}
+     const rgb=continuousTemperatureRgb(weighted/totalWeight);pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];pixels[pixel+3]=238;
     }
    }
    await new Promise(resolve=>(window.requestAnimationFrame||((fn)=>setTimeout(fn,0)))(resolve));
