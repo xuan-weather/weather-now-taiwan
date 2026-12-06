@@ -1337,7 +1337,7 @@ body.light-mode #xuan-map-toast.xuan-map-toast{
 #xuan-map-toast.xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
 #xuan-map-toast.xuan-map-toast.is-enabled,
 body.light-mode #xuan-map-toast.xuan-map-toast.is-enabled{color:#00A86B!important;border:0!important;outline:0!important;box-shadow:0 6px 18px rgba(35,55,75,.12)!important}
-@media(max-width:700px){#xuan-map-toast.xuan-map-toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important;z-index:2147483647!important}}
+@media(max-width:700px){#xuan-map-toast.xuan-map-toast{bottom:calc(55px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important;z-index:2147483647!important}}
 
 </style>
 
@@ -2139,7 +2139,7 @@ function showMapToast(message){
  toast.classList.toggle('is-enabled',isEnabledNotice);
  const set=(name,value)=>toast.style.setProperty(name,value,'important');
  set('display','block');set('position','fixed');set('left','50%');
- set('bottom',isMobile?'calc(150px + env(safe-area-inset-bottom,0px))':'32px');
+ set('bottom',isMobile?'calc(55px + env(safe-area-inset-bottom,0px))':'32px');
  set('top','auto');set('z-index','2147483647');set('max-width','calc(100vw - 34px)');
  set('width','max-content');set('opacity','1');set('visibility','visible');
  set('transform','translate(-50%,0)');set('pointer-events','none');
