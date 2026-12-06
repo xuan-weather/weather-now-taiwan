@@ -1315,23 +1315,29 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-press
 
 /* 綠色外框僅顯示於開啟狀態的地圖通知，不改動設定卡片 */
 /* 地圖底部中央固定提示：不受 Leaflet 圖層或設定面板遮擋 */
-.xuan-map-toast{
- position:fixed!important;left:50%!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+/* 圖層開關通知：純文字提示，不加任何外框或彩色描邊；位置略向下 */
+#xuan-map-toast.xuan-map-toast,
+body.light-mode #xuan-map-toast.xuan-map-toast{
+ position:fixed!important;left:50%!important;bottom:calc(52px + env(safe-area-inset-bottom,0px))!important;
  z-index:2147483647!important;transform:translate(-50%,12px)!important;
  opacity:0;visibility:hidden;display:block!important;
  max-width:calc(100vw - 34px);width:max-content;
- padding:11px 18px;border:0!important;outline:none!important;
- border-radius:999px;background:rgba(16,39,57,.96);color:#fff;
- box-shadow:0 8px 24px rgba(9,27,44,.3);
+ padding:11px 18px!important;
+ border:0!important;border-width:0!important;border-style:none!important;border-color:transparent!important;
+ outline:0!important;outline-offset:0!important;
+ border-radius:999px;background:rgba(255,255,255,.97)!important;color:#18364d;
+ box-shadow:0 6px 18px rgba(35,55,75,.12)!important;
+ text-shadow:none!important;filter:none!important;
  font:700 13px 'Noto Sans TC',sans-serif;line-height:1.4;text-align:center;
  pointer-events:none;white-space:nowrap;
  transition:opacity .2s ease,transform .2s ease,visibility .2s ease;
 }
-.xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
-.xuan-map-toast.is-enabled{border:0!important;outline:none!important;color:#00A86B!important}
-body.light-mode .xuan-map-toast{background:rgba(255,255,255,.97);border:0!important;outline:none!important;color:#18364d;box-shadow:0 8px 24px rgba(35,55,75,.14)}
-body.light-mode .xuan-map-toast.is-enabled{border:0!important;outline:none!important;color:#00A86B!important}
-@media(max-width:540px){.xuan-map-toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px}}
+#xuan-map-toast.xuan-map-toast::before,
+#xuan-map-toast.xuan-map-toast::after{content:none!important;display:none!important;border:0!important;outline:0!important;box-shadow:none!important}
+#xuan-map-toast.xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
+#xuan-map-toast.xuan-map-toast.is-enabled,
+body.light-mode #xuan-map-toast.xuan-map-toast.is-enabled{color:#00A86B!important;border:0!important;outline:0!important;box-shadow:0 6px 18px rgba(35,55,75,.12)!important}
+@media(max-width:540px){#xuan-map-toast.xuan-map-toast{bottom:calc(52px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important}}
 
 </style>
 
@@ -2127,8 +2133,11 @@ function showMapToast(message){
  const isEnabledNotice=/已開啟$/.test(String(message));
  toast.classList.toggle('is-enabled',isEnabledNotice);
  toast.style.setProperty('border','0','important');
- toast.style.setProperty('outline','none','important');
- toast.style.setProperty('box-shadow','0 8px 24px rgba(35,66,90,.18)','important');
+ toast.style.setProperty('border-width','0','important');
+ toast.style.setProperty('border-style','none','important');
+ toast.style.setProperty('outline','0','important');
+ toast.style.setProperty('box-shadow','0 6px 18px rgba(35,55,75,.12)','important');
+ toast.style.setProperty('background','rgba(255,255,255,.97)','important');
  toast.style.setProperty('color',isEnabledNotice?'#00A86B':'#18364D','important');
  toast.classList.remove('is-visible');
  void toast.offsetWidth;
