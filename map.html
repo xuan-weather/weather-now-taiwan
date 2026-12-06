@@ -2045,10 +2045,14 @@ function updateTownshipTemperatureToggle(){
 function toggleTownshipTemperature(){
  townshipTemperatureEnabled=!townshipTemperatureEnabled;
  if(townshipTemperatureEnabled){
+  // 鄉鎮填色與測站圓點應同時顯示；若先前開啟連續分佈圖，先關閉該圖層。
   continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
   if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
  }
- updateTownshipTemperatureToggle();refreshTownshipTemperatureLayer();
+ updateTownshipTemperatureToggle();
+ // 切換鄉鎮填色後重新繪製測站，避免底圖／圖層切換後圓點未恢復。
+ if(cwaStations.length)renderCwaStations(cwaStations);
+ else loadCwaStations();
 }
 
 function updateContinuousTemperatureToggle(){
