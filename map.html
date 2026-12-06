@@ -1318,7 +1318,7 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-press
 /* 圖層開關通知：純文字提示，不加任何外框或彩色描邊；位置略向下 */
 #xuan-map-toast.xuan-map-toast,
 body.light-mode #xuan-map-toast.xuan-map-toast{
- position:fixed!important;left:50%!important;bottom:calc(52px + env(safe-area-inset-bottom,0px))!important;
+ position:fixed!important;left:50%!important;bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;
  z-index:2147483647!important;transform:translate(-50%,12px)!important;
  opacity:0;visibility:hidden;display:block!important;
  max-width:calc(100vw - 34px);width:max-content;
@@ -1337,7 +1337,7 @@ body.light-mode #xuan-map-toast.xuan-map-toast{
 #xuan-map-toast.xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
 #xuan-map-toast.xuan-map-toast.is-enabled,
 body.light-mode #xuan-map-toast.xuan-map-toast.is-enabled{color:#00A86B!important;border:0!important;outline:0!important;box-shadow:0 6px 18px rgba(35,55,75,.12)!important}
-@media(max-width:540px){#xuan-map-toast.xuan-map-toast{bottom:calc(52px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important}}
+@media(max-width:540px){#xuan-map-toast.xuan-map-toast{bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px!important}}
 
 </style>
 
@@ -2047,8 +2047,8 @@ function townshipTemperatureStyle(feature,temperatureByTown){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  const key=county+'|'+town,value=temperatureByTown.get(key);
- if(!Number.isFinite(value))return {fillColor:'#D9DEE3',fillOpacity:.55,color:'#ffffff',opacity:.62,weight:.55,interactive:false};
- return {fillColor:mapMetricColor(value,'temperature'),fillOpacity:.55,color:'#ffffff',opacity:.55,weight:.6,interactive:false};
+ if(!Number.isFinite(value))return {fillColor:'#D9DEE3',fillOpacity:.55,color:'transparent',opacity:0,weight:0,interactive:false};
+ return {fillColor:mapMetricColor(value,'temperature'),fillOpacity:.55,color:'transparent',opacity:0,weight:0,interactive:false};
 }
 async function refreshTownshipTemperatureLayer(){
  if(!map||!cwaStations.length)return;
@@ -2129,6 +2129,10 @@ function showMapToast(message){
  let toast=document.getElementById('xuan-map-toast');
  if(!toast){toast=document.createElement('div');toast.id='xuan-map-toast';toast.className='xuan-map-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.appendChild(toast)}
  toast.textContent=message;
+ toast.hidden=false;
+ toast.style.setProperty('display','block','important');
+ toast.style.setProperty('position','fixed','important');
+ toast.style.setProperty('z-index','2147483647','important');
  /* 通知不顯示任何外框；開啟時只將通知文字改為綠色 */
  const isEnabledNotice=/已開啟$/.test(String(message));
  toast.classList.toggle('is-enabled',isEnabledNotice);
@@ -2141,7 +2145,7 @@ function showMapToast(message){
  toast.style.setProperty('color',isEnabledNotice?'#00A86B':'#18364D','important');
  toast.classList.remove('is-visible');
  void toast.offsetWidth;
- toast.classList.add('is-visible');
+ requestAnimationFrame(()=>{toast.classList.add('is-visible')});
  if(window.xuanMapToastTimer)window.clearTimeout(window.xuanMapToastTimer);
  window.xuanMapToastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),4200);
 }
