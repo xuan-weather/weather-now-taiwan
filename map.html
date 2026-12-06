@@ -2157,8 +2157,14 @@ function showMapToast(message){
 }
 function applyLayerToggleOutline(button,enabled){
  if(!button)return;
- button.classList.toggle('layer-toggle-enabled',!!enabled);
- button.setAttribute('data-layer-enabled',enabled?'true':'false');
+ const on=!!enabled;
+ button.classList.toggle('layer-toggle-enabled',on);
+ button.setAttribute('data-layer-enabled',on?'true':'false');
+ /* 直接將綠色框寫在實際開關按鈕上，避免樣式表優先序或主題覆寫 */
+ button.style.setProperty('outline',on?'3px solid #00A86B':'none','important');
+ button.style.setProperty('outline-offset','-3px','important');
+ button.style.setProperty('border-color',on?'#00A86B':'','important');
+ button.style.setProperty('box-shadow',on?'inset 0 0 0 1px rgba(0,168,107,.25),0 0 0 2px rgba(0,168,107,.18)':'','important');
 }
 function updateTownshipTemperatureToggle(){
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-town-temp-toggle');
