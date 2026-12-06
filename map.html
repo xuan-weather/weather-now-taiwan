@@ -2087,7 +2087,7 @@ async function refreshTownshipTemperatureLayer(){
    });
   }
   if(!map.getPane('temperatureTownshipPane'))map.createPane('temperatureTownshipPane');
-  map.getPane('temperatureTownshipPane').style.zIndex='390';map.getPane('temperatureTownshipPane').style.pointerEvents='none';
+  map.getPane('temperatureTownshipPane').style.zIndex='350';map.getPane('temperatureTownshipPane').style.pointerEvents='none';
   const style=feature=>townshipTemperatureStyle(feature,temperatureByTown);
   if(!townshipTemperatureLayer)townshipTemperatureLayer=L.geoJSON(data,{pane:'temperatureTownshipPane',style,interactive:false});
   else townshipTemperatureLayer.setStyle(style);
