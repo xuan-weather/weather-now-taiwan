@@ -1313,19 +1313,7 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle{background
 body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle .toggle-track{background:#A9BAC7}
 body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
 
-/* 開啟狀態以綠色邊框清楚標示 */
-.leaflet-control-basemap .xuan-town-temp-toggle[aria-pressed="true"],
-.leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"],
-.leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"]{
- border:1.5px solid #20A875!important;
- box-shadow:0 0 0 1px rgba(32,168,117,.12),inset 0 0 0 1px rgba(32,168,117,.08);
-}
-body.light-mode .leaflet-control-basemap .xuan-town-temp-toggle[aria-pressed="true"],
-body.light-mode .leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"],
-body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"]{
- border-color:#159B68!important;
-}
-
+/* 綠色外框僅顯示於開啟狀態的地圖通知，不改動設定卡片 */
 /* 地圖底部中央固定提示：不受 Leaflet 圖層或設定面板遮擋 */
 .xuan-map-toast{
  position:fixed!important;left:50%!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
@@ -1340,28 +1328,14 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-press
  transition:opacity .2s ease,transform .2s ease,visibility .2s ease;
 }
 .xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
+.xuan-map-toast.is-enabled{border:2px solid #00A86B!important;box-shadow:0 0 0 2px rgba(0,168,107,.18),0 8px 24px rgba(9,27,44,.3)!important}
 body.light-mode .xuan-map-toast{background:rgba(255,255,255,.97);border-color:#d6e4ec;color:#18364d;box-shadow:0 8px 24px rgba(35,66,90,.18)}
+body.light-mode .xuan-map-toast.is-enabled{border:2px solid #00A86B!important;box-shadow:0 0 0 2px rgba(0,168,107,.16),0 8px 24px rgba(35,66,90,.18)!important}
 @media(max-width:540px){.xuan-map-toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;font-size:12px;padding:10px 15px}}
 
 </style>
 
 
-<style id="xuan-layer-enabled-green-outline">
-/* 開啟時在整個圖層選項卡片外圍顯示清楚的綠色框 */
-.leaflet-control-basemap button.xuan-town-temp-toggle.layer-toggle-enabled,
-.leaflet-control-basemap button.xuan-station-dots-toggle.layer-toggle-enabled,
-.leaflet-control-basemap button.xuan-continuous-temp-toggle.layer-toggle-enabled{
- outline:3px solid #13A56B!important;
- outline-offset:-3px!important;
- border-color:#13A56B!important;
- box-shadow:inset 0 0 0 1px rgba(19,165,107,.22),0 0 0 1px rgba(19,165,107,.16)!important;
-}
-body.light-mode .leaflet-control-basemap button.xuan-town-temp-toggle.layer-toggle-enabled,
-body.light-mode .leaflet-control-basemap button.xuan-station-dots-toggle.layer-toggle-enabled,
-body.light-mode .leaflet-control-basemap button.xuan-continuous-temp-toggle.layer-toggle-enabled{
- outline-color:#0C9B60!important;border-color:#0C9B60!important;
-}
-</style>
 </head>
 <body class="map-only">
 <div class="layout">
@@ -2149,6 +2123,9 @@ function showMapToast(message){
  let toast=document.getElementById('xuan-map-toast');
  if(!toast){toast=document.createElement('div');toast.id='xuan-map-toast';toast.className='xuan-map-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');document.body.appendChild(toast)}
  toast.textContent=message;
+ /* 綠框只套用在畫面跳出的通知，不套用在右上方設定開關 */
+ const isEnabledNotice=/已開啟$/.test(String(message));
+ toast.classList.toggle('is-enabled',isEnabledNotice);
  toast.classList.remove('is-visible');
  void toast.offsetWidth;
  toast.classList.add('is-visible');
@@ -2156,15 +2133,14 @@ function showMapToast(message){
  window.xuanMapToastTimer=window.setTimeout(()=>toast.classList.remove('is-visible'),2400);
 }
 function applyLayerToggleOutline(button,enabled){
+ /* 開關本身維持原本外觀；綠色提示框由 showMapToast 套用在通知上 */
  if(!button)return;
- const on=!!enabled;
- button.classList.toggle('layer-toggle-enabled',on);
- button.setAttribute('data-layer-enabled',on?'true':'false');
- /* 直接將綠色框寫在實際開關按鈕上，避免樣式表優先序或主題覆寫 */
- button.style.setProperty('outline',on?'3px solid #00A86B':'none','important');
- button.style.setProperty('outline-offset','-3px','important');
- button.style.setProperty('border-color',on?'#00A86B':'','important');
- button.style.setProperty('box-shadow',on?'inset 0 0 0 1px rgba(0,168,107,.25),0 0 0 2px rgba(0,168,107,.18)':'','important');
+ button.classList.remove('layer-toggle-enabled');
+ button.removeAttribute('data-layer-enabled');
+ button.style.removeProperty('outline');
+ button.style.removeProperty('outline-offset');
+ button.style.removeProperty('border-color');
+ button.style.removeProperty('box-shadow');
 }
 function updateTownshipTemperatureToggle(){
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-town-temp-toggle');
