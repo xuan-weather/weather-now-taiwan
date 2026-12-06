@@ -2138,7 +2138,7 @@ function continuousTemperatureRgb(value){
 }
 async function drawContinuousTemperatureCanvas(geojson,token){
  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
- // 所有計算與 Leaflet EPSG:3857 圖層使用同一個墨卡托投影。
+ // 提高網格解析度，減少低解析度色塊；仍與 Leaflet EPSG:3857 圖層使用同一個墨卡托投影。
  const mercatorY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/360));
  const inverseMercatorY=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
  let west=Infinity,east=-Infinity,south=Infinity,north=-Infinity;
@@ -2156,8 +2156,8 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);
  west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
  const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY;
- const width=190,height=Math.max(150,Math.min(270,Math.round(width*spanY/((east-west)*Math.PI/180))));
- const maskKey=['township-union-mask-v10-kriging',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const width=320,height=Math.max(240,Math.min(450,Math.round(width*spanY/((east-west)*Math.PI/180))));
+ const maskKey=['township-union-mask-v11-kriging-hd',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const ctx=mask.getContext('2d',{willReadFrequently:true});
