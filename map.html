@@ -1313,9 +1313,22 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle{background
 body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle .toggle-track{background:#A9BAC7}
 body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
 
+/* 開啟狀態以綠色邊框清楚標示 */
+.leaflet-control-basemap .xuan-town-temp-toggle[aria-pressed="true"],
+.leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"],
+.leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"]{
+ border:1.5px solid #20A875!important;
+ box-shadow:0 0 0 1px rgba(32,168,117,.12),inset 0 0 0 1px rgba(32,168,117,.08);
+}
+body.light-mode .leaflet-control-basemap .xuan-town-temp-toggle[aria-pressed="true"],
+body.light-mode .leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"],
+body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"]{
+ border-color:#159B68!important;
+}
+
 /* 地圖底部中央固定提示：不受 Leaflet 圖層或設定面板遮擋 */
 .xuan-map-toast{
- position:fixed!important;left:50%!important;bottom:calc(105px + env(safe-area-inset-bottom,0px))!important;
+ position:fixed!important;left:50%!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
  z-index:2147483647!important;transform:translate(-50%,12px)!important;
  opacity:0;visibility:hidden;display:block!important;
  max-width:calc(100vw - 34px);width:max-content;
