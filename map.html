@@ -2742,4 +2742,16 @@ setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector
 <script>
 window.addEventListener('message',event=>{if(event.data&&event.data.type==='xuan-map-resize'&&typeof map!=='undefined'&&map){setTimeout(()=>map.invalidateSize({pan:false}),120);}});
 </script>
+
+<style id="xuan-popup-obstime-right-edge-last">
+/* LAST cascade override: full-width heading row; timestamp flush-right without changing popup dimensions. */
+.leaflet-popup:has(.cwa-popup) .cwa-popup-heading{display:block!important;position:relative!important;width:100%!important;min-width:0!important;padding-right:0!important;box-sizing:border-box!important}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-heading-copy{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;box-sizing:border-box!important}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-source{position:absolute!important;top:1px!important;right:25px!important;margin:0!important}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row{display:flex!important;position:relative!important;width:100%!important;min-width:0!important;margin:2px 0 0!important;padding:0!important;box-sizing:border-box!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-location{display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime{display:inline-flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:3px!important;margin:0 0 0 auto!important;padding:0!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;text-align:right!important}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime>span,.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime>strong{display:inline!important;flex:none!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
+</style>
+
 </body></html>
