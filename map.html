@@ -945,6 +945,29 @@ body.light-mode .leaflet-control-zoom a{background:#fff!important;color:#183044!
 .cwa-popup-metric>strong.rain{color:#7ed6c1}
 .cwa-popup-metric>strong.wind,.cwa-popup-metric>strong.gust{color:#83c9df}
 .cwa-popup-metric>strong.pressure{color:#d4c0f2}
+
+.cwa-popup-airquality{margin-top:12px;padding-top:10px;border-top:1px solid rgba(155,184,204,.18)}
+.cwa-popup-airquality-title{font-size:10px;font-weight:800;color:#83a4b9;letter-spacing:.45px;margin:0 1px 8px}
+.cwa-popup-airquality-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cwa-popup-airquality-card{min-width:0;min-height:49px;padding:8px 9px;border:1px solid rgba(155,184,204,.16);border-radius:10px;background:rgba(112,147,174,.075);display:flex;flex-direction:column;justify-content:center;gap:4px}
+.cwa-popup-airquality-card>span{font-size:9px;line-height:1.25;color:#9eb2c3;font-weight:600}
+.cwa-popup-airquality-card>strong{font-size:14px;line-height:1.2;color:#f1f7fc;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cwa-popup-airquality-card.aqi{background:#e6f6fc;border-color:#b7e3f3}
+.cwa-popup-airquality-card.aqi>strong{font-size:22px;color:#1687b7}
+.cwa-popup-airquality-card.station{background:#e6f6fc;border-color:#b7e3f3}
+.cwa-popup-airquality-card.station>strong{font-size:19px;color:#1687b7}
+.cwa-popup-airquality-card.status>strong{color:#168d63}
+.cwa-popup-airquality-note{font-size:8px;line-height:1.5;color:#8299ad;margin:7px 2px 0}
+body.light-mode .cwa-popup-airquality{border-top-color:#dce7ee}
+body.light-mode .cwa-popup-airquality-title{color:#647d91}
+body.light-mode .cwa-popup-airquality-card{background:#f5f9fb;border-color:#dce7ee}
+body.light-mode .cwa-popup-airquality-card>span{color:#71889a}
+body.light-mode .cwa-popup-airquality-card>strong{color:#18364d}
+body.light-mode .cwa-popup-airquality-card.aqi,body.light-mode .cwa-popup-airquality-card.station{background:#e6f6fc;border-color:#b7e3f3}
+body.light-mode .cwa-popup-airquality-card.aqi>strong,body.light-mode .cwa-popup-airquality-card.station>strong{color:#1687b7}
+body.light-mode .cwa-popup-airquality-card.status>strong{color:#168d63}
+body.light-mode .cwa-popup-airquality-note{color:#71889a}
+
 .cwa-popup-info{padding:1px 2px}
 .cwa-popup-info-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid rgba(155,184,204,.14);font-size:10px}
 .cwa-popup-info-row:last-child{border-bottom:0}
@@ -2610,6 +2633,63 @@ async function loadStationRainProbability(station,popup){
   valueNode.textContent='--';
  }
 }
+
+let cwaAirQualityRecords=null,cwaAirQualityFetchedAt=0,cwaAirQualityPromise=null;
+const cwaAirQualityApiKey='b7df779e-71a6-4148-8379-5afbd441d803';
+function cwaAirField(record,...names){
+ const entries=Object.entries(record||{});
+ for(const name of names){const found=entries.find(([key])=>key.toLowerCase()===name.toLowerCase());if(found&&found[1]!==null&&found[1]!==undefined&&String(found[1]).trim()!=='')return found[1]}
+ return null;
+}
+function cwaDistanceKm(a,b){
+ const rad=value=>value*Math.PI/180,lat1=rad(a[0]),lat2=rad(b[0]),dLat=lat2-lat1,dLon=rad(b[1]-a[1]);
+ const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+ return 6371*2*Math.asin(Math.sqrt(h));
+}
+async function loadCwaAirQualityRecords(){
+ if(cwaAirQualityRecords&&Date.now()-cwaAirQualityFetchedAt<30*60*1000)return cwaAirQualityRecords;
+ if(cwaAirQualityPromise)return cwaAirQualityPromise;
+ cwaAirQualityPromise=(async()=>{
+  const url='https://data.moenv.gov.tw/api/v2/aqx_p_432?api_key='+encodeURIComponent(cwaAirQualityApiKey)+'&format=JSON&limit=1000&sort=ImportDate%20desc';
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw Error('環境部空品資料 HTTP '+response.status);
+  const payload=await response.json();
+  const records=Array.isArray(payload)?payload:(payload.records||payload.data||[]);
+  if(!Array.isArray(records)||!records.length)throw Error('環境部目前沒有可用的空品測站資料');
+  cwaAirQualityRecords=records;cwaAirQualityFetchedAt=Date.now();
+  return records;
+ })().finally(()=>{cwaAirQualityPromise=null});
+ return cwaAirQualityPromise;
+}
+async function loadStationAirQuality(station,popup){
+ const root=popup?.getElement?.()||popup;
+ const getNode=key=>root?.querySelector?.('[data-airq="'+key+'"]');
+ const set=(key,value)=>{const node=getNode(key);if(node)node.textContent=value??'--'};
+ const coords=cwaCoordinate(station);
+ if(!coords){['aqi','station','pm25','pm10','o3','pollutant','status','time'].forEach(key=>set(key,'--'));return}
+ try{
+  const records=await loadCwaAirQualityRecords();
+  const nearest=records.filter(record=>{
+   const lat=Number(cwaAirField(record,'latitude','Latitude')),lon=Number(cwaAirField(record,'longitude','Longitude'));
+   return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130&&cwaAirField(record,'aqi','AQI')!==null;
+  }).map(record=>({record,distance:cwaDistanceKm(coords,[Number(cwaAirField(record,'latitude','Latitude')),Number(cwaAirField(record,'longitude','Longitude'))])})).sort((a,b)=>a.distance-b.distance)[0]?.record;
+  if(!nearest)throw Error('找不到附近空品測站');
+  const value=(...keys)=>{const v=cwaAirField(nearest,...keys);return v===null?'--':String(v)};
+  set('aqi',value('aqi','AQI'));
+  set('station',value('sitename','SiteName'));
+  set('pm25',value('pm2.5','PM2.5')==='--'?'-- μg/m³':value('pm2.5','PM2.5')+' μg/m³');
+  set('pm10',value('pm10','PM10')==='--'?'-- μg/m³':value('pm10','PM10')+' μg/m³');
+  set('o3',value('o3','O3'));
+  set('pollutant',value('pollutant','Pollutant'));
+  set('status',value('status','Status'));
+  set('time',value('publishtime','PublishTime','DataCreationDate'));
+ }catch(error){
+  console.warn('[Xuan Weather] 環境部空氣品質載入失敗',error);
+  ['aqi','station','pm25','pm10','o3','pollutant','status','time'].forEach(key=>set(key,'--'));
+  const note=root?.querySelector?.('.cwa-popup-airquality-note');
+  if(note)note.textContent='環境部空品資料暫時無法取得，請稍後再試。';
+ }
+}
 function cwaPopup(station){
  const w=station.WeatherElement||{},rain=station.RainfallElement?.Now?.Precipitation??w.Now?.Precipitation??w.Precipitation,obs=station.ObsTime?.DateTime||'時間未提供';
  const obsDate=new Date(obs);
@@ -2621,7 +2701,7 @@ function cwaPopup(station){
  const rowHTML=rows.map(([label,value,kind])=>'<div class="cwa-popup-metric"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></div>').join('');
  const envHTML=environment.map(([label,value])=>'<div class="cwa-popup-metric"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
  const infoHTML=[['測站編號',id],['行政區',county+town||'--'],['海拔高度',elevation===undefined?'--':cwaText(elevation,' m')],['經緯度',coords?coords[0].toFixed(4)+'°, '+coords[1].toFixed(4)+'°':'--']].map(([label,value])=>'<div class="cwa-popup-info-row"><span>'+label+'</span><strong>'+escapeMapHtml(String(value))+'</strong></div>').join('');
- return '<div class="cwa-popup"><div class="cwa-popup-heading"><div class="cwa-popup-heading-copy"><span class="cwa-popup-kicker"><i></i> CWA STATION · LIVE</span><b>'+escapeMapHtml(name)+'</b><div class="cwa-popup-location-row"><small class="cwa-popup-location">'+escapeMapHtml(county+town)+'</small><small class="cwa-popup-obstime"><span>觀測時間</span> <strong>'+escapeMapHtml((obsDisplay.split(" ")[0]||""))+' '+escapeMapHtml((obsDisplay.split(" ")[1]||""))+'</strong></small></div></div><span class="cwa-popup-source">即時觀測</span></div><div class="cwa-popup-hero"><div><span>目前氣溫</span><strong>'+escapeMapHtml(temp)+'<small>°C</small></strong></div><div class="cwa-popup-weather"><strong>'+weather+'</strong><small class="cwa-popup-weather-label">天氣現象</small></div></div><div class="cwa-popup-tabs" role="tablist"><button type="button" class="cwa-popup-tab active" data-cwa-page="0">即時觀測</button><button type="button" class="cwa-popup-tab" data-cwa-page="1">環境資訊</button><button type="button" class="cwa-popup-tab" data-cwa-page="2">測站資料</button></div><section class="cwa-popup-page active" data-cwa-panel="0"><div class="cwa-popup-section-label">即時氣象數據</div><div class="cwa-popup-metrics">'+rowHTML+'</div></section><section class="cwa-popup-page" data-cwa-panel="1"><div class="cwa-popup-section-label">環境觀測項目</div><div class="cwa-popup-metrics">'+envHTML+'</div><p class="cwa-popup-note">僅顯示中央氣象署此測站資料中實際提供的欄位；缺測或未提供項目以「--」表示。</p></section><section class="cwa-popup-page" data-cwa-panel="2"><div class="cwa-popup-section-label">測站基本資料</div><div class="cwa-popup-info">'+infoHTML+'</div></section></div>';
+ return '<div class="cwa-popup"><div class="cwa-popup-heading"><div class="cwa-popup-heading-copy"><span class="cwa-popup-kicker"><i></i> CWA STATION · LIVE</span><b>'+escapeMapHtml(name)+'</b><div class="cwa-popup-location-row"><small class="cwa-popup-location">'+escapeMapHtml(county+town)+'</small><small class="cwa-popup-obstime"><span>觀測時間</span> <strong>'+escapeMapHtml((obsDisplay.split(" ")[0]||""))+' '+escapeMapHtml((obsDisplay.split(" ")[1]||""))+'</strong></small></div></div><span class="cwa-popup-source">即時觀測</span></div><div class="cwa-popup-hero"><div><span>目前氣溫</span><strong>'+escapeMapHtml(temp)+'<small>°C</small></strong></div><div class="cwa-popup-weather"><strong>'+weather+'</strong><small class="cwa-popup-weather-label">天氣現象</small></div></div><div class="cwa-popup-tabs" role="tablist"><button type="button" class="cwa-popup-tab active" data-cwa-page="0">即時觀測</button><button type="button" class="cwa-popup-tab" data-cwa-page="1">環境資訊</button><button type="button" class="cwa-popup-tab" data-cwa-page="2">測站資料</button></div><section class="cwa-popup-page active" data-cwa-panel="0"><div class="cwa-popup-section-label">即時氣象數據</div><div class="cwa-popup-metrics">'+rowHTML+'</div></section><section class="cwa-popup-page" data-cwa-panel="1"><div class="cwa-popup-section-label">環境觀測項目</div><div class="cwa-popup-metrics">'+envHTML+'</div><p class="cwa-popup-note">僅顯示中央氣象署此測站資料中實際提供的欄位；缺測或未提供項目以「--」表示。</p><div class="cwa-popup-airquality"><div class="cwa-popup-airquality-title">環境部空氣品質觀測</div><div class="cwa-popup-airquality-grid"><div class="cwa-popup-airquality-card aqi"><span>😷 AQI 指數</span><strong data-airq="aqi">載入中</strong></div><div class="cwa-popup-airquality-card station"><span>📍 對應空品測站</span><strong data-airq="station">搜尋中</strong></div><div class="cwa-popup-airquality-card"><span>PM2.5</span><strong data-airq="pm25">-- μg/m³</strong></div><div class="cwa-popup-airquality-card"><span>PM10</span><strong data-airq="pm10">-- μg/m³</strong></div><div class="cwa-popup-airquality-card"><span>O₃</span><strong data-airq="o3">--</strong></div><div class="cwa-popup-airquality-card"><span>主要污染物</span><strong data-airq="pollutant">--</strong></div><div class="cwa-popup-airquality-card status"><span>空品狀態</span><strong data-airq="status">--</strong></div><div class="cwa-popup-airquality-card"><span>發布時間</span><strong data-airq="time">--</strong></div></div><p class="cwa-popup-airquality-note">資料來源：環境部空氣品質監測資料；自動比對距離最近的空品測站。</p></div></section><section class="cwa-popup-page" data-cwa-panel="2"><div class="cwa-popup-section-label">測站基本資料</div><div class="cwa-popup-info">'+infoHTML+'</div></section></div>';
 }
 const rainDistributionStops=[[0,'#BDBDBD'],[1,'#B4F9FB'],[2,'#5FCEF5'],[6,'#48A0F2'],[10,'#3372F5'],[15,'#4FA035'],[20,'#73F555'],[30,'#FEFE60'],[40,'#F9D450'],[50,'#F0A942'],[70,'#E74127'],[90,'#C63520'],[110,'#9C2716'],[130,'#9E2C9E'],[150,'#CB3BCC'],[200,'#EA49F4'],[300,'#F6CBF8']];
 function rainDistributionPosition(value){const n=Math.max(0,Number(value)||0);if(n>=300)return 1;for(let i=1;i<rainDistributionStops.length;i++){const v1=rainDistributionStops[i-1][0],v2=rainDistributionStops[i][0];if(n<=v2)return ((i-1)+(n-v1)/(v2-v1))/16}return 1}
@@ -2735,7 +2815,7 @@ function updateStationNameLabels(){
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
 }
-function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];let valid=0;const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;const color=mapMetricColor(value,mapMetric);if(!color)return;valid++;if(!stationDotsVisible)return;const marker=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-station-fixed-icon',html:'<span style="display:block;width:13px;height:13px;box-sizing:border-box;border:1.45px solid #eafaff;border-radius:50%;background:'+color+';opacity:.98;pointer-events:auto"></span>',iconSize:[13,13],iconAnchor:[6.5,6.5]})}).addTo(map);marker.bindPopup(cwaPopup(station)+(mapMetric==='aqi'?'<div class="cwa-popup-grid"><span>空氣 AQI</span><strong>'+Math.round(value)+'（Open-Meteo 模式）</strong></div>':''),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});marker.on('popupopen',event=>{if(mapMetric!=='aqi')loadStationRainProbability(station,event.popup)});marker.on('click',()=>marker.openPopup());mapMarkers.push(marker)});if(stationDotsVisible)updateStationNameLabels();else if(stationLabelLayer)stationLabelLayer.clearLayers();refreshTownshipTemperatureLayer();const times=visibleStations.map(x=>x.ObsTime?.DateTime).filter(Boolean).sort();cwaLastUpdated=times[times.length-1]||null;const status=$('map-status');if(status)status.textContent=(selectedArea.type==='all'?'全台':selectedArea.name)+'有有效'+cfg.label+'資料測站 '+valid+' 站 · 各站依氣象署實際觀測時間顯示'+(mapMetric==='aqi'?' · AQI 為模式估算':'');const dataTime=$('map-data-time');if(dataTime)dataTime.textContent=mapMetric==='aqi'?'Open-Meteo AQI 模式估算 · '+(stationAqiUpdatedAt?new Date(stationAqiUpdatedAt).toLocaleString('zh-TW',{hour12:false}):'更新時間未提供'):'各站觀測時間依氣象署發布 · 最新一筆 '+(cwaLastUpdated?new Date(cwaLastUpdated).toLocaleString('zh-TW',{hour12:false}):'時間未提供')}
+function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];let valid=0;const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;const color=mapMetricColor(value,mapMetric);if(!color)return;valid++;if(!stationDotsVisible)return;const marker=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-station-fixed-icon',html:'<span style="display:block;width:13px;height:13px;box-sizing:border-box;border:1.45px solid #eafaff;border-radius:50%;background:'+color+';opacity:.98;pointer-events:auto"></span>',iconSize:[13,13],iconAnchor:[6.5,6.5]})}).addTo(map);marker.bindPopup(cwaPopup(station)+(mapMetric==='aqi'?'<div class="cwa-popup-grid"><span>空氣 AQI</span><strong>'+Math.round(value)+'（Open-Meteo 模式）</strong></div>':''),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});marker.on('popupopen',event=>{if(mapMetric!=='aqi')loadStationRainProbability(station,event.popup)});marker.on('popupopen',event=>{const popup=event.popup.getElement?.()?.querySelector('.cwa-popup');if(popup)popup._cwaStation=station});marker.on('click',()=>marker.openPopup());mapMarkers.push(marker)});if(stationDotsVisible)updateStationNameLabels();else if(stationLabelLayer)stationLabelLayer.clearLayers();refreshTownshipTemperatureLayer();const times=visibleStations.map(x=>x.ObsTime?.DateTime).filter(Boolean).sort();cwaLastUpdated=times[times.length-1]||null;const status=$('map-status');if(status)status.textContent=(selectedArea.type==='all'?'全台':selectedArea.name)+'有有效'+cfg.label+'資料測站 '+valid+' 站 · 各站依氣象署實際觀測時間顯示'+(mapMetric==='aqi'?' · AQI 為模式估算':'');const dataTime=$('map-data-time');if(dataTime)dataTime.textContent=mapMetric==='aqi'?'Open-Meteo AQI 模式估算 · '+(stationAqiUpdatedAt?new Date(stationAqiUpdatedAt).toLocaleString('zh-TW',{hour12:false}):'更新時間未提供'):'各站觀測時間依氣象署發布 · 最新一筆 '+(cwaLastUpdated?new Date(cwaLastUpdated).toLocaleString('zh-TW',{hour12:false}):'時間未提供')}
 async function loadCwaStations(){const status=$('map-status');if(status)status.textContent='正在同步中央氣象署測站觀測…';try{const response=await fetch('./data/cwa-stations.json?ts='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('測站資料 HTTP '+response.status);const data=await response.json();const stations=data?.records?.Station;if(!Array.isArray(stations)||!stations.length)throw Error(data?.error||'目前沒有可用的測站觀測資料');cwaStations=stations;renderCwaStations(cwaStations);refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();return true}catch(error){console.warn('[Xuan Weather] CWA 測站資料載入失敗',error);if(status)status.textContent='中央氣象署測站資料暫時無法載入：'+error.message;return false}}
 async function loadStationAqi(){if(stationAqiValues.size&&Date.now()-stationAqiUpdatedAt<10*60*1000)return true;if(stationAqiLoading)return stationAqiLoading;stationAqiLoading=(async()=>{const points=cwaStations.map(station=>({station,point:cwaCoordinate(station)})).filter(x=>x.point);const batches=[];for(let i=0;i<points.length;i+=25)batches.push(points.slice(i,i+25));const next=new Map();for(let i=0;i<batches.length;i+=4){await Promise.all(batches.slice(i,i+4).map(async batch=>{const lat=batch.map(x=>x.point[0]).join(','),lon=batch.map(x=>x.point[1]).join(',');const url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+lat+'&longitude='+lon+'&current=european_aqi&domains=cams_global&timezone=Asia%2FTaipei';const response=await fetch(url);if(!response.ok)throw Error('AQI 模式資料 HTTP '+response.status);const data=await response.json(),rows=Array.isArray(data)?data:[data];rows.forEach((row,index)=>{const value=Number(row?.current?.european_aqi);if(Number.isFinite(value)&&batch[index])next.set(String(batch[index].station.StationId||''),value)})}))}stationAqiValues=next;stationAqiUpdatedAt=Date.now();return true})().catch(error=>{console.warn('[Xuan Weather] 測站 AQI 模式資料載入失敗',error);const status=$('map-status');if(status)status.textContent='AQI 模式資料暫時無法取得，請稍後重試';return false}).finally(()=>{stationAqiLoading=null});return stationAqiLoading}
 async function selectMapMetric(metric){if(!mapMetricConfig[metric])return;mapMetric=metric;mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];updateMapMetricLegend();updateMapMetricControl();refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();if(metric==='aqi'){const status=$('map-status');if(status)status.textContent='正在取得各測站附近的 Open-Meteo AQI 模式資料…';const ok=await loadStationAqi();if(!ok){stationAqiValues=new Map();renderCwaStations([]);return}}if(cwaStations.length)renderCwaStations(cwaStations)}
@@ -2749,6 +2829,7 @@ document.addEventListener('click',e=>{
    const page=popupTab.dataset.cwaPage;
    popup.querySelectorAll('.cwa-popup-tab').forEach(tab=>tab.classList.toggle('active',tab===popupTab));
    popup.querySelectorAll('.cwa-popup-page').forEach(panel=>panel.classList.toggle('active',panel.dataset.cwaPanel===page));
+   if(page==='1'&&popup._cwaStation)loadStationAirQuality(popup._cwaStation,popup);
   }
  }
  const p=e.target.closest('[data-page]');if(p)navigate(p.dataset.page);
