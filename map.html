@@ -2065,7 +2065,7 @@ async function refreshTownshipTemperatureLayer(){
   if(point&&Number.isFinite(Number(point[0]))&&Number.isFinite(Number(point[1])))interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),temp:value});
  });
  const temperatureByTown=new Map();
- temperatureStatsByTown.forEach((stats,key)=>{if(stats.count>0)temperatureByTown.set(key,Math.round(stats.sum/stats.count))});
+ temperatureStatsByTown.forEach((stats,key)=>{if(stats.count>0)temperatureByTown.set(key,stats.sum/stats.count)});
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const data=await townshipGeoJsonPromise;
