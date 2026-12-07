@@ -2658,7 +2658,11 @@ async function loadStationAirQuality(station,popup){
   set('pm25',value('pm2.5','PM2.5')==='--'?'-- μg/m³':value('pm2.5','PM2.5')+' μg/m³');
   set('pm10',value('pm10','PM10')==='--'?'-- μg/m³':value('pm10','PM10')+' μg/m³');
   set('o3',value('o3','O3'));
-  set('pollutant',value('pollutant','Pollutant'));
+  const pollutantRaw=cwaAirField(nearest,'pollutant','Pollutant');
+  const airStatus=value('status','Status');
+  const aqiRaw=value('aqi','AQI');
+  const isGoodAir=String(airStatus).trim()==='良好'||(Number.isFinite(Number(aqiRaw))&&Number(aqiRaw)<=50);
+  set('pollutant',pollutantRaw!==null?String(pollutantRaw).trim():(isGoodAir?'無顯著污染物':'資料暫缺'));
   set('status',value('status','Status'));
   set('time',value('publishtime','PublishTime','DataCreationDate'));
   const note=root?.querySelector?.('.cwa-popup-note');if(note)note.textContent='資料來源：環境部空氣品質監測資料；自動配對最近空品測站。';
