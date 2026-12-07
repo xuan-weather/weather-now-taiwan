@@ -2592,7 +2592,7 @@ const stationRainProbabilityCache=new Map();
 let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedAt=0;
 const CWA_TOWNSHIP_FORECAST_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
 function normalizeCwaPlace(value){
- return String(value??'').replace(/[台臺]/g,'台').replace(/\\s+/g,'').trim();
+ return String(value??'').replace(/[台臺]/g,'台').replace(/\s+/g,'').trim();
 }
 async function loadCwaTownshipRainData(){
  if(cwaTownshipRainData&&Date.now()-cwaTownshipRainFetchedAt<20*60*1000)return cwaTownshipRainData;
