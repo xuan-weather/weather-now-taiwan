@@ -36,6 +36,9 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
             "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0002-001.json" \
             -o /tmp/cwa-rainfall.json
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+            "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0091-001.json" \
+            -o /tmp/cwa-solar-radiation.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -129,6 +132,16 @@ jobs:
           ten_min = stations_from("/tmp/cwa-10min.json")
           hourly = stations_from("/tmp/cwa-hourly.json")
           rainfall_stations = stations_from("/tmp/cwa-rainfall.json")
+          solar_stations = stations_from("/tmp/cwa-solar-radiation.json")
+
+          def solar_radiation_value(station):
+              weather = station.get("WeatherElement", {})
+              candidates = [
+                  weather.get("SolarRadiation") if isinstance(weather, dict) else None,
+                  station.get("SolarRadiation"),
+                  station.get("solarRadiation"),
+              ]
+              return next((value for value in candidates if valid_number(value, 0, 9999.99)), None)
 
           # Keep the newest valid temperature observation for the existing weather map.
           selected = {}
@@ -185,13 +198,29 @@ jobs:
                   # overwrite the actual observation time shown in the station popup.
               current["_rainfallSource"] = source_name
 
+          # Attach O-A0091 solar radiation to matching CWA stations only.
+          # Do not synthesize values for stations without a solar-radiation sensor.
+          solar_attached = 0
+          for solar_station in solar_stations:
+              if not isinstance(solar_station, dict):
+                  continue
+              station_id = str(solar_station.get("StationId") or solar_station.get("StationID") or "").strip()
+              value = solar_radiation_value(solar_station)
+              if not station_id or value is None:
+                  continue
+              current = selected.get(station_id)
+              if current is None:
+                  continue
+              current.setdefault("WeatherElement", {})["SolarRadiation"] = value
+              solar_attached += 1
+
           merged = list(selected.values())
           if not merged:
               raise SystemExit("No stations with valid CWA temperature or daily-rain observations found")
 
           output = {
               "success": "true",
-              "result": {"resource_id": "O-A0003-001+O-A0001-001+O-A0002-001"},
+              "result": {"resource_id": "O-A0003-001+O-A0001-001+O-A0002-001+O-A0091-001"},
               "records": {"Station": merged}
           }
           Path("data/cwa-stations.json").write_text(
@@ -204,6 +233,8 @@ jobs:
           print(f"CWA 10-minute source stations: {len(ten_min)}")
           print(f"CWA hourly source stations: {len(hourly)}")
           print(f"CWA dedicated rainfall source stations: {len(rainfall_stations)}")
+          print(f"CWA solar radiation source stations: {len(solar_stations)}")
+          print(f"Stations with solar radiation attached: {solar_attached}")
           print(f"Unique stations retained: {len(merged)}")
           print(f"Stations with valid temperature: {temp_count}")
           print(f"Stations with valid daily rainfall and coordinates: {rain_count}")
