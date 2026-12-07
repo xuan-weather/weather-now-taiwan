@@ -2613,7 +2613,7 @@ async function loadStationRainProbability(station,popup){
 }
 
 let cwaAirQualityRecords=null,cwaAirQualityFetchedAt=0,cwaAirQualityPromise=null;
-const cwaAirQualityApiKey='b7df779e-71a6-4148-8379-5afbd441d803';
+const CWA_AIR_QUALITY_STATIC_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/aqx-p-432.json';
 function cwaAirField(record,...names){
  const entries=Object.entries(record||{});
  for(const name of names){const found=entries.find(([key])=>key.toLowerCase()===name.toLowerCase());if(found&&found[1]!==null&&found[1]!==undefined&&String(found[1]).trim()!=='')return found[1]}
@@ -2628,12 +2628,12 @@ async function loadCwaAirQualityRecords(){
  if(cwaAirQualityRecords&&Date.now()-cwaAirQualityFetchedAt<30*60*1000)return cwaAirQualityRecords;
  if(cwaAirQualityPromise)return cwaAirQualityPromise;
  cwaAirQualityPromise=(async()=>{
-  const url='https://data.moenv.gov.tw/api/v2/aqx_p_432?offset=0&limit=1000&api_key='+encodeURIComponent(cwaAirQualityApiKey)+'&format=json';
-  const response=await fetch(url,{cache:'no-store'});
-  if(!response.ok)throw Error('環境部空品資料 HTTP '+response.status);
+  // 使用主站 GitHub Actions 每小時更新的環境部資料快照；前端不再直接暴露或呼叫 API Key。
+  const response=await fetch(CWA_AIR_QUALITY_STATIC_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+  if(!response.ok)throw Error('環境部 AQI 快照讀取失敗（HTTP '+response.status+'）');
   const payload=await response.json();
-  const records=Array.isArray(payload)?payload:(payload.records||payload.data||[]);
-  if(!Array.isArray(records)||!records.length)throw Error('環境部目前沒有可用的空品測站資料');
+  const records=Array.isArray(payload)?payload:(payload?.records||payload?.data||[]);
+  if(!Array.isArray(records)||!records.length)throw Error('環境部 AQI 快照沒有有效測站資料');
   cwaAirQualityRecords=records;cwaAirQualityFetchedAt=Date.now();
   return records;
  })().finally(()=>{cwaAirQualityPromise=null});
@@ -2661,11 +2661,12 @@ async function loadStationAirQuality(station,popup){
   set('pollutant',value('pollutant','Pollutant'));
   set('status',value('status','Status'));
   set('time',value('publishtime','PublishTime','DataCreationDate'));
+  const note=root?.querySelector?.('.cwa-popup-note');if(note)note.textContent='資料來源：環境部空氣品質監測資料；自動配對最近空品測站。';
  }catch(error){
   console.warn('[Xuan Weather] 環境部空氣品質載入失敗',error);
   ['aqi','station','pm25','pm10','o3','pollutant','status','time'].forEach(key=>set(key,'--'));
-  const note=root?.querySelector?.('.cwa-popup-note, .cwa-popup-airquality-note');
-  if(note)note.textContent='環境部空品資料暫時無法取得，請稍後再試。';
+  const note=root?.querySelector?.('.cwa-popup-note');
+  if(note)note.textContent='空品資料載入失敗：'+(error?.message||'未知錯誤');
  }
 }
 function cwaPopup(station){
