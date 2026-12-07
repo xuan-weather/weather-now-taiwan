@@ -178,8 +178,9 @@ jobs:
                       current["RainfallElement"] = rain_station["RainfallElement"]
                   if not current.get("GeoInfo") and rain_station.get("GeoInfo"):
                       current["GeoInfo"] = rain_station["GeoInfo"]
-                  if timestamp_key(rain_station) > timestamp_key(current):
-                      current["ObsTime"] = rain_station.get("ObsTime", current.get("ObsTime"))
+                  # Keep ObsTime tied to the selected temperature/weather record.
+                  # RainfallElement may come from a different update cadence and must not
+                  # overwrite the actual observation time shown in the station popup.
               current["_rainfallSource"] = source_name
 
           merged = list(selected.values())
