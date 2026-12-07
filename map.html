@@ -2719,7 +2719,7 @@ function cwaPopup(station){
  const name=station.StationName||'未命名測站',id=station.StationId||'--',county=station.GeoInfo?.CountyName||'',town=station.GeoInfo?.TownName||'',temp=cwaText(w.AirTemperature,''),weather=escapeMapHtml(w.Weather||'觀測資料');
  const coords=cwaCoordinate(station),elevation=station.GeoInfo?.StationAltitude??station.GeoInfo?.Altitude;
  const rows=[['相對濕度',cwaText(w.RelativeHumidity,'%'),'humidity'],['累積雨量',cwaText(rain,' mm'),'rain'],['平均風速',cwaText(w.WindSpeed,' m/s'),'wind'],['最大陣風',cwaText(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,' m/s'),'gust'],['風向',cwaWindDirection(w.WindDirection),'direction'],['降雨機率','--','probability'],['測站氣壓',cwaText(w.AirPressure,' hPa'),'pressure']];
- const environment=[['能見度',cwaText(w.Visibility,' km')],['日照時數',cwaText(w.SunshineDuration,' 小時')],['日射量',cwaText(w.SunshineHours,'')],['天氣現象',weather]];
+ const environment=[['能見度',cwaText(w.VisibilityDescription,' km')],['日照時數',cwaText(w.SunshineDuration,' 小時')],['日射量',cwaText(w.SolarRadiation,' MJ/m²')],['天氣現象',weather]];
  const rowHTML=rows.map(([label,value,kind])=>'<div class="cwa-popup-metric"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></div>').join('');
  const envHTML=environment.map(([label,value])=>'<div class="cwa-popup-metric"><span>'+label+'</span><strong>'+value+'</strong></div>').join('');
  const infoHTML=[['測站編號',id],['行政區',county+town||'--'],['海拔高度',elevation===undefined?'--':cwaText(elevation,' m')],['經緯度',coords?coords[0].toFixed(4)+'°, '+coords[1].toFixed(4)+'°':'--']].map(([label,value])=>'<div class="cwa-popup-info-row"><span>'+label+'</span><strong>'+escapeMapHtml(String(value))+'</strong></div>').join('');
