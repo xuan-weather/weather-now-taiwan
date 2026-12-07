@@ -2589,32 +2589,62 @@ function escapeMapHtml(value){
 }
 function cwaCoordinate(station){const coords=station?.GeoInfo?.Coordinates||[];const c=coords.find(x=>String(x.CoordinateName||'').toUpperCase()==='WGS84')||coords.find(x=>Number.isFinite(Number(x.StationLatitude))&&Number.isFinite(Number(x.StationLongitude)));if(!c)return null;const lat=Number(c.StationLatitude),lon=Number(c.StationLongitude);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130?[lat,lon]:null}
 const stationRainProbabilityCache=new Map();
+let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedAt=0;
+const CWA_TOWNSHIP_FORECAST_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
+function normalizeCwaPlace(value){
+ return String(value??'').replace(/[台臺]/g,'台').replace(/\\s+/g,'').trim();
+}
+async function loadCwaTownshipRainData(){
+ if(cwaTownshipRainData&&Date.now()-cwaTownshipRainFetchedAt<20*60*1000)return cwaTownshipRainData;
+ if(cwaTownshipRainPromise)return cwaTownshipRainPromise;
+ cwaTownshipRainPromise=(async()=>{
+  const response=await fetch(CWA_TOWNSHIP_FORECAST_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+  if(!response.ok)throw Error('氣象署鄉鎮預報讀取失敗（HTTP '+response.status+'）');
+  const payload=await response.json();
+  const groups=payload?.records?.Locations||payload?.records?.locations||[];
+  if(!Array.isArray(groups)||!groups.length)throw Error('氣象署鄉鎮預報沒有有效縣市資料');
+  cwaTownshipRainData=groups;cwaTownshipRainFetchedAt=Date.now();
+  return groups;
+ })().finally(()=>{cwaTownshipRainPromise=null});
+ return cwaTownshipRainPromise;
+}
 async function loadStationRainProbability(station,popup){
  const root=popup?.getElement?.();
  const valueNode=root?.querySelector('.cwa-popup-metric.probability strong');
  if(!valueNode)return;
- const coords=cwaCoordinate(station);
- if(!coords){valueNode.textContent='--';return}
- const key=String(station.StationId||coords.join(','));
  valueNode.textContent='載入中';
  try{
+  const key=String(station.StationId||[station.GeoInfo?.CountyName,station.GeoInfo?.TownName].join('-'));
   let probability=stationRainProbabilityCache.get(key);
   if(probability===undefined){
-   const url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(coords[0])+'&longitude='+encodeURIComponent(coords[1])+'&hourly=precipitation_probability&forecast_days=1&timezone=Asia%2FTaipei';
-   const response=await fetch(url,{cache:'no-store'});
-   if(!response.ok)throw Error('降雨機率 API HTTP '+response.status);
-   const data=await response.json();
-   const times=data?.hourly?.time||[],values=data?.hourly?.precipitation_probability||[];
+   const groups=await loadCwaTownshipRainData();
+   const county=normalizeCwaPlace(station.GeoInfo?.CountyName);
+   const town=normalizeCwaPlace(station.GeoInfo?.TownName);
+   const group=groups.find(item=>normalizeCwaPlace(item?.LocationsName||item?.locationsName||'')===county);
+   const location=(group?.Location||group?.location||[]).find(item=>normalizeCwaPlace(item?.LocationName||item?.locationName||'')===town);
+   if(!location)throw Error('找不到對應鄉鎮預報：'+county+' '+town);
+   const elements=location.WeatherElement||location.weatherElement||[];
+   const rainElement=elements.find(item=>normalizeCwaPlace(item?.ElementName||item?.elementName||'').includes('降雨機率'));
+   if(!rainElement)throw Error('該鄉鎮預報沒有降雨機率欄位');
+   const slots=rainElement.Time||rainElement.time||[];
    const now=Date.now();
-   let index=times.findIndex(value=>new Date(value+':00+08:00').getTime()>=now);
-   if(index<0)index=times.length-1;
-   const value=Number(values[index]);
-   probability=Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):null;
+   const parsed=slots.map(slot=>{
+    const start=slot.StartTime||slot.startTime||slot.DataTime||slot.dataTime||'';
+    const end=slot.EndTime||slot.endTime||'';
+    const raw=slot.ElementValue||slot.elementValue||[];
+    const first=Array.isArray(raw)?raw[0]:(raw||{});
+    const value=first?.ProbabilityOfPrecipitation??first?.probabilityOfPrecipitation??first?.value??first?.Value??null;
+    return {startMs:Date.parse(start),endMs:Date.parse(end),value};
+   }).filter(slot=>Number.isFinite(slot.startMs));
+   let selected=parsed.find(slot=>slot.startMs<=now&&(!Number.isFinite(slot.endMs)||now<slot.endMs));
+   if(!selected)selected=parsed.filter(slot=>slot.startMs>=now).sort((a,b)=>a.startMs-b.startMs)[0];
+   const n=selected?Number(selected.value):NaN;
+   probability=Number.isFinite(n)?Math.max(0,Math.min(100,Math.round(n))):null;
    stationRainProbabilityCache.set(key,probability);
   }
   valueNode.textContent=probability===null?'--':probability+'%';
  }catch(error){
-  console.warn('[Xuan Weather] 測站降雨機率載入失敗',error);
+  console.warn('[Xuan Weather] 氣象署測站降雨機率載入失敗',error);
   valueNode.textContent='--';
  }
 }
