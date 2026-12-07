@@ -6,13 +6,15 @@ on:
       - '.github/workflows/cwa-stations.yml'
       - 'index.html'
   workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"  # 每 5 分鐘同步中央氣象署測站資料
 
 permissions:
   contents: write
 
 concurrency:
   group: cwa-station-observations
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   sync:
