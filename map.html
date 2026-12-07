@@ -2412,7 +2412,7 @@ const rainDistributionStops=[[0,'#BDBDBD'],[1,'#B4F9FB'],[2,'#5FCEF5'],[6,'#48A0
 function rainDistributionPosition(value){const n=Math.max(0,Number(value)||0);if(n>=300)return 1;for(let i=1;i<rainDistributionStops.length;i++){const v1=rainDistributionStops[i-1][0],v2=rainDistributionStops[i][0];if(n<=v2)return ((i-1)+(n-v1)/(v2-v1))/16}return 1}
 function rainDistributionColor(value){const n=Number(value);if(!Number.isFinite(n)||n<=0)return '#BDBDBD';if(n>300)return '#F6CBF8';for(let i=1;i<rainDistributionStops.length;i++){const [v1,c1]=rainDistributionStops[i-1],[v2,c2]=rainDistributionStops[i];if(n<=v2){const t=(n-v1)/(v2-v1),a=[1,3,5].map(k=>parseInt(c1.slice(k,k+2),16)),b=[1,3,5].map(k=>parseInt(c2.slice(k,k+2),16));return '#'+a.map((x,j)=>Math.round(x+(b[j]-x)*t).toString(16).padStart(2,'0')).join('').toUpperCase()}}return '#F6CBF8'}
 function rainDistributionGradient(){return 'linear-gradient(to top,'+rainDistributionStops.map(([v,c],i)=>c+' '+(i/16*100).toFixed(3)+'%').join(',')+')'}
-const CWA_TEMP_COLOR_STOPS=[[0,"#1B7A90"],[2,"#3B93A7"],[4,"#5CA9BD"],[6,"#77BFCE"],[8,"#95D4E3"],[10,"#B3E9F7"],[12,"#1D9953"],[14,"#3FA95E"],[16,"#62BA6A"],[18,"#85C976"],[20,"#A7D984"],[22,"#CCE68D"],[24,"#ECEBAF"],[26,"#F5D473"],[28,"#EFB14C"],[30,"#E98C27"],[32,"#F34F45"],[34,"#A90A34"],[36,"#9963B1"],[38,"#6F3389"],[40,"#6F3389"]];
+const CWA_TEMP_COLOR_STOPS=[[0,"#1B7A90"],[2,"#3B93A7"],[4,"#5CA9BD"],[6,"#77BFCE"],[8,"#95D4E3"],[10,"#B3E9F7"],[12,"#1D9953"],[14,"#3FA95E"],[16,"#62BA6A"],[18,"#85C976"],[20,"#A7D984"],[22,"#CCE68D"],[24,"#ECEBAF"],[26,"#F5D473"],[28,"#EFB14C"],[30,"#E98C27"],[31,"#F06A32"],[32,"#F34F45"],[33,"#D92B49"],[34,"#A90A34"],[35,"#A34A83"],[36,"#9963B1"],[38,"#6F3389"],[40,"#6F3389"]];
 const temperatureDistributionStops=CWA_TEMP_COLOR_STOPS;
 const temperatureDistributionColors=CWA_TEMP_COLOR_STOPS.map(item=>item[1]);
 
@@ -2455,7 +2455,19 @@ function cwaRainValue(weather,station){const rainfall=station?.RainfallElement||
 function cwaMapNumber(value,min=-Infinity,max=Infinity){if(value===null||value===undefined)return NaN;const raw=String(value).trim();if(!raw||['X','-99','-98','--','-'].includes(raw.toUpperCase()))return NaN;const n=Number(raw);return Number.isFinite(n)&&n>=min&&n<=max?n:NaN}
 
 function cwaTemperatureValue(value){if(value===null||value===undefined)return NaN;const raw=String(value).trim();if(!raw||['X','-99','-98','--','-'].includes(raw.toUpperCase()))return NaN;const n=Number(raw);return Number.isFinite(n)&&n>=-50&&n<=60?n:NaN}
-function getCwaTemperatureColor(value){const temperature=Number(value);if(!Number.isFinite(temperature))return "#8993a3";const level=Math.max(0,Math.min(40,Math.round(temperature/2)*2));const stop=CWA_TEMP_COLOR_STOPS.find(item=>item[0]===level);return stop?stop[1]:"#8993a3"}
+function getCwaTemperatureColor(value){
+ const temperature=Number(value);
+ if(!Number.isFinite(temperature))return "#8993a3";
+ const v=Math.max(0,Math.min(40,temperature));
+ let i=1;
+ while(i<CWA_TEMP_COLOR_STOPS.length&&CWA_TEMP_COLOR_STOPS[i][0]<v)i++;
+ const [v1,c1]=CWA_TEMP_COLOR_STOPS[i-1];
+ const [v2,c2]=CWA_TEMP_COLOR_STOPS[Math.min(i,CWA_TEMP_COLOR_STOPS.length-1)];
+ const t=v2===v1?0:(v-v1)/(v2-v1);
+ const rgb=color=>[1,3,5].map(k=>parseInt(color.slice(k,k+2),16));
+ const a=rgb(c1),b=rgb(c2);
+ return '#'+a.map((channel,index)=>Math.round(channel+(b[index]-channel)*t).toString(16).padStart(2,'0')).join('');
+}
 function temperatureDistributionColor(value){return getCwaTemperatureColor(value)}
 function updateMapMetricLegend(){if(!temperatureLegendRoot)return;const cfg=mapMetricConfig[mapMetric];temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階，單位 '+cfg.unit);temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=cfg.label;const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');labels.classList.toggle('rain-legend-labels',mapMetric==='rain');if(mapMetric==='rain'){labels.innerHTML=cfg.ticks.map(value=>{const position=rainDistributionPosition(value);const top=((1-position)*100).toFixed(3)+'%';return '<i class="tick-mark major" style="top:'+top+'"></i><span class="tick-label" style="top:'+top+'">'+value+'</span>'}).join('')}else if(mapMetric==='temperature'||mapMetric==='feels'){const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100;const pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i>');parts.push('<span class="tick-label" style="'+pos+'">'+value+'</span>')}else{parts.push('<i class="tick-mark" style="'+pos+'"></i>')}}labels.innerHTML=parts.join('')}else if(mapMetric==='humidity'){labels.innerHTML=cfg.ticks.map(value=>{const top=((cfg.max-value)/(cfg.max-cfg.min||1))*100;const pos='top:'+top.toFixed(3)+'%';return '<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>'}).join('')}else{labels.innerHTML=cfg.ticks.map(value=>{const position=(cfg.max-value)/(cfg.max-cfg.min||1);const top=Math.max(0,Math.min(1,position))*100;return '<span style="top:'+top.toFixed(3)+'%">'+value+'</span>'}).join('')}const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.style.background=mapMetric==='rain'?rainDistributionGradient():mapMetric==='feels'?feelsTemperatureGradient():mapMetric==='humidity'?humidityDistributionGradient():temperatureDistributionGradient()}
 function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title"></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
