@@ -2850,8 +2850,8 @@ startWeather();
 <script id="xuan-air-forecast-script">
 (() => {
   'use strict';
-  const AIR_URL = 'https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/air-quality.json';
-  const FORECAST_URL = 'https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/cwa-forecast-24h.json';
+  const AIR_URL = 'https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/aqx-p-432.json';
+  const FORECAST_URL = 'https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
   let airRows = [];
   let forecastLocations = [];
   let selectedForecastCounty = '';
@@ -2896,7 +2896,7 @@ startWeather();
     }).join('');
   }
   function loadAir(raw){
-    const source=raw?.records?.data || raw?.records || raw?.data || raw?.Data || [];
+    const source=Array.isArray(raw)?raw:(raw?.records?.data || raw?.records || raw?.data || raw?.Data || []);
     const records=Array.isArray(source)?source:[];
     airRows=records.map(row=>{
       const aqi=numeric(airValue(row,'AQI','aqi'));
@@ -3174,7 +3174,7 @@ startWeather();
     return response.json();
   }  async function loadExtraData(){
     const tasks=[
-      fetchJson(AIR_URL).then(raw=>{if(raw.success===false) throw new Error(raw.message||'空品資料尚未同步');loadAir(raw);}).catch(error=>{console.warn('空氣品質資料載入失敗',error);const node=el('xuan-air-list');if(node)node.innerHTML='<div class="xuan-air-empty">空氣品質資料尚未同步，請確認 GitHub Actions 與環境部 API 金鑰設定</div>';}),
+      fetchJson(AIR_URL).then(raw=>{if(raw.success===false) throw new Error(raw.message||'空品資料尚未同步');loadAir(raw);}).catch(error=>{console.warn('空氣品質資料載入失敗',error);const node=el('xuan-air-list');if(node)node.innerHTML='<div class="xuan-air-empty">空氣品質資料暫時無法載入，請確認 Xuan Weather 原始資料同步狀態</div>';}),
       fetchJson(FORECAST_URL).then(raw=>{if(raw.success===false) throw new Error(raw.message||'預報資料尚未同步');loadForecast(raw);}).catch(error=>{console.warn('鄉鎮預報資料載入失敗',error);const message='逐時預報載入失敗：'+(error?.message||'未知錯誤')+'。請稍後重新整理';const node=el('xuan-forecast-track');if(node)node.innerHTML='<div class="xuan-forecast-empty">'+esc(message)+'</div>';const hourly=el('xuan-hourly-track');if(hourly)hourly.innerHTML='<div class="xuan-local-empty">'+esc(message)+'</div>';const summary=el('xuan-hourly-summary');if(summary)summary.textContent='所在地已定位，正在等待預報資料';const place=el('xuan-hourly-location');if(place)place.textContent='預報資料載入中斷';})
     ];
     await Promise.all(tasks);
