@@ -2610,7 +2610,7 @@ async function loadCwaTownshipRainData(){
 }
 async function loadStationRainProbability(station,popup){
  const root=popup?.getElement?.();
- const valueNode=root?.querySelector('.cwa-popup-metric.probability strong');
+ const valueNode=root?.querySelector('.cwa-popup-metric strong.probability');
  if(!valueNode)return;
  valueNode.textContent='載入中';
  try{
