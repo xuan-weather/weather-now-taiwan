@@ -214,6 +214,157 @@ jobs:
               current.setdefault("WeatherElement", {})["SolarRadiation"] = value
               solar_attached += 1
 
+          # Fill missing environmental observations from the nearest valid CWA station.
+          # Every borrowed value carries its own station ID/name, distance and observation time.
+          import math
+
+          def station_coordinates(station):
+              geo = station.get("GeoInfo", {}) if isinstance(station, dict) else {}
+              coordinates = geo.get("Coordinates", []) if isinstance(geo, dict) else []
+              if not isinstance(coordinates, list):
+                  coordinates = []
+              candidates = sorted(
+                  coordinates,
+                  key=lambda item: 0 if str(item.get("CoordinateName", "")).upper() == "WGS84" else 1
+              )
+              for coordinate in candidates:
+                  try:
+                      lat = float(coordinate.get("StationLatitude"))
+                      lon = float(coordinate.get("StationLongitude"))
+                      if 5 <= lat <= 35 and 110 <= lon <= 130:
+                          return (lat, lon)
+                  except (TypeError, ValueError):
+                      continue
+              return None
+
+          def distance_km(a, b):
+              lat1, lon1 = map(math.radians, a)
+              lat2, lon2 = map(math.radians, b)
+              dlat, dlon = lat2 - lat1, lon2 - lon1
+              h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+              return 6371.0088 * 2 * math.asin(math.sqrt(h))
+
+          def valid_visibility(value):
+              raw = str(value or "").strip()
+              return bool(raw and raw.upper() not in INVALID and raw not in {"T", "990"})
+
+          def valid_sunshine(value):
+              return valid_number(value, 0, 24)
+
+          def valid_solar(value):
+              return valid_number(value, 0, 9999.99)
+
+          def source_value(station, field):
+              weather = station.get("WeatherElement", {}) if isinstance(station, dict) else {}
+              if not isinstance(weather, dict):
+                  weather = {}
+              if field == "SolarRadiation":
+                  return solar_radiation_value(station)
+              return weather.get(field)
+
+          def source_meta(station, distance):
+              geo = station.get("GeoInfo", {}) if isinstance(station, dict) else {}
+              return {
+                  "stationId": str(station.get("StationId") or station.get("StationID") or ""),
+                  "stationName": str(station.get("StationName") or "未命名測站"),
+                  "distanceKm": round(distance, 1),
+                  "obsTime": obs_time(station),
+              }
+
+          # Build independent candidate lists because each observation element has
+          # different station coverage and may come from a different nearest station.
+          environment_sources = {
+              "VisibilityDescription": [],
+              "SunshineDuration": [],
+              "SolarRadiation": [],
+          }
+          for source_rows, fields in (
+              (ten_min, ("VisibilityDescription", "SunshineDuration")),
+              (hourly, ("VisibilityDescription", "SunshineDuration")),
+              (solar_stations, ("SolarRadiation",)),
+          ):
+              for source in source_rows:
+                  if not isinstance(source, dict):
+                      continue
+                  coords = station_coordinates(source)
+                  if coords is None:
+                      continue
+                  for field in fields:
+                      value = source_value(source, field)
+                      valid = (
+                          valid_visibility(value) if field == "VisibilityDescription"
+                          else valid_sunshine(value) if field == "SunshineDuration"
+                          else valid_solar(value)
+                      )
+                      if valid:
+                          environment_sources[field].append((source, coords, value))
+
+          env_limits_km = {
+              "VisibilityDescription": 50,
+              "SunshineDuration": 50,
+              "SolarRadiation": 50,
+          }
+          env_attached = {field: 0 for field in environment_sources}
+          env_borrowed = {field: 0 for field in environment_sources}
+
+          for target in selected.values():
+              target_coords = station_coordinates(target)
+              if target_coords is None:
+                  continue
+              target_id = str(target.get("StationId") or target.get("StationID") or "").strip()
+              target_time = timestamp_key(target)
+              weather = target.setdefault("WeatherElement", {})
+              if not isinstance(weather, dict):
+                  weather = {}
+                  target["WeatherElement"] = weather
+              target.setdefault("EnvironmentSources", {})
+
+              for field, candidates in environment_sources.items():
+                  existing = source_value(target, field)
+                  valid_existing = (
+                      valid_visibility(existing) if field == "VisibilityDescription"
+                      else valid_sunshine(existing) if field == "SunshineDuration"
+                      else valid_solar(existing)
+                  )
+                  if valid_existing:
+                      target["EnvironmentSources"][field] = {
+                          "stationId": target_id,
+                          "stationName": str(target.get("StationName") or "本站"),
+                          "distanceKm": 0,
+                          "obsTime": obs_time(target),
+                      }
+                      env_attached[field] += 1
+                      continue
+
+                  nearest = None
+                  for source, source_coords, value in candidates:
+                      source_id = str(source.get("StationId") or source.get("StationID") or "").strip()
+                      if source_id == target_id:
+                          distance = 0.0
+                      else:
+                          distance = distance_km(target_coords, source_coords)
+                      if distance > env_limits_km[field]:
+                          continue
+                      source_time = timestamp_key(source)
+                      if target_time >= 0 and source_time >= 0 and abs(target_time - source_time) > 3 * 3600:
+                          continue
+                      if nearest is None or distance < nearest[0]:
+                          nearest = (distance, source, value)
+                  if nearest is None:
+                      continue
+
+                  distance, source, value = nearest
+                  weather[field] = value
+                  target["EnvironmentSources"][field] = source_meta(source, distance)
+                  env_attached[field] += 1
+                  if distance > 0.05:
+                      env_borrowed[field] += 1
+
+          print("Environmental observation coverage after nearest-station fill:")
+          for field in environment_sources:
+              print(f"  {field}: {env_attached[field]} stations ({env_borrowed[field]} borrowed from nearby stations)")
+          print("Maximum nearby-station distance: 50 km; observation-time difference: at most 3 hours")
+
           merged = list(selected.values())
           if not merged:
               raise SystemExit("No stations with valid CWA temperature or daily-rain observations found")
