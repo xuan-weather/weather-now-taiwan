@@ -539,27 +539,28 @@ body.map-mode .mobile-nav{
 }
 .leaflet-control-mapfullscreen a:focus{outline:2px solid #38a9c5;outline-offset:1px}
 /* Current-location control, placed directly above the fullscreen button */
-.leaflet-control-userlocation a{
- display:flex!important;align-items:center;justify-content:center;
- width:34px!important;height:34px!important;line-height:1!important;
- color:#0f172a!important;background:#fff!important;
- border:2px solid rgba(0,0,0,.18)!important;border-radius:4px!important;
- box-shadow:0 1px 5px rgba(0,0,0,.45)!important;
- text-decoration:none!important;cursor:pointer;font-size:18px!important;
+/* 定位控制項、定位點、精度圈完全比照參考網站 index.html 436 */
+.leaflet-control-userlocation{margin-top:0!important}
+.leaflet-control-userlocation .main-map-location-button{
+ width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+ background:#fff;color:#0f172a;border:2px solid rgba(0,0,0,.18);
+ border-radius:4px;box-shadow:0 1px 5px rgba(0,0,0,.45);
+ cursor:pointer;font-size:18px;line-height:1;padding:0;
 }
-.leaflet-control-userlocation a:hover{background:#f1f5f9!important;color:#0ea5e9!important}
-.leaflet-control-userlocation a:active{transform:scale(.96)}
-.leaflet-control-userlocation a:focus{outline:2px solid #38a9c5;outline-offset:1px}
-.leaflet-control-userlocation a[aria-busy="true"]{opacity:.65;pointer-events:none}
-.leaflet-control-userlocation a[aria-busy="true"] i{animation:xuan-location-control-pulse 1s ease-in-out infinite}
-@keyframes xuan-location-control-pulse{50%{transform:scale(.82);opacity:.55}}
-.xuan-user-location-dot{filter:drop-shadow(0 1px 3px rgba(0,55,120,.65))}
-.leaflet-marker-icon.xuan-location-pulse-icon{background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important}
-.xuan-location-pulse-icon:before,.xuan-location-pulse-icon:after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;border:2px solid rgba(22,119,232,.9);border-radius:50%;transform:translate(-50%,-50%);animation:xuan-location-wave 1.8s ease-out infinite;pointer-events:none}
-.xuan-location-pulse-icon:after{animation-delay:.9s}
-.xuan-location-pulse-icon .xuan-location-pulse-ring{position:absolute;left:50%;top:50%;width:16px;height:16px;border:2px solid rgba(22,119,232,.55);border-radius:50%;box-sizing:border-box;transform:translate(-50%,-50%);background:rgba(22,119,232,.08)}
-@keyframes xuan-location-wave{0%{width:18px;height:18px;opacity:.95}100%{width:76px;height:76px;opacity:0}}
-body.light-mode .leaflet-control-userlocation a{background:#fff!important;color:#0f172a!important}
+.leaflet-control-userlocation .main-map-location-button:hover{background:#f1f5f9;color:#0ea5e9}
+.leaflet-control-userlocation .main-map-location-button:active{transform:scale(.96)}
+.leaflet-control-userlocation .main-map-location-button.locating{color:#0ea5e9}
+.leaflet-control-userlocation .main-map-location-button.locating i{animation:radarLocatePulse 1s ease-in-out infinite}
+.leaflet-control-userlocation .main-map-location-button:disabled{opacity:.7;cursor:wait}
+@keyframes radarLocatePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.dpip-location-marker-wrap{background:transparent!important;border:0!important}
+.dpip-location-marker{position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+.dpip-location-dot{position:relative;width:14px;height:14px;border-radius:50%;background:#4285f4;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);z-index:2}
+.dpip-location-pulse{position:absolute;width:28px;height:28px;border-radius:50%;background:rgba(66,133,244,.20);border:1px solid rgba(66,133,244,.45);animation:dpipLocationPulse 1.8s ease-out infinite;z-index:1}
+@keyframes dpipLocationPulse{0%{transform:scale(.65);opacity:.75}70%{transform:scale(1.45);opacity:.18}100%{transform:scale(1.6);opacity:0}}
+/* GPS 精度圈：與參考網站相同的藍色邊線及透明填色 */
+.leaflet-user-location-accuracy{pointer-events:none!important}
+body.light-mode .leaflet-control-userlocation .main-map-location-button{background:#fff;color:#0f172a}
 
 body.map-mode.map-fullscreen .main{
   inset:0!important;
@@ -2873,27 +2874,35 @@ async function selectMapMetric(metric){if(!mapMetricConfig[metric])return;mapMet
 function updateMapMarkers(){mapMarkers.forEach(m=>{if(m&&typeof m.setOpacity==='function')m.setOpacity(.95)})}
 function locateMapUser(button){
  if(!map)return;
- if(!navigator.geolocation){if(button){button.title='此瀏覽器不支援定位';button.setAttribute('aria-label','此瀏覽器不支援定位')}return}
- if(button){button.setAttribute('aria-busy','true');button.title='正在取得目前位置';}
+ if(!navigator.geolocation){alert('此瀏覽器不支援所在地定位功能');return}
+ if(button){button.classList.add('locating');button.disabled=true;button.title='正在取得所在地…'}
  navigator.geolocation.getCurrentPosition(position=>{
-  const lat=position.coords.latitude,lon=position.coords.longitude,accuracy=Math.max(1,Number(position.coords.accuracy)||0);
-  const point=[lat,lon];
-  if(!map.getPane('userLocationPane')){map.createPane('userLocationPane');map.getPane('userLocationPane').style.zIndex='720';map.getPane('userLocationPane').style.pointerEvents='none'}
+  const lat=position.coords.latitude;
+  const lng=position.coords.longitude;
+  const accuracy=Math.max(1,position.coords.accuracy||0);
+  const latlng=[lat,lng];
   if(!userLocationLayer)userLocationLayer=L.layerGroup().addTo(map);
   userLocationLayer.clearLayers();
-  L.circle(point,{pane:'userLocationPane',radius:accuracy,color:'#4285f4',weight:2,fillColor:'#4285f4',fillOpacity:.14,interactive:false}).addTo(userLocationLayer);
-  L.marker(point,{pane:'userLocationPane',interactive:false,keyboard:false,icon:L.divIcon({className:'xuan-location-pulse-icon',html:'<span class="xuan-location-pulse-ring"></span>',iconSize:[84,84],iconAnchor:[42,42]})}).addTo(userLocationLayer);
-  L.circleMarker(point,{pane:'userLocationPane',radius:7,color:'#FFFFFF',weight:2.5,opacity:1,fillColor:'#1677E8',fillOpacity:1,className:'xuan-user-location-dot',interactive:false}).addTo(userLocationLayer);
-  const zoom=Math.max(map.getZoom(),13);
-  map.flyTo(point,zoom,{animate:true,duration:.8});
-  if(button){button.removeAttribute('aria-busy');button.title='目前位置已定位；精度約 '+Math.round(accuracy)+' 公尺';button.setAttribute('aria-label','目前位置已定位，精度約 '+Math.round(accuracy)+' 公尺')}
+  L.circle(latlng,{radius:accuracy,color:'#4285f4',weight:2,fillColor:'#4285f4',fillOpacity:.14,interactive:false,className:'leaflet-user-location-accuracy'}).addTo(userLocationLayer);
+  const locationMarker=L.marker(latlng,{
+   icon:L.divIcon({
+    className:'dpip-location-marker-wrap',
+    html:'<div class="dpip-location-marker"><span class="dpip-location-pulse"></span><span class="dpip-location-dot"></span></div>',
+    iconSize:[28,28],
+    iconAnchor:[14,14]
+   }),
+   zIndexOffset:10000
+  }).addTo(userLocationLayer);
+  locationMarker.bindPopup('<b>📍 我的位置</b><br>定位精度：約 '+Math.round(accuracy)+' 公尺').openPopup();
+  map.setView(latlng,Math.max(map.getZoom(),12),{animate:true});
+  if(button){button.classList.remove('locating');button.disabled=false;button.title='重新定位所在地'}
  },error=>{
-  const messages={1:'請允許 Safari 使用此網站的位置權限',2:'目前無法取得裝置位置',3:'定位逾時，請再試一次'};
-  const message=messages[error.code]||'定位失敗，請稍後再試';
-  if(button){button.removeAttribute('aria-busy');button.title=message;button.setAttribute('aria-label',message)}
- },{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+  if(button){button.classList.remove('locating');button.disabled=false;button.title='定位所在地'}
+  const message=error&&error.code===1?'請允許瀏覽器使用您的位置。':error&&error.code===2?'目前無法取得位置，請稍後再試。':'定位逾時，請稍後再試。';
+  alert(message);
+ },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
 }
-function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);baseLayers['標準地圖']=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'});baseLayers['衛星影像']=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:''});baseLayers['標準地圖'].addTo(map);map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','600','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';stationLabelLayer=L.layerGroup().addTo(map);addBasemapControl();addTemperatureLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels()});loadTownshipLabelData();L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');try{window.parent.document.body.classList.toggle('xuan-map-fullscreen-active',enabled);window.parent.document.documentElement.style.overflow=enabled?'hidden':'';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:enabled},'*');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);const userLocationControl=L.control({position:'bottomright'});userLocationControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-userlocation');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','定位到目前位置');button.setAttribute('title','定位到目前位置');button.innerHTML='<i class="fas fa-location-crosshairs" aria-hidden="true"></i>';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);locateMapUser(button)});return wrap};userLocationControl.addTo(map);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');try{window.parent.document.body.classList.remove('xuan-map-fullscreen-active');window.parent.document.documentElement.style.overflow='';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:false},'*');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
+function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);baseLayers['標準地圖']=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'});baseLayers['衛星影像']=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:''});baseLayers['標準地圖'].addTo(map);map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','600','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';stationLabelLayer=L.layerGroup().addTo(map);addBasemapControl();addTemperatureLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels()});loadTownshipLabelData();const mapZoomControl=L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');try{window.parent.document.body.classList.toggle('xuan-map-fullscreen-active',enabled);window.parent.document.documentElement.style.overflow=enabled?'hidden':'';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:enabled},'*');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);const userLocationControl=L.control({position:'bottomright'});userLocationControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-userlocation');const button=L.DomUtil.create('button','main-map-location-button',wrap);button.type='button';button.title='定位所在地';button.setAttribute('aria-label','定位所在地');button.innerHTML='<i class="fas fa-location-crosshairs"></i>';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.stopPropagation(e);locateMapUser(button)});return wrap};userLocationControl.addTo(map);const bottomRight=map._controlCorners&&map._controlCorners.bottomright;const locationEl=userLocationControl.getContainer&&userLocationControl.getContainer();const zoomEl=mapZoomControl.getContainer&&mapZoomControl.getContainer();const fullscreenEl=fullscreenControl.getContainer&&fullscreenControl.getContainer();if(bottomRight&&locationEl&&zoomEl&&fullscreenEl){bottomRight.appendChild(locationEl);bottomRight.appendChild(zoomEl);bottomRight.appendChild(fullscreenEl);locationEl.style.marginTop='0';zoomEl.style.marginTop='10px';fullscreenEl.style.marginTop='10px'}document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');try{window.parent.document.body.classList.remove('xuan-map-fullscreen-active');window.parent.document.documentElement.style.overflow='';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:false},'*');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
 document.addEventListener('click',e=>{
  const popupTab=e.target.closest('.cwa-popup-tab');
  if(popupTab){
