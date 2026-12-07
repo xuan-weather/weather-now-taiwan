@@ -1466,6 +1466,63 @@ body.light-mode .cwa-popup-location-row .cwa-popup-obstime>span{color:#167e91!im
 }
 </style>
 
+
+<style id="xuan-popup-obstime-right-align-final">
+/* Align observation timestamp with the right edge of the weather label; preserve popup dimensions. */
+.leaflet-popup:has(.cwa-popup) .cwa-popup-heading{
+  position:relative!important;
+}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-heading-copy{
+  width:100%!important;
+  min-width:0!important;
+  flex:1 1 100%!important;
+}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-source{
+  position:absolute!important;
+  top:1px!important;
+  right:25px!important;
+  margin-right:0!important;
+  z-index:1!important;
+}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row{
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  width:calc(100% + 22px)!important;
+  margin-right:-22px!important;
+  min-width:0!important;
+  gap:6px!important;
+}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-location{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  flex-flow:row nowrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+  text-align:right!important;
+}
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime>span,
+.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime>strong{
+  display:inline!important;
+  flex:none!important;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
