@@ -3155,7 +3155,7 @@ function addContinuousAqiLegendControl(){
   const root=L.DomUtil.create('div','continuous-aqi-legend-control');
   root.setAttribute('role','img');
   root.setAttribute('aria-label','AQI 連續濃度漸層圖例，數值範圍 0 至 400');
-  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[400,300,200,150,100,50,0].map(value=>'<span style="top:'+((400-value)/400*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
+  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[{label:'300–400',mid:350},{label:'200–300',mid:250},{label:'150–200',mid:175},{label:'100–150',mid:125},{label:'50–100',mid:75},{label:'0–50',mid:25}].map(item=>'<span style="top:'+((400-item.mid)/400*100).toFixed(2)+'%">'+item.label+'</span>').join('')+'</div></div>';
   root.querySelector('.continuous-aqi-gradient').style.background=continuousAqiGradientCss();
   continuousAqiLegendRoot=root;
   updateContinuousAqiLegend();
@@ -3435,9 +3435,7 @@ body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 }
 .continuous-aqi-ticks{position:relative;flex:1;min-width:30px;height:calc(100% - 12px);margin:6px 0;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;box-sizing:border-box}
 .continuous-aqi-ticks span{position:absolute;left:0;transform:translateY(-50%);line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
-.continuous-aqi-ticks span::before{content:'';position:absolute;right:calc(100% + 7px);top:50%;width:7px;height:1px;background:currentColor;opacity:.5}
-.continuous-aqi-ticks span:first-child{transform:translateY(-50%)}
-.continuous-aqi-ticks span:last-child{transform:translateY(-50%)}
+
 body:not(.light-mode) .continuous-aqi-legend-control{background:rgba(13,29,45,.94);color:#f1f7fc;border-color:rgba(168,187,203,.28)}
 @media(max-width:700px){
  .continuous-aqi-legend-control{width:68px;padding:7px 6px 8px;border-radius:9px}
