@@ -2404,23 +2404,39 @@ function updateLocal(station) {
   if (metrics[3]) metrics[3].innerHTML =
     `${fmt(station.rain)}<em>mm</em>`;
 
-  // 所在地專業監測卡片：統一採用最近有效 CWA 測站的同一筆觀測資料。
-  const uv = station.uvIndex;
-  const uvLevel = uv === null ? '暫無資料'
-    : uv <= 2 ? '低量級'
-    : uv <= 5 ? '中量級'
-    : uv <= 7 ? '高量級'
-    : uv <= 10 ? '非常高'
-    : '危險級';
+  // 所在地專業監測：各項指標分別選擇最近的有效 CWA 測站，避免單一測站缺測造成整卡空白。
   const setCardText = (id,value) => {
     [id,id+'-home'].forEach(targetId => {
       const node = document.getElementById(targetId);
       if (node) node.textContent = value;
     });
   };
+  const originLat = Number.isFinite(gpsPosition?.lat) ? gpsPosition.lat : station.lat;
+  const originLon = Number.isFinite(gpsPosition?.lon) ? gpsPosition.lon : station.lon;
+  const nearestValidStation = (key, isValid) => {
+    if (!Number.isFinite(originLat) || !Number.isFinite(originLon)) return null;
+    return stations
+      .filter(item => item.lat !== null && item.lon !== null && isValid(item[key]))
+      .map(item => ({...item,distance:distanceKm(originLat,originLon,item.lat,item.lon)}))
+      .sort((a,b) => a.distance-b.distance)[0] || null;
+  };
+  const sourceText = item => item
+    ? `中央氣象署｜${item.name}｜${formatTime(item.time)}`
+    : '附近測站目前無有效觀測資料';
+
+  const uvStation = nearestValidStation('uvIndex', value =>
+    Number.isFinite(value) && value >= 0 && value <= 20
+  );
+  const uv = uvStation ? uvStation.uvIndex : null;
+  const uvLevel = uv === null ? '暫無資料'
+    : uv <= 2 ? '低量級'
+    : uv <= 5 ? '中量級'
+    : uv <= 7 ? '高量級'
+    : uv <= 10 ? '非常高'
+    : '危險級';
   setCardText('xuan-uv-value', uv === null ? '--' : uv.toFixed(0));
   setCardText('xuan-uv-level', uvLevel);
-  setCardText('xuan-uv-meta', `中央氣象署｜${station.name}｜${formatTime(station.time)}`);
+  setCardText('xuan-uv-meta', sourceText(uvStation));
 
   setCardText('xuan-rain-value', station.rain === null ? '--' : station.rain.toFixed(1));
   setCardText('xuan-rain-status', station.rain === null ? '暫無資料' : station.rain > 0 ? '測得降雨' : '目前無降雨');
@@ -2435,16 +2451,25 @@ function updateLocal(station) {
   setCardText('xuan-wind-gust', station.gust === null ? '--' : station.gust.toFixed(1));
   setCardText('xuan-wind-meta', `中央氣象署｜${station.name}｜${formatTime(station.time)}`);
 
-  setCardText('xuan-pressure-value', station.pressure === null ? '--' : station.pressure.toFixed(1));
-  setCardText('xuan-pressure-meta', `測站氣壓｜${station.name}｜${formatTime(station.time)}`);
+  const pressureStation = nearestValidStation('pressure', value =>
+    Number.isFinite(value) && value > 0 && value <= 1100
+  );
+  setCardText('xuan-pressure-value', pressureStation ? pressureStation.pressure.toFixed(1) : '--');
+  setCardText('xuan-pressure-meta', sourceText(pressureStation));
 
-  const visibilityRaw = String(station.visibility || '').trim();
-  const visibilityMissing = !visibilityRaw || visibilityRaw === '-99' || visibilityRaw.toLowerCase() === 'null';
-  const visibilityLabel = visibilityMissing ? '--'
-    : visibilityRaw.replace(/-/g,'–').replace(/^>(.+)$/,'>$1');
+  const visibilityStation = nearestValidStation('visibility', value => {
+    const raw = String(value ?? '').trim();
+    return !!raw &&
+      !['X','-99','-98','--','-'].includes(raw.toUpperCase()) &&
+      /^(?:>\\s*)?\\d+(?:\\.\\d+)?(?:\\s*-\\s*\\d+(?:\\.\\d+)?)?$/.test(raw);
+  });
+  const visibilityRaw = visibilityStation ? String(visibilityStation.visibility).trim() : '';
+  const visibilityLabel = visibilityStation
+    ? visibilityRaw.replace(/\\s*-\\s*/g,'–').replace(/^>\\s*/,'>')
+    : '--';
   setCardText('xuan-visibility-value', visibilityLabel);
-  setCardText('xuan-visibility-status', visibilityMissing ? '暫無資料' : '即時觀測');
-  setCardText('xuan-visibility-meta', `中央氣象署｜${station.name}｜${formatTime(station.time)}`);
+  setCardText('xuan-visibility-status', visibilityStation ? '即時觀測' : '暫無資料');
+  setCardText('xuan-visibility-meta', sourceText(visibilityStation));
 
   const status = $('#gps-status');
   if (status) {
