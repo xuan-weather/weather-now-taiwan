@@ -1,6 +1,9 @@
 name: Sync Official MOENV AQI Concentration Map
 
 on:
+  push:
+    paths:
+      - '.github/workflows/moenv-aqi-map.yml'
   workflow_dispatch:
   schedule:
     - cron: "23 * * * *"
