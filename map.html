@@ -2478,10 +2478,22 @@ async function refreshTownshipDailyWindLayer(){
   (payload.stations||[]).filter(row=>selectedArea.type!=='city'||normalizeAdminJoinName(row.county)===normalizeAdminJoinName(selectedArea.name)).forEach(row=>{
    const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[kind]);
    if(!county||!town||!Number.isFinite(value))return;
-   const key=county+'|'+town,current=stats.get(key)||{sum:0,count:0};
-   current.sum+=value;current.count++;stats.set(key,current);
+   const key=county+'|'+town;
+   if(kind==='dailyMaxGust'){
+    // 日最大鄉鎮陣風：取該鄉鎮所有有效測站「今日最大陣風」中的最高值。
+    const previous=stats.get(key);
+    if(!Number.isFinite(previous)||value>previous)stats.set(key,value);
+   }else{
+    // 日最大鄉鎮平均風：維持各測站日最大 10 分鐘平均風速的鄉鎮平均值。
+    const current=stats.get(key)||{sum:0,count:0};
+    current.sum+=value;current.count++;stats.set(key,current);
+   }
   });
-  const values=new Map();stats.forEach((v,key)=>{if(v.count)values.set(key,v.sum/v.count)});
+  const values=new Map();
+  stats.forEach((v,key)=>{
+   if(kind==='dailyMaxGust'){if(Number.isFinite(v))values.set(key,v)}
+   else if(v.count)values.set(key,v.sum/v.count);
+  });
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
   const geojson=await townshipGeoJsonPromise;
   if(!map.getPane('dailyWindTownshipPane'))map.createPane('dailyWindTownshipPane');
