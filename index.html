@@ -1432,7 +1432,7 @@ function parseStation(raw) {
     lat: number(coord?.StationLatitude),
     lon: number(coord?.StationLongitude),
     time: raw.ObsTime?.DateTime || '',
-    weather: w.Weather || '無資料',
+    weather: (w.Weather == null || ['-99','-98','X','--',''].includes(String(w.Weather).trim())) ? '無資料' : String(w.Weather).trim(),
     temperature: number(w.AirTemperature),
     humidity: number(w.RelativeHumidity),
     wind: number(w.WindSpeed),
