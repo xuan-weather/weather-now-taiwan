@@ -3386,8 +3386,7 @@ body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 }
 .continuous-aqi-ticks{position:relative;flex:1;min-width:27px;height:100%;font-size:9px;font-weight:650;font-variant-numeric:tabular-nums}
 .continuous-aqi-ticks span{position:absolute;left:0;transform:translateY(-50%);line-height:1;background:rgba(255,255,255,.72);padding:1px 2px;border-radius:3px}
-.continuous-aqi-ticks span:first-child{transform:translateY(0)}
-.continuous-aqi-ticks span:last-child{transform:translateY(-100%)}
+.continuous-aqi-ticks span:first-child,.continuous-aqi-ticks span:last-child{transform:translateY(-50%)!important}
 body:not(.light-mode) .continuous-aqi-legend-control{background:rgba(13,29,45,.94);color:#f1f7fc;border-color:rgba(168,187,203,.28)}
 body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
 @media(max-width:700px){
