@@ -268,6 +268,52 @@ body.map-mode .mobile-nav{z-index:900}
 @media(max-height:700px){.temperature-legend-control{padding:6px}.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
 @media(max-width:700px){.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
 /* 風速／陣風圖例沿用氣溫圖例的卡片尺寸、字級與留白 */
+/* AQI 圖例：依環境部六級分類由危害至良好排列，圓點標示，卡片寬度依文字自動伸縮 */
+.temperature-legend-control.aqi-legend{
+ width:max-content!important;max-width:calc(100vw - 28px)!important;
+ padding:10px 12px!important;
+}
+.temperature-legend-control.aqi-legend .temperature-legend-title{
+ text-align:left!important;margin:0 0 8px!important;
+}
+.temperature-legend-control.aqi-legend .temperature-legend-scale{
+ display:block!important;width:max-content!important;max-width:100%!important;
+ height:auto!important;min-height:0!important;
+}
+.temperature-legend-control.aqi-legend .temperature-legend-gradient{display:none!important}
+.temperature-legend-control.aqi-legend .temperature-legend-labels{
+ display:block!important;position:static!important;
+ width:max-content!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;padding:0!important;margin:0!important;
+ font-size:11px!important;line-height:1.3!important;
+}
+.temperature-legend-control.aqi-legend .aqi-legend-rows{
+ display:grid;gap:7px;width:max-content;max-width:100%;
+}
+.temperature-legend-control.aqi-legend .aqi-legend-row{
+ display:grid;grid-template-columns:12px max-content max-content;
+ align-items:center;column-gap:7px;
+ white-space:nowrap;font-size:11px;line-height:1.3;
+}
+.temperature-legend-control.aqi-legend .aqi-legend-dot{
+ display:block;position:static;width:10px;height:10px;
+ border-radius:50%;border:1px solid rgba(40,60,70,.24);
+ transform:none;left:auto;top:auto;
+}
+.temperature-legend-control.aqi-legend .aqi-legend-row strong{
+ display:block;font-size:11px;font-weight:700;white-space:nowrap;
+}
+.temperature-legend-control.aqi-legend .aqi-legend-row span{
+ display:block;position:static;left:auto;top:auto;transform:none;
+ margin:0;padding:0;white-space:nowrap;font-size:10px;
+ color:var(--muted,#718198);
+}
+@media(max-width:700px){
+ .temperature-legend-control.aqi-legend{padding:9px 10px!important}
+ .temperature-legend-control.aqi-legend .aqi-legend-row{font-size:10px;column-gap:6px}
+ .temperature-legend-control.aqi-legend .aqi-legend-row strong{font-size:10px}
+ .temperature-legend-control.aqi-legend .aqi-legend-row span{font-size:9px}
+}
 .temperature-legend-control.wind-legend{width:max-content;max-width:calc(100vw - 28px);padding:9px 8px;border-radius:11px}
 .temperature-legend-control.wind-legend .temperature-legend-title{text-align:left;font-size:11px;line-height:1.4;margin:0 0 8px 0;white-space:nowrap}
 .temperature-legend-control.wind-legend .temperature-legend-scale{display:grid;grid-template-columns:14px max-content;align-items:stretch;justify-content:start;gap:7px;height:220px;width:max-content;max-width:100%}
@@ -2868,6 +2914,7 @@ function updateMapMetricLegend(){
  const cfg=mapMetricConfig[mapMetric];
  const isWind=mapMetric==='wind'||mapMetric==='gust';
  temperatureLegendRoot.classList.toggle('wind-legend',isWind);
+ temperatureLegendRoot.classList.toggle('aqi-legend',mapMetric==='aqi');
  temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階，單位 '+cfg.unit);
  const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
  title.textContent=isWind?(mapMetric==='wind'?'風速（m/s）':'陣風（m/s）'):cfg.label;
@@ -2876,7 +2923,7 @@ function updateMapMetricLegend(){
  labels.classList.toggle('rain-legend-labels',mapMetric==='rain');
  if(mapMetric==='aqi'){
   gradient.style.background='none';
-  labels.innerHTML='<div class="aqi-legend-rows" style="display:grid;gap:7px;min-width:190px">'+CWA_AQI_LEVELS.map(level=>'<div style="display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:11px;line-height:1.25"><i style="display:block;width:16px;height:16px;border-radius:4px;background:'+level.color+';border:1px solid #64748b55"></i><strong style="font-weight:750">'+level.name+'</strong><span style="white-space:nowrap;color:var(--muted,#718198)">'+level.range+'</span></div>').join('')+'</div>';
+  labels.innerHTML='<div class="aqi-legend-rows">'+CWA_AQI_LEVELS.slice().reverse().map(level=>'<div class="aqi-legend-row"><i class="aqi-legend-dot" style="background:'+level.color+'"></i><strong>'+level.name+'</strong><span>'+level.range+'</span></div>').join('')+'</div>';
  }else if(isWind){
   const rows=[
    ['17+級','≥61.3'],['17級','56.1–61.2'],['16級','51.0–56.0'],
