@@ -1419,6 +1419,11 @@ $('#theme')?.addEventListener('click', () => {
 
 function parseStation(raw) {
   const w = raw.WeatherElement || {};
+  const weatherText = String(w.Weather ?? '').trim();
+  // CWA 觀測資料的 -99／X 等代碼代表缺測，不可當成天氣現象顯示。
+  const weatherIsMissing = !weatherText ||
+    /^-99(?:\.0+)?$/i.test(weatherText) ||
+    ['X', '-', '--', 'N/A'].includes(weatherText.toUpperCase());
 
   const coord = raw.GeoInfo?.Coordinates?.find(
     item => item.CoordinateName === 'WGS84'
@@ -1432,7 +1437,7 @@ function parseStation(raw) {
     lat: number(coord?.StationLatitude),
     lon: number(coord?.StationLongitude),
     time: raw.ObsTime?.DateTime || '',
-    weather: w.Weather || '無資料',
+    weather: weatherIsMissing ? '天氣現象未提供' : weatherText,
     temperature: number(w.AirTemperature),
     humidity: number(w.RelativeHumidity),
     wind: number(w.WindSpeed),
@@ -2324,8 +2329,10 @@ function updateLocal(station) {
   const icon = $('.weather-icon');
   if (icon) {
     const weatherText = String(station.weather || '');
-    icon.textContent = /雨|雷|陣雨|豪雨/.test(weatherText) ? '🌧️'
-      : /陰|多雲/.test(weatherText) ? '⛅' : '🌤️';  }
+    icon.textContent = weatherText === '天氣現象未提供' ? '🌡️'
+      : /雨|雷|陣雨|豪雨/.test(weatherText) ? '🌧️'
+      : /陰|多雲/.test(weatherText) ? '⛅' : '🌤️';
+  }
 
   const metrics = document.querySelectorAll('.metric strong');
 
