@@ -2775,7 +2775,7 @@ async function drawContinuousAqiLayer(geojson,token){
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
  const mask=ctx.getImageData(0,0,width,height).data;
  const image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width;
- const key=['aqi-official-colors-0-400-v1',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
+ const key=['aqi-continuous-user-colors-0-400-v2',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
  if(continuousAqiImageUrl&&continuousAqiDataKey===key){
   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
   continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);return;
