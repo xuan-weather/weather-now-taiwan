@@ -267,6 +267,20 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-labels{position:relative;display:block;flex:1;min-width:40px;height:100%;font-size:9px;line-height:1;color:#d6e4ef;font-variant-numeric:tabular-nums;padding:0}.temperature-legend-labels span{position:absolute;left:10px;white-space:nowrap;transform:translateY(-50%)}.temperature-legend-labels span.tick-label{transform:translateY(-50%)}.temperature-legend-labels i.tick-mark{position:absolute;left:-1px;width:6px;height:1px;background:#91a5b3;display:block;transform:translateY(-50%)}.temperature-legend-labels i.tick-mark.major{width:8px;left:-1px;height:1.25px;background:#8295a3}.temperature-legend-labels.rain-legend-labels{display:block;height:100%;min-width:40px}
 @media(max-height:700px){.temperature-legend-control{padding:6px}.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
 @media(max-width:700px){.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
+/* 風速／陣風圖例：與全站 Beaufort 19 級圖例一致，每級等高 */
+.temperature-legend-control.wind-legend{width:264px;max-width:calc(100vw - 28px);padding:12px 13px;border-radius:16px}
+.temperature-legend-control.wind-legend .temperature-legend-title{text-align:left;font-size:15px;margin:0 0 10px}
+.temperature-legend-control.wind-legend .temperature-legend-scale{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:stretch;gap:12px;height:auto}
+.temperature-legend-control.wind-legend .temperature-legend-gradient{width:34px;height:380px;display:flex;flex-direction:column;overflow:hidden;border-radius:7px}
+.temperature-legend-control.wind-legend .temperature-legend-gradient .wind-legend-swatch{display:block;flex:1 1 0;min-height:0;width:100%}
+.temperature-legend-control.wind-legend .temperature-legend-labels{display:flex;flex-direction:column;justify-content:stretch;min-width:0;height:380px;padding:0;font-size:11px;line-height:1.15}
+.temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row{display:flex;align-items:center;flex:1 1 0;min-height:0;white-space:nowrap;color:inherit;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+ .temperature-legend-control.wind-legend{width:250px;padding:11px 12px}
+ .temperature-legend-control.wind-legend .temperature-legend-gradient{width:32px;height:342px}
+ .temperature-legend-control.wind-legend .temperature-legend-labels{height:342px;font-size:10px}
+}
+
 
 #weather-map{height:min(66vh,650px);min-height:420px;background:#0a1a2a}
 .map-stage-foot{background:#0b1b2b}
@@ -2826,7 +2840,43 @@ function getCwaTemperatureColor(value){
  return '#'+a.map((channel,index)=>Math.round(channel+(b[index]-channel)*t).toString(16).padStart(2,'0')).join('');
 }
 function temperatureDistributionColor(value){return getCwaTemperatureColor(value)}
-function updateMapMetricLegend(){if(!temperatureLegendRoot)return;const cfg=mapMetricConfig[mapMetric];temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階，單位 '+cfg.unit);temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=cfg.label;const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');labels.classList.toggle('rain-legend-labels',mapMetric==='rain');if(mapMetric==='rain'){labels.innerHTML=cfg.ticks.map(value=>{const position=rainDistributionPosition(value);const top=((1-position)*100).toFixed(3)+'%';return '<i class="tick-mark major" style="top:'+top+'"></i><span class="tick-label" style="top:'+top+'">'+value+'</span>'}).join('')}else if(mapMetric==='temperature'||mapMetric==='feels'){const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100;const pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i>');parts.push('<span class="tick-label" style="'+pos+'">'+value+'</span>')}else{parts.push('<i class="tick-mark" style="'+pos+'"></i>')}}labels.innerHTML=parts.join('')}else if(mapMetric==='humidity'){labels.innerHTML=cfg.ticks.map(value=>{const top=((cfg.max-value)/(cfg.max-cfg.min||1))*100;const pos='top:'+top.toFixed(3)+'%';return '<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>'}).join('')}else{labels.innerHTML=cfg.ticks.map(value=>{const position=(cfg.max-value)/(cfg.max-cfg.min||1);const top=Math.max(0,Math.min(1,position))*100;return '<span style="top:'+top.toFixed(3)+'%">'+value+'</span>'}).join('')}const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.style.background=mapMetric==='rain'?rainDistributionGradient():mapMetric==='feels'?feelsTemperatureGradient():mapMetric==='humidity'?humidityDistributionGradient():(mapMetric==='wind'||mapMetric==='gust')?windDistributionGradient():temperatureDistributionGradient()}
+function updateMapMetricLegend(){
+ if(!temperatureLegendRoot)return;
+ const cfg=mapMetricConfig[mapMetric];
+ const isWind=mapMetric==='wind'||mapMetric==='gust';
+ temperatureLegendRoot.classList.toggle('wind-legend',isWind);
+ temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階，單位 '+cfg.unit);
+ const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
+ title.textContent=isWind?(mapMetric==='wind'?'風速（m/s）':'陣風（m/s）'):cfg.label;
+ const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
+ const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
+ labels.classList.toggle('rain-legend-labels',mapMetric==='rain');
+ if(isWind){
+  const rows=[
+   ['17+級','≥61.3'],['17級','56.1–61.2'],['16級','51.0–56.0'],
+   ['15級','46.2–50.9'],['14級','41.5–46.1'],['13級','37.0–41.4'],
+   ['12級','32.7–36.9'],['11級','28.5–32.6'],['10級','24.5–28.4'],
+   ['9級','20.8–24.4'],['8級','17.2–20.7'],['7級','13.9–17.1'],
+   ['6級','10.8–13.8'],['5級','8.0–10.7'],['4級','5.5–7.9'],
+   ['3級','3.4–5.4'],['2級','1.6–3.3'],['1級','0.3–1.5'],['0級','<0.3']
+  ];
+  const colors=CWA_WIND_COLOR_LEVELS.slice().reverse();
+  gradient.innerHTML=colors.map(color=>'<span class="wind-legend-swatch" style="background:'+color+'"></span>').join('');
+  labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong>&nbsp;&nbsp;'+range+'</div>').join('');
+ }else{
+  gradient.innerHTML='';
+  if(mapMetric==='rain'){
+   labels.innerHTML=cfg.ticks.map(value=>{const position=rainDistributionPosition(value);const top=((1-position)*100).toFixed(3)+'%';return '<i class="tick-mark major" style="top:'+top+'"></i><span class="tick-label" style="top:'+top+'">'+value+'</span>'}).join('');
+  }else if(mapMetric==='temperature'||mapMetric==='feels'){
+   const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100;const pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i>');parts.push('<span class="tick-label" style="'+pos+'">'+value+'</span>')}else{parts.push('<i class="tick-mark" style="'+pos+'"></i>')}}labels.innerHTML=parts.join('');
+  }else if(mapMetric==='humidity'){
+   labels.innerHTML=cfg.ticks.map(value=>{const top=((cfg.max-value)/(cfg.max-cfg.min||1))*100;const pos='top:'+top.toFixed(3)+'%';return '<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>'}).join('');
+  }else{
+   labels.innerHTML=cfg.ticks.map(value=>{const position=(cfg.max-value)/(cfg.max-cfg.min||1);const top=Math.max(0,Math.min(1,position))*100;return '<span style="top:'+top.toFixed(3)+'%">'+value+'</span>'}).join('');
+  }
+  gradient.style.background=mapMetric==='rain'?rainDistributionGradient():mapMetric==='feels'?feelsTemperatureGradient():mapMetric==='humidity'?humidityDistributionGradient():temperatureDistributionGradient();
+ }
+}
 function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title"></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
 function mapMetricColor(value,metric){const cfg=mapMetricConfig[metric];if(!Number.isFinite(value)||!cfg)return null;if(metric==='temperature')return temperatureDistributionColor(value);if(metric==='feels')return feelsTemperatureColor(value);if(metric==='humidity')return humidityDistributionColor(value);if(metric==='rain')return rainDistributionColor(value);if(metric==='wind'||metric==='gust')return windDistributionColor(value);const ratio=Math.max(0,Math.min(.9999,(value-cfg.min)/(cfg.max-cfg.min)));return genericMapMetricColors[Math.floor(ratio*genericMapMetricColors.length)]}
 function mapMetricValue(station){const weather=station.WeatherElement||{},cfg=mapMetricConfig[mapMetric];return cfg.value(weather,station)}
