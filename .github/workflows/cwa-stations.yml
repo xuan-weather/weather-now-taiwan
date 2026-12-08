@@ -14,12 +14,12 @@ permissions:
 
 concurrency:
   group: cwa-station-observations
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          from datetime import datetime
+          from datetime import datetime, timezone
 
           INVALID = {"X", "-99", "-98", "--", "-"}
 
@@ -369,8 +369,13 @@ jobs:
           if not merged:
               raise SystemExit("No stations with valid CWA temperature or daily-rain observations found")
 
+          latest_observation_at = max((obs_time(x) for x in merged), default="")
+          generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
           output = {
-              "success": "true",
+              "success": True,
+              "generatedAt": generated_at,
+              "updatedAt": generated_at,
+              "latestObservationAt": latest_observation_at,
               "result": {"resource_id": "O-A0003-001+O-A0001-001+O-A0002-001+O-A0091-001"},
               "records": {"Station": merged}
           }
