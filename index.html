@@ -1334,7 +1334,7 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 
 /* Xuan Weather｜全臺即時氣象監測中心 */
 
-const DATA_URL = 'https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/cwa-observations.json';
+const DATA_URL = './data/cwa-stations.json';
 const REFRESH_MS = 5 * 60 * 1000;
 
 let stations = [];
@@ -2587,15 +2587,18 @@ async function loadWeatherData() {
 
     const data = await response.json();
 
+    const sourceStations = Array.isArray(data?.records?.Station)
+      ? data.records.Station
+      : data?.stations;
     if (
-      !data.success ||
-      !Array.isArray(data.stations) ||
-      !data.stations.length
+      !(data.success === true || data.success === 'true') ||
+      !Array.isArray(sourceStations) ||
+      !sourceStations.length
     ) {
       throw new Error('測站資料格式錯誤');
     }
 
-    stations = data.stations.map(parseStation);
+    stations = sourceStations.map(parseStation);
     renderNationwideOverview();
     if (!autoLocationRequested) {
       autoLocationRequested = true;
@@ -2607,7 +2610,8 @@ async function loadWeatherData() {
       s => s.temperature !== null
     );
 
-    const updatedTimestamp = Date.parse(data.updatedAt);
+    const dataUpdatedAt = data.generatedAt || data.updatedAt || data.latestObservationAt || '';
+    const updatedTimestamp = Date.parse(dataUpdatedAt);
     const ageMs = Date.now() - updatedTimestamp;
     const isRecent = Number.isFinite(updatedTimestamp) &&
       ageMs >= -5 * 60 * 1000 && ageMs <= 20 * 60 * 1000;
@@ -2615,8 +2619,8 @@ async function loadWeatherData() {
     setDataConnectionStatus(
       isRecent ? 'connected' : 'updating',
       isRecent
-        ? `即時資料已連線｜${formatTime(data.updatedAt)}`
-        : `資料已載入，等待最新同步｜${formatTime(data.updatedAt)}`
+        ? `即時資料已連線｜${formatTime(dataUpdatedAt)}`
+        : `資料已載入，等待最新同步｜${formatTime(dataUpdatedAt)}`
     );
 
     if (selectedId) {
