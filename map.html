@@ -2749,46 +2749,78 @@ function continuousAqiRgb(value){
 }
 async function drawContinuousAqiLayer(geojson,token){
  if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi')return;
+ const crs=map.options.crs;
+ const projectCoord=coord=>crs.project(L.latLng(Number(coord[1]),Number(coord[0])));
  const records=stationAqiRecords.map(record=>{
   const lat=Number(cwaAirField(record,'latitude','Latitude')),lon=Number(cwaAirField(record,'longitude','Longitude'));
   const value=cwaMapNumber(cwaAirField(record,'aqi','AQI'),0,500);
   const county=String(cwaAirField(record,'county','County')||'');
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(value))return null;
   if(selectedArea.type==='city'&&county!==selectedArea.name&&county.replace('台','臺')!==selectedArea.name&&county.replace('臺','台')!==selectedArea.name)return null;
-  return {lat,lon,value};
+  const point=crs.project(L.latLng(lat,lon));
+  return {lat,lon,value,x:point.x,y:point.y};
  }).filter(Boolean);
  if(records.length<3){const status=$('map-status');if(status)status.textContent='有效環境部 AQI 測站不足 3 站，暫時無法繪製連續分佈';return}
  let west=Infinity,east=-Infinity,south=Infinity,north=-Infinity;
- const scan=node=>{if(!Array.isArray(node))return;if(typeof node[0]==='number'&&typeof node[1]==='number'){west=Math.min(west,node[0]);east=Math.max(east,node[0]);south=Math.min(south,node[1]);north=Math.max(north,node[1]);return}node.forEach(scan)};
+ const scan=node=>{
+  if(!Array.isArray(node))return;
+  if(node.length>=2&&typeof node[0]==='number'&&typeof node[1]==='number'){
+   const point=projectCoord(node);
+   west=Math.min(west,point.x);east=Math.max(east,point.x);
+   south=Math.min(south,point.y);north=Math.max(north,point.y);
+   return;
+  }
+  node.forEach(scan);
+ };
  (geojson.features||[]).forEach(f=>scan(f.geometry?.coordinates));
  if(!Number.isFinite(west)||east<=west||north<=south)throw Error('行政區界線圖資沒有有效座標');
- const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);
- west-=padLon;east+=padLon;south-=padLat;north+=padLat;
- const mercY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.051,Math.min(85.051,lat))*Math.PI/360));
- const invY=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
- const y0=mercY(south),y1=mercY(north),span=y1-y0,width=520,height=Math.max(390,Math.min(730,Math.round(width*span/((east-west)*Math.PI/180))));
+ const padX=Math.max(1500,(east-west)*.012),padY=Math.max(1500,(north-south)*.012);
+ west-=padX;east+=padX;south-=padY;north+=padY;
+ const projectedWidth=east-west,projectedHeight=north-south;
+ const width=640,height=Math.max(1,Math.round(width*projectedHeight/projectedWidth));
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
- const project=coord=>[(coord[0]-west)/(east-west)*width,(y1-mercY(coord[1]))/span*height];
- const fillRing=ring=>{if(!Array.isArray(ring)||ring.length<4)return;ctx.beginPath();ring.forEach((coord,j)=>{const p=project(coord);if(j===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1])});ctx.closePath();ctx.fill()};
- const fillGeometry=g=>{if(!g)return;if(g.type==='Polygon')fillRing(g.coordinates?.[0]);else if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>fillRing(poly?.[0]));else if(g.type==='GeometryCollection')g.geometries.forEach(fillGeometry)};
+ const project=coord=>{
+  const point=projectCoord(coord);
+  return [(point.x-west)/projectedWidth*width,(north-point.y)/projectedHeight*height];
+ };
+ const fillRing=ring=>{
+  if(!Array.isArray(ring)||ring.length<4)return;
+  ctx.beginPath();
+  ring.forEach((coord,j)=>{const p=project(coord);if(j===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1])});
+  ctx.closePath();ctx.fill();
+ };
+ const fillGeometry=g=>{
+  if(!g)return;
+  if(g.type==='Polygon')g.coordinates?.forEach(fillRing);
+  else if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>poly?.forEach(fillRing));
+  else if(g.type==='GeometryCollection')g.geometries.forEach(fillGeometry);
+ };
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
  const mask=ctx.getImageData(0,0,width,height).data;
- const image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width;
- const key=['aqi-official-colors-0-400-v1',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
+ const image=ctx.createImageData(width,height),pixels=image.data;
+ const key=['aqi-crs-projected-alignment-v2',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,west.toFixed(2),east.toFixed(2),south.toFixed(2),north.toFixed(2),records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
  if(continuousAqiImageUrl&&continuousAqiDataKey===key){
   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
-  continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);return;
+  const bounds=L.latLngBounds(crs.unproject(L.point(west,south)),crs.unproject(L.point(east,north)));
+  continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,bounds,{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);
+  return;
  }
+ const pixelWidth=projectedWidth/width,pixelHeight=projectedHeight/height;
  for(let y=0;y<height;y++){
   if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi')return;
-  const lat=invY(y1-(y+.5)/height*span),cos=Math.cos(lat*Math.PI/180);
+  const pointY=north-(y+.5)*pixelHeight;
   for(let x=0;x<width;x++){
    const p=(y*width+x)*4;if(mask[p+3]<80)continue;
-   const lon=west+(x+.5)*lonStep,nearest=[];
-   for(const st of records){const dx=(lon-st.lon)*111.32*cos,dy=(lat-st.lat)*111.32,d=Math.hypot(dx,dy);if(nearest.length<8){nearest.push({d,value:st.value});nearest.sort((a,b)=>a.d-b.d)}else if(d<nearest[7].d){nearest[7]={d,value:st.value};nearest.sort((a,b)=>a.d-b.d)}}
-   if(nearest[0].d<.08){const rgb=continuousAqiRgb(nearest[0].value);pixels[p]=rgb[0];pixels[p+1]=rgb[1];pixels[p+2]=rgb[2];pixels[p+3]=230;continue}
-   let total=0,weight=0;for(const st of nearest){const w=1/Math.pow(Math.max(.35,st.d),2);total+=st.value*w;weight+=w}
+   const pointX=west+(x+.5)*pixelWidth,nearest=[];
+   for(const st of records){
+    const d=Math.hypot(pointX-st.x,pointY-st.y);
+    if(nearest.length<8){nearest.push({d,value:st.value});nearest.sort((a,b)=>a.d-b.d)}
+    else if(d<nearest[7].d){nearest[7]={d,value:st.value};nearest.sort((a,b)=>a.d-b.d)}
+   }
+   if(nearest[0].d<80){const rgb=continuousAqiRgb(nearest[0].value);pixels[p]=rgb[0];pixels[p+1]=rgb[1];pixels[p+2]=rgb[2];pixels[p+3]=230;continue}
+   let total=0,weight=0;
+   for(const st of nearest){const w=1/Math.pow(Math.max(350,st.d),2);total+=st.value*w;weight+=w}
    const rgb=continuousAqiRgb(total/weight);pixels[p]=rgb[0];pixels[p+1]=rgb[1];pixels[p+2]=rgb[2];pixels[p+3]=Math.round(205*mask[p+3]/255);
   }
   if(y%4===3)await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -2799,8 +2831,9 @@ async function drawContinuousAqiLayer(geojson,token){
  if(!map.getPane('temperatureContinuousPane'))map.createPane('temperatureContinuousPane');
  map.getPane('temperatureContinuousPane').style.zIndex='390';map.getPane('temperatureContinuousPane').style.pointerEvents='none';
  if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
- continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);
- const status=$('map-status');if(status)status.textContent='環境部 AQI 連續分佈圖已更新｜依 '+records.length+' 個有效空品測站內插呈現';
+ const bounds=L.latLngBounds(crs.unproject(L.point(west,south)),crs.unproject(L.point(east,north)));
+ continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,bounds,{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);
+ const status=$('map-status');if(status)status.textContent='AQI 連續分佈圖已依 Leaflet 地圖投影校準｜有效測站 '+records.length+' 站';
 }
 async function refreshContinuousAqiLayer(){
  const token=++continuousAqiRenderToken;
@@ -3122,7 +3155,7 @@ function addContinuousAqiLegendControl(){
   const root=L.DomUtil.create('div','continuous-aqi-legend-control');
   root.setAttribute('role','img');
   root.setAttribute('aria-label','AQI 連續濃度漸層圖例，數值範圍 0 至 400');
-  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[0,50,100,150,200,300,400].map(value=>'<span style="top:'+((400-value)/400*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
+  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[400,300,200,150,100,50,0].map(value=>'<span style="top:'+((400-value)/400*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
   root.querySelector('.continuous-aqi-gradient').style.background=continuousAqiGradientCss();
   continuousAqiLegendRoot=root;
   updateContinuousAqiLegend();
@@ -3384,33 +3417,31 @@ body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 @media(max-width:360px){.moenv-aqi-details{column-gap:8px!important}.moenv-aqi-row{font-size:9px!important}.moenv-aqi-row strong{font-size:9px!important}}
 </style>
 
-<style id="xuan-continuous-aqi-legend-v1">
-/* AQI concentration gradient is a separate legend from the station-category dots. */
+<style id="xuan-continuous-aqi-legend-v2">
+/* AQI legend: keep every numeric label on the exact same vertical scale as the gradient. */
 .continuous-aqi-legend-control{
- width:72px;padding:9px 8px 10px;border:1px solid rgba(150,175,195,.35);
+ width:76px;padding:9px 8px 10px;border:1px solid rgba(150,175,195,.35);
  border-radius:11px;background:rgba(255,255,255,.94);color:#172b3b;
  box-shadow:0 3px 13px rgba(18,38,55,.18);font-family:'DM Sans','Noto Sans TC',sans-serif;
- pointer-events:none;
+ pointer-events:none;box-sizing:border-box;
 }
 .continuous-aqi-legend-control[hidden]{display:none!important}
 .continuous-aqi-legend-title{font-size:10px;font-weight:800;letter-spacing:.2px;text-align:center;margin-bottom:7px;white-space:nowrap}
-.continuous-aqi-legend-body{height:190px;display:flex;align-items:stretch;justify-content:center;gap:7px}
+.continuous-aqi-legend-body{height:190px;display:flex;align-items:stretch;justify-content:center;gap:8px;box-sizing:border-box}
 .continuous-aqi-gradient{
- width:15px;height:100%;border-radius:5px;
- background:linear-gradient(to top,#499868 0%,#63A961 4.7%,#A7C05B 10.5%,#F2DA5B 16.4%,#F2C655 22.2%,#F2B050 28%,#EC994D 33.9%,#D86742 39.7%,#C73D3B 45.5%,#B12542 51.4%,#911D5E 57.2%,#71157E 63.1%,#600F85 68.9%,#66125F 74.7%,#6F133A 80.6%,#651423 86.4%,#4C0E1B 92.3%,#330913 98.1%,#2A0B13 100%);
+ width:16px;flex:0 0 16px;height:calc(100% - 12px);margin:6px 0;border-radius:5px;
+ background:linear-gradient(to top,#00E600 0%,#00E600 12.5%,#FFFF00 25%,#FF8000 37.5%,#FF0000 50%,#9900CC 75%,#990033 100%);
  box-shadow:inset 0 0 0 1px rgba(20,40,55,.12)
 }
-.continuous-aqi-ticks{position:relative;flex:1;min-width:27px;height:100%;font-size:9px;font-weight:650;font-variant-numeric:tabular-nums}
-.continuous-aqi-ticks span{position:absolute;left:0;transform:translateY(-50%);line-height:1;background:rgba(255,255,255,.72);padding:1px 2px;border-radius:3px}
-.continuous-aqi-ticks span:first-child,.continuous-aqi-ticks span:last-child{transform:translateY(-50%)!important}
+.continuous-aqi-ticks{position:relative;flex:1;min-width:30px;height:calc(100% - 12px);margin:6px 0;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.continuous-aqi-ticks span{position:absolute;left:0;transform:translateY(-50%);line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
 body:not(.light-mode) .continuous-aqi-legend-control{background:rgba(13,29,45,.94);color:#f1f7fc;border-color:rgba(168,187,203,.28)}
-body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
 @media(max-width:700px){
- .continuous-aqi-legend-control{width:64px;padding:7px 6px 8px;border-radius:9px}
+ .continuous-aqi-legend-control{width:68px;padding:7px 6px 8px;border-radius:9px}
  .continuous-aqi-legend-title{font-size:9px;margin-bottom:5px}
- .continuous-aqi-legend-body{height:164px;gap:5px}
- .continuous-aqi-gradient{width:13px}
- .continuous-aqi-ticks{font-size:8px;min-width:25px}
+ .continuous-aqi-legend-body{height:164px;gap:7px}
+ .continuous-aqi-gradient{width:14px;flex-basis:14px}
+ .continuous-aqi-ticks{font-size:8px;min-width:28px}
 }
 </style>
 
