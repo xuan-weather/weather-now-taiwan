@@ -2898,9 +2898,6 @@ function locateMapUser(button){
    }),
    zIndexOffset:10000
   }).addTo(map);
-  mainMapUserLocationMarker.bindPopup(
-   '<b>📍 我的位置</b><br>定位精度：約 '+Math.round(accuracy)+' 公尺'
-  ).openPopup();
   map.setView(latlng,Math.max(map.getZoom(),12),{animate:true});
   button.classList.remove('locating');
   button.disabled=false;
