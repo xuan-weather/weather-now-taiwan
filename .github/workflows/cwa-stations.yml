@@ -463,123 +463,223 @@ jobs:
           print(f"Newest observation timestamp: {max((obs_time(x) for x in merged), default='unknown')}")
           PY
 
-      - name: Reuse daily gust history published by xuan-weather
-        shell: bash
+      - name: Backfill today's peak gust from CWA short-term historical observations
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
         run: |
-          set -euo pipefail
-          summary="/tmp/xuan-weather-daily-wind-gust-summary.json"
-          url="https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/history/daily-wind-gust-summary.json"
-          if ! curl --fail --location --silent --show-error --retry 2 --retry-delay 2 "$url" -o "$summary"; then
-            echo "::warning::舊網站尚未發布今日陣風摘要；保留本網站即時累積資料。"
-            exit 0
-          fi
           python - <<'PY'
-          import json
+          import json, os, re, urllib.parse, urllib.request, zipfile, io, gzip
           from datetime import datetime
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
-          summary_path = Path("/tmp/xuan-weather-daily-wind-gust-summary.json")
-          daily_path = Path("data/cwa-wind-daily-max.json")
-          station_path = Path("data/cwa-stations.json")
-          summary = json.loads(summary_path.read_text(encoding="utf-8"))
-          daily = json.loads(daily_path.read_text(encoding="utf-8"))
-          today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
-          if summary.get("date") != today or daily.get("date") != today:
-              print("History summary date does not match Taiwan today; skip backfill.")
+          api_key = (os.environ.get("CWA_API_KEY") or "").strip()
+          if not api_key:
+              print("::warning::CWA_API_KEY repository secret is not configured; keep the five-minute live accumulation.")
               raise SystemExit(0)
 
-          summary_stations = summary.get("stations")
-          if not isinstance(summary_stations, dict):
-              raise SystemExit("History summary has invalid stations object.")
+          today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+          now = datetime.now(ZoneInfo("Asia/Taipei")).replace(microsecond=0)
+          base = "https://opendata.cwa.gov.tw/historyapi/v1"
+          headers = {"User-Agent": "XuanWeather-CWA-History/1.0", "Accept": "application/json"}
 
-          current_rows = daily.get("stations")
-          if not isinstance(current_rows, list):
-              raise SystemExit("Daily wind file has invalid stations array.")
-          by_id = {
+          def get_json(url):
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  return json.loads(response.read().decode("utf-8-sig"))
+
+          def walk_urls(value):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      if isinstance(child, str) and child.startswith(("https://", "http://")) and (
+                          key.lower() in {"url", "downloadurl", "fileurl", "download_url"} or
+                          any(ext in child.lower() for ext in (".json", ".zip", ".gz", ".xml"))
+                      ):
+                          yield child
+                      yield from walk_urls(child)
+              elif isinstance(value, list):
+                  for child in value:
+                      yield from walk_urls(child)
+
+          def parse_documents(raw, name="history"):
+              documents = []
+              try:
+                  documents.append(json.loads(raw.decode("utf-8-sig")))
+                  return documents
+              except Exception:
+                  pass
+              try:
+                  with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                      for member in archive.namelist():
+                          if member.lower().endswith((".json", ".geojson")):
+                              try:
+                                  documents.append(json.loads(archive.read(member).decode("utf-8-sig")))
+                              except Exception as error:
+                                  print("Could not parse archived JSON", member, error)
+              except zipfile.BadZipFile:
+                  try:
+                      decoded = gzip.decompress(raw)
+                      documents.extend(parse_documents(decoded, name))
+                  except Exception:
+                      pass
+              return documents
+
+          def all_stations(node):
+              found = []
+              if isinstance(node, dict):
+                  for key, value in node.items():
+                      if key.lower() == "station" and isinstance(value, list):
+                          found.extend(x for x in value if isinstance(x, dict))
+                      else:
+                          found.extend(all_stations(value))
+                  if (node.get("StationId") or node.get("StationID")) and not any(node is x for x in found):
+                      found.append(node)
+              elif isinstance(node, list):
+                  for item in node:
+                      found.extend(all_stations(item))
+              return found
+
+          def observation_time(station):
+              value = station.get("ObsTime") or station.get("DateTime") or ""
+              if isinstance(value, dict):
+                  value = value.get("DateTime") or ""
+              return str(value)
+
+          def valid_gust(value):
+              if value is None:
+                  return None
+              raw = str(value).strip()
+              if not raw or raw.upper() in {"X", "-99", "-98", "--", "-"}:
+                  return None
+              try:
+                  number = float(raw)
+                  return number if 0 <= number <= 120 else None
+              except (TypeError, ValueError):
+                  return None
+
+          # Query the official short-term-history catalogue first; do not assume
+          # that the dataset is available in history API merely because its live API exists.
+          catalogue = get_json(base + "/getDataId/?Authorization=" + urllib.parse.quote(api_key, safe=""))
+          catalogue_text = json.dumps(catalogue, ensure_ascii=False)
+          if "O-A0001-001" not in catalogue_text:
+              print("::warning::CWA history catalogue does not currently list O-A0001-001; keep live accumulation.")
+              raise SystemExit(0)
+
+          query = urllib.parse.urlencode({
+              "Authorization": api_key,
+              "format": "JSON",
+              "timeFrom": today + "T00:00:00",
+              "timeTo": now.strftime("%Y-%m-%dT%H:%M:%S")
+          })
+          metadata_url = base + "/getMetadata/O-A0001-001?" + query
+          metadata = get_json(metadata_url)
+          urls = list(dict.fromkeys(walk_urls(metadata)))
+          if not urls:
+              print("::warning::CWA history metadata returned no downloadable files for today.")
+              print(json.dumps(metadata, ensure_ascii=False)[:3000])
+              raise SystemExit(0)
+
+          station_file = Path("data/cwa-stations.json")
+          current_payload = json.loads(station_file.read_text(encoding="utf-8"))
+          current_stations = current_payload.get("records", {}).get("Station", [])
+          station_meta = {}
+          for station in current_stations:
+              if not isinstance(station, dict):
+                  continue
+              sid = str(station.get("StationId") or station.get("StationID") or "").strip()
+              geo = station.get("GeoInfo") if isinstance(station.get("GeoInfo"), dict) else {}
+              if sid:
+                  station_meta[sid] = {
+                      "stationName": str(station.get("StationName") or sid),
+                      "county": str(geo.get("CountyName") or "").strip(),
+                      "town": str(geo.get("TownName") or "").strip()
+                  }
+
+          daily_path = Path("data/cwa-wind-daily-max.json")
+          daily = json.loads(daily_path.read_text(encoding="utf-8"))
+          rows = {
               str(row.get("stationId")): dict(row)
-              for row in current_rows
+              for row in daily.get("stations", [])
               if isinstance(row, dict) and row.get("stationId")
           }
-
-          metadata = {}
-          if station_path.exists():
-              station_payload = json.loads(station_path.read_text(encoding="utf-8"))
-              records = station_payload.get("records", {}).get("Station", [])
-              if isinstance(records, list):
-                  for station in records:
-                      if not isinstance(station, dict):
-                          continue
-                      sid = str(station.get("StationId") or station.get("StationID") or "").strip()
-                      geo = station.get("GeoInfo") if isinstance(station.get("GeoInfo"), dict) else {}
-                      if sid:
-                          metadata[sid] = {
-                              "stationName": str(station.get("StationName") or ""),
-                              "county": str(geo.get("CountyName") or "").strip(),
-                              "town": str(geo.get("TownName") or "").strip()
-                          }
-
+          downloaded = 0
+          observed = 0
           merged = 0
-          skipped = 0
-          for station_id, record in summary_stations.items():
-              if not isinstance(record, dict):
-                  skipped += 1
+          for url in urls:
+              # History metadata URLs are trusted only as HTTPS CWA/Open Data download links.
+              if not url.startswith("https://"):
                   continue
+              request = urllib.request.Request(url, headers={"User-Agent": headers["User-Agent"]})
               try:
-                  gust = float(record.get("dailyMaxGust"))
-              except (TypeError, ValueError):
-                  skipped += 1
+                  with urllib.request.urlopen(request, timeout=90) as response:
+                      raw = response.read()
+              except Exception as error:
+                  print("History file download failed:", url, error)
                   continue
-              if not (0 <= gust <= 80):
-                  skipped += 1
-                  continue
+              downloaded += 1
+              for document in parse_documents(raw, url):
+                  for station in all_stations(document):
+                      sid = str(station.get("StationId") or station.get("StationID") or "").strip()
+                      if not sid:
+                          continue
+                      stamp = observation_time(station)
+                      if not stamp.startswith(today):
+                          continue
+                      weather = station.get("WeatherElement") if isinstance(station.get("WeatherElement"), dict) else {}
+                      gust_info = weather.get("GustInfo") if isinstance(weather.get("GustInfo"), dict) else {}
+                      if not gust_info:
+                          gust_info = station.get("GustInfo") if isinstance(station.get("GustInfo"), dict) else {}
+                      gust = valid_gust(gust_info.get("PeakGustSpeed") if isinstance(gust_info, dict) else None)
+                      if gust is None:
+                          gust = valid_gust(weather.get("PeakGustSpeed") or station.get("PeakGustSpeed"))
+                      if gust is None:
+                          continue
+                      observed += 1
+                      row = rows.get(sid)
+                      if row is None:
+                          info = station_meta.get(sid, {})
+                          geo = station.get("GeoInfo") if isinstance(station.get("GeoInfo"), dict) else {}
+                          county = str(geo.get("CountyName") or station.get("CountyName") or info.get("county") or "").strip()
+                          town = str(geo.get("TownName") or station.get("TownName") or info.get("town") or "").strip()
+                          if not county or not town:
+                              continue
+                          row = {
+                              "stationId": sid,
+                              "stationName": str(station.get("StationName") or info.get("stationName") or sid),
+                              "county": county, "town": town,
+                              "dailyMaxWind": None, "dailyMaxGust": None, "sources": []
+                          }
+                      previous = valid_gust(row.get("dailyMaxGust"))
+                      row["dailyMaxGust"] = max(previous, gust) if previous is not None else gust
+                      row.setdefault("sources", [])
+                      if "CWA O-A0001-001 historyAPI" not in row["sources"]:
+                          row["sources"].append("CWA O-A0001-001 historyAPI")
+                      row["historyBackfillAt"] = now.isoformat()
+                      rows[sid] = row
+                      merged += 1
 
-              row = by_id.get(str(station_id))
-              if row is None:
-                  info = metadata.get(str(station_id), {})
-                  county, town = info.get("county", ""), info.get("town", "")
-                  if not county or not town:
-                      skipped += 1
-                      continue
-                  row = {
-                      "stationId": str(station_id),
-                      "stationName": info.get("stationName") or record.get("stationName") or str(station_id),
-                      "county": county,
-                      "town": town,
-                      "dailyMaxWind": None,
-                      "dailyMaxGust": None,
-                      "sources": []
-                  }
-              previous = row.get("dailyMaxGust")
-              try:
-                  row["dailyMaxGust"] = max(float(previous), gust) if previous is not None else gust
-              except (TypeError, ValueError):
-                  row["dailyMaxGust"] = gust
-              row.setdefault("sources", [])
-              if "xuan-weather rolling history" not in row["sources"]:
-                  row["sources"].append("xuan-weather rolling history")
-              row["historyBackfillAt"] = summary.get("generatedAt")
-              by_id[str(station_id)] = row
-              merged += 1
-
-          daily["stations"] = list(by_id.values())
+          daily["stations"] = list(rows.values())
           daily["gustSources"] = list(dict.fromkeys(
-              list(daily.get("gustSources", [])) + ["xuan-weather rolling history (O-A0003-001 + O-A0001-001)"]
+              list(daily.get("gustSources", [])) + ["CWA O-A0001-001 historyAPI"]
           ))
-          daily["gustHistoryBackfill"] = {
-              "repository": "xuan-weather/xuan-weather",
+          daily["source"] = "CWA O-A0003-001 + O-A0001-001 live/history"
+          daily["historyBackfill"] = {
+              "dataset": "O-A0001-001",
               "date": today,
-              "generatedAt": summary.get("generatedAt"),
-              "mergedStations": merged,
-              "skippedStations": skipped
+              "metadataFiles": len(urls),
+              "downloadedFiles": downloaded,
+              "validObservations": observed,
+              "mergedObservations": merged,
+              "generatedAt": now.isoformat()
           }
-          daily["source"] = "CWA O-A0003-001 + O-A0001-001 + xuan-weather rolling history"
-          daily["updatedAt"] = datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+          daily["updatedAt"] = now.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds").replace("+00:00", "Z")
           daily_path.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
-          print("Backfilled daily gust stations:", merged)
-          print("Skipped history stations without valid township metadata/value:", skipped)
-          print("Highest merged station daily gust:", max(
-              (float(x["dailyMaxGust"]) for x in by_id.values() if x.get("dailyMaxGust") is not None),
+          print("CWA history metadata files:", len(urls))
+          print("CWA history files downloaded:", downloaded)
+          print("Valid same-day historical gust observations:", observed)
+          print("Historical observations merged:", merged)
+          print("Highest daily gust after history merge:", max(
+              (float(row["dailyMaxGust"]) for row in rows.values() if row.get("dailyMaxGust") is not None),
               default=0
           ), "m/s")
           PY
