@@ -2721,11 +2721,18 @@ function updateContinuousAqiToggle(){
  button.innerHTML='<span>指標濃度圖</span><span class="toggle-track" aria-hidden="true"></span>';
  button.title=continuousAqiEnabled?'關閉 AQI 連續分佈圖':'顯示 AQI 連續分佈圖';
 }
+function continuousAqiStops(){
+ return CWA_AQI_LEVELS.map(level=>({value:level.min,color:level.color})).concat([{value:500,color:CWA_AQI_LEVELS[CWA_AQI_LEVELS.length-1].color}]);
+}
+function continuousAqiGradientCss(){
+ return 'linear-gradient(to top,'+continuousAqiStops().map(stop=>stop.color+' '+(stop.value/5).toFixed(2)+'%').join(',')+')';
+}
 function continuousAqiRgb(value){
  const n=Math.max(0,Math.min(500,Number(value)));
- let level=1;while(level<CWA_AQI_LEVELS.length&&CWA_AQI_LEVELS[level].min<n)level++;
- const low=CWA_AQI_LEVELS[Math.max(0,level-1)],high=CWA_AQI_LEVELS[Math.min(level,CWA_AQI_LEVELS.length-1)];
- const span=Math.max(1,high.min-low.min),t=Math.max(0,Math.min(1,(n-low.min)/span));
+ const stops=continuousAqiStops();
+ let index=1;while(index<stops.length&&stops[index].value<n)index++;
+ const low=stops[Math.max(0,index-1)],high=stops[Math.min(index,stops.length-1)];
+ const span=Math.max(1,high.value-low.value),t=Math.max(0,Math.min(1,(n-low.value)/span));
  const rgb=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16));
  const a=rgb(low.color),b=rgb(high.color);
  return a.map((v,j)=>Math.round(v+(b[j]-v)*t));
@@ -3106,6 +3113,7 @@ function addContinuousAqiLegendControl(){
   root.setAttribute('role','img');
   root.setAttribute('aria-label','AQI 連續濃度漸層圖例，數值範圍 0 至 500');
   root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[0,50,100,150,200,300,400,500].map(value=>'<span style="top:'+((500-value)/500*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
+  root.querySelector('.continuous-aqi-gradient').style.background=continuousAqiGradientCss();
   continuousAqiLegendRoot=root;
   updateContinuousAqiLegend();
   L.DomEvent.disableClickPropagation(root);
@@ -3379,9 +3387,7 @@ body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 .continuous-aqi-legend-body{height:190px;display:flex;align-items:stretch;justify-content:center;gap:7px}
 .continuous-aqi-gradient{
  width:15px;height:100%;border-radius:5px;
- background:linear-gradient(to top,
- #00E600 0%,#FFFF00 10.2%,#FF8000 20.2%,#FF0000 30.2%,
- #9900CC 40.2%,#990033 60.2%,#990033 100%);
+ background:linear-gradient(to top,#00E600 0%,#FFFF00 10.2%,#FF8000 20.2%,#FF0000 30.2%,#9900CC 40.2%,#990033 60.2%,#990033 100%);
  box-shadow:inset 0 0 0 1px rgba(20,40,55,.12)
 }
 .continuous-aqi-ticks{position:relative;flex:1;min-width:27px;height:100%;font-size:9px;font-weight:650;font-variant-numeric:tabular-nums}
