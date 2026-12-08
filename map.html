@@ -3121,7 +3121,7 @@ function addContinuousAqiLegendControl(){
   const root=L.DomUtil.create('div','continuous-aqi-legend-control');
   root.setAttribute('role','img');
   root.setAttribute('aria-label','AQI 連續濃度漸層圖例，數值範圍 0 至 400');
-  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[0,50,100,150,200,300,400].map(value=>'<span style="top:'+((400-value)/400*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
+  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[0,50,100,150,200,250,300,350,400].map(value=>'<span style="top:'+((400-value)/400*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
   root.querySelector('.continuous-aqi-gradient').style.background=continuousAqiGradientCss();
   continuousAqiLegendRoot=root;
   updateContinuousAqiLegend();
