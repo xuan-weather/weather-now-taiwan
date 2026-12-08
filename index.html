@@ -1904,6 +1904,30 @@ function getCwaTemperatureColor(value) {
   return stop ? stop[1] : '#8993a3';
 }
 
+const XUAN_WIND_COLOR_LEVELS = ["#94a3b8","#a5f3fc","#67e8f9","#38bdf8","#0ea5e9","#2563eb","#14b8a6","#22c55e","#84cc16","#eab308","#f59e0b","#f97316","#ef4444","#dc2626","#b91c1c","#991b1b","#7e22ce","#c026d3","#581c87"];
+const XUAN_WIND_COLOR_UPPER = [0.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7,37,41.5,46.2,51,56.1,61.3];
+function getWindSpeedColor(value) {
+  const speed = Number(value);
+  if (!Number.isFinite(speed) || speed < 0) return '#8993a3';
+  for (let i = 0; i < XUAN_WIND_COLOR_UPPER.length; i++) {
+    if (speed < XUAN_WIND_COLOR_UPPER[i]) return XUAN_WIND_COLOR_LEVELS[i];
+  }
+  return XUAN_WIND_COLOR_LEVELS[XUAN_WIND_COLOR_LEVELS.length - 1];
+}
+function getWindSpeedGradient() {
+  const max = 61.3;
+  const stops = [];
+  let lower = 0;
+  XUAN_WIND_COLOR_LEVELS.forEach((color, i) => {
+    const upper = i < XUAN_WIND_COLOR_UPPER.length ? XUAN_WIND_COLOR_UPPER[i] : max;
+    const from = (lower / max * 100).toFixed(3);
+    const to = (upper / max * 100).toFixed(3);
+    stops.push(color + ' ' + from + '%', color + ' ' + to + '%');
+    lower = upper;
+  });
+  return 'linear-gradient(to top,' + stops.join(',') + ')';
+}
+
 function getColor(value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) {
     return '#8993a3';
@@ -1916,10 +1940,10 @@ function getColor(value) {
     return '#F6CBF8';
   }
 
-  if (mapMetric === 'wind' || mapMetric === 'gust' || mapMetric === 'aqi') {
-    const max=mapMetric==='wind'?20:mapMetric==='gust'?30:150;
+  if (mapMetric === 'wind' || mapMetric === 'gust') return getWindSpeedColor(value);
+  if (mapMetric === 'aqi') {
     const colors=['#08798A','#16899A','#2999A9','#48AAB6','#70C0CA','#A1DCE0','#078F55','#149E5C','#2EAA61','#55B96B','#7BC978','#A0D985','#C1E694','#E5EEA0','#F6E18A','#F5C05D','#F49A30','#EE4C50','#A60026','#7D2691'];
-    return colors[Math.floor(Math.max(0,Math.min(.9999,value/max))*colors.length)];
+    return colors[Math.floor(Math.max(0,Math.min(.9999,value/150))*colors.length)];
   }
   if (mapMetric === 'humidity' || mapMetric === 'feels') {
     const stops=mapMetric==='humidity'
@@ -1941,8 +1965,8 @@ function updateMapLegend() {
     feels:{title:'🌡️ 體感溫度（°C）',max:40,ticks:[40,35,30,25,20,15,10,5,0],gradient:'linear-gradient(to top,#247D91,#42A6B6,#8BD3D8,#35A66F,#A8D982,#F2E68A,#F5B653,#E85B45,#71358E)'},
     rain:{title:'🌧️ 雨量（mm）',max:300,ticks:[300,200,150,100,70,50,30,20,10,0],gradient:'linear-gradient(to top,#BDBDBD,#B4F9FB,#5FCEF5,#48A0F2,#3372F5,#4FA035,#73F555,#FEFE60,#F9D450,#F0A942,#E74127,#C63520,#9C2716,#9E2C9E,#CB3BCC,#EA49F4,#F6CBF8)'},
     humidity:{title:'💧 濕度（%）',max:100,ticks:[100,90,80,70,60,50,40,30,20,10,0],gradient:'linear-gradient(to top,#D97706,#F59E0B,#FACC15,#84CC16,#22A06B,#1597B5,#2563EB)'},
-    wind:{title:'💨 風速（m/s）',max:20,ticks:[20,15,10,5,0],gradient:'linear-gradient(to top,#983db5,#e18b35,#3289c9,#55a987)'},
-    gust:{title:'🌬️ 陣風（m/s）',max:30,ticks:[30,25,20,15,10,5,0],gradient:'linear-gradient(to top,#983db5,#e18b35,#3289c9,#55a987)'},
+    wind:{title:'💨 風速（m/s）',max:61.3,ticks:[60,50,40,30,20,10,0],gradient:getWindSpeedGradient()},
+    gust:{title:'🌬️ 陣風（m/s）',max:61.3,ticks:[60,50,40,30,20,10,0],gradient:getWindSpeedGradient()},
     aqi:{title:'😷 空氣 AQI（模式估算）',max:150,ticks:[150,125,100,75,50,25,0],gradient:'linear-gradient(to top,#9B2C79,#E85D4A,#F39B45,#F3D35C,#A8D96C,#50B86C)'}
   };
   const cfg=configs[mapMetric]||configs.temperature;
