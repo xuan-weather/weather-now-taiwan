@@ -309,74 +309,74 @@ header .head-btn {
 
 
 /* 全台觀測概況／即時極值／區域均溫儀表板 */
-.nationwide-overview{grid-column:1/-1;width:100%;display:grid;gap:26px;margin:8px 0 20px}
+.nationwide-overview{grid-column:1/-1;width:100%;display:grid;gap:22px;margin:8px 0 20px}
 .overview-group{width:100%;min-width:0}
-.overview-group h2{margin:0 0 13px;color:var(--text,#18263a);font-size:20px;line-height:1.35;font-weight:900}
-.overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.overview-card{min-width:0;min-height:142px;padding:17px 18px;border:1px solid var(--border,rgba(125,151,183,.22));border-radius:21px;background:var(--card,rgba(255,255,255,.94));box-shadow:0 8px 22px rgba(30,55,85,.055);display:flex;flex-direction:column;justify-content:center}
-.overview-label{color:var(--muted,#718198);font-size:14px;font-weight:800;line-height:1.45;margin-bottom:7px}
-.overview-card>strong{display:block;color:var(--text,#18263a);font-size:clamp(25px,3vw,34px);line-height:1.25;font-weight:900;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
-.overview-card p{margin:5px 0 0;color:var(--muted,#718198);font-size:12px;line-height:1.5}
-.overview-card.extreme-card{min-height:150px}
-.overview-card.extreme-card>strong{font-size:27px}
-.overview-card.extreme-card>b{display:block;margin-top:5px;color:#24649b;font-size:14px;font-weight:900;line-height:1.4}
-.region-card{min-height:105px;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
-.region-card b{color:var(--muted,#718198);font-size:15px}
-.region-card p{margin-top:6px}
-.region-card>strong{font-size:clamp(21px,2.7vw,29px);white-space:nowrap}
+.overview-group h2{margin:0 0 12px;color:var(--text,#18263a);font-size:19px;line-height:1.35;font-weight:850}
+.overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.overview-card{min-width:0;min-height:126px;padding:14px 15px;border:1px solid var(--border,rgba(125,151,183,.22));border-radius:18px;background:var(--card,rgba(255,255,255,.94));box-shadow:0 7px 18px rgba(30,55,85,.05);display:flex;flex-direction:column;justify-content:center}
+.overview-label{color:var(--muted,#718198);font-size:13px;font-weight:750;line-height:1.45;margin-bottom:7px}
+.overview-card>strong{display:block;color:var(--text,#18263a);font-size:clamp(23px,2.5vw,29px);line-height:1.25;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.overview-card p{margin:5px 0 0;color:var(--muted,#718198);font-size:11px;line-height:1.5}
+.overview-card.extreme-card{min-height:132px}
+.overview-card.extreme-card>strong{font-size:24px}
+.overview-card.extreme-card>b{display:block;margin-top:5px;color:#24649b;font-size:13px;font-weight:850;line-height:1.4}
+.region-card{min-height:91px;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+.region-card b{color:var(--muted,#718198);font-size:14px}
+.region-card p{margin-top:5px}
+.region-card>strong{font-size:clamp(19px,2.2vw,24px);white-space:nowrap}
+.overview-source{margin:0;color:var(--muted,#718198);font-size:11px;line-height:1.5}
 body:not(.light) .overview-group h2{color:#edf5ff}
 body:not(.light) .overview-card{background:linear-gradient(145deg,#142940,#102238);border-color:rgba(139,177,211,.2);box-shadow:0 8px 22px rgba(0,0,0,.12)}
 body:not(.light) .overview-card>strong{color:#f0f6ff}
 body:not(.light) .overview-card.extreme-card>b{color:#78c9f3}
+body:not(.light) .overview-source{color:#a9b9cc}
 @media(max-width:540px){
- .nationwide-overview{gap:18px;margin:3px 0 12px}
- .overview-group{padding-inline:8px;box-sizing:border-box}
+ .nationwide-overview{gap:18px;margin:4px 0 14px}
+ .overview-group{padding-inline:2px;box-sizing:border-box}
+ .overview-group h2{font-size:17px;margin-bottom:9px}
+ .overview-grid{width:100%;margin-left:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .overview-card{min-height:112px;padding:11px 10px;border-radius:15px}
+ .overview-label{font-size:11px;margin-bottom:6px}
+ .overview-card>strong{font-size:22px}
+ .overview-card p{font-size:10px}
+ .overview-card.extreme-card{min-height:120px}
+ .overview-card.extreme-card>strong{font-size:21px}
+ .overview-card.extreme-card>b{font-size:12px}
+ .region-card{min-height:82px;padding:10px}
+ .region-card b{font-size:13px}
+ .region-card p{font-size:10px}
+ .region-card>strong{font-size:18px}
+ .overview-source{font-size:10px;padding:0 3px}
+}
+@media (orientation:landscape) and (max-height:600px){
+ .nationwide-overview{gap:15px;margin:4px 0 12px}
  .overview-group h2{font-size:16px;margin-bottom:8px}
- .overview-grid{width:100%;margin-left:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .overview-card{min-height:102px;padding:9px;border-radius:14px}
- .overview-label{font-size:10px;margin-bottom:5px}
+ .overview-grid{gap:8px}
+ .overview-card{min-height:96px;padding:10px 12px;border-radius:13px}
+ .overview-label{font-size:11px;margin-bottom:5px}
  .overview-card>strong{font-size:20px}
- .overview-card p{font-size:9px}
- .overview-card.extreme-card{min-height:112px}
- .overview-card.extreme-card>strong{font-size:19px}
- .overview-card.extreme-card>b{font-size:11px}
- .region-card{min-height:77px;padding:9px}
+ .overview-card p{font-size:10px;margin-top:4px}
+ .overview-card.extreme-card{min-height:102px}
+ .overview-card.extreme-card>strong{font-size:20px}
+ .overview-card.extreme-card>b{font-size:11px;margin-top:4px}
+ .region-card{min-height:78px;padding:9px}
  .region-card b{font-size:12px}
- .region-card>strong{font-size:17px}
+ .region-card p{font-size:10px}
+ .region-card>strong{font-size:18px}
 }
-
-
-/* 手機橫向：觀測卡片與字級再縮小，避免橫向畫面比例失衡 */
-@media (orientation:landscape) and (max-height:600px) {
-  .nationwide-overview {gap:16px;margin:4px 0 12px}
-  .overview-group h2 {font-size:16px;margin-bottom:8px}
-  .overview-grid {gap:8px}
-  .overview-card {min-height:96px;padding:10px 12px;border-radius:13px}
-  .overview-label {font-size:10px;margin-bottom:5px}
-  .overview-card>strong {font-size:19px}
-  .overview-card p {font-size:9px;margin-top:4px}
-  .overview-card.extreme-card {min-height:102px}
-  .overview-card.extreme-card>strong {font-size:19px}
-  .overview-card.extreme-card>b {font-size:10px;margin-top:4px}
-  .region-card {min-height:78px;padding:9px}
-  .region-card b {font-size:11px}
-  .region-card p {font-size:9px}
-  .region-card>strong {font-size:17px}
+@media (orientation:landscape) and (min-height:601px) and (max-height:800px){
+ .overview-group h2{font-size:17px}
+ .overview-card{min-height:110px;padding:12px 14px}
+ .overview-label{font-size:12px}
+ .overview-card>strong{font-size:22px}
+ .overview-card p{font-size:11px}
+ .overview-card.extreme-card{min-height:116px}
+ .overview-card.extreme-card>strong{font-size:21px}
+ .overview-card.extreme-card>b{font-size:12px}
+ .region-card{min-height:86px}
+ .region-card b{font-size:13px}
+ .region-card>strong{font-size:19px}
 }
-@media (orientation:landscape) and (min-height:601px) and (max-height:800px) {
-  .overview-group h2 {font-size:17px}
-  .overview-card {min-height:120px;padding:12px 14px}
-  .overview-label {font-size:12px}
-  .overview-card>strong {font-size:23px}
-  .overview-card p {font-size:11px}
-  .overview-card.extreme-card {min-height:126px}
-  .overview-card.extreme-card>strong {font-size:22px}
-  .overview-card.extreme-card>b {font-size:12px}
-  .region-card {min-height:90px}
-  .region-card b {font-size:13px}
-  .region-card>strong {font-size:19px}
-}
-
 </style>
 
 
@@ -1153,56 +1153,38 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
     </div>
   </section>
 
-  <!-- 即時頁面保留所在地測站的專業監測卡片 -->
-  <section class="xuan-feature-section" id="xuan-local-monitor-center" aria-label="即時氣象監測">
-    <div class="xuan-feature-heading">
-      <div><span class="xuan-kicker">LOCAL WEATHER MONITORING</span><h2>📡 即時氣象監測</h2><p>依所在地最近測站顯示紫外線、降雨、風場、氣壓與能見度觀測</p></div>
-      <span class="xuan-live-pill"><i></i> 最近測站觀測</span>
-    </div>
-    <div class="xuan-local-extra" aria-label="所在地專業監測與日照資訊">
-        <div class="xuan-local-monitor-grid" aria-label="所在地專業氣象監測">
-          <section class="xuan-local-info-card xuan-monitor-card" aria-label="紫外線監測">
-            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">UV INDEX</span><h3>☀️ 紫外線監測</h3></div><span class="xuan-local-date" id="xuan-uv-level">等待資料</span></div>
-            <div class="xuan-monitor-value"><strong id="xuan-uv-value">--</strong><span>UV 指數</span></div>
-            <p class="xuan-local-source" id="xuan-uv-meta">資料來源：中央氣象署最近測站觀測</p>
-          </section>          <section class="xuan-local-info-card xuan-monitor-card" aria-label="當地降雨監測">            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">LOCAL RAINFALL</span><h3>🌧️ 當地降雨監測</h3></div><span class="xuan-local-date" id="xuan-rain-status">等待資料</span></div>
-            <div class="xuan-monitor-value"><strong id="xuan-rain-value">--</strong><span>mm</span></div>
-            <p class="xuan-local-source" id="xuan-rain-meta">最近測站目前降雨觀測</p>
-          </section>
-          <section class="xuan-local-info-card xuan-monitor-card xuan-monitor-wide" aria-label="風場資訊">
-            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">LOCAL WIND</span><h3>💨 風場資訊</h3></div><span class="xuan-local-date" id="xuan-wind-status">即時觀測</span></div>
-            <div class="xuan-monitor-wind-grid">
-              <div class="xuan-monitor-value"><strong id="xuan-wind-direction">--</strong><span id="xuan-wind-degrees">風向</span></div>
-              <div class="xuan-monitor-value"><strong id="xuan-wind-speed">--</strong><span>平均風速 m/s</span></div>
-              <div class="xuan-monitor-value"><strong id="xuan-wind-gust">--</strong><span>最大陣風 m/s</span></div>
-            </div>
-            <p class="xuan-local-source" id="xuan-wind-meta">資料來源：中央氣象署最近測站觀測</p>
-          </section>
-          <section class="xuan-local-info-card xuan-monitor-card" aria-label="氣壓監測">
-            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">AIR PRESSURE</span><h3>📊 氣壓監測</h3></div><span class="xuan-local-date">即時觀測</span></div>
-            <div class="xuan-monitor-value"><strong id="xuan-pressure-value">--</strong><span>hPa</span></div>
-            <p class="xuan-local-source" id="xuan-pressure-meta">測站氣壓｜中央氣象署</p>
-          </section>
-          <section class="xuan-local-info-card xuan-monitor-card" aria-label="能見度監測">
-            <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">VISIBILITY</span><h3>🌫️ 能見度監測</h3></div><span class="xuan-local-date" id="xuan-visibility-status">等待資料</span></div>
-            <div class="xuan-monitor-value"><strong id="xuan-visibility-value">--</strong><span>km</span></div>
-            <p class="xuan-local-source" id="xuan-visibility-meta">資料來源：中央氣象署最近測站觀測</p>
-          </section>
-        </div>
-        <section class="xuan-local-info-card" aria-label="日出日落資訊">
-          <div class="xuan-local-info-head"><div><span class="xuan-local-kicker">SUNRISE & SUNSET</span><h3>🌅 日出日落資訊</h3></div><span class="xuan-local-date" id="xuan-sun-date">今日</span></div>
-          <div class="xuan-sun-arc" aria-hidden="true"><span>🌄</span></div>
-          <div class="xuan-sun-times">
-            <div><small>🌅 日出</small><strong id="xuan-sunrise">--:--</strong></div>
-            <div><small>🌇 日落</small><strong id="xuan-sunset">--:--</strong></div>
-          </div>
-          <div class="xuan-daylight" id="xuan-daylight">請按「重新定位」取得所在地日照資訊</div>
-          <p class="xuan-local-source" id="xuan-sun-source">日出日落：Open-Meteo 天文日照資料｜需取得定位座標</p>
-        </section>
-
-    </div>
+  <!-- 即時頁面：全台觀測概況／即時極值／各區平均氣溫 -->
+  <section class="nationwide-overview" id="xuan-local-monitor-center" aria-label="全台即時氣象觀測統計">
+    <section class="overview-group" aria-labelledby="overview-heading">
+      <h2 id="overview-heading">📊 全台觀測概況</h2>
+      <div class="overview-grid">
+        <article class="overview-card"><span class="overview-label">🌡️ 全台平均氣溫</span><strong id="overview-avg-temp">--</strong><p id="overview-temp-count">等待氣溫觀測資料</p></article>
+        <article class="overview-card"><span class="overview-label">📍 有效氣溫測站</span><strong id="overview-temp-stations">--</strong><p id="overview-total-stations">總測站 --</p></article>
+        <article class="overview-card"><span class="overview-label">🌧️ 有效雨量測站</span><strong id="overview-rain-stations">--</strong><p>具有有效雨量數值的測站</p></article>
+        <article class="overview-card"><span class="overview-label">💨 有效風速測站</span><strong id="overview-wind-stations">--</strong><p>具有有效風速數值的測站</p></article>
+      </div>
+    </section>
+    <section class="overview-group" aria-labelledby="extreme-heading">
+      <h2 id="extreme-heading">🌡️ 全台即時極值</h2>
+      <div class="overview-grid">
+        <article class="overview-card extreme-card"><span class="overview-label">🔥 最高氣溫</span><strong id="overview-max-temp">--</strong><b id="overview-max-temp-station">等待資料</b><p id="overview-max-temp-location">--</p></article>
+        <article class="overview-card extreme-card"><span class="overview-label">❄️ 最低氣溫</span><strong id="overview-min-temp">--</strong><b id="overview-min-temp-station">等待資料</b><p id="overview-min-temp-location">--</p></article>
+        <article class="overview-card extreme-card"><span class="overview-label">💨 最大陣風</span><strong id="overview-max-gust">--</strong><b id="overview-max-gust-station">等待資料</b><p id="overview-max-gust-location">--</p></article>
+        <article class="overview-card extreme-card"><span class="overview-label">🌧️ 最大雨量</span><strong id="overview-max-rain">--</strong><b id="overview-max-rain-station">等待資料</b><p id="overview-max-rain-location">--</p></article>
+      </div>
+    </section>
+    <section class="overview-group" aria-labelledby="region-heading">
+      <h2 id="region-heading">🧭 各區平均氣溫</h2>
+      <div class="overview-grid">
+        <article class="overview-card region-card"><div><b>北部</b><p id="overview-region-north-count">--</p></div><strong id="overview-region-north-temp">--°C</strong></article>
+        <article class="overview-card region-card"><div><b>中部</b><p id="overview-region-central-count">--</p></div><strong id="overview-region-central-temp">--°C</strong></article>
+        <article class="overview-card region-card"><div><b>南部</b><p id="overview-region-south-count">--</p></div><strong id="overview-region-south-temp">--°C</strong></article>
+        <article class="overview-card region-card"><div><b>東部</b><p id="overview-region-east-count">--</p></div><strong id="overview-region-east-temp">--°C</strong></article>
+        <article class="overview-card region-card"><div><b>離島</b><p id="overview-region-islands-count">--</p></div><strong id="overview-region-islands-temp">--°C</strong></article>
+      </div>
+    </section>
+    <p class="overview-source">資料來源：中央氣象署全台即時整合測站資料｜每 5 分鐘自動更新</p>
   </section>
-
 
   <!-- 官方鄉鎮預報：補齊既有 JavaScript 所需的顯示容器 -->
   <section class="xuan-feature-section" id="xuan-forecast-center" aria-label="全台鄉鎮天氣預報">
