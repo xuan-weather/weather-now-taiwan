@@ -2611,16 +2611,24 @@ async function loadWeatherData() {
     );
 
     const dataUpdatedAt = data.generatedAt || data.updatedAt || data.latestObservationAt || '';
+    const latestObservationAt = data.latestObservationAt || dataUpdatedAt;
     const updatedTimestamp = Date.parse(dataUpdatedAt);
-    const ageMs = Date.now() - updatedTimestamp;
-    const isRecent = Number.isFinite(updatedTimestamp) &&
-      ageMs >= -5 * 60 * 1000 && ageMs <= 20 * 60 * 1000;
+    const observationTimestamp = Date.parse(latestObservationAt);
+    const syncAgeMs = Date.now() - updatedTimestamp;
+    const observationAgeMs = Date.now() - observationTimestamp;
+    const syncRecent = Number.isFinite(updatedTimestamp) &&
+      syncAgeMs >= -5 * 60 * 1000 && syncAgeMs <= 20 * 60 * 1000;
+    const observationRecent = Number.isFinite(observationTimestamp) &&
+      observationAgeMs >= -5 * 60 * 1000 && observationAgeMs <= 90 * 60 * 1000;
+    const isRecent = syncRecent && observationRecent;
 
     setDataConnectionStatus(
       isRecent ? 'connected' : 'updating',
       isRecent
-        ? `即時資料已連線｜${formatTime(dataUpdatedAt)}`
-        : `資料已載入，等待最新同步｜${formatTime(dataUpdatedAt)}`
+        ? `即時資料已連線｜同步 ${formatTime(dataUpdatedAt)}`
+        : syncRecent && !observationRecent
+          ? `資料同步成功，但氣象署最新觀測延遲｜${formatTime(latestObservationAt)}`
+          : `資料同步時間異常或過期｜${formatTime(dataUpdatedAt)}`
     );
 
     if (selectedId) {
