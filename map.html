@@ -2775,7 +2775,7 @@ async function drawContinuousAqiLayer(geojson,token){
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
  const mask=ctx.getImageData(0,0,width,height).data;
  const image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width;
- const key=['aqi-official-category-bands-0-400-v4',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
+ const key=['aqi-official-png-primary-fallback-v5',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
  if(continuousAqiImageUrl&&continuousAqiDataKey===key){
   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
   continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);return;
@@ -2802,15 +2802,52 @@ async function drawContinuousAqiLayer(geojson,token){
  continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);
  const status=$('map-status');if(status)status.textContent='環境部 AQI 連續分佈圖已更新｜依 '+records.length+' 個有效空品測站內插呈現';
 }
+const MOENV_AQI_MODEL_BOUNDS=[[21.78759,119.2793],[25.43207,122.1037]];
+async function loadOfficialAqiConcentrationLayer(token){
+ const response=await fetch('data/moenv-aqi-map.json?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+ if(!response.ok)throw Error('環境部官方 AQI 圖資索引 HTTP '+response.status);
+ const manifest=await response.json();
+ if(!manifest||manifest.success!==true||typeof manifest.image!=='string'||!manifest.image)throw Error('環境部官方 AQI 圖資索引格式錯誤');
+ if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi')return false;
+ if(!map.getPane('temperatureContinuousPane'))map.createPane('temperatureContinuousPane');
+ map.getPane('temperatureContinuousPane').style.zIndex='390';
+ map.getPane('temperatureContinuousPane').style.pointerEvents='none';
+ const stamp=encodeURIComponent(manifest.publishedAt||manifest.updatedAt||'latest');
+ const imageUrl=manifest.image+(manifest.image.includes('?')?'&':'?')+'v='+stamp;
+ return await new Promise((resolve,reject)=>{
+  const overlay=L.imageOverlay(imageUrl,MOENV_AQI_MODEL_BOUNDS,{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
+  overlay.once('load',()=>{
+   if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi'){if(map.hasLayer(overlay))map.removeLayer(overlay);resolve(false);return}
+   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
+   continuousAqiLayer=overlay;
+   const status=$('map-status');if(status)status.textContent='環境部官方 AQI 指標濃度圖已更新｜發布時間 '+(manifest.publishedAt||'官方未提供');
+   resolve(true);
+  });
+  overlay.once('error',()=>{if(map.hasLayer(overlay))map.removeLayer(overlay);reject(Error('環境部官方 AQI PNG 載入失敗'))});
+  overlay.addTo(map);
+ });
+}
 async function refreshContinuousAqiLayer(){
  const token=++continuousAqiRenderToken;
  if(!map||!continuousAqiEnabled||mapMetric!=='aqi'){if(continuousAqiLayer&&map?.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);return}
  try{
-  if(!stationAqiRecords.length){const ok=await loadStationAqi();if(!ok)return}
-  if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('行政區界線圖資 HTTP '+r.status);return r.json()});
-  const geojson=await townshipGeoJsonPromise;if(token!==continuousAqiRenderToken)return;
-  await drawContinuousAqiLayer(geojson,token);
- }catch(error){console.warn('[Xuan Weather] AQI 連續分佈圖載入失敗',error);const status=$('map-status');if(status)status.textContent='AQI 連續分佈圖載入失敗：'+(error?.message||'圖資或資料錯誤')}
+  const officialLoaded=await loadOfficialAqiConcentrationLayer(token);
+  if(officialLoaded||token!==continuousAqiRenderToken)return;
+  throw Error('官方圖層尚未就緒');
+ }catch(error){
+  if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi')return;
+  console.warn('[Xuan Weather] 官方 AQI 圖資載入失敗，改用測站插值備援',error);
+  try{
+   if(!stationAqiRecords.length){const ok=await loadStationAqi();if(!ok)return}
+   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('行政區界線圖資 HTTP '+r.status);return r.json()});
+   const geojson=await townshipGeoJsonPromise;if(token!==continuousAqiRenderToken)return;
+   await drawContinuousAqiLayer(geojson,token);
+   const status=$('map-status');if(status)status.textContent='環境部官方圖資暫時無法載入，現使用測站插值備援圖';
+  }catch(fallbackError){
+   console.warn('[Xuan Weather] AQI 連續分佈備援載入失敗',fallbackError);
+   const status=$('map-status');if(status)status.textContent='AQI 濃度圖載入失敗：'+(fallbackError?.message||'圖資或資料錯誤');
+  }
+ }
 }
 async function toggleContinuousAqi(){
  continuousAqiEnabled=!continuousAqiEnabled;updateContinuousAqiToggle();
