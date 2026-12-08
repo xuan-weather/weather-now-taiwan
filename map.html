@@ -267,14 +267,26 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-labels{position:relative;display:block;flex:1;min-width:40px;height:100%;font-size:9px;line-height:1;color:#d6e4ef;font-variant-numeric:tabular-nums;padding:0}.temperature-legend-labels span{position:absolute;left:10px;white-space:nowrap;transform:translateY(-50%)}.temperature-legend-labels span.tick-label{transform:translateY(-50%)}.temperature-legend-labels i.tick-mark{position:absolute;left:-1px;width:6px;height:1px;background:#91a5b3;display:block;transform:translateY(-50%)}.temperature-legend-labels i.tick-mark.major{width:8px;left:-1px;height:1.25px;background:#8295a3}.temperature-legend-labels.rain-legend-labels{display:block;height:100%;min-width:40px}
 @media(max-height:700px){.temperature-legend-control{padding:6px}.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
 @media(max-width:700px){.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
-/* 風速／陣風圖例：與全站 Beaufort 19 級圖例一致，每級等高 */
-.temperature-legend-control.wind-legend{width:264px;max-width:calc(100vw - 28px);padding:12px 13px;border-radius:16px}
-.temperature-legend-control.wind-legend .temperature-legend-title{text-align:left;font-size:15px;margin:0 0 10px}
-.temperature-legend-control.wind-legend .temperature-legend-scale{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:stretch;gap:12px;height:auto}
-.temperature-legend-control.wind-legend .temperature-legend-gradient{width:34px;height:380px;display:flex;flex-direction:column;overflow:hidden;border-radius:7px}
+/* 風速／陣風圖例沿用氣溫圖例的卡片尺寸、字級與留白 */
+.temperature-legend-control.wind-legend{width:76px;max-width:24vw;padding:9px 8px;border-radius:11px}
+.temperature-legend-control.wind-legend .temperature-legend-title{text-align:center;font-size:11px;line-height:1.4;margin:0 0 8px;white-space:nowrap}
+.temperature-legend-control.wind-legend .temperature-legend-scale{display:flex;align-items:stretch;justify-content:center;gap:7px;height:220px}
+.temperature-legend-control.wind-legend .temperature-legend-gradient{width:14px;height:220px;flex:none;display:flex;flex-direction:column;overflow:hidden;border-radius:5px}
 .temperature-legend-control.wind-legend .temperature-legend-gradient .wind-legend-swatch{display:block;flex:1 1 0;min-height:0;width:100%}
-.temperature-legend-control.wind-legend .temperature-legend-labels{display:flex;flex-direction:column;justify-content:stretch;min-width:0;height:380px;padding:0;font-size:11px;line-height:1.15}
-.temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row{display:flex;align-items:center;flex:1 1 0;min-height:0;white-space:nowrap;color:inherit;font-variant-numeric:tabular-nums}
+.temperature-legend-control.wind-legend .temperature-legend-labels{display:flex;flex-direction:column;justify-content:stretch;flex:1;min-width:0;height:220px;padding:0;font-size:8px;line-height:1;color:inherit}
+.temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row{display:flex;align-items:center;justify-content:flex-start;flex:1 1 0;min-height:0;white-space:nowrap;gap:2px;color:inherit;font-size:8px;font-variant-numeric:tabular-nums}
+.temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row strong{font-size:8px;font-weight:700;flex:none}
+.temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row span{font-size:7px;letter-spacing:-.35px;flex:none}
+@media(max-width:700px){
+ .temperature-legend-control.wind-legend{width:76px;padding:9px 8px}
+ .temperature-legend-control.wind-legend .temperature-legend-title{font-size:11px}
+ .temperature-legend-control.wind-legend .temperature-legend-scale{height:220px;gap:7px}
+ .temperature-legend-control.wind-legend .temperature-legend-gradient{width:14px;height:220px}
+ .temperature-legend-control.wind-legend .temperature-legend-labels{height:220px;font-size:8px}
+ .temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row,
+ .temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row strong{font-size:8px}
+ .temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row span{font-size:7px}
+}
 @media(max-width:700px){
  .temperature-legend-control.wind-legend{width:250px;padding:11px 12px}
  .temperature-legend-control.wind-legend .temperature-legend-gradient{width:32px;height:342px}
@@ -2862,7 +2874,7 @@ function updateMapMetricLegend(){
   ];
   const colors=CWA_WIND_COLOR_LEVELS.slice().reverse();
   gradient.innerHTML=colors.map(color=>'<span class="wind-legend-swatch" style="background:'+color+'"></span>').join('');
-  labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong>&nbsp;&nbsp;'+range+'</div>').join('');
+  labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/\.0/g,'').replace(/\.1/g,'.1').replace(/\.2/g,'.2').replace(/\.3/g,'.3').replace(/\.4/g,'.4').replace(/\.5/g,'.5').replace(/\.6/g,'.6').replace(/\.7/g,'.7').replace(/\.8/g,'.8').replace(/\.9/g,'.9')+'</span></div>').join('');
  }else{
   gradient.innerHTML='';
   if(mapMetric==='rain'){
