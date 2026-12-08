@@ -3010,7 +3010,7 @@ function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.re
  if(mapMetric==='aqi'){
   const records=stationAqiRecords.filter(record=>{
    const county=String(cwaAirField(record,'county','County')||'');
-   return !selectedArea.name||county===selectedArea.name||county.replace('台','臺')===selectedArea.name||county.replace('臺','台')===selectedArea.name;
+   return selectedArea.type!=='city'||county===selectedArea.name||county.replace('台','臺')===selectedArea.name||county.replace('臺','台')===selectedArea.name;
   });
   records.forEach(record=>{
    const lat=Number(cwaAirField(record,'latitude','Latitude')),lon=Number(cwaAirField(record,'longitude','Longitude'));
@@ -3052,7 +3052,7 @@ async function loadStationAqi(){
  }).finally(()=>{stationAqiLoading=null});
  return stationAqiLoading;
 }
-async function selectMapMetric(metric){if(!mapMetricConfig[metric])return;mapMetric=metric;mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];updateMapMetricLegend();updateMapMetricControl();refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();if(metric==='aqi'){const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';const ok=await loadStationAqi();if(!ok){stationAqiValues=new Map();renderCwaStations([]);return}}if(cwaStations.length)renderCwaStations(cwaStations)}
+async function selectMapMetric(metric){if(!mapMetricConfig[metric])return;mapMetric=metric;mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];updateMapMetricLegend();updateMapMetricControl();refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();if(metric==='aqi'){const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';const ok=await loadStationAqi();if(!ok){stationAqiRecords=[];renderCwaStations([]);return}renderCwaStations(cwaStations);return}if(cwaStations.length)renderCwaStations(cwaStations)}
 function updateMapMarkers(){mapMarkers.forEach(m=>{if(m&&typeof m.setOpacity==='function')m.setOpacity(.95)})}
 let mainMapUserLocationMarker=null;
 let mainMapUserLocationCircle=null;
