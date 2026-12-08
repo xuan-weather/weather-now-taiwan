@@ -463,6 +463,127 @@ jobs:
           print(f"Newest observation timestamp: {max((obs_time(x) for x in merged), default='unknown')}")
           PY
 
+      - name: Reuse daily gust history published by xuan-weather
+        shell: bash
+        run: |
+          set -euo pipefail
+          summary="/tmp/xuan-weather-daily-wind-gust-summary.json"
+          url="https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/history/daily-wind-gust-summary.json"
+          if ! curl --fail --location --silent --show-error --retry 2 --retry-delay 2 "$url" -o "$summary"; then
+            echo "::warning::舊網站尚未發布今日陣風摘要；保留本網站即時累積資料。"
+            exit 0
+          fi
+          python - <<'PY'
+          import json
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          summary_path = Path("/tmp/xuan-weather-daily-wind-gust-summary.json")
+          daily_path = Path("data/cwa-wind-daily-max.json")
+          station_path = Path("data/cwa-stations.json")
+          summary = json.loads(summary_path.read_text(encoding="utf-8"))
+          daily = json.loads(daily_path.read_text(encoding="utf-8"))
+          today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+          if summary.get("date") != today or daily.get("date") != today:
+              print("History summary date does not match Taiwan today; skip backfill.")
+              raise SystemExit(0)
+
+          summary_stations = summary.get("stations")
+          if not isinstance(summary_stations, dict):
+              raise SystemExit("History summary has invalid stations object.")
+
+          current_rows = daily.get("stations")
+          if not isinstance(current_rows, list):
+              raise SystemExit("Daily wind file has invalid stations array.")
+          by_id = {
+              str(row.get("stationId")): dict(row)
+              for row in current_rows
+              if isinstance(row, dict) and row.get("stationId")
+          }
+
+          metadata = {}
+          if station_path.exists():
+              station_payload = json.loads(station_path.read_text(encoding="utf-8"))
+              records = station_payload.get("records", {}).get("Station", [])
+              if isinstance(records, list):
+                  for station in records:
+                      if not isinstance(station, dict):
+                          continue
+                      sid = str(station.get("StationId") or station.get("StationID") or "").strip()
+                      geo = station.get("GeoInfo") if isinstance(station.get("GeoInfo"), dict) else {}
+                      if sid:
+                          metadata[sid] = {
+                              "stationName": str(station.get("StationName") or ""),
+                              "county": str(geo.get("CountyName") or "").strip(),
+                              "town": str(geo.get("TownName") or "").strip()
+                          }
+
+          merged = 0
+          skipped = 0
+          for station_id, record in summary_stations.items():
+              if not isinstance(record, dict):
+                  skipped += 1
+                  continue
+              try:
+                  gust = float(record.get("dailyMaxGust"))
+              except (TypeError, ValueError):
+                  skipped += 1
+                  continue
+              if not (0 <= gust <= 80):
+                  skipped += 1
+                  continue
+
+              row = by_id.get(str(station_id))
+              if row is None:
+                  info = metadata.get(str(station_id), {})
+                  county, town = info.get("county", ""), info.get("town", "")
+                  if not county or not town:
+                      skipped += 1
+                      continue
+                  row = {
+                      "stationId": str(station_id),
+                      "stationName": info.get("stationName") or record.get("stationName") or str(station_id),
+                      "county": county,
+                      "town": town,
+                      "dailyMaxWind": None,
+                      "dailyMaxGust": None,
+                      "sources": []
+                  }
+              previous = row.get("dailyMaxGust")
+              try:
+                  row["dailyMaxGust"] = max(float(previous), gust) if previous is not None else gust
+              except (TypeError, ValueError):
+                  row["dailyMaxGust"] = gust
+              row.setdefault("sources", [])
+              if "xuan-weather rolling history" not in row["sources"]:
+                  row["sources"].append("xuan-weather rolling history")
+              row["historyBackfillAt"] = summary.get("generatedAt")
+              by_id[str(station_id)] = row
+              merged += 1
+
+          daily["stations"] = list(by_id.values())
+          daily["gustSources"] = list(dict.fromkeys(
+              list(daily.get("gustSources", [])) + ["xuan-weather rolling history (O-A0003-001 + O-A0001-001)"]
+          ))
+          daily["gustHistoryBackfill"] = {
+              "repository": "xuan-weather/xuan-weather",
+              "date": today,
+              "generatedAt": summary.get("generatedAt"),
+              "mergedStations": merged,
+              "skippedStations": skipped
+          }
+          daily["source"] = "CWA O-A0003-001 + O-A0001-001 + xuan-weather rolling history"
+          daily["updatedAt"] = datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+          daily_path.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+          print("Backfilled daily gust stations:", merged)
+          print("Skipped history stations without valid township metadata/value:", skipped)
+          print("Highest merged station daily gust:", max(
+              (float(x["dailyMaxGust"]) for x in by_id.values() if x.get("dailyMaxGust") is not None),
+              default=0
+          ), "m/s")
+          PY
+
       - name: Commit updated station data
         run: |
           git config user.name "github-actions[bot]"
