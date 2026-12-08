@@ -48,7 +48,15 @@ jobs:
               re.I
           )
           if not matches:
-              raise SystemExit("Official page did not expose an output_AQI PNG URL; keep the previous image unchanged.")
+              print("Official page length:", len(html))
+              scripts = re.findall(r'<script[^>]+src=["\']([^"\']+)', html, re.I)
+              print("Script sources:", scripts[:40])
+              for term in ("ModelSimulate", "output_AQI", "AQI", "img"):
+                  positions = [m.start() for m in re.finditer(term, html, re.I)][:5]
+                  print("HTML term", term, "positions", positions)
+                  for pos in positions[:2]:
+                      print(html[max(0, pos-180):pos+420].replace("\n", " "))
+              raise SystemExit("Official page did not expose an output_AQI PNG URL; inspect page scripts above.")
 
           folder, filename, stamp = sorted(matches, key=lambda item: item[2])[-1]
           source_url = f"https://airtw.moenv.gov.tw/ModelSimulate/{folder}/{filename}"
