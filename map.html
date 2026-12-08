@@ -2722,25 +2722,23 @@ function updateContinuousAqiToggle(){
  button.title=continuousAqiEnabled?'關閉 AQI 連續分佈圖':'顯示 AQI 連續分佈圖';
 }
 function continuousAqiStops(){
- // 依使用者提供的環境部「指標濃度圖」漸層色帶取樣；此色階獨立於測站 AQI 六級分類色碼。
+ // 環境部公開 AQI 官方分級色碼作為連續漸層錨點；濃度顯示範圍採 0–400。
+ // 官方色碼：綠 #00E600、黃 #FFFF00、橘 #FF8000、紅 #FF0000、紫 #9900CC、褐紅 #990033。
  return [
-  {value:0,color:'#499868'},{value:23.5,color:'#63A961'},
-  {value:52.5,color:'#A7C05B'},{value:82,color:'#F2DA5B'},
-  {value:111,color:'#F2C655'},{value:140,color:'#F2B050'},
-  {value:169.5,color:'#EC994D'},{value:198.5,color:'#D86742'},
-  {value:227.5,color:'#C73D3B'},{value:257,color:'#B12542'},
-  {value:286,color:'#911D5E'},{value:315.5,color:'#71157E'},
-  {value:344.5,color:'#600F85'},{value:373.5,color:'#66125F'},
-  {value:403,color:'#6F133A'},{value:432,color:'#651423'},
-  {value:461.5,color:'#4C0E1B'},{value:490.5,color:'#330913'},
-  {value:500,color:'#2A0B13'}
+  {value:0,color:'#00E600'},
+  {value:50,color:'#00E600'},
+  {value:100,color:'#FFFF00'},
+  {value:150,color:'#FF8000'},
+  {value:200,color:'#FF0000'},
+  {value:300,color:'#9900CC'},
+  {value:400,color:'#990033'}
  ];
 }
 function continuousAqiGradientCss(){
- return 'linear-gradient(to top,'+continuousAqiStops().map(stop=>stop.color+' '+(stop.value/5).toFixed(2)+'%').join(',')+')';
+ return 'linear-gradient(to top,'+continuousAqiStops().map(stop=>stop.color+' '+(stop.value/4).toFixed(2)+'%').join(',')+')';
 }
 function continuousAqiRgb(value){
- const n=Math.max(0,Math.min(500,Number(value)));
+ const n=Math.max(0,Math.min(400,Number(value)));
  const stops=continuousAqiStops();
  let index=1;while(index<stops.length&&stops[index].value<n)index++;
  const low=stops[Math.max(0,index-1)],high=stops[Math.min(index,stops.length-1)];
@@ -2777,7 +2775,7 @@ async function drawContinuousAqiLayer(geojson,token){
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
  const mask=ctx.getImageData(0,0,width,height).data;
  const image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width;
- const key=[stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
+ const key=['aqi-official-colors-0-400-v1',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
  if(continuousAqiImageUrl&&continuousAqiDataKey===key){
   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
   continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);return;
@@ -3124,7 +3122,7 @@ function addContinuousAqiLegendControl(){
   const root=L.DomUtil.create('div','continuous-aqi-legend-control');
   root.setAttribute('role','img');
   root.setAttribute('aria-label','AQI 連續濃度漸層圖例，數值範圍 0 至 500');
-  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[0,50,100,150,200,300,400,500].map(value=>'<span style="top:'+((500-value)/500*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
+  root.innerHTML='<div class="continuous-aqi-legend-title">AQI 濃度</div><div class="continuous-aqi-legend-body"><div class="continuous-aqi-gradient"></div><div class="continuous-aqi-ticks">'+[0,50,100,150,200,300,400].map(value=>'<span style="top:'+((400-value)/400*100).toFixed(2)+'%">'+value+'</span>').join('')+'</div></div>';
   root.querySelector('.continuous-aqi-gradient').style.background=continuousAqiGradientCss();
   continuousAqiLegendRoot=root;
   updateContinuousAqiLegend();
