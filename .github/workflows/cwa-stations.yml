@@ -379,41 +379,52 @@ jobs:
               daily_stations = {str(row.get("stationId")): dict(row) for row in previous_daily["stations"]
                                 if isinstance(row, dict) and row.get("stationId")}
 
-          for station in ten_min:
-              if not isinstance(station, dict):
-                  continue
-              station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
-              geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
-              county, town = str(geo.get("CountyName") or "").strip(), str(geo.get("TownName") or "").strip()
-              if not station_id or not county or not town:
-                  continue
-              weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
-              max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
-              gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
-              row = daily_stations.get(station_id, {
-                  "stationId": station_id, "stationName": str(station.get("StationName") or ""),
-                  "county": county, "town": town, "dailyMaxWind": None, "dailyMaxGust": None,
-              })
-              row["stationName"] = str(station.get("StationName") or row.get("stationName") or "")
-              row["county"], row["town"] = county, town
-              for field, raw in (("dailyMaxWind", max_mean.get("WindSpeed")),
-                                 ("dailyMaxGust", gust_info.get("PeakGustSpeed"))):
-                  if not valid_number(raw, 0, 100):
+          # Include both official CWA observation feeds for daily peak gust.
+          # Max10MinAverage exists in O-A0003, so daily mean-wind maxima remain sourced
+          # only from the 10-minute dataset; PeakGustSpeed is available in both feeds.
+          for source_name, source_rows in (("O-A0003-001", ten_min), ("O-A0001-001", hourly)):
+              for station in source_rows:
+                  if not isinstance(station, dict):
                       continue
-                  value = float(raw)
-                  old = row.get(field)
-                  try:
-                      row[field] = max(float(old), value) if old is not None else value
-                  except (TypeError, ValueError):
-                      row[field] = value
-              daily_stations[station_id] = row
+                  station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
+                  geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
+                  county, town = str(geo.get("CountyName") or "").strip(), str(geo.get("TownName") or "").strip()
+                  if not station_id or not county or not town:
+                      continue
+                  weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
+                  gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
+                  row = daily_stations.get(station_id, {
+                      "stationId": station_id, "stationName": str(station.get("StationName") or ""),
+                      "county": county, "town": town, "dailyMaxWind": None, "dailyMaxGust": None,
+                  })
+                  row["stationName"] = str(station.get("StationName") or row.get("stationName") or "")
+                  row["county"], row["town"] = county, town
+                  values_to_update = [("dailyMaxGust", gust_info.get("PeakGustSpeed"))]
+                  if source_name == "O-A0003-001":
+                      max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
+                      values_to_update.append(("dailyMaxWind", max_mean.get("WindSpeed")))
+                  for field, raw in values_to_update:
+                      if not valid_number(raw, 0, 100):
+                          continue
+                      value = float(raw)
+                      previous_value = row.get(field)
+                      try:
+                          row[field] = max(float(previous_value), value) if previous_value is not None else value
+                      except (TypeError, ValueError):
+                          row[field] = value
+                  row.setdefault("sources", [])
+                  if source_name not in row["sources"]:
+                      row["sources"].append(source_name)
+                  daily_stations[station_id] = row
 
           daily_output = {
               "success": True, "date": taiwan_today,
               "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
-              "source": "CWA O-A0003-001",
-              "windDefinition": "daily maximum of station Max10MinAverage.WindSpeed",
-              "gustDefinition": "daily maximum of station GustInfo.PeakGustSpeed",
+              "source": "CWA O-A0003-001 + O-A0001-001",
+              "windSource": "O-A0003-001",
+              "gustSources": ["O-A0003-001", "O-A0001-001"],
+              "windDefinition": "daily maximum of station Max10MinAverage.WindSpeed from O-A0003-001",
+              "gustDefinition": "daily maximum of station GustInfo.PeakGustSpeed accumulated from O-A0003-001 and O-A0001-001",
               "stations": list(daily_stations.values()),
           }
           daily_path.write_text(json.dumps(daily_output, ensure_ascii=False, separators=(",", ":")) + chr(10),
