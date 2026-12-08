@@ -3435,6 +3435,9 @@ body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 }
 .continuous-aqi-ticks{position:relative;flex:1;min-width:30px;height:calc(100% - 12px);margin:6px 0;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;box-sizing:border-box}
 .continuous-aqi-ticks span{position:absolute;left:0;transform:translateY(-50%);line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.continuous-aqi-ticks span::before{content:'';position:absolute;right:calc(100% + 7px);top:50%;width:7px;height:1px;background:currentColor;opacity:.5}
+.continuous-aqi-ticks span:first-child{transform:translateY(-50%)}
+.continuous-aqi-ticks span:last-child{transform:translateY(-50%)}
 body:not(.light-mode) .continuous-aqi-legend-control{background:rgba(13,29,45,.94);color:#f1f7fc;border-color:rgba(168,187,203,.28)}
 @media(max-width:700px){
  .continuous-aqi-legend-control{width:68px;padding:7px 6px 8px;border-radius:9px}
