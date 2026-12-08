@@ -39,7 +39,11 @@ jobs:
           with urllib.request.urlopen(request, timeout=30) as response:
               html = unescape(response.read().decode("utf-8", "replace"))
 
-          matches = re.findall(r"(?:https?://airtw\\.moenv\\.gov\\.tw)?/?ModelSimulate/(\\d{8})/(output_AQI_(\\d{14})\\.png)", html, re.I)
+          matches = re.findall(
+              r"(?:https?://airtw\.moenv\.gov\.tw)?/?ModelSimulate/([0-9]{8})/(output_AQI_([0-9]{14})\.png)",
+              html,
+              re.I
+          )
           if not matches:
               raise SystemExit("Official page did not expose an output_AQI PNG URL; keep the previous image unchanged.")
 
@@ -52,7 +56,7 @@ jobs:
           with urllib.request.urlopen(image_request, timeout=45) as response:
               image = response.read()
 
-          if len(image) < 5000 or image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+          if len(image) < 5000 or image[:8] != bytes([137, 80, 78, 71, 13, 10, 26, 10]):
               raise SystemExit(f"Official AQI image is not a valid PNG or is unexpectedly small: {len(image)} bytes")
           width, height = struct.unpack(">II", image[16:24])
           if width < 100 or height < 100:
@@ -73,7 +77,7 @@ jobs:
               "boundsSource": "MOENV air-quality model simulation specification, Taiwan main-island domain"
           }
           Path("data/moenv-aqi-map.json").write_text(
-              json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\\n",
+              json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + chr(10),
               encoding="utf-8"
           )
           print(f"Official AQI map: {source_url}")
