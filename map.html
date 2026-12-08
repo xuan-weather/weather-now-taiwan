@@ -1637,15 +1637,15 @@ body.light-mode .cwa-popup-location-row .cwa-popup-obstime>span{color:#167e91!im
 .moenv-aqi-level{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 10px;border-radius:999px;background:color-mix(in srgb,var(--aqi-pill-color,#00E600) 17%,white);border:1px solid color-mix(in srgb,var(--aqi-pill-color,#00E600) 35%,white);color:#20364e}
 .moenv-aqi-level strong{font-size:15px;font-weight:900;line-height:1.2;white-space:nowrap}
 .moenv-aqi-level small{font-size:10px;font-weight:750;color:#53677f;white-space:nowrap}
-.moenv-aqi-scale{position:relative;margin:15px 0 10px;padding-top:19px;padding-bottom:15px}
-.moenv-aqi-scale-current{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:3;white-space:nowrap}
+.moenv-aqi-scale{position:relative;display:block;width:100%;box-sizing:border-box;margin:15px 0 10px;padding:19px 0 15px}
+.moenv-aqi-scale-current{position:absolute;top:0;left:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:3;white-space:nowrap;pointer-events:none}
 .moenv-aqi-scale-current span{padding:2px 6px;border-radius:999px;background:#20364e;color:#fff;font-size:8px;font-weight:850;line-height:1.35;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .moenv-aqi-scale-current i{display:block;width:2px;height:25px;background:#20364e;position:relative}
 .moenv-aqi-scale-current i:before{content:"";position:absolute;top:-3px;left:50%;width:7px;height:7px;border:2px solid #fff;border-radius:50%;background:#20364e;transform:translateX(-50%)}
-.moenv-aqi-scale-bar{display:flex;width:100%;height:17px;overflow:hidden;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,40,60,.12)}
-.moenv-aqi-scale-ticks{position:relative;height:14px;margin-top:3px;border-top:1px solid #9aaabd}
-.moenv-aqi-scale-ticks span{position:absolute;top:1px;transform:translateX(-50%);font-size:8px;line-height:1.2;color:#60748b;font-variant-numeric:tabular-nums}
-.moenv-aqi-scale-ticks span:first-child{transform:none}
+.moenv-aqi-scale-bar{display:block;box-sizing:border-box;width:100%;height:17px;margin:0;padding:0;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,40,60,.12)}
+.moenv-aqi-scale-ticks{position:relative;display:block;box-sizing:border-box;width:100%;height:14px;margin:3px 0 0;padding:0;border-top:1px solid #9aaabd}
+.moenv-aqi-scale-ticks span{position:absolute;top:1px;display:block;width:max-content;margin:0;padding:0;transform:translateX(-50%);font-size:8px;line-height:1.2;color:#60748b;font-variant-numeric:tabular-nums;text-align:center}
+.moenv-aqi-scale-ticks span:first-child{transform:translateX(0)}
 .moenv-aqi-scale-ticks span:last-child{transform:translateX(-100%)}
 .moenv-aqi-scale-caption{margin-top:1px;text-align:center;font-size:9px;color:#718198;line-height:1.3}
 .moenv-aqi-scale-caption strong{color:#20364e;font-weight:850}
@@ -3102,7 +3102,7 @@ function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.re
    const aqiCurrentLevel=CWA_AQI_LEVELS[aqiStageIndex];
    const aqiTickLeft=(Math.max(0,Math.min(500,Number(value)))/500*100).toFixed(2)+'%';
    const aqiPillColor=cwaAqiColor(value),aqiPillText=value>=151?'#ffffff':'#173047';
-   const aqiGradient='linear-gradient(90deg,'+CWA_AQI_LEVELS.map((level,index)=>level.color+' '+([0,10,20,30,40,60,100][index])+'%').join(',')+')';
+   const aqiGradient='linear-gradient(90deg,'+CWA_AQI_LEVELS.map((level,index)=>{const starts=[0,10,20,30,40,60],ends=[9.8,19.8,29.8,39.8,59.8,100];return level.color+' '+starts[index]+'%,'+level.color+' '+ends[index]+'%'+(index<5?','+CWA_AQI_LEVELS[index+1].color+' '+(ends[index]+.4)+'%':'')}).join(',')+')';
    const aqiStageHtml='<div class="moenv-aqi-scale" aria-label="AQI 連續漸層刻度，目前數值 '+Math.round(value)+'"><div class="moenv-aqi-scale-current" style="left:'+aqiTickLeft+'"><span>AQI '+Math.round(value)+'</span><i></i></div><div class="moenv-aqi-scale-bar" style="background:'+aqiGradient+'"></div><div class="moenv-aqi-scale-ticks">'+[0,50,100,150,200,300,500].map(tick=>'<span style="left:'+(tick/500*100)+'%">'+tick+'</span>').join('')+'</div></div>';
    const popupHtml='<div class="moenv-aqi-popup"><div class="moenv-aqi-heading"><div class="moenv-aqi-name">'+escapeMapHtml(siteName)+'</div><span class="moenv-aqi-tag">環境部空品測站</span></div><div class="moenv-aqi-score"><span class="moenv-aqi-number" style="--aqi-pill-color:'+aqiPillColor+';--aqi-pill-text:'+aqiPillText+'"><small>AQI</small><strong>'+Math.round(value)+'</strong></span><span class="moenv-aqi-level" style="--aqi-pill-color:'+aqiPillColor+'"><strong>'+escapeMapHtml(cwaAqiLevel(value))+'</strong><small>'+aqiCurrentLevel.range+'</small></span></div>'+aqiStageHtml+'<div class="moenv-aqi-details">'+aqiRow('縣市',county)+aqiRow('空品狀態',aqiStatus)+aqiRow('主要污染物',pollutant)+aqiRow('PM2.5',pm25==='--'?'--':pm25+' μg/m³')+aqiRow('PM10',pm10==='--'?'--':pm10+' μg/m³')+aqiRow('發布時間',time)+'</div><div class="moenv-aqi-source">資料來源：環境部空氣品質監測資料</div></div>';
    marker.bindPopup(popupHtml,{pane:'stationPopupPane',className:'moenv-aqi-leaflet-popup',maxWidth:320,minWidth:250,closeButton:true,autoPan:true,keepInView:true});
