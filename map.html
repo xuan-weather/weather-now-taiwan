@@ -3231,4 +3231,17 @@ window.addEventListener('message',event=>{if(event.data&&event.data.type==='xuan
 }
 </style>
 
+
+<style id="moenv-aqi-popup-grid-spacing-v3">
+/* Balanced two-column AQI details to use popup width without excess blank space. */
+.moenv-aqi-details{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:12px!important;row-gap:5px!important;align-items:start!important}
+.moenv-aqi-row{display:flex!important;min-width:0!important;align-items:baseline!important;gap:5px!important;padding:3px 0!important;border-bottom:1px solid #edf1f6!important;font-size:10px!important;line-height:1.4!important}
+.moenv-aqi-row span{flex:0 0 auto!important}
+.moenv-aqi-row strong{min-width:0!important;font-size:10px!important;overflow-wrap:anywhere!important}
+.moenv-aqi-row.aqi-primary strong{font-size:14px!important}
+.moenv-aqi-row:nth-child(3),.moenv-aqi-row:nth-child(7){grid-column:1/-1!important}
+.moenv-aqi-row:nth-child(7) strong{white-space:nowrap!important}
+body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
+@media(max-width:360px){.moenv-aqi-details{column-gap:8px!important}.moenv-aqi-row{font-size:9px!important}.moenv-aqi-row strong{font-size:9px!important}}
+</style>
 </body></html>
