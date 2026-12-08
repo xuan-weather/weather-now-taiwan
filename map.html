@@ -2722,14 +2722,15 @@ function updateContinuousAqiToggle(){
  button.title=continuousAqiEnabled?'關閉 AQI 連續分佈圖':'顯示 AQI 連續分佈圖';
 }
 function continuousAqiStops(){
- // 使用指定的環境部 AQI 色碼作為連續漸層錨點，依參考濃度色帶對應 0–400。
- // 0 綠、50 黃、100 橘、150 紅、200 紫、400 暗紅；各區間逐值平滑插值。
+ // 環境部 AQI 六級顏色依指標級距排列，0–50 維持良好綠色，
+ // 50–100 黃、100–150 橘、150–200 紅、200–300 紫、300–400 暗紅，級距間平滑漸層。
  return [
   {value:0,color:'#00E600'},
-  {value:50,color:'#FFFF00'},
-  {value:100,color:'#FF8000'},
-  {value:150,color:'#FF0000'},
-  {value:200,color:'#9900CC'},
+  {value:50,color:'#00E600'},
+  {value:100,color:'#FFFF00'},
+  {value:150,color:'#FF8000'},
+  {value:200,color:'#FF0000'},
+  {value:300,color:'#9900CC'},
   {value:400,color:'#990033'}
  ];
 }
@@ -2774,7 +2775,7 @@ async function drawContinuousAqiLayer(geojson,token){
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
  const mask=ctx.getImageData(0,0,width,height).data;
  const image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width;
- const key=['aqi-continuous-user-colors-positioned-0-400-v3',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
+ const key=['aqi-official-category-bands-0-400-v4',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
  if(continuousAqiImageUrl&&continuousAqiDataKey===key){
   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
   continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);return;
