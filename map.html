@@ -277,6 +277,7 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row{display:grid;grid-template-columns:34px max-content;align-items:center;justify-content:start;flex:1 1 0;min-height:0;white-space:nowrap;gap:0;color:inherit;font-size:8px;font-variant-numeric:tabular-nums}
 .temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row strong{font-size:8px;font-weight:700;display:block;white-space:nowrap}
 .temperature-legend-control.wind-legend .temperature-legend-labels .wind-legend-row span{position:static;left:auto;top:auto;transform:none;display:block;margin:0;padding:0;font-size:7px;letter-spacing:-.35px;white-space:nowrap;text-align:left;}
+.temperature-legend-control.wind-legend .wind-legend-less-than{font-size:10px;font-weight:600;letter-spacing:0;vertical-align:baseline}
 @media(max-width:700px){
  .temperature-legend-control.wind-legend{width:max-content;max-width:calc(100vw - 28px);padding:9px 8px}
  .temperature-legend-control.wind-legend .temperature-legend-title{font-size:11px}
@@ -2880,7 +2881,7 @@ function updateMapMetricLegend(){
     blockStops.push(color+' '+start,color+' '+end);
    });
    gradient.style.background='linear-gradient(to top,'+blockStops.join(',')+')';
-   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range+'</span></div>').join('');
+   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/^</,'<span class="wind-legend-less-than">&lt;</span>')+'</span></div>').join('');
  }else{
   gradient.innerHTML='';
   if(mapMetric==='rain'){
