@@ -673,7 +673,7 @@ jobs:
               "generatedAt": now.isoformat()
           }
           daily["updatedAt"] = now.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds").replace("+00:00", "Z")
-          daily_path.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+          daily_path.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
           print("CWA history metadata files:", len(urls))
           print("CWA history files downloaded:", downloaded)
           print("Valid same-day historical gust observations:", observed)
