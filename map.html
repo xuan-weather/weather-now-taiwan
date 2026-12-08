@@ -2870,6 +2870,17 @@ let mainMapUserLocationMarker=null;
 let mainMapUserLocationCircle=null;
 function locateMapUser(button){
  if(!map)return;
+ // 定位控制項採用切換模式：再次點擊時清除定位點與精度範圍。
+ if(mainMapUserLocationMarker||mainMapUserLocationCircle){
+  if(mainMapUserLocationMarker&&map.hasLayer(mainMapUserLocationMarker))map.removeLayer(mainMapUserLocationMarker);
+  if(mainMapUserLocationCircle&&map.hasLayer(mainMapUserLocationCircle))map.removeLayer(mainMapUserLocationCircle);
+  mainMapUserLocationMarker=null;
+  mainMapUserLocationCircle=null;
+  button.classList.remove('locating');
+  button.title='定位所在地';
+  button.setAttribute('aria-label','定位所在地');
+  return;
+ }
  if(!navigator.geolocation){alert('此瀏覽器不支援所在地定位功能');return}
  button.classList.add('locating');
  button.disabled=true;
