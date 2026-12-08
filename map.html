@@ -2775,21 +2775,28 @@ async function drawContinuousAqiLayer(geojson,token){
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
  const mask=ctx.getImageData(0,0,width,height).data;
  const image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width;
- const key=['aqi-continuous-user-colors-positioned-0-500-v4',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
+ const key=['aqi-continuous-idw-radius35-fade25-0-500-v5',stationAqiUpdatedAt,selectedArea.type,selectedArea.name,records.map(x=>x.lat.toFixed(4)+','+x.lon.toFixed(4)+','+x.value).join(';')].join('|');
  if(continuousAqiImageUrl&&continuousAqiDataKey===key){
   if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
   continuousAqiLayer=L.imageOverlay(continuousAqiImageUrl,[[south,west],[north,east]],{opacity:.88,interactive:false,pane:'temperatureContinuousPane'}).addTo(map);return;
  }
+ // 僅在最近有效測站 35 km 內進行內插；25–35 km 漸淡，避免無測站區域被整片補色。
+ const AQI_MAX_INFLUENCE_KM=35,AQI_FADE_START_KM=25;
  for(let y=0;y<height;y++){
   if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi')return;
   const lat=invY(y1-(y+.5)/height*span),cos=Math.cos(lat*Math.PI/180);
   for(let x=0;x<width;x++){
    const p=(y*width+x)*4;if(mask[p+3]<80)continue;
    const lon=west+(x+.5)*lonStep,nearest=[];
-   for(const st of records){const dx=(lon-st.lon)*111.32*cos,dy=(lat-st.lat)*111.32,d=Math.hypot(dx,dy);if(nearest.length<8){nearest.push({d,value:st.value});nearest.sort((a,b)=>a.d-b.d)}else if(d<nearest[7].d){nearest[7]={d,value:st.value};nearest.sort((a,b)=>a.d-b.d)}}
+   for(const st of records){const dx=(lon-st.lon)*111.32*cos,dy=(lat-st.lat)*111.32,d=Math.hypot(dx,dy);if(d>AQI_MAX_INFLUENCE_KM)continue;if(nearest.length<8){nearest.push({d,value:st.value});nearest.sort((a,b)=>a.d-b.d)}else if(d<nearest[7].d){nearest[7]={d,value:st.value};nearest.sort((a,b)=>a.d-b.d)}}
+   // 影響半徑外不繪色，避免跨越大片無測站區域外推。
+   if(!nearest.length)continue;
    if(nearest[0].d<.08){const rgb=continuousAqiRgb(nearest[0].value);pixels[p]=rgb[0];pixels[p+1]=rgb[1];pixels[p+2]=rgb[2];pixels[p+3]=230;continue}
    let total=0,weight=0;for(const st of nearest){const w=1/Math.pow(Math.max(.35,st.d),2);total+=st.value*w;weight+=w}
-   const rgb=continuousAqiRgb(total/weight);pixels[p]=rgb[0];pixels[p+1]=rgb[1];pixels[p+2]=rgb[2];pixels[p+3]=Math.round(205*mask[p+3]/255);
+   if(!weight)continue;
+   const rgb=continuousAqiRgb(total/weight);
+   const coverage=Math.max(0,Math.min(1,(AQI_MAX_INFLUENCE_KM-nearest[0].d)/(AQI_MAX_INFLUENCE_KM-AQI_FADE_START_KM)));
+   pixels[p]=rgb[0];pixels[p+1]=rgb[1];pixels[p+2]=rgb[2];pixels[p+3]=Math.round(205*coverage*mask[p+3]/255);
   }
   if(y%4===3)await new Promise(resolve=>requestAnimationFrame(resolve));
  }
