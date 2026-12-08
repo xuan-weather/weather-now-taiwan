@@ -2461,11 +2461,11 @@ function updateLocal(station) {
     const raw = String(value ?? '').trim();
     return !!raw &&
       !['X','-99','-98','--','-'].includes(raw.toUpperCase()) &&
-      /^(?:>\\s*)?\\d+(?:\\.\\d+)?(?:\\s*-\\s*\\d+(?:\\.\\d+)?)?$/.test(raw);
+      /^(?:>\s*)?\\d+(?:\\.\\d+)?(?:\s*-\s*\\d+(?:\\.\\d+)?)?$/.test(raw);
   });
   const visibilityRaw = visibilityStation ? String(visibilityStation.visibility).trim() : '';
   const visibilityLabel = visibilityStation
-    ? visibilityRaw.replace(/\\s*-\\s*/g,'–').replace(/^>\\s*/,'>')
+    ? visibilityRaw.replace(/\s*-\s*/g,'–').replace(/^>\s*/,'>')
     : '--';
   setCardText('xuan-visibility-value', visibilityLabel);
   setCardText('xuan-visibility-status', visibilityStation ? '即時觀測' : '暫無資料');
