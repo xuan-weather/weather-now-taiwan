@@ -1345,6 +1345,7 @@ let stationMarkers = null;
 let gpsMarker = null;
 let gpsAccuracyCircle = null;
 let mapMetric = 'temperature';
+let xuanDailyTownWindEnabled=false,xuanDailyTownGustEnabled=false,xuanDailyWindLayer=null,xuanDailyWindPayload=null,xuanDailyWindFetchedAt=0;
 let locating = false;
 let autoLocationRequested = false;
 let markerClusterReady = false;
@@ -1710,6 +1711,14 @@ function ensureMapStyles() {
     .xuan-map-settings-control.base-open .xuan-map-settings-menu,.xuan-map-settings-control.metric-open .xuan-map-metric-menu{display:grid;gap:4px}
     .xuan-map-settings-menu b,.xuan-map-metric-menu b{font-size:11px;padding:5px 7px;color:#58758b}
     .xuan-map-settings-menu button,.xuan-map-metric-menu button{border:1px solid transparent;border-radius:8px;background:transparent;color:#2b465d;text-align:left;padding:8px 9px;font-size:11px}
+    .xuan-map-settings-menu .xuan-daily-town-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:38px;margin-top:4px;border:1px solid #d5e3ec;border-radius:9px;background:#f4f8fb;font-weight:700}
+    .xuan-map-settings-menu .xuan-daily-town-toggle[hidden]{display:none!important}
+    .xuan-daily-town-toggle i{width:30px;height:17px;flex:none;border-radius:99px;background:#aab9c5;position:relative}
+    .xuan-daily-town-toggle i:after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:white;transition:transform .18s}
+    .xuan-daily-town-toggle[aria-pressed="true"] i{background:#1599a7}
+    .xuan-daily-town-toggle[aria-pressed="true"] i:after{transform:translateX(13px)}
+    body:not(.light) .xuan-map-settings-menu .xuan-daily-town-toggle{background:#1b3349;color:#e7f3ff;border-color:#36516a}
+
     .xuan-map-settings-menu button.active,.xuan-map-metric-menu button.active{background:#e5f2f8;border-color:#a8cbdc;color:#145b7a;font-weight:800}
     .xuan-current-basemap{font-size:9px;color:#71889a;padding:3px 7px}
     .xuan-white-boundary-map{background:#eaf3f8!important}
@@ -2099,13 +2108,65 @@ function xuanUpdateBasemapControl() {
   root.querySelectorAll('[data-xuan-basemap]').forEach(b=>b.classList.toggle('active',b.dataset.xuanBasemap===xuanActiveBasemap));
   const label=root.querySelector('.xuan-current-basemap');if(label)label.textContent=xuanActiveBasemap;
 }
+const XUAN_DAILY_WIND_URL='./data/cwa-wind-daily-max.json';
+async function xuanLoadDailyWindData(){
+ if(xuanDailyWindPayload&&Date.now()-xuanDailyWindFetchedAt<5*60*1000)return xuanDailyWindPayload;
+ const response=await fetch(XUAN_DAILY_WIND_URL+'?t='+Date.now(),{cache:'no-store'});
+ if(!response.ok)throw Error('日最大風資料 HTTP '+response.status);
+ const payload=await response.json();
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ if(payload.date!==today||!Array.isArray(payload.stations))throw Error('今日鄉鎮日最大風資料尚未建立');
+ xuanDailyWindPayload=payload;xuanDailyWindFetchedAt=Date.now();return payload;
+}
+function xuanFeatureCounty(feature){
+ const p=feature?.properties||{},key=Object.keys(p).find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i.test(k));
+ return String((key&&p[key])||'').trim().replace(/[台臺]/g,'臺').replace(/\s/g,'');
+}
+async function xuanRefreshDailyTownWind(){
+ if(!weatherMap)return;
+ const active=mapMetric==='wind'?xuanDailyTownWindEnabled:mapMetric==='gust'?xuanDailyTownGustEnabled:false;
+ if(!active){if(xuanDailyWindLayer&&weatherMap.hasLayer(xuanDailyWindLayer))weatherMap.removeLayer(xuanDailyWindLayer);return}
+ try{
+  const payload=await xuanLoadDailyWindData(),field=mapMetric==='wind'?'dailyMaxWind':'dailyMaxGust',stats=new Map();
+  (payload.stations||[]).forEach(row=>{
+   const county=String(row.county||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),town=String(row.town||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),value=Number(row[field]);
+   if(!county||!town||!Number.isFinite(value)||value<0)return;
+   const key=county+'|'+town,item=stats.get(key)||{sum:0,count:0};item.sum+=value;item.count++;stats.set(key,item);
+  });
+  const values=new Map();stats.forEach((v,k)=>values.set(k,v.sum/v.count));
+  if(!xuanTownGeoPromise)xuanTownGeoPromise=fetch(XUAN_TOWNSHIP_GEO,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
+  const geo=await xuanTownGeoPromise;
+  if(!weatherMap.getPane('xuanDailyWindPane')){const pane=weatherMap.createPane('xuanDailyWindPane');pane.style.zIndex='365';pane.style.pointerEvents='none'}
+  const style=feature=>{
+   const key=xuanFeatureCounty(feature)+'|'+String(xuanTownName(feature)).replace(/[台臺]/g,'臺').replace(/\s/g,''),value=values.get(key);
+   return Number.isFinite(value)?{fillColor:getWindSpeedColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false}:{fillColor:'#d9dee3',fillOpacity:0,color:'transparent',opacity:0,weight:0,interactive:false};
+  };
+  if(!xuanDailyWindLayer)xuanDailyWindLayer=L.geoJSON(geo,{pane:'xuanDailyWindPane',style,interactive:false});
+  else xuanDailyWindLayer.setStyle(style);
+  const stillActive=mapMetric==='wind'?xuanDailyTownWindEnabled:mapMetric==='gust'?xuanDailyTownGustEnabled:false;
+  if(stillActive){if(!weatherMap.hasLayer(xuanDailyWindLayer))xuanDailyWindLayer.addTo(weatherMap);xuanDailyWindLayer.bringToBack()}
+  else if(weatherMap.hasLayer(xuanDailyWindLayer))weatherMap.removeLayer(xuanDailyWindLayer);
+  const status=document.getElementById('map-status');if(status)status.textContent='日最大鄉鎮'+(field==='dailyMaxWind'?'平均風':'陣風')+'填色已更新｜'+payload.date+'｜'+values.size+' 個鄉鎮有資料';
+ }catch(error){console.warn('[Xuan Weather] 日最大鄉鎮風場載入失敗',error);const status=document.getElementById('map-status');if(status)status.textContent='日最大鄉鎮風場資料暫時無法載入：'+error.message}
+}
+function xuanUpdateDailyTownWindToggles(){
+ const wind=document.querySelector('[data-daily-town-wind]'),gust=document.querySelector('[data-daily-town-gust]');
+ if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(xuanDailyTownWindEnabled));wind.innerHTML='日最大鄉鎮平均風<i aria-hidden="true"></i>'}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(xuanDailyTownGustEnabled));gust.innerHTML='日最大鄉鎮陣風<i aria-hidden="true"></i>'}
+}
+function xuanToggleDailyTownWind(kind){
+ if(kind==='wind')xuanDailyTownWindEnabled=!xuanDailyTownWindEnabled;else xuanDailyTownGustEnabled=!xuanDailyTownGustEnabled;
+ xuanUpdateDailyTownWindToggles();xuanRefreshDailyTownWind();
+}
 function xuanAddMapControls() {
   const control=L.control({position:'topright'});
   control.onAdd=function(){
     const root=L.DomUtil.create('div','xuan-map-settings-control');
-    root.innerHTML='<div class="xuan-map-control-row"><button type="button" class="xuan-map-settings-trigger" aria-label="地圖設定" title="地圖設定">☷</button><button type="button" class="xuan-map-layers-trigger" aria-label="底圖圖層" title="選擇底圖">▱</button><button type="button" class="xuan-map-metric-trigger" aria-label="觀測項目" title="切換觀測項目">🌡️ 氣溫⌄</button></div><div class="xuan-map-settings-menu"><b>地圖底圖</b><button data-xuan-basemap="標準地圖">標準地圖</button><button data-xuan-basemap="行政區界線">行政區界線白地圖</button><button data-xuan-basemap="衛星影像">衛星影像</button><div class="xuan-current-basemap"></div></div><div class="xuan-map-metric-menu"><b>選擇地圖觀測項目</b><button data-xuan-metric="temperature">🌡️ 氣溫</button><button data-xuan-metric="rain">🌧️ 雨量</button><button data-xuan-metric="feels">🌡️ 體感溫度</button><button data-xuan-metric="humidity">💧 濕度</button><button data-xuan-metric="wind">💨 風速</button><button data-xuan-metric="gust">🌬️ 陣風</button><button data-xuan-metric="aqi">😷 空氣 AQI</button></div>';
+    root.innerHTML='<div class="xuan-map-control-row"><button type="button" class="xuan-map-settings-trigger" aria-label="地圖設定" title="地圖設定">☷</button><button type="button" class="xuan-map-layers-trigger" aria-label="底圖圖層" title="選擇底圖">▱</button><button type="button" class="xuan-map-metric-trigger" aria-label="觀測項目" title="切換觀測項目">🌡️ 氣溫⌄</button></div><div class="xuan-map-settings-menu"><b>地圖底圖</b><button data-xuan-basemap="標準地圖">標準地圖</button><button data-xuan-basemap="行政區界線">行政區界線白地圖</button><button data-xuan-basemap="衛星影像">衛星影像</button><div class="xuan-current-basemap"></div><button type="button" class="xuan-daily-town-toggle" data-daily-town-wind hidden aria-pressed="false">日最大鄉鎮平均風<i aria-hidden="true"></i></button><button type="button" class="xuan-daily-town-toggle" data-daily-town-gust hidden aria-pressed="false">日最大鄉鎮陣風<i aria-hidden="true"></i></button></div><div class="xuan-map-metric-menu"><b>選擇地圖觀測項目</b><button data-xuan-metric="temperature">🌡️ 氣溫</button><button data-xuan-metric="rain">🌧️ 雨量</button><button data-xuan-metric="feels">🌡️ 體感溫度</button><button data-xuan-metric="humidity">💧 濕度</button><button data-xuan-metric="wind">💨 風速</button><button data-xuan-metric="gust">🌬️ 陣風</button><button data-xuan-metric="aqi">😷 空氣 AQI</button></div>';
     L.DomEvent.disableClickPropagation(root);
     const baseMenu=root.querySelector('.xuan-map-settings-menu'),metricMenu=root.querySelector('.xuan-map-metric-menu');
+    root.querySelector('[data-daily-town-wind]').addEventListener('click',()=>xuanToggleDailyTownWind('wind'));
+    root.querySelector('[data-daily-town-gust]').addEventListener('click',()=>xuanToggleDailyTownWind('gust'));
     const openBase=()=>{root.classList.toggle('base-open');root.classList.remove('metric-open')};
     root.querySelector('.xuan-map-settings-trigger').addEventListener('click',openBase);
     root.querySelector('.xuan-map-layers-trigger').addEventListener('click',openBase);
@@ -2114,9 +2175,11 @@ function xuanAddMapControls() {
     root.querySelectorAll('[data-xuan-metric]').forEach(b=>b.addEventListener('click',()=>{mapMetric=b.dataset.xuanMetric;updateMapLegend();xuanUpdateMetricButtons();root.classList.remove('metric-open');if(mapMetric==='aqi')loadXuanStationAqi().then(drawMarkers);else drawMarkers()}));
     return root;
   };
-  control.addTo(weatherMap);xuanUpdateBasemapControl();xuanUpdateMetricButtons();
+  control.addTo(weatherMap);xuanUpdateBasemapControl();xuanUpdateMetricButtons();xuanUpdateDailyTownWindToggles();
 }
 function xuanUpdateMetricButtons() {
+  xuanUpdateDailyTownWindToggles();
+  xuanRefreshDailyTownWind();
   document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('active',b.dataset.map===mapMetric));
   document.querySelectorAll('[data-xuan-metric]').forEach(b=>b.classList.toggle('active',b.dataset.xuanMetric===mapMetric));
   const trigger=document.querySelector('.xuan-map-metric-trigger');
@@ -2644,6 +2707,7 @@ async function loadWeatherData() {
     }
 
     drawMarkers();
+    if(xuanDailyTownWindEnabled||xuanDailyTownGustEnabled)xuanRefreshDailyTownWind();
 
     console.log(
       `Xuan Weather：成功載入 ${stations.length} 個整合測站`
