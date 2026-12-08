@@ -2751,7 +2751,6 @@ async function drawContinuousAqiLayer(geojson,token){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  const project=coord=>[(coord[0]-west)/(east-west)*width,(y1-mercY(coord[1]))/span*height];
- const ring=>{};
  const fillRing=ring=>{if(!Array.isArray(ring)||ring.length<4)return;ctx.beginPath();ring.forEach((coord,j)=>{const p=project(coord);if(j===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1])});ctx.closePath();ctx.fill()};
  const fillGeometry=g=>{if(!g)return;if(g.type==='Polygon')fillRing(g.coordinates?.[0]);else if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>fillRing(poly?.[0]));else if(g.type==='GeometryCollection')g.geometries.forEach(fillGeometry)};
  ctx.fillStyle='#fff';(geojson.features||[]).forEach(f=>fillGeometry(f.geometry));
