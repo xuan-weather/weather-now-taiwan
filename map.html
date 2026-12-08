@@ -1616,44 +1616,46 @@ body.light-mode .cwa-popup-location-row .cwa-popup-obstime>span{color:#167e91!im
 <style id="moenv-aqi-popup-layout">
 .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content-wrapper{
  background:#fff!important;color:#1b3047!important;border:1px solid #d9e4ef!important;
- border-radius:16px!important;box-shadow:0 12px 32px rgba(18,42,70,.2)!important;
+ border-radius:13px!important;box-shadow:0 8px 22px rgba(18,42,70,.18)!important;
 }
 .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-tip{background:#fff!important}
 .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content{
- width:290px!important;max-width:calc(100vw - 76px)!important;
- margin:14px!important;line-height:1.45!important;
+ width:232px!important;max-width:calc(100vw - 88px)!important;
+ margin:10px!important;line-height:1.35!important;
 }
 .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-close-button{
- color:#718198!important;font-size:23px!important;top:8px!important;right:9px!important;
+ color:#718198!important;font-size:20px!important;top:5px!important;right:6px!important;
 }
 .moenv-aqi-popup{width:100%;min-width:0;font-family:'Noto Sans TC',sans-serif;color:#20364e}
-.moenv-aqi-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:0 23px 10px 0;border-bottom:1px solid #e5edf5}
-.moenv-aqi-name{font-size:17px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
-.moenv-aqi-tag{font-size:9px;font-weight:700;color:#397b9b;background:#eaf5fb;border-radius:999px;padding:4px 8px;white-space:nowrap}
-.moenv-aqi-score{display:flex;align-items:center;gap:10px;margin:11px 0;padding:10px 12px;border-radius:11px;background:#f4f7fb;border:1px solid #e5edf5}
-.moenv-aqi-score strong{font-size:30px;line-height:1;font-weight:850;color:var(--aqi-color,#64748b);font-variant-numeric:tabular-nums}
-.moenv-aqi-score span{font-size:13px;font-weight:800;color:#344b64}
-.moenv-aqi-details{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
-.moenv-aqi-row{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;gap:8px;padding:8px 2px;border-bottom:1px solid #edf1f5;min-width:0}
-.moenv-aqi-row:last-child{border-bottom:0}
-.moenv-aqi-row span{font-size:11px;color:#718198;white-space:nowrap}
-.moenv-aqi-row strong{font-size:12px;color:#20364e;font-weight:700;text-align:right;overflow-wrap:anywhere;min-width:0}
-.moenv-aqi-source{margin-top:9px;padding-top:8px;border-top:1px solid #e5edf5;font-size:9px;line-height:1.5;color:#8292a5}
-@media(max-width:420px){
- .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content{width:270px!important;max-width:calc(100vw - 70px)!important;margin:12px!important}
- .moenv-aqi-name{font-size:16px}
- .moenv-aqi-row{grid-template-columns:80px minmax(0,1fr);padding:7px 1px}
-}
+.moenv-aqi-heading{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:0 18px 7px 0;border-bottom:1px solid #e5edf5}
+.moenv-aqi-name{font-size:14px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.moenv-aqi-tag{font-size:8px;font-weight:700;color:#397b9b;background:#eaf5fb;border-radius:999px;padding:3px 6px;white-space:nowrap}
+.moenv-aqi-score{display:flex;align-items:center;gap:8px;margin:7px 0;padding:7px 9px;border-radius:9px;background:#f4f7fb;border:1px solid #e5edf5}
+.moenv-aqi-score strong{font-size:24px;line-height:1;font-weight:850;color:var(--aqi-color,#64748b);font-variant-numeric:tabular-nums}
+.moenv-aqi-score span{font-size:11px;font-weight:800;color:#344b64}
+.moenv-aqi-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.moenv-aqi-row{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:37px;padding:5px 6px;border:1px solid #e8eef4;border-radius:7px;background:#f8fafc}
+.moenv-aqi-row:last-child{grid-column:1 / -1;min-height:32px}
+.moenv-aqi-row span{font-size:9px;color:#718198;white-space:nowrap}
+.moenv-aqi-row strong{font-size:10px;color:#20364e;font-weight:750;text-align:left;overflow-wrap:anywhere;min-width:0;line-height:1.3}
+.moenv-aqi-source{margin-top:7px;padding-top:6px;border-top:1px solid #e5edf5;font-size:8px;line-height:1.35;color:#8292a5}
 body:not(.light-mode) .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content-wrapper{background:#13263a!important;color:#eaf2fa!important;border-color:#3a536b!important}
 body:not(.light-mode) .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-tip{background:#13263a!important}
 body:not(.light-mode) .moenv-aqi-popup{color:#eaf2fa}
 body:not(.light-mode) .moenv-aqi-heading{border-color:#344b61}
 body:not(.light-mode) .moenv-aqi-tag{background:#1c4055;color:#9bd8ee}
 body:not(.light-mode) .moenv-aqi-score{background:#1b3045;border-color:#38516a}
-body:not(.light-mode) .moenv-aqi-score span,body:not(.light-mode) .moenv-aqi-row strong{color:#eaf2fa}
-body:not(.light-mode) .moenv-aqi-row{border-color:#30465c}
+body:not(.light-mode) .moenv-aqi-score span{color:#eaf2fa}
+body:not(.light-mode) .moenv-aqi-row{background:#192f45;border-color:#344b61}
 body:not(.light-mode) .moenv-aqi-row span,body:not(.light-mode) .moenv-aqi-source{color:#a8bacb}
+body:not(.light-mode) .moenv-aqi-row strong{color:#eaf2fa}
 body:not(.light-mode) .moenv-aqi-source{border-color:#344b61}
+@media(max-width:420px){
+ .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content{width:218px!important;max-width:calc(100vw - 82px)!important;margin:9px!important}
+ .moenv-aqi-name{font-size:13px}
+ .moenv-aqi-row{min-height:35px;padding:4px 5px}
+ .moenv-aqi-row strong{font-size:9px}
+}
 </style>
 </head>
 <body class="map-only">
