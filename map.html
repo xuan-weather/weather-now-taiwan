@@ -1126,13 +1126,6 @@ body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-weather-label{color:#71808e}
 
-/* AQI 連續分布圖例：數值刻度依 0–500 線性位置精準對齊 */
-.temperature-legend-control.aqi-legend .aqi-continuous-legend{width:100%;margin-top:11px;padding-top:9px;border-top:1px solid rgba(130,155,175,.28)}
-.temperature-legend-control.aqi-legend .aqi-continuous-title{font-size:10px;font-weight:700;line-height:1.4;margin-bottom:7px;color:inherit}
-.temperature-legend-control.aqi-legend .aqi-continuous-bar{height:10px;width:100%;border-radius:999px;border:1px solid rgba(40,60,70,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-.temperature-legend-control.aqi-legend .aqi-continuous-ticks{position:relative;height:17px;margin-top:5px;border-top:1px solid rgba(130,155,175,.55);font-size:9px;font-variant-numeric:tabular-nums;color:var(--muted,#718198)}
-.temperature-legend-control.aqi-legend .aqi-continuous-ticks span{position:absolute;top:4px;white-space:nowrap;line-height:1}
-body.light-mode .temperature-legend-control.aqi-legend .aqi-continuous-ticks{border-top-color:#9aabb8;color:#607387}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -3065,9 +3058,7 @@ function updateMapMetricLegend(){
  labels.classList.toggle('rain-legend-labels',mapMetric==='rain');
  if(mapMetric==='aqi'){
   gradient.style.background='none';
-  const aqiTicks=[0,50,100,150,200,300,500];
-  const aqiGradient='linear-gradient(to right,#00E600 0%,#FFFF00 10%,#FF8000 20%,#FF0000 30%,#9900CC 40%,#990033 60%,#990033 100%)';
-  labels.innerHTML='<div class="aqi-legend-rows">'+CWA_AQI_LEVELS.slice().reverse().map(level=>'<div class="aqi-legend-row"><i class="aqi-legend-dot" style="background:'+level.color+'"></i><strong>'+level.name+'</strong><span>'+level.range+'</span></div>').join('')+'</div><div class="aqi-continuous-legend"><div class="aqi-continuous-title">連續 AQI 分布</div><div class="aqi-continuous-bar" style="background:'+aqiGradient+'"></div><div class="aqi-continuous-ticks">'+aqiTicks.map(value=>'<span style="left:'+(value/500*100)+'%;transform:translateX('+(value===0?'0':value===500?'-100%':'-50%')+')">'+value+'</span>').join('')+'</div></div>';
+  labels.innerHTML='<div class="aqi-legend-rows">'+CWA_AQI_LEVELS.slice().reverse().map(level=>'<div class="aqi-legend-row"><i class="aqi-legend-dot" style="background:'+level.color+'"></i><strong>'+level.name+'</strong><span>'+level.range+'</span></div>').join('')+'</div>';
  }else if(isWind){
   const rows=[
    ['17+級','≥61.3'],['17級','56.1–61.2'],['16級','51.0–56.0'],
