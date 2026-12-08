@@ -3206,4 +3206,29 @@ window.addEventListener('message',event=>{if(event.data&&event.data.type==='xuan
 .leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime>span,.leaflet-popup:has(.cwa-popup) .cwa-popup-location-row .cwa-popup-obstime>strong{display:inline!important;flex:none!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
 </style>
 
+
+
+<style id="moenv-aqi-popup-compact-v2">
+/* Compact AQI popup: narrower and shorter while preserving every reading and the scale. */
+.leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content-wrapper{border-radius:11px!important}
+.leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content{width:232px!important;max-width:calc(100vw - 84px)!important;margin:8px!important;line-height:1.32!important}
+.moenv-aqi-heading{gap:5px;padding:0 17px 5px 0;margin-bottom:5px}
+.moenv-aqi-name{font-size:13px}
+.moenv-aqi-tag{font-size:7px;padding:2px 5px}
+.moenv-aqi-row{gap:5px;padding:1px 0;font-size:10px;line-height:1.35}
+.moenv-aqi-row strong{font-size:10px}
+.moenv-aqi-row.aqi-primary strong{font-size:14px}
+.moenv-aqi-scale{margin:6px 0 0;padding:13px 0 12px}
+.moenv-aqi-scale-current span{font-size:7px;padding:2px 4px}
+.moenv-aqi-scale-current i{height:14px}
+.moenv-aqi-scale-bar{height:10px}
+.moenv-aqi-scale-ticks{height:11px;margin-top:2px}
+.moenv-aqi-scale-ticks span{font-size:7px}
+.moenv-aqi-source{margin-top:4px;padding-top:4px;font-size:7px}
+@media(max-width:420px){
+ .leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content{width:220px!important;max-width:calc(100vw - 72px)!important;margin:7px!important}
+ .moenv-aqi-row,.moenv-aqi-row strong{font-size:10px}
+}
+</style>
+
 </body></html>
