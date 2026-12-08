@@ -3065,7 +3065,7 @@ function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.re
    const pm10=String(cwaAirField(record,'pm10','PM10')||'--');
    const o3=String(cwaAirField(record,'o3','O3')||'--');
    const aqiStatus=String(cwaAirField(record,'status','Status')||cwaAqiLevel(value));
-   const aqiRow=(label,val,extra='')=>'<div class="moenv-aqi-row '+extra+'"><span>'+label+'：</span><strong>'+escapeMapHtml(val||'--')+'</strong></div>';
+   const aqiRow=(label,val,extra='')=>'<div class="moenv-aqi-row '+extra+'"><span>'+label+'：</span><strong'+(extra==='aqi-primary'?' style="color:'+cwaAqiColor(value)+'"':'')+'>'+escapeMapHtml(val||'--')+'</strong></div>';
    const aqiStage=CWA_AQI_LEVELS.findIndex(level=>value>=level.min&&value<=level.max);
    const aqiStageIndex=aqiStage<0?(value>500?5:0):aqiStage;
    const aqiCurrentLevel=CWA_AQI_LEVELS[aqiStageIndex];
