@@ -1,0 +1,103 @@
+name: Sync Official MOENV AQI Concentration Map
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moenv-official-aqi-map-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch the latest official AQI concentration PNG
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          import struct
+          import urllib.request
+          from datetime import datetime
+          from pathlib import Path
+          from html import unescape
+
+          page_url = "https://airtw.moenv.gov.tw/cht/Default.aspx"
+          request = urllib.request.Request(
+              page_url,
+              headers={"User-Agent": "Mozilla/5.0 (compatible; XuanWeather/1.0)", "Cache-Control": "no-cache"}
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              html = unescape(response.read().decode("utf-8", "replace"))
+
+          matches = re.findall(r"(?:https?://airtw\\.moenv\\.gov\\.tw)?/?ModelSimulate/(\\d{8})/(output_AQI_(\\d{14})\\.png)", html, re.I)
+          if not matches:
+              raise SystemExit("Official page did not expose an output_AQI PNG URL; keep the previous image unchanged.")
+
+          folder, filename, stamp = sorted(matches, key=lambda item: item[2])[-1]
+          source_url = f"https://airtw.moenv.gov.tw/ModelSimulate/{folder}/{filename}"
+          image_request = urllib.request.Request(
+              source_url,
+              headers={"User-Agent": "Mozilla/5.0 (compatible; XuanWeather/1.0)", "Referer": page_url}
+          )
+          with urllib.request.urlopen(image_request, timeout=45) as response:
+              image = response.read()
+
+          if len(image) < 5000 or image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+              raise SystemExit(f"Official AQI image is not a valid PNG or is unexpectedly small: {len(image)} bytes")
+          width, height = struct.unpack(">II", image[16:24])
+          if width < 100 or height < 100:
+              raise SystemExit(f"Official AQI image dimensions are invalid: {width}x{height}")
+
+          published = datetime.strptime(stamp, "%Y%m%d%H%M%S").strftime("%Y-%m-%d %H:%M:%S")
+          Path("assets").mkdir(parents=True, exist_ok=True)
+          Path("data").mkdir(parents=True, exist_ok=True)
+          Path("assets/moenv-aqi-concentration.png").write_bytes(image)
+          manifest = {
+              "success": True,
+              "image": "assets/moenv-aqi-concentration.png",
+              "publishedAt": published,
+              "sourceUrl": source_url,
+              "imageWidth": width,
+              "imageHeight": height,
+              "bounds": [[21.78759, 119.2793], [25.43207, 122.1037]],
+              "boundsSource": "MOENV air-quality model simulation specification, Taiwan main-island domain"
+          }
+          Path("data/moenv-aqi-map.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\\n",
+              encoding="utf-8"
+          )
+          print(f"Official AQI map: {source_url}")
+          print(f"Published: {published}; image: {width}x{height}; bytes: {len(image)}")
+          PY
+
+      - name: Commit updated official map
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/moenv-aqi-concentration.png data/moenv-aqi-map.json
+          if git diff --cached --quiet; then
+            echo "Official AQI map is unchanged"
+            exit 0
+          fi
+          git commit -m "chore: sync official MOENV AQI concentration map"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "Official AQI map synced successfully"
+              exit 0
+            fi
+            echo "Push race (attempt $attempt/5); retrying"
+            sleep 3
+          done
+          echo "Unable to push official AQI map after 5 attempts"
+          exit 1
