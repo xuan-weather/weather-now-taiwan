@@ -1635,14 +1635,19 @@ body.light-mode .cwa-popup-location-row .cwa-popup-obstime>span{color:#167e91!im
 .moenv-aqi-score-meta{display:flex;flex-direction:column;gap:4px;padding-left:16px;border-left:2px solid #d8e2ed}
 .moenv-aqi-score-meta span{font-size:16px;font-weight:850;color:#20364e}
 .moenv-aqi-score-meta small{font-size:11px;font-weight:650;color:#718198}
-.moenv-aqi-scale{position:relative;margin:2px 0 10px;padding-top:13px}
-.moenv-aqi-scale-arrow{position:absolute;top:0;transform:translateX(-50%);font-size:13px;line-height:12px;color:#20364e;z-index:2;text-shadow:0 1px 2px rgba(255,255,255,.9)}
-.moenv-aqi-scale-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:21px;overflow:hidden;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(20,40,60,.12)}
-.moenv-aqi-scale-segment{display:flex;align-items:center;justify-content:center;min-width:0;background:var(--stage-color);color:#182b40}
-.moenv-aqi-scale-segment:nth-child(n+4){color:#fff}
-.moenv-aqi-scale-segment span{font-size:7px;font-weight:850;white-space:nowrap;letter-spacing:-.3px}
-.moenv-aqi-scale-segment.is-current{outline:2px solid #20364e;outline-offset:-2px;filter:saturate(1.08)}
-.moenv-aqi-scale-caption{margin-top:4px;text-align:center;font-size:9px;color:#718198;line-height:1.3}
+.moenv-aqi-scale{position:relative;margin:15px 0 10px;padding-top:19px;padding-bottom:15px}
+.moenv-aqi-scale-current{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:3;white-space:nowrap}
+.moenv-aqi-scale-current span{padding:2px 6px;border-radius:999px;background:#20364e;color:#fff;font-size:8px;font-weight:850;line-height:1.35;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.moenv-aqi-scale-current i{display:block;width:2px;height:25px;background:#20364e;position:relative}
+.moenv-aqi-scale-current i:before{content:"";position:absolute;top:-3px;left:50%;width:7px;height:7px;border:2px solid #fff;border-radius:50%;background:#20364e;transform:translateX(-50%)}
+.moenv-aqi-scale-bar{display:flex;width:100%;height:17px;overflow:hidden;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(20,40,60,.12)}
+.moenv-aqi-scale-segment{display:block;min-width:0;background:var(--stage-color)}
+.moenv-aqi-scale-segment.is-current{box-shadow:inset 0 0 0 2px #20364e;filter:saturate(1.12)}
+.moenv-aqi-scale-ticks{position:relative;height:14px;margin-top:3px;border-top:1px solid #9aaabd}
+.moenv-aqi-scale-ticks span{position:absolute;top:1px;transform:translateX(-50%);font-size:8px;line-height:1.2;color:#60748b;font-variant-numeric:tabular-nums}
+.moenv-aqi-scale-ticks span:first-child{transform:none}
+.moenv-aqi-scale-ticks span:last-child{transform:translateX(-100%)}
+.moenv-aqi-scale-caption{margin-top:1px;text-align:center;font-size:9px;color:#718198;line-height:1.3}
 .moenv-aqi-scale-caption strong{color:#20364e;font-weight:850}
 .moenv-aqi-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .moenv-aqi-row{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:37px;padding:5px 6px;border:1px solid #e8eef4;border-radius:7px;background:#f8fafc}
@@ -1658,7 +1663,11 @@ body:not(.light-mode) .moenv-aqi-tag{background:#1c4055;color:#9bd8ee}
 body:not(.light-mode) .moenv-aqi-score{background:#1b3045;border-color:#38516a}
 body:not(.light-mode) .moenv-aqi-score-meta span{color:#eaf2fa}
 body:not(.light-mode) .moenv-aqi-score-meta small{color:#b9c9d8}
-body:not(.light-mode) .moenv-aqi-scale-arrow{color:#f1f6fb;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+body:not(.light-mode) .moenv-aqi-scale-current span{background:#eaf2fa;color:#13263a}
+body:not(.light-mode) .moenv-aqi-scale-current i{background:#eaf2fa}
+body:not(.light-mode) .moenv-aqi-scale-current i:before{background:#eaf2fa;border-color:#13263a}
+body:not(.light-mode) .moenv-aqi-scale-ticks{border-color:#637b92}
+body:not(.light-mode) .moenv-aqi-scale-ticks span{color:#b9c9d8}
 body:not(.light-mode) .moenv-aqi-scale-caption{color:#b9c9d8}
 body:not(.light-mode) .moenv-aqi-scale-caption strong{color:#f1f6fb}
 body:not(.light-mode) .moenv-aqi-score{background:#1b3045;border-color:#38516a}
@@ -3091,9 +3100,10 @@ function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.re
    const aqiStage=CWA_AQI_LEVELS.findIndex(level=>value>=level.min&&value<=level.max);
    const aqiStageIndex=aqiStage<0?(value>500?5:0):aqiStage;
    const aqiCurrentLevel=CWA_AQI_LEVELS[aqiStageIndex];
-   const aqiStageArrowLeft=((aqiStageIndex+.5)/CWA_AQI_LEVELS.length*100).toFixed(2)+'%';
+   const aqiTickLeft=(Math.max(0,Math.min(500,Number(value)))/500*100).toFixed(2)+'%';
    const aqiPillColor=cwaAqiColor(value);
-   const aqiStageHtml='<div class="moenv-aqi-scale" aria-label="AQI 六級色階，目前位於'+aqiCurrentLevel.name+'"><div class="moenv-aqi-scale-arrow" style="left:'+aqiStageArrowLeft+'">▼</div><div class="moenv-aqi-scale-bar">'+CWA_AQI_LEVELS.map((level,index)=>'<div class="moenv-aqi-scale-segment'+(index===aqiStageIndex?' is-current':'')+'" style="--stage-color:'+level.color+'" title="'+level.name+' '+level.range+'"><span>'+(['良好','普通','敏感','不健康','非常','危害'][index])+'</span></div>').join('')+'</div><div class="moenv-aqi-scale-caption">目前級別：<strong>'+aqiCurrentLevel.name+'</strong>（'+aqiCurrentLevel.range+'）</div></div>';
+   const aqiScaleWidths=[10,10,10,10,20,40];
+   const aqiStageHtml='<div class="moenv-aqi-scale" aria-label="AQI 刻度色階，目前數值 '+Math.round(value)+'，位於'+aqiCurrentLevel.name+'"><div class="moenv-aqi-scale-current" style="left:'+aqiTickLeft+'"><span>AQI '+Math.round(value)+'</span><i></i></div><div class="moenv-aqi-scale-bar">'+CWA_AQI_LEVELS.map((level,index)=>'<div class="moenv-aqi-scale-segment'+(index===aqiStageIndex?' is-current':'')+'" style="--stage-color:'+level.color+';flex:'+aqiScaleWidths[index]+'" title="'+level.name+' '+level.range+'"></div>').join('')+'</div><div class="moenv-aqi-scale-ticks">'+[0,50,100,150,200,300,500].map(tick=>'<span style="left:'+(tick/500*100)+'%">'+tick+'</span>').join('')+'</div><div class="moenv-aqi-scale-caption">目前級別：<strong>'+aqiCurrentLevel.name+'</strong>（'+aqiCurrentLevel.range+'）</div></div>';
    const popupHtml='<div class="moenv-aqi-popup"><div class="moenv-aqi-heading"><div class="moenv-aqi-name">'+escapeMapHtml(siteName)+'</div><span class="moenv-aqi-tag">環境部空品測站</span></div><div class="moenv-aqi-score"><strong style="color:'+aqiPillColor+'">'+Math.round(value)+'</strong><div class="moenv-aqi-score-meta"><span>'+escapeMapHtml(cwaAqiLevel(value))+'</span><small>AQI '+aqiCurrentLevel.range+'</small></div></div>'+aqiStageHtml+'<div class="moenv-aqi-details">'+aqiRow('縣市',county)+aqiRow('空品狀態',aqiStatus)+aqiRow('主要污染物',pollutant)+aqiRow('PM2.5',pm25==='--'?'--':pm25+' μg/m³')+aqiRow('PM10',pm10==='--'?'--':pm10+' μg/m³')+aqiRow('發布時間',time)+'</div><div class="moenv-aqi-source">資料來源：環境部空氣品質監測資料</div></div>';
    marker.bindPopup(popupHtml,{pane:'stationPopupPane',className:'moenv-aqi-leaflet-popup',maxWidth:320,minWidth:250,closeButton:true,autoPan:true,keepInView:true});
    mapMarkers.push(marker);
