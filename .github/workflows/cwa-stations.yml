@@ -43,6 +43,7 @@ jobs:
           import json
           from pathlib import Path
           from datetime import datetime, timezone
+          from zoneinfo import ZoneInfo
 
           INVALID = {"X", "-99", "-98", "--", "-"}
 
@@ -365,6 +366,59 @@ jobs:
               print(f"  {field}: {env_attached[field]} stations ({env_borrowed[field]} borrowed from nearby stations)")
           print("Maximum nearby-station distance: 50 km; observation-time difference: at most 3 hours")
 
+          # Aggregate daily station maxima from the recurring five-minute CWA snapshots.
+          # Wind uses the maximum 10-minute mean; gust uses the reported peak gust.
+          taiwan_today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+          daily_path = Path("data/cwa-wind-daily-max.json")
+          try:
+              previous_daily = json.loads(daily_path.read_text(encoding="utf-8"))
+          except (FileNotFoundError, json.JSONDecodeError):
+              previous_daily = {}
+          daily_stations = {}
+          if previous_daily.get("date") == taiwan_today and isinstance(previous_daily.get("stations"), list):
+              daily_stations = {str(row.get("stationId")): dict(row) for row in previous_daily["stations"]
+                                if isinstance(row, dict) and row.get("stationId")}
+
+          for station in ten_min:
+              if not isinstance(station, dict):
+                  continue
+              station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
+              geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
+              county, town = str(geo.get("CountyName") or "").strip(), str(geo.get("TownName") or "").strip()
+              if not station_id or not county or not town:
+                  continue
+              weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
+              max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
+              gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
+              row = daily_stations.get(station_id, {
+                  "stationId": station_id, "stationName": str(station.get("StationName") or ""),
+                  "county": county, "town": town, "dailyMaxWind": None, "dailyMaxGust": None,
+              })
+              row["stationName"] = str(station.get("StationName") or row.get("stationName") or "")
+              row["county"], row["town"] = county, town
+              for field, raw in (("dailyMaxWind", max_mean.get("WindSpeed")),
+                                 ("dailyMaxGust", gust_info.get("PeakGustSpeed"))):
+                  if not valid_number(raw, 0, 100):
+                      continue
+                  value = float(raw)
+                  old = row.get(field)
+                  try:
+                      row[field] = max(float(old), value) if old is not None else value
+                  except (TypeError, ValueError):
+                      row[field] = value
+              daily_stations[station_id] = row
+
+          daily_output = {
+              "success": True, "date": taiwan_today,
+              "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+              "source": "CWA O-A0003-001",
+              "windDefinition": "daily maximum of station Max10MinAverage.WindSpeed",
+              "gustDefinition": "daily maximum of station GustInfo.PeakGustSpeed",
+              "stations": list(daily_stations.values()),
+          }
+          daily_path.write_text(json.dumps(daily_output, ensure_ascii=False, separators=(",", ":")) + chr(10),
+                                encoding="utf-8")
+
           merged = list(selected.values())
           if not merged:
               raise SystemExit("No stations with valid CWA temperature or daily-rain observations found")
@@ -402,13 +456,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cwa-stations.json
+          git add data/cwa-stations.json data/cwa-wind-daily-max.json
           if git diff --cached --quiet; then
             echo "CWA station data unchanged"
             exit 0
           fi
           # Keep the freshly downloaded CWA snapshot while aligning with remote main.
           cp data/cwa-stations.json /tmp/cwa-stations.json
+          cp data/cwa-wind-daily-max.json /tmp/cwa-wind-daily-max.json
 
           # Another workflow or manual update may advance main between checkout and push.
           # Rebase by rebuilding the data-only commit on top of the latest remote main.
@@ -416,7 +471,8 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/cwa-stations.json data/cwa-stations.json
-            git add data/cwa-stations.json
+            cp /tmp/cwa-wind-daily-max.json data/cwa-wind-daily-max.json
+            git add data/cwa-stations.json data/cwa-wind-daily-max.json
 
             if git diff --cached --quiet; then
               echo "CWA station data already up to date on remote main"
