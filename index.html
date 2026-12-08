@@ -2393,18 +2393,20 @@ function updateLocal(station) {
       if (node) node.textContent = value;
     });
   };
-  const originLat = Number.isFinite(gpsPosition?.lat) ? gpsPosition.lat : station.lat;
-  const originLon = Number.isFinite(gpsPosition?.lon) ? gpsPosition.lon : station.lon;
+  // 所有專業監測卡片一律以真實 GPS 座標為距離中心，不以最近氣溫測站座標代替 GPS。
+  const originLat = Number(gpsPosition?.lat);
+  const originLon = Number(gpsPosition?.lon);
+  const hasGpsOrigin = Number.isFinite(originLat) && Number.isFinite(originLon);
   const nearestValidStation = (key, isValid) => {
-    if (!Number.isFinite(originLat) || !Number.isFinite(originLon)) return null;
+    if (!hasGpsOrigin) return null;
     return stations
-      .filter(item => item.lat !== null && item.lon !== null && isValid(item[key]))
-      .map(item => ({...item,distance:distanceKm(originLat,originLon,item.lat,item.lon)}))
+      .filter(item => Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lon)) && isValid(item[key]))
+      .map(item => ({...item,distance:distanceKm(originLat,originLon,Number(item.lat),Number(item.lon))}))
       .sort((a,b) => a.distance-b.distance)[0] || null;
   };
   const sourceText = item => item
-    ? `中央氣象署｜${item.name}｜${formatTime(item.time)}`
-    : '附近測站目前無有效觀測資料';
+    ? `中央氣象署｜${item.county || ''}${item.town ? '・'+item.town : ''}｜${item.name}｜距 GPS ${item.distance.toFixed(1)} 公里｜${formatTime(item.time)}`
+    : hasGpsOrigin ? 'GPS 附近目前無有效觀測資料' : '尚未取得 GPS 定位';
 
   const uvStation = nearestValidStation('uvIndex', value =>
     Number.isFinite(value) && value >= 0 && value <= 20
