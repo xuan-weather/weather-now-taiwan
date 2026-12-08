@@ -2722,7 +2722,19 @@ function updateContinuousAqiToggle(){
  button.title=continuousAqiEnabled?'關閉 AQI 連續分佈圖':'顯示 AQI 連續分佈圖';
 }
 function continuousAqiStops(){
- return CWA_AQI_LEVELS.map(level=>({value:level.min,color:level.color})).concat([{value:500,color:CWA_AQI_LEVELS[CWA_AQI_LEVELS.length-1].color}]);
+ // 依使用者提供的環境部「指標濃度圖」漸層色帶取樣；此色階獨立於測站 AQI 六級分類色碼。
+ return [
+  {value:0,color:'#499868'},{value:23.5,color:'#63A961'},
+  {value:52.5,color:'#A7C05B'},{value:82,color:'#F2DA5B'},
+  {value:111,color:'#F2C655'},{value:140,color:'#F2B050'},
+  {value:169.5,color:'#EC994D'},{value:198.5,color:'#D86742'},
+  {value:227.5,color:'#C73D3B'},{value:257,color:'#B12542'},
+  {value:286,color:'#911D5E'},{value:315.5,color:'#71157E'},
+  {value:344.5,color:'#600F85'},{value:373.5,color:'#66125F'},
+  {value:403,color:'#6F133A'},{value:432,color:'#651423'},
+  {value:461.5,color:'#4C0E1B'},{value:490.5,color:'#330913'},
+  {value:500,color:'#2A0B13'}
+ ];
 }
 function continuousAqiGradientCss(){
  return 'linear-gradient(to top,'+continuousAqiStops().map(stop=>stop.color+' '+(stop.value/5).toFixed(2)+'%').join(',')+')';
@@ -3387,7 +3399,7 @@ body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 .continuous-aqi-legend-body{height:190px;display:flex;align-items:stretch;justify-content:center;gap:7px}
 .continuous-aqi-gradient{
  width:15px;height:100%;border-radius:5px;
- background:linear-gradient(to top,#00E600 0%,#FFFF00 10.2%,#FF8000 20.2%,#FF0000 30.2%,#9900CC 40.2%,#990033 60.2%,#990033 100%);
+ background:linear-gradient(to top,#499868 0%,#63A961 4.7%,#A7C05B 10.5%,#F2DA5B 16.4%,#F2C655 22.2%,#F2B050 28%,#EC994D 33.9%,#D86742 39.7%,#C73D3B 45.5%,#B12542 51.4%,#911D5E 57.2%,#71157E 63.1%,#600F85 68.9%,#66125F 74.7%,#6F133A 80.6%,#651423 86.4%,#4C0E1B 92.3%,#330913 98.1%,#2A0B13 100%);
  box-shadow:inset 0 0 0 1px rgba(20,40,55,.12)
 }
 .continuous-aqi-ticks{position:relative;flex:1;min-width:27px;height:100%;font-size:9px;font-weight:650;font-variant-numeric:tabular-nums}
