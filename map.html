@@ -2812,12 +2812,16 @@ function windDistributionColor(value){
  return CWA_WIND_COLOR_LEVELS[CWA_WIND_COLOR_LEVELS.length-1];
 }
 function windDistributionGradient(){
- const max=61.3,stops=[];let lower=0;
+ const max=61.3,stops=[];
+ let lower=0;
  CWA_WIND_COLOR_LEVELS.forEach((color,i)=>{
   const upper=i<CWA_WIND_COLOR_UPPER.length?CWA_WIND_COLOR_UPPER[i]:max;
-  const from=(lower/max*100).toFixed(3),to=(upper/max*100).toFixed(3);
-  stops.push(color+' '+from+'%',color+' '+to+'%');lower=upper;
+  const center=((lower+upper)/2/max*100).toFixed(3);
+  stops.push(color+' '+center+'%');
+  lower=upper;
  });
+ stops.unshift(CWA_WIND_COLOR_LEVELS[0]+' 0%');
+ stops.push(CWA_WIND_COLOR_LEVELS[CWA_WIND_COLOR_LEVELS.length-1]+' 100%');
  return 'linear-gradient(to top,'+stops.join(',')+')';
 }
 function temperatureDistributionGradient(){return 'linear-gradient(to top,'+CWA_TEMP_COLOR_STOPS.map(([v,c])=>c+' '+(v/40*100).toFixed(2)+'%').join(',')+')'}
@@ -2868,8 +2872,8 @@ function updateMapMetricLegend(){
    ['6級','10.8–13.8'],['5級','8.0–10.7'],['4級','5.5–7.9'],
    ['3級','3.4–5.4'],['2級','1.6–3.3'],['1級','0.3–1.5'],['0級','<0.3']
   ];
-  const colors=CWA_WIND_COLOR_LEVELS.slice().reverse();
-  gradient.innerHTML=colors.map(color=>'<span class="wind-legend-swatch" style="background:'+color+'"></span>').join('');
+  gradient.innerHTML='';
+  gradient.style.background=windDistributionGradient();
   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/\.0/g,'').replace(/\.1/g,'.1').replace(/\.2/g,'.2').replace(/\.3/g,'.3').replace(/\.4/g,'.4').replace(/\.5/g,'.5').replace(/\.6/g,'.6').replace(/\.7/g,'.7').replace(/\.8/g,'.8').replace(/\.9/g,'.9')+'</span></div>').join('');
  }else{
   gradient.innerHTML='';
