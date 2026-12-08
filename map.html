@@ -2873,8 +2873,14 @@ function updateMapMetricLegend(){
    ['3級','3.4–5.4'],['2級','1.6–3.3'],['1級','0.3–1.5'],['0級','<0.3']
   ];
   gradient.innerHTML='';
-  gradient.style.background=windDistributionGradient();
-  labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/\.0/g,'').replace(/\.1/g,'.1').replace(/\.2/g,'.2').replace(/\.3/g,'.3').replace(/\.4/g,'.4').replace(/\.5/g,'.5').replace(/\.6/g,'.6').replace(/\.7/g,'.7').replace(/\.8/g,'.8').replace(/\.9/g,'.9')+'</span></div>').join('');
+   const blockStops=[];
+   CWA_WIND_COLOR_LEVELS.forEach((color,index)=>{
+    const start=(index/CWA_WIND_COLOR_LEVELS.length*100).toFixed(4)+'%';
+    const end=((index+1)/CWA_WIND_COLOR_LEVELS.length*100).toFixed(4)+'%';
+    blockStops.push(color+' '+start,color+' '+end);
+   });
+   gradient.style.background='linear-gradient(to top,'+blockStops.join(',')+')';
+   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/\.0/g,'').replace(/\.1/g,'.1').replace(/\.2/g,'.2').replace(/\.3/g,'.3').replace(/\.4/g,'.4').replace(/\.5/g,'.5').replace(/\.6/g,'.6').replace(/\.7/g,'.7').replace(/\.8/g,'.8').replace(/\.9/g,'.9')+'</span></div>').join('');
  }else{
   gradient.innerHTML='';
   if(mapMetric==='rain'){
