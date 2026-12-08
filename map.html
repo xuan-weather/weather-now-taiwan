@@ -1633,6 +1633,11 @@ body.light-mode .cwa-popup-location-row .cwa-popup-obstime>span{color:#167e91!im
 .moenv-aqi-score{display:flex;align-items:center;gap:8px;margin:7px 0;padding:7px 9px;border-radius:9px;background:#f4f7fb;border:1px solid #e5edf5}
 .moenv-aqi-score strong{font-size:24px;line-height:1;font-weight:850;color:var(--aqi-color,#64748b);font-variant-numeric:tabular-nums}
 .moenv-aqi-score span{font-size:11px;font-weight:800;color:#344b64}
+/* 淺色模式下避免普通級黃色 AQI 數字與白底對比不足 */
+body.light-mode .moenv-aqi-score{border-left:4px solid var(--aqi-color,#64748b);padding-left:7px}
+body.light-mode .moenv-aqi-score strong{color:#24364b!important}
+body.light-mode .moenv-aqi-score span{color:#24364b!important}
+
 .moenv-aqi-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .moenv-aqi-row{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:37px;padding:5px 6px;border:1px solid #e8eef4;border-radius:7px;background:#f8fafc}
 .moenv-aqi-row:last-child{grid-column:1 / -1;min-height:32px}
