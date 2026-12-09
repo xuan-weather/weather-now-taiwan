@@ -946,6 +946,7 @@ jobs:
           cp data/cwa-stations.json /tmp/cwa-stations.json
           cp data/cwa-wind-daily-max.json /tmp/cwa-wind-daily-max.json
           cp data/cwa-wind-township-audit.json /tmp/cwa-wind-township-audit.json
+          cp data/cwa-wind-10min-gust-history.json /tmp/cwa-wind-10min-gust-history.json
 
           # Another workflow or manual update may advance main between checkout and push.
           # Rebase by rebuilding the data-only commit on top of the latest remote main.
@@ -955,7 +956,8 @@ jobs:
             cp /tmp/cwa-stations.json data/cwa-stations.json
             cp /tmp/cwa-wind-daily-max.json data/cwa-wind-daily-max.json
             cp /tmp/cwa-wind-township-audit.json data/cwa-wind-township-audit.json
-            git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json
+            cp /tmp/cwa-wind-10min-gust-history.json data/cwa-wind-10min-gust-history.json
+            git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json
 
             if git diff --cached --quiet; then
               echo "CWA station data already up to date on remote main"
