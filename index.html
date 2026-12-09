@@ -2131,12 +2131,12 @@ async function xuanRefreshDailyTownWind(){
     if(response.ok){
      const audit=await response.json();
      if(audit.date===payload.date){
-      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\\d{2}:00$/.test(key)).sort();
+      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\d{2}:00$/.test(key)).sort();
       const rows=audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
       rows.forEach(row=>{
-       const county=String(row.county||'').replace(/[台臺]/g,'臺').replace(/\\s/g,''),town=String(row.town||'').replace(/[台臺]/g,'臺').replace(/\\s/g,''),value=Number(row.maxGust);
+       const county=String(row.county||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),town=String(row.town||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),value=Number(row.maxGust);
        const key=county+'|'+town;
-       if(county&&town&&Number.isFinite(value)&&value>=0&&value<=100&&!(selectedArea.type==='city'&&county!==String(selectedArea.name).replace(/[台臺]/g,'臺').replace(/\\s/g,''))&&!values.has(key))values.set(key,value);
+       if(county&&town&&Number.isFinite(value)&&value>=0&&value<=100&&!(selectedArea.type==='city'&&county!==String(selectedArea.name).replace(/[台臺]/g,'臺').replace(/\s/g,''))&&!values.has(key))values.set(key,value);
       });
      }
     }
@@ -2486,11 +2486,11 @@ function updateLocal(station) {
     const raw = String(value ?? '').trim();
     return !!raw &&
       !['X','-99','-98','--','-'].includes(raw.toUpperCase()) &&
-      /^(?:>\\s*)?\\d+(?:\\.\\d+)?(?:\\s*-\\s*\\d+(?:\\.\\d+)?)?$/.test(raw);
+      /^(?:>\s*)?\d+(?:\\.\d+)?(?:\s*-\s*\d+(?:\\.\d+)?)?$/.test(raw);
   }, true);
   const visibilityRaw = visibilityStation ? String(visibilityStation.visibility).trim() : '';
   const visibilityLabel = visibilityStation
-    ? visibilityRaw.replace(/\\s*-\\s*/g,'–').replace(/^>\\s*/,'>')
+    ? visibilityRaw.replace(/\s*-\s*/g,'–').replace(/^>\s*/,'>')
     : '無觀測資料';
   setCardText('xuan-visibility-value', visibilityLabel);
   setCardText('xuan-visibility-status', visibilityStation ? '即時觀測' : '無觀測資料');
