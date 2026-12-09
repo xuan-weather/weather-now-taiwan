@@ -2451,13 +2451,13 @@ function updateLocal(station) {
     ? sourceText(pressureStation)
     : `中央氣象署｜${station.county || ''}｜本縣市目前無有效氣壓觀測資料`);
 
-  // 能見度同樣限 GPS 所屬縣市；若氣象署沒有有效值，明確顯示「無觀測資料」，不拿其他縣市資料代替。
+  // 能見度依 GPS 座標搜尋附近所有測站，選最近且有有效觀測值者；若附近都缺測則明確顯示無觀測資料。
   const visibilityStation = nearestValidStation('visibility', value => {
     const raw = String(value ?? '').trim();
     return !!raw &&
       !['X','-99','-98','--','-'].includes(raw.toUpperCase()) &&
       /^(?:>\\s*)?\\d+(?:\\.\\d+)?(?:\\s*-\\s*\\d+(?:\\.\\d+)?)?$/.test(raw);
-  }, true);
+  });
   const visibilityRaw = visibilityStation ? String(visibilityStation.visibility).trim() : '';
   const visibilityLabel = visibilityStation
     ? visibilityRaw.replace(/\\s*-\\s*/g,'–').replace(/^>\\s*/,'>')
@@ -2466,7 +2466,7 @@ function updateLocal(station) {
   setCardText('xuan-visibility-status', visibilityStation ? '即時觀測' : '無觀測資料');
   setCardText('xuan-visibility-meta', visibilityStation
     ? sourceText(visibilityStation)
-    : '中央氣象署目前未提供本縣市有效能見度觀測資料');
+    : '中央氣象署附近測站目前無有效能見度觀測資料');
 
   const status = $('#gps-status');
   if (status) {
