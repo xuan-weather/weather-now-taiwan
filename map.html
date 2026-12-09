@@ -2457,6 +2457,7 @@ function addRadarTimelineControl(){
  };
  control.addTo(map);updateRadarTimelineControl();
 }
+async function refreshRadarEchoLayer(force=false){
  if(!map)return;
  if(mapMetric!=='radar'){
   if(radarEchoLayer&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);
