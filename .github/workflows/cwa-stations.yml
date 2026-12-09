@@ -380,6 +380,60 @@ jobs:
               daily_stations = {str(row.get("stationId")): dict(row) for row in previous_daily["stations"]
                                 if isinstance(row, dict) and row.get("stationId")}
 
+          # Persist every distinct 10-minute O-A0003 snapshot as it arrives.
+          # The CWA History API does not list O-A0003-001, so this rolling daily archive
+          # preserves the live 10-minute gust peaks for exact same-period comparisons.
+          gust_snapshot_path = Path("data/cwa-wind-10min-gust-history.json")
+          try:
+              gust_snapshot_payload = json.loads(gust_snapshot_path.read_text(encoding="utf-8"))
+          except (FileNotFoundError, json.JSONDecodeError):
+              gust_snapshot_payload = {}
+          if gust_snapshot_payload.get("date") != taiwan_today:
+              gust_snapshot_payload = {"date": taiwan_today, "stations": {}}
+          gust_snapshot_stations = gust_snapshot_payload.setdefault("stations", {})
+          for station in ten_min:
+              if not isinstance(station, dict):
+                  continue
+              sid = str(station.get("StationId") or station.get("StationID") or "").strip()
+              stamp = obs_time(station)
+              weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
+              gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
+              raw_gust = gust_info.get("PeakGustSpeed")
+              if not sid or not stamp.startswith(taiwan_today) or not valid_number(raw_gust, 0, 100):
+                  continue
+              try:
+                  gust_value = float(raw_gust)
+              except (TypeError, ValueError):
+                  continue
+              geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
+              snapshot_row = gust_snapshot_stations.setdefault(sid, {
+                  "stationId": sid,
+                  "stationName": str(station.get("StationName") or sid),
+                  "county": str(geo.get("CountyName") or "").strip(),
+                  "town": str(geo.get("TownName") or "").strip(),
+                  "observations": {}
+              })
+              snapshot_row["stationName"] = str(station.get("StationName") or snapshot_row.get("stationName") or sid)
+              snapshot_row["county"] = str(geo.get("CountyName") or snapshot_row.get("county") or "").strip()
+              snapshot_row["town"] = str(geo.get("TownName") or snapshot_row.get("town") or "").strip()
+              previous_gust = snapshot_row["observations"].get(stamp)
+              snapshot_row["observations"][stamp] = max(float(previous_gust), gust_value) if previous_gust is not None else gust_value
+          all_snapshot_times = [
+              stamp for row in gust_snapshot_stations.values()
+              for stamp in row.get("observations", {}).keys()
+          ]
+          gust_snapshot_payload["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+          gust_snapshot_payload["coverage"] = {
+              "firstObservationAt": min(all_snapshot_times) if all_snapshot_times else None,
+              "lastObservationAt": max(all_snapshot_times) if all_snapshot_times else None,
+              "stationCount": len(gust_snapshot_stations),
+              "observationCount": len(all_snapshot_times)
+          }
+          gust_snapshot_path.write_text(
+              json.dumps(gust_snapshot_payload, ensure_ascii=False, separators=(",", ":")) + chr(10),
+              encoding="utf-8"
+          )
+
           def gust_hour_bucket(station):
               stamp = obs_time(station)
               if not stamp.startswith(taiwan_today) or len(stamp) < 13:
@@ -773,54 +827,103 @@ jobs:
           daily["updatedAt"] = now.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds").replace("+00:00", "Z")
           daily_path.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
 
-          # Build an auditable same-period township comparison table for every hour.
-          # The CWA official daily map uses a midnight-to-display-time accumulation window.
-          def township_maxima_for_period(end_hour, source_filter=None):
-              cutoff = f"{today}T{end_hour:02d}"
-              town_max = {}
-              station_count = 0
-              for row in rows.values():
-                  hourly_by_source = row.get("gustHourlyMaxima", {})
-                  if not isinstance(hourly_by_source, dict):
-                      continue
-                  station_max = None
-                  for source_name, hour_values in hourly_by_source.items():
-                      if source_filter == "history:*" and not source_name.startswith("history:"):
+          # Build same-period township comparisons using the archived live 10-minute
+          # snapshots plus the hourly historical source. O-A0003 history is not exposed
+          # by CWA History API, so its coverage starts with the first persisted live snapshot.
+          try:
+              snapshot_payload = json.loads(Path("data/cwa-wind-10min-gust-history.json").read_text(encoding="utf-8"))
+          except (FileNotFoundError, json.JSONDecodeError):
+              snapshot_payload = {"date": today, "stations": {}}
+          snapshot_stations = snapshot_payload.get("stations", {}) if snapshot_payload.get("date") == today else {}
+
+          def collect_station_maxima(end_hour, include_history=True, include_live=True):
+              cutoff = f"{today}T{end_hour:02d}:00:00"
+              maxima = {}
+              metadata = {}
+              if include_history:
+                  for row in rows.values():
+                      hourly_by_source = row.get("gustHourlyMaxima", {})
+                      if not isinstance(hourly_by_source, dict):
                           continue
-                      if source_filter and source_filter != "history:*" and source_name != source_filter:
-                          continue
-                      if not isinstance(hour_values, dict):
-                          continue
-                      for hour_key, raw_value in hour_values.items():
+                      station_max = None
+                      for source_name, hour_values in hourly_by_source.items():
+                          if not source_name.startswith("history:") or not isinstance(hour_values, dict):
+                              continue
+                          for hour_key, raw_value in hour_values.items():
+                              value = valid_gust(raw_value)
+                              if value is None or hour_key > cutoff[:13]:
+                                  continue
+                              station_max = max(station_max, value) if station_max is not None else value
+                      sid = str(row.get("stationId") or "")
+                      if sid and station_max is not None:
+                          maxima[sid] = station_max
+                          metadata[sid] = {"county": row.get("county", ""), "town": row.get("town", "")}
+              if include_live:
+                  for sid, snapshot in snapshot_stations.items():
+                      station_max = None
+                      for stamp, raw_value in (snapshot.get("observations") or {}).items():
                           value = valid_gust(raw_value)
-                          if value is None or not (today + "T00" <= hour_key <= cutoff):
+                          if value is None or not stamp.startswith(today) or stamp[:19] > cutoff:
                               continue
                           station_max = max(station_max, value) if station_max is not None else value
-                  if station_max is None:
+                      # Include already accumulated live hourly maxima, including earlier
+                      # hours captured before the new exact-snapshot archive was introduced.
+                      row = rows.get(sid, {})
+                      for source_name, hour_values in (row.get("gustHourlyMaxima") or {}).items():
+                          if source_name != "O-A0003-001" or not isinstance(hour_values, dict):
+                              continue
+                          for hour_key, raw_value in hour_values.items():
+                              value = valid_gust(raw_value)
+                              if value is not None and hour_key <= cutoff[:13]:
+                                  station_max = max(station_max, value) if station_max is not None else value
+                      if station_max is not None:
+                          maxima[sid] = max(maxima.get(sid, station_max), station_max)
+                          metadata[sid] = {
+                              "county": snapshot.get("county") or row.get("county", ""),
+                              "town": snapshot.get("town") or row.get("town", "")
+                          }
+              return maxima, metadata
+
+          def summarize_townships(maxima, metadata):
+              town_max = {}
+              station_counts = {}
+              for sid, value in maxima.items():
+                  info = metadata.get(sid, {})
+                  county, town = info.get("county", ""), info.get("town", "")
+                  if not county or not town:
                       continue
-                  station_count += 1
-                  town_key = (row.get("county", ""), row.get("town", ""))
-                  town_max[town_key] = max(town_max.get(town_key, -1), station_max)
+                  key = (county, town)
+                  town_max[key] = max(town_max.get(key, -1), value)
+                  station_counts[key] = station_counts.get(key, 0) + 1
               return {
-                  "validStations": station_count,
+                  "validStations": len(maxima),
                   "townships": [
-                      {"county": county, "town": town, "maxGust": value}
+                      {"county": county, "town": town, "maxGust": value, "stationCount": station_counts[(county, town)]}
                       for (county, town), value in sorted(town_max.items())
                   ]
               }
 
           hourly_periods = {}
           for end_hour in range(0, now.hour + 1):
+              history_values, history_meta = collect_station_maxima(end_hour, include_history=True, include_live=False)
+              live_values, live_meta = collect_station_maxima(end_hour, include_history=False, include_live=True)
+              combined_values = dict(history_values)
+              combined_meta = dict(history_meta)
+              for sid, value in live_values.items():
+                  combined_values[sid] = max(combined_values.get(sid, value), value)
+                  combined_meta[sid] = live_meta.get(sid, combined_meta.get(sid, {}))
               period_name = f"00:00-{end_hour:02d}:00"
               hourly_periods[period_name] = {
-                  "historyHourly": township_maxima_for_period(end_hour, "history:*"),
-                  "combined": township_maxima_for_period(end_hour)
+                  "historyHourly": summarize_townships(history_values, history_meta),
+                  "liveTenMinute": summarize_townships(live_values, live_meta),
+                  "combined": summarize_townships(combined_values, combined_meta)
               }
           audit = {
               "date": today,
               "updatedAt": now.isoformat(),
               "periodDefinition": "Cumulative station PeakGustSpeed maximum from 00:00 through the selected observation hour, grouped by township maximum.",
               "historyDatasets": history_sources,
+              "liveTenMinuteCoverage": snapshot_payload.get("coverage", {}),
               "hourlyPeriods": hourly_periods
           }
           Path("data/cwa-wind-township-audit.json").write_text(
@@ -842,7 +945,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json
+          git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json
           if git diff --cached --quiet; then
             echo "CWA station and township audit data unchanged"
             exit 0
