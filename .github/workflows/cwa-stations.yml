@@ -821,14 +821,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cwa-stations.json data/cwa-wind-daily-max.json
+          git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json
           if git diff --cached --quiet; then
-            echo "CWA station data unchanged"
+            echo "CWA station and township audit data unchanged"
             exit 0
           fi
-          # Keep the freshly downloaded CWA snapshot while aligning with remote main.
+          # Keep the freshly downloaded CWA snapshots and audit while aligning with remote main.
           cp data/cwa-stations.json /tmp/cwa-stations.json
           cp data/cwa-wind-daily-max.json /tmp/cwa-wind-daily-max.json
+          cp data/cwa-wind-township-audit.json /tmp/cwa-wind-township-audit.json
 
           # Another workflow or manual update may advance main between checkout and push.
           # Rebase by rebuilding the data-only commit on top of the latest remote main.
@@ -837,7 +838,8 @@ jobs:
             git reset --hard origin/main
             cp /tmp/cwa-stations.json data/cwa-stations.json
             cp /tmp/cwa-wind-daily-max.json data/cwa-wind-daily-max.json
-            git add data/cwa-stations.json data/cwa-wind-daily-max.json
+            cp /tmp/cwa-wind-township-audit.json data/cwa-wind-township-audit.json
+            git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json
 
             if git diff --cached --quiet; then
               echo "CWA station data already up to date on remote main"
