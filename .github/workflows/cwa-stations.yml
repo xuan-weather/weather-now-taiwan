@@ -584,8 +584,107 @@ jobs:
           print(f"Newest observation timestamp: {max((obs_time(x) for x in merged), default='unknown')}")
           PY
 
-      - name: Keep daily township gust consistent with CWA 10-minute observations
-        run: echo "Daily township gust uses O-A0003-001 only; hourly O-A0001-001 backfill is intentionally disabled."
+      - name: Build township gust coverage fallback from CWA hourly history and 10-minute archive
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+          now = datetime.now(ZoneInfo("Asia/Taipei")).replace(microsecond=0)
+          audit_path = Path("data/cwa-wind-township-audit.json")
+          daily_path = Path("data/cwa-wind-daily-max.json")
+          snapshot_path = Path("data/cwa-wind-10min-gust-history.json")
+
+          def read_json(path, default):
+              try:
+                  return json.loads(path.read_text(encoding="utf-8"))
+              except (FileNotFoundError, json.JSONDecodeError):
+                  return default
+
+          def valid_gust(value):
+              try:
+                  number = float(value)
+                  return number if 0 <= number <= 100 else None
+              except (TypeError, ValueError):
+                  return None
+
+          previous = read_json(audit_path, {})
+          old_periods = previous.get("hourlyPeriods", {}) if previous.get("date") == today else {}
+          old_keys = sorted(k for k in old_periods if k.startswith("00:00-"))
+          old_latest = old_periods.get(old_keys[-1], {}) if old_keys else {}
+          history_towns = {}
+          for row in old_latest.get("historyHourly", {}).get("townships", []):
+              county, town, value = str(row.get("county") or "").strip(), str(row.get("town") or "").strip(), valid_gust(row.get("maxGust"))
+              if county and town and value is not None:
+                  history_towns[(county, town)] = {"maxGust": value, "stationCount": int(row.get("stationCount") or 1)}
+
+          hourly_payload = read_json(Path("/tmp/cwa-hourly.json"), {})
+          hourly_rows = hourly_payload.get("records", {}).get("Station", [])
+          if not isinstance(hourly_rows, list):
+              hourly_rows = []
+          for station in hourly_rows:
+              if not isinstance(station, dict):
+                  continue
+              stamp = station.get("ObsTime", {})
+              stamp = stamp.get("DateTime", "") if isinstance(stamp, dict) else str(stamp or station.get("DateTime") or "")
+              if not str(stamp).startswith(today):
+                  continue
+              geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
+              county, town = str(geo.get("CountyName") or "").strip(), str(geo.get("TownName") or "").strip()
+              weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
+              gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
+              value = valid_gust(gust_info.get("PeakGustSpeed"))
+              if not county or not town or value is None:
+                  continue
+              key = (county, town)
+              previous_value = history_towns.get(key)
+              if previous_value is None or value > previous_value["maxGust"]:
+                  history_towns[key] = {"maxGust": value, "stationCount": max(1, int((previous_value or {}).get("stationCount") or 1))}
+
+          snapshot = read_json(snapshot_path, {})
+          live_towns, live_stations = {}, set()
+          if snapshot.get("date") == today:
+              for sid, station in (snapshot.get("stations") or {}).items():
+                  county, town = str(station.get("county") or "").strip(), str(station.get("town") or "").strip()
+                  if not county or not town:
+                      continue
+                  values = [v for v in (valid_gust(x) for x in (station.get("observations") or {}).values()) if v is not None]
+                  if not values:
+                      continue
+                  key = (county, town)
+                  live_towns[key] = max(live_towns.get(key, -1), max(values))
+                  live_stations.add(str(sid))
+
+          def town_rows(values, counts=None):
+              return [{"county": c, "town": t, "maxGust": round(v, 1), "stationCount": (counts or {}).get((c,t), 1)} for (c,t),v in sorted(values.items())]
+
+          history_values = {k:v["maxGust"] for k,v in history_towns.items()}
+          history_counts = {k:v["stationCount"] for k,v in history_towns.items()}
+          combined = dict(history_values)
+          combined.update(live_towns)
+          period = f"00:00-{now.hour:02d}:00"
+          periods = dict(old_periods)
+          periods[period] = {
+              "historyHourly": {"validStations": sum(v["stationCount"] for v in history_towns.values()), "townships": town_rows(history_values, history_counts)},
+              "liveTenMinute": {"validStations": len(live_stations), "townships": town_rows(live_towns)},
+              "combined": {"validStations": len(set(history_values) | set(live_towns)), "townships": town_rows(combined)}
+          }
+          audit = {
+              "date": today,
+              "updatedAt": now.isoformat(),
+              "periodDefinition": "Cumulative CWA hourly-history fallback for townships without valid live 10-minute station data; live 10-minute township maxima take precedence.",
+              "historyDatasets": ["O-A0001-001"],
+              "liveTenMinuteCoverage": snapshot.get("coverage", {}) if snapshot.get("date") == today else {},
+              "hourlyPeriods": periods
+          }
+          audit_path.write_text(json.dumps(audit, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+          print("Townships with hourly-history fallback:", len(history_values))
+          print("Townships with live 10-minute gust:", len(live_towns))
+          print("Townships with combined coverage:", len(combined))
+          PY
 
       - name: Commit updated station data
         run: |
