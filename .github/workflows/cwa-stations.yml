@@ -577,8 +577,13 @@ jobs:
               # Some gateway deployments route the catalogue without the trailing slash.
               catalogue = get_json(base + "/getDataId?Authorization=" + encoded_key)
           catalogue_text = json.dumps(catalogue, ensure_ascii=False)
-          if "O-A0001-001" not in catalogue_text:
-              print("::warning::CWA history catalogue does not currently list O-A0001-001; keep live accumulation.")
+          history_ids = sorted(set(re.findall(r"O-[A-Z0-9]+-\\d{3}", catalogue_text)))
+          print("CWA short-term-history dataset IDs:", history_ids)
+          # The history catalogue may expose the 10-minute observations dataset
+          # rather than the hourly product. Prefer O-A0003-001 for gust history.
+          history_data_id = next((item for item in ("O-A0003-001", "O-A0001-001") if item in history_ids), None)
+          if not history_data_id:
+              print("::warning::Neither O-A0003-001 nor O-A0001-001 is listed for short-term history; live accumulation remains active.")
               raise SystemExit(0)
 
           query = urllib.parse.urlencode({
@@ -587,12 +592,13 @@ jobs:
               "timeFrom": today + "T00:00:00",
               "timeTo": now.strftime("%Y-%m-%dT%H:%M:%S")
           })
-          metadata_url = base + "/getMetadata/O-A0001-001?" + query
+          metadata_url = base + "/getMetadata/" + history_data_id + "?" + query
           metadata = get_json(metadata_url)
+          print("CWA history metadata response:", json.dumps(metadata, ensure_ascii=False)[:2500])
           urls = list(dict.fromkeys(walk_urls(metadata)))
+          print("CWA history metadata download URL count:", len(urls))
           if not urls:
               print("::warning::CWA history metadata returned no downloadable files for today.")
-              print(json.dumps(metadata, ensure_ascii=False)[:3000])
               raise SystemExit(0)
 
           station_file = Path("data/cwa-stations.json")
@@ -668,19 +674,19 @@ jobs:
                       previous = valid_gust(row.get("dailyMaxGust"))
                       row["dailyMaxGust"] = max(previous, gust) if previous is not None else gust
                       row.setdefault("sources", [])
-                      if "CWA O-A0001-001 historyAPI" not in row["sources"]:
-                          row["sources"].append("CWA O-A0001-001 historyAPI")
+                      if f"CWA {history_data_id} historyAPI" not in row["sources"]:
+                          row["sources"].append(f"CWA {history_data_id} historyAPI")
                       row["historyBackfillAt"] = now.isoformat()
                       rows[sid] = row
                       merged += 1
 
           daily["stations"] = list(rows.values())
           daily["gustSources"] = list(dict.fromkeys(
-              list(daily.get("gustSources", [])) + ["CWA O-A0001-001 historyAPI"]
+              list(daily.get("gustSources", [])) + [f"CWA {history_data_id} historyAPI"]
           ))
           daily["source"] = "CWA O-A0003-001 + O-A0001-001 live/history"
           daily["historyBackfill"] = {
-              "dataset": "O-A0001-001",
+              "dataset": history_data_id,
               "date": today,
               "metadataFiles": len(urls),
               "downloadedFiles": downloaded,
