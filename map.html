@@ -3540,14 +3540,14 @@ function rebuildRecentWindStationValues(payload,now=Date.now()){
    return valid;
   };
   // 最近一小時平均風：先計算單一測站所有有效 10 分鐘平均風觀測的算術平均。
-  const winds=collect(row?.meanWindObservations,70);
+  const winds=collect(row?.windSpeedObservations,70);
   if(winds.length){
    windValues.set(String(sid),winds.reduce((sum,item)=>sum+item.value,0)/winds.length);
    windTimes.set(String(sid),winds[winds.length-1].time);
    windCounts.set(String(sid),winds.length);
   }
   // 最近一小時陣風：取單一測站在同一時窗內的最大陣風。
-  const gusts=collect(row?.observations,100);
+  const gusts=collect(row?.gustSpeedObservations,100);
   if(gusts.length){
    const peak=gusts.reduce((best,item)=>item.value>best.value?item:best,gusts[0]);
    gustValues.set(String(sid),peak.value);
