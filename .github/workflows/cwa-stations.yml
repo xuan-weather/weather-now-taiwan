@@ -380,6 +380,12 @@ jobs:
               daily_stations = {str(row.get("stationId")): dict(row) for row in previous_daily["stations"]
                                 if isinstance(row, dict) and row.get("stationId")}
 
+          def gust_hour_bucket(station):
+              stamp = obs_time(station)
+              if not stamp.startswith(taiwan_today) or len(stamp) < 13:
+                  return None
+              return stamp[:13]
+
           # Include both official CWA observation feeds for daily peak gust.
           # Max10MinAverage exists in O-A0003, so daily mean-wind maxima remain sourced
           # only from the 10-minute dataset; PeakGustSpeed is available in both feeds.
@@ -413,6 +419,13 @@ jobs:
                           row[field] = max(float(previous_value), value) if previous_value is not None else value
                       except (TypeError, ValueError):
                           row[field] = value
+                      if field == "dailyMaxGust":
+                          hour_bucket = gust_hour_bucket(station)
+                          if hour_bucket:
+                              hourly_by_source = row.setdefault("gustHourlyMaxima", {})
+                              source_hours = hourly_by_source.setdefault(source_name, {})
+                              prior_hour = source_hours.get(hour_bucket)
+                              source_hours[hour_bucket] = max(float(prior_hour), value) if prior_hour is not None else value
                   row.setdefault("sources", [])
                   if source_name not in row["sources"]:
                       row["sources"].append(source_name)
@@ -709,6 +722,14 @@ jobs:
                           }
                       previous = valid_gust(row.get("dailyMaxGust"))
                       row["dailyMaxGust"] = max(previous, gust) if previous is not None else gust
+                      # Preserve hourly maxima so comparisons use the same 00:00-to-end
+                      # interval as the CWA township daily-gust image, not a later full-day snapshot.
+                      hour_bucket = stamp[:13] if stamp.startswith(today) and len(stamp) >= 13 else None
+                      if hour_bucket:
+                          hourly_by_source = row.setdefault("gustHourlyMaxima", {})
+                          source_hours = hourly_by_source.setdefault("history:" + history_data_id, {})
+                          prior_hour = valid_gust(source_hours.get(hour_bucket))
+                          source_hours[hour_bucket] = max(prior_hour, gust) if prior_hour is not None else gust
                       row.setdefault("sources", [])
                       if f"CWA {history_data_id} historyAPI" not in row["sources"]:
                           row["sources"].append(f"CWA {history_data_id} historyAPI")
@@ -732,6 +753,60 @@ jobs:
           }
           daily["updatedAt"] = now.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds").replace("+00:00", "Z")
           daily_path.write_text(json.dumps(daily, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
+
+          # Build an auditable same-period township comparison table for every hour.
+          # The CWA official daily map uses a midnight-to-display-time accumulation window.
+          def township_maxima_for_period(end_hour, source_filter=None):
+              cutoff = f"{today}T{end_hour:02d}"
+              town_max = {}
+              station_count = 0
+              for row in rows.values():
+                  hourly_by_source = row.get("gustHourlyMaxima", {})
+                  if not isinstance(hourly_by_source, dict):
+                      continue
+                  station_max = None
+                  for source_name, hour_values in hourly_by_source.items():
+                      if source_filter and source_name != source_filter:
+                          continue
+                      if not isinstance(hour_values, dict):
+                          continue
+                      for hour_key, raw_value in hour_values.items():
+                          value = valid_gust(raw_value)
+                          if value is None or not (today + "T00" <= hour_key <= cutoff):
+                              continue
+                          station_max = max(station_max, value) if station_max is not None else value
+                  if station_max is None:
+                      continue
+                  station_count += 1
+                  town_key = (row.get("county", ""), row.get("town", ""))
+                  town_max[town_key] = max(town_max.get(town_key, -1), station_max)
+              return {
+                  "validStations": station_count,
+                  "townships": [
+                      {"county": county, "town": town, "maxGust": value}
+                      for (county, town), value in sorted(town_max.items())
+                  ]
+              }
+
+          hourly_periods = {}
+          for end_hour in range(0, now.hour + 1):
+              period_name = f"00:00-{end_hour:02d}:00"
+              hourly_periods[period_name] = {
+                  "historyHourly": township_maxima_for_period(end_hour, "history:" + history_data_id),
+                  "combined": township_maxima_for_period(end_hour)
+              }
+          audit = {
+              "date": today,
+              "updatedAt": now.isoformat(),
+              "periodDefinition": "Cumulative station PeakGustSpeed maximum from 00:00 through the selected observation hour, grouped by township maximum.",
+              "historyDataset": history_data_id,
+              "hourlyPeriods": hourly_periods
+          }
+          Path("data/cwa-wind-township-audit.json").write_text(
+              json.dumps(audit, ensure_ascii=False, separators=(",", ":")) + chr(10),
+              encoding="utf-8"
+          )
+
           print("CWA history metadata files:", len(urls))
           print("CWA history files downloaded:", downloaded)
           print("Valid same-day historical gust observations:", observed)
