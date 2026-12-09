@@ -2310,7 +2310,7 @@ function updateTownshipWindLevelLabels(){
  clearTownshipWindLevelLabels();
  const active=(mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled);
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
- if(!active||zoom<12||!source||!dailyWindLevelValues)return;
+ if(!active||zoom<10||!source||!dailyWindLevelValues)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  if(!map.getPane('townshipWindNumbersPane'))map.createPane('townshipWindNumbersPane');
  const pane=map.getPane('townshipWindNumbersPane');pane.style.zIndex='645';pane.style.pointerEvents='none';
@@ -2345,7 +2345,7 @@ function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
- if(((mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled))&&zoom>=12)return;
+ if(((mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled))&&zoom>=11)return;
  // 標準地圖本身已有鄉鎮市區地名，僅在衛星影像／行政區界線底圖保留自訂鄉鎮標籤。
  if(activeBaseLayer==='標準地圖'||!source||zoom<=10)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
