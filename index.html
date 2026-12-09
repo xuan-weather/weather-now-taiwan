@@ -2110,12 +2110,20 @@ async function xuanRefreshDailyTownWind(){
  if(!active){if(xuanDailyWindLayer&&weatherMap.hasLayer(xuanDailyWindLayer))weatherMap.removeLayer(xuanDailyWindLayer);return}
  try{
   const payload=await xuanLoadDailyWindData(),field=mapMetric==='wind'?'dailyMaxWind':'dailyMaxGust',stats=new Map();
+  // Exclude the CWA-listed special-terrain stations from township representation.
+  const excluded=new Set(payload.townshipExcludedStationIds||['466950','C0B020','466910','C0AC40','A0A460','C0AH30','CAC040','C0F0E0']);
   (payload.stations||[]).forEach(row=>{
-   const county=String(row.county||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),town=String(row.town||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),value=Number(row[field]);
-   if(!county||!town||!Number.isFinite(value)||value<0)return;
-   const key=county+'|'+town,item=stats.get(key)||{sum:0,count:0};item.sum+=value;item.count++;stats.set(key,item);
+   if(excluded.has(String(row.stationId||'')))return;
+   const county=String(row.county||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),town=String(row.town||'').replace(/[台臺]/g,'臺').replace(/\s/g,''),raw=row[field];
+   if(raw===null||raw===undefined||raw==='')return;
+   const value=Number(raw),limit=field==='dailyMaxWind'?70:100;
+   if(!county||!town||!Number.isFinite(value)||value<0||value>limit)return;
+   const key=county+'|'+town;
+   // Daily township wind is represented by the highest eligible station value,
+   // not the arithmetic average of stations with different exposure and coverage.
+   stats.set(key,Math.max(stats.get(key)??-Infinity,value));
   });
-  const values=new Map();stats.forEach((v,k)=>values.set(k,v.sum/v.count));
+  const values=stats;
   if(!xuanTownGeoPromise)xuanTownGeoPromise=fetch(XUAN_TOWNSHIP_GEO,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
   const geo=await xuanTownGeoPromise;
   if(!weatherMap.getPane('xuanDailyWindPane')){const pane=weatherMap.createPane('xuanDailyWindPane');pane.style.zIndex='365';pane.style.pointerEvents='none'}
