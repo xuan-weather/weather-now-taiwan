@@ -509,21 +509,48 @@ jobs:
                   for child in value:
                       yield from walk_urls(child)
 
-          def parse_documents(raw, name="history"):
-              documents = []
+          def xml_to_object(element):
+              children = list(element)
+              if not children:
+                  return (element.text or "").strip()
+              result = {}
+              for child in children:
+                  key = child.tag.rsplit("}", 1)[-1]
+                  value = xml_to_object(child)
+                  if key in result:
+                      if not isinstance(result[key], list):
+                          result[key] = [result[key]]
+                      result[key].append(value)
+                  else:
+                      result[key] = value
+              return result
+
+          def parse_one(raw):
               try:
-                  documents.append(json.loads(raw.decode("utf-8-sig")))
-                  return documents
+                  return json.loads(raw.decode("utf-8-sig"))
               except Exception:
                   pass
               try:
+                  import xml.etree.ElementTree as ET
+                  root = ET.fromstring(raw)
+                  return {root.tag.rsplit("}", 1)[-1]: xml_to_object(root)}
+              except Exception:
+                  return None
+
+          def parse_documents(raw, name="history"):
+              documents = []
+              parsed = parse_one(raw)
+              if parsed is not None:
+                  return [parsed]
+              try:
                   with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                       for member in archive.namelist():
-                          if member.lower().endswith((".json", ".geojson")):
-                              try:
-                                  documents.append(json.loads(archive.read(member).decode("utf-8-sig")))
-                              except Exception as error:
-                                  print("Could not parse archived JSON", member, error)
+                          if member.lower().endswith((".json", ".geojson", ".xml")):
+                              parsed = parse_one(archive.read(member))
+                              if parsed is not None:
+                                  documents.append(parsed)
+                              else:
+                                  print("Could not parse archived history document:", member)
               except zipfile.BadZipFile:
                   try:
                       decoded = gzip.decompress(raw)
@@ -640,7 +667,15 @@ jobs:
                   print("History file download failed:", url, error)
                   continue
               downloaded += 1
-              for document in parse_documents(raw, url):
+              parsed_documents = parse_documents(raw, url)
+              if downloaded == 1:
+                  sample_stations = [item for document in parsed_documents for item in all_stations(document)]
+                  sample = sample_stations[0] if sample_stations else {}
+                  print("History sample file bytes:", len(raw), "| content type:", response.headers.get("Content-Type", "unknown"))
+                  print("History sample parse:", len(parsed_documents), "documents,", len(sample_stations), "station records")
+                  print("History sample station keys:", list(sample.keys())[:25])
+                  print("History sample weather keys:", list((sample.get("WeatherElement") or {}).keys())[:25] if isinstance(sample.get("WeatherElement"), dict) else [])
+              for document in parsed_documents:
                   for station in all_stations(document):
                       sid = str(station.get("StationId") or station.get("StationID") or "").strip()
                       if not sid:
