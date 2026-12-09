@@ -621,6 +621,8 @@ jobs:
               county = str(row.get("county") or "").strip()
               town = str(row.get("town") or "").strip()
               max_wind = valid_gust(row.get("maxWind"))
+              if max_wind is not None and max_wind > 70:
+                  max_wind = None
               max_gust = valid_gust(row.get("maxGust"))
               if county and town and (max_wind is not None or max_gust is not None):
                   history_towns[(county, town)] = {
@@ -649,6 +651,8 @@ jobs:
               weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
               gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
               wind_value = valid_gust(weather.get("WindSpeed"))
+              if wind_value is not None and wind_value > 70:
+                  wind_value = None
               gust_value = valid_gust(gust_info.get("PeakGustSpeed"))
               if not county or not town or (wind_value is None and gust_value is None):
                   continue
