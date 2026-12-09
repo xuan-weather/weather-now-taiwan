@@ -2464,7 +2464,7 @@ function townshipDailyWindStyle(feature,values){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  const value=values.get(county+'|'+town);
- if(!Number.isFinite(value))return {fillColor:'#94a3b8',fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
+ if(!Number.isFinite(value))return {fillColor:'#ffffff',fillOpacity:.78,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
 async function refreshTownshipDailyWindLayer(){
