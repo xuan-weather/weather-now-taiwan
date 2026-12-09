@@ -904,6 +904,47 @@ body.light-mode .leaflet-control-basemap .metric-control-group .metric-trigger{
 }
 
 
+/* 圖層按鈕與觀測項目切換器共用單一外框，不再呈現獨立按鈕底框 */
+.leaflet-control-basemap .metric-control-group{
+ display:flex!important;align-items:stretch!important;gap:0!important;
+ overflow:hidden!important;border:1px solid #cbdce6!important;
+ border-radius:15px!important;background:rgba(255,255,255,.96)!important;
+ box-shadow:0 5px 18px rgba(37,70,92,.14)!important;
+}
+.leaflet-control-basemap .metric-control-group .layers-trigger,
+.leaflet-control-basemap .metric-control-group .metric-trigger{
+ height:40px!important;min-height:40px!important;margin:0!important;
+ border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+.leaflet-control-basemap .metric-control-group .layers-trigger{
+ flex:0 0 48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;
+ border-right:1px solid rgba(203,220,230,.7)!important;
+}
+.leaflet-control-basemap .metric-control-group .metric-trigger{
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
+ padding:0 10px!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .metric-control-group{
+ background:rgba(6,20,35,.96)!important;border-color:rgba(66,198,210,.42)!important;
+ box-shadow:0 7px 20px rgba(0,0,0,.36)!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .metric-control-group .layers-trigger{
+ border-right-color:rgba(66,198,210,.22)!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .metric-control-group .layers-trigger,
+body:not(.light-mode) .leaflet-control-basemap .metric-control-group .metric-trigger{
+ background:transparent!important;border-top:0!important;border-bottom:0!important;
+}
+@media(max-width:700px){
+ .leaflet-control-basemap .metric-control-group .layers-trigger{
+  flex-basis:48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;
+ }
+ .leaflet-control-basemap .metric-control-group .metric-trigger{
+  height:40px!important;min-height:40px!important;padding:0 9px!important;
+ }
+}
+
 /* 收緊圖層圖示與觀測項目之間的寬度，避免控制列過度橫向展開 */
 .leaflet-control-basemap .metric-control-group{
  width:max-content!important;max-width:calc(100vw - 110px);gap:0!important;
