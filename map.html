@@ -2492,8 +2492,7 @@ async function refreshTownshipDailyWindLayer(){
    const key=station.county+'|'+station.town,previous=values.get(key);
    if(!Number.isFinite(previous)||station.value>previous)values.set(key,station.value);
   });
-  // 若該鄉鎮沒有10分鐘有效測站資料，才以同日氣象署逐時歷史累積值補齊；已有10分鐘資料的鄉鎮不覆蓋。
-  // O-A0001 逐時資料只補足沒有有效 O-A0003 十分鐘資料的鄉鎮；平均風與陣風分別使用各自的日最大值。
+  // O-A0003 十分鐘與 O-A0001 逐時來源都可能保存當日最大值；同一鄉鎮、同一指標取兩者較大有效值，避免低值覆蓋較早的日最大值。
   try{
    const auditResponse=await fetch('data/cwa-wind-township-audit.json?ts='+Date.now(),{cache:'no-store'});
    if(auditResponse.ok){
@@ -2506,7 +2505,10 @@ async function refreshTownshipDailyWindLayer(){
      latest.forEach(row=>{
       const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[fallbackField],fallbackLimit);
       const key=county+'|'+town;
-      if(county&&town&&Number.isFinite(value)&&!(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))&&!values.has(key))values.set(key,value);
+      if(county&&town&&Number.isFinite(value)&&!(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))){
+       const prior=values.get(key);
+       if(!Number.isFinite(prior)||value>prior)values.set(key,value);
+      }
      });
     }
    }
