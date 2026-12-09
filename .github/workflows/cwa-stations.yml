@@ -577,6 +577,7 @@ jobs:
               # Some gateway deployments route the catalogue without the trailing slash.
               catalogue = get_json(base + "/getDataId?Authorization=" + encoded_key)
           catalogue_text = json.dumps(catalogue, ensure_ascii=False)
+          print("CWA history catalogue response:", catalogue_text[:2500])
           history_ids = sorted(set(re.findall(r"O-[A-Z0-9]+-\\d{3}", catalogue_text)))
           print("CWA short-term-history dataset IDs:", history_ids)
           # The history catalogue may expose the 10-minute observations dataset
