@@ -2334,15 +2334,48 @@ async function startAutomaticSync(){
  }
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
-let radarEchoLayer=null,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null;
-const CWA_RADAR_TIMES_URL='https://api.core.exptech.dev/api/v2/tiles/radar/list';
-const CWA_RADAR_TILE_URL='https://static.core-tnn1.exptech.dev/api/v2/tiles/radar/{time}/{z}/{x}/{y}.webp';
+let radarEchoLayer=null,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
+const CWA_RADAR_TIMES_URLS=[
+ 'https://api.core.exptech.dev/api/v2/tiles/radar/list',
+ 'https://api.core-tnn1.exptech.dev/api/v2/tiles/radar/list',
+ 'https://api.core-tyo1.exptech.dev/api/v2/tiles/radar/list'
+];
+const CWA_RADAR_TILE_HOSTS=[
+ 'https://static.core-tnn1.exptech.dev',
+ 'https://static.core-tyo1.exptech.dev'
+];
+const CWA_RADAR_TILE_PATH='/api/v2/tiles/radar/{time}/{z}/{x}/{y}.webp';
 const CWA_RADAR_ECHO_BOUNDS=[[18.0,115.0],[29.0,126.5]];
 function decodeRadarTimes(values){
  if(!Array.isArray(values)||!values.length)return [];
  const times=[Number(values[0])];
  for(let i=1;i<values.length;i++)times.push(times[i-1]+Number(values[i]));
  return times.filter(Number.isFinite);
+}
+async function fetchLatestRadarTimes(){
+ let lastError=null;
+ for(const endpoint of CWA_RADAR_TIMES_URLS){
+  try{
+   const response=await fetch(endpoint,{cache:'no-store'});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const times=decodeRadarTimes(await response.json());
+   if(!times.length)throw Error('時間清單目前沒有可用雷達影像');
+   return times;
+  }catch(error){lastError=error;console.warn('[Xuan Weather] 雷達時間清單節點失敗',endpoint,error)}
+ }
+ throw lastError||Error('所有雷達時間清單節點均無法連線');
+}
+function radarTileUrl(host,time){return host+CWA_RADAR_TILE_PATH.replace('{time}',String(time))}
+function switchRadarTileHost(){
+ if(!radarEchoLayer||radarEchoTileHostIndex>=CWA_RADAR_TILE_HOSTS.length-1)return false;
+ radarEchoTileHostIndex++;
+ radarEchoTileErrorCount=0;
+ const url=radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],radarEchoCurrentTime);
+ console.warn('[Xuan Weather] 雷達圖磚節點切換至備援',CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex]);
+ radarEchoLayer.setUrl(url);
+ const status=document.getElementById('map-status');
+ if(status&&mapMetric==='radar')status.textContent='雷達回波主要節點連線異常，已切換備援節點…';
+ return true;
 }
 async function refreshRadarEchoLayer(force=false){
  if(!map)return;
@@ -2357,31 +2390,42 @@ async function refreshRadarEchoLayer(force=false){
   return;
  }
  radarEchoLoading=(async()=>{
-  const response=await fetch(CWA_RADAR_TIMES_URL,{cache:'no-store'});
-  if(!response.ok)throw Error('雷達回波時間清單 HTTP '+response.status);
-  const times=decodeRadarTimes(await response.json());
-  if(!times.length)throw Error('中央氣象署雷達回波目前沒有可用時間');
+  const times=await fetchLatestRadarTimes();
   const latest=times[times.length-1];
   if(!radarEchoLayer){
-   radarEchoLayer=L.tileLayer(CWA_RADAR_TILE_URL.replace('{time}',String(latest)),{
+   radarEchoTileHostIndex=0;radarEchoTileErrorCount=0;
+   radarEchoLayer=L.tileLayer(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],latest),{
     minZoom:3,maxNativeZoom:12,maxZoom:19,opacity:.94,
     bounds:CWA_RADAR_ECHO_BOUNDS,noWrap:true,updateWhenIdle:true,
-    attribution:'雷達資料：中央氣象署 CWA｜圖磚處理：ExpTech Studio'
+    attribution:'資料來源：中央氣象署、ExpTech Studio（exptech.dev）'
    });
-   radarEchoLayer.on('tileerror',()=>{const status=document.getElementById('map-status');if(status&&mapMetric==='radar')status.textContent='部分雷達回波圖磚載入失敗，系統將自動重試'});
+   radarEchoLayer.on('tileerror',()=>{
+    radarEchoTileErrorCount++;
+    if(radarEchoTileErrorCount>=2&&!switchRadarTileHost()){
+     const status=document.getElementById('map-status');
+     if(status&&mapMetric==='radar')status.textContent='雷達圖磚暫時無法連線，正在等待自動重試…';
+    }
+   });
+   radarEchoLayer.on('tileload',()=>{radarEchoTileErrorCount=0});
    radarEchoLayer.addTo(map);
   }else{
-   if(radarEchoCurrentTime!==latest)radarEchoLayer.setUrl(CWA_RADAR_TILE_URL.replace('{time}',String(latest)));
+   if(radarEchoCurrentTime!==latest){
+    radarEchoTileErrorCount=0;
+    radarEchoLayer.setUrl(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],latest));
+   }
    if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
    radarEchoLayer.bringToFront();
   }
   radarEchoCurrentTime=latest;radarEchoLastRefresh=Date.now();
   const observedAt=new Date(latest*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
-  const status=document.getElementById('map-status');if(status&&mapMetric==='radar')status.textContent='中央氣象署雷達整合回波｜0～65 dBZ｜觀測時間 '+observedAt;
-  const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署 QPESUMS｜每 10 分鐘更新';
+  const status=document.getElementById('map-status');
+  if(status&&mapMetric==='radar')status.textContent='中央氣象署雷達整合回波｜0～65 dBZ｜觀測時間 '+observedAt;
+  const dataTime=document.getElementById('map-data-time');
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜觀測時間 '+observedAt;
  })().catch(error=>{
   console.warn('[Xuan Weather] 雷達回波載入失敗',error);
-  const status=document.getElementById('map-status');if(status&&mapMetric==='radar')status.textContent='雷達回波載入失敗：'+(error?.message||'請稍後重試');
+  const status=document.getElementById('map-status');
+  if(status&&mapMetric==='radar')status.textContent='雷達回波暫時無法載入，系統將自動重試：'+(error?.message||'未知錯誤');
  }).finally(()=>{radarEchoLoading=null});
  return radarEchoLoading;
 }
