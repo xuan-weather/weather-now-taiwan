@@ -3609,7 +3609,7 @@ function updateMapMetricLegend(){
  temperatureLegendRoot.classList.toggle('aqi-legend',mapMetric==='aqi');
  temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階，單位 '+cfg.unit);
  const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
- title.textContent=isWind?(mapMetric==='wind'?'風速（m/s）':'陣風（m/s）'):cfg.label;
+ title.textContent=mapMetric==='radar'?'dBZ':(isWind?(mapMetric==='wind'?'風速（m/s）':'陣風（m/s）'):cfg.label);
  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
  const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
  labels.classList.toggle('rain-legend-labels',mapMetric==='rain');
