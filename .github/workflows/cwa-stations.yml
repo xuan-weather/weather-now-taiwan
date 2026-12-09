@@ -866,21 +866,13 @@ jobs:
                           if value is None or not stamp.startswith(today) or stamp[:19] > cutoff:
                               continue
                           station_max = max(station_max, value) if station_max is not None else value
-                      # Include already accumulated live hourly maxima, including earlier
-                      # hours captured before the new exact-snapshot archive was introduced.
-                      row = rows.get(sid, {})
-                      for source_name, hour_values in (row.get("gustHourlyMaxima") or {}).items():
-                          if source_name != "O-A0003-001" or not isinstance(hour_values, dict):
-                              continue
-                          for hour_key, raw_value in hour_values.items():
-                              value = valid_gust(raw_value)
-                              if value is not None and hour_key <= cutoff[:13]:
-                                  station_max = max(station_max, value) if station_max is not None else value
+                      # Use only timestamped 10-minute snapshots here. Hour-bucket maxima
+                      # cannot distinguish 12:00 from 12:20 and would contaminate exact cutoffs.
                       if station_max is not None:
                           maxima[sid] = max(maxima.get(sid, station_max), station_max)
                           metadata[sid] = {
-                              "county": snapshot.get("county") or row.get("county", ""),
-                              "town": snapshot.get("town") or row.get("town", "")
+                              "county": snapshot.get("county", ""),
+                              "town": snapshot.get("town", "")
                           }
               return maxima, metadata
 
