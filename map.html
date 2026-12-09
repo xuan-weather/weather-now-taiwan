@@ -2345,14 +2345,20 @@ function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
- // 標準地圖本身已有鄉鎮市區地名，僅在衛星影像／行政區界線底圖保留自訂鄉鎮標籤。
- if(activeBaseLayer==='標準地圖'||!source||zoom<=10)return;
+ if(!source||zoom<=10)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
   const name=townshipFeatureName(layer.feature);
-  // 口湖鄉標籤移至使用者指定的內陸空白位置，避免原本靠海岸的標籤與界線／測站重疊。
-  const labelLatLng=name.replace(/台/g,'臺')==='口湖鄉'?L.latLng(23.59,120.20):b.getCenter();
+  const isKouhu=name.replace(/台/g,'臺')==='口湖鄉';
+  // 口湖鄉固定移到紅圈中央偏東的內陸位置；標準 OSM 底圖也必須建立自訂標籤。
+  if(activeBaseLayer==='標準地圖'&&!isKouhu)return;
+  const labelLatLng=isKouhu?L.latLng(23.59,120.20):b.getCenter();
+  // OSM 內建地名無法直接改座標；在原標籤位置加底圖色遮罩，再於指定座標重繪。
+  if(isKouhu&&activeBaseLayer==='標準地圖'){
+   const mask=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span style="display:block;width:66px;height:22px;background:rgba(255,255,255,.98);border-radius:3px"></span>',iconSize:[66,22],iconAnchor:[33,11]})});
+   mask.addTo(map);townshipLabelMarkers.push(mask);
+  }
   const center=map.latLngToContainerPoint(labelLatLng);
   const width=Math.max(38,Math.min(78,name.length*12+12)),height=22;
   const rect={left:center.x-width/2-3,right:center.x+width/2+3,top:center.y-height/2-3,bottom:center.y+height/2+3};
@@ -2360,7 +2366,7 @@ function updateTownshipLabels(){
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;
   occupied.push(rect);
   const opacity=townshipLabelOpacity(zoom);
-  const label=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-name" style="opacity:'+opacity+'">'+escapeMapHtml(name)+'</span>',iconSize:null,iconAnchor:[0,0]})});
+  const label=L.marker(labelLatLng,{pane:'townshipLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-name" style="opacity:'+opacity+'">'+escapeMapHtml(name)+'</span>',iconSize:null,iconAnchor:[0,0]})});
   label.addTo(map);townshipLabelMarkers.push(label);
  });
 }
