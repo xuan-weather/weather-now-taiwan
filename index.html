@@ -2395,13 +2395,14 @@ function updateLocal(station) {
   };
   const originLat = Number.isFinite(gpsPosition?.lat) ? gpsPosition.lat : station.lat;
   const originLon = Number.isFinite(gpsPosition?.lon) ? gpsPosition.lon : station.lon;
-  const nearestValidStation = (key, isValid, sameCountyOnly = false) => {
+  const nearestValidStation = (key, isValid, sameCountyOnly = false, sameTownOnly = false) => {
     if (!Number.isFinite(originLat) || !Number.isFinite(originLon)) return null;
     return stations
       .filter(item =>
         Number.isFinite(Number(item.lat)) &&
         Number.isFinite(Number(item.lon)) &&
         (!sameCountyOnly || item.county === station.county) &&
+        (!sameTownOnly || item.town === station.town) &&
         isValid(item[key])
       )
       .map(item => ({
@@ -2442,10 +2443,13 @@ function updateLocal(station) {
   setCardText('xuan-wind-meta', `中央氣象署｜${station.name}｜${formatTime(station.time)}`);
 
   // 氣壓只允許在 GPS 所屬最近氣溫測站的同一縣市內尋找最近有效測站，禁止跨縣市撈資料。
-  const pressureStation = nearestValidStation('pressure', value =>
-    Number.isFinite(value) && value > 0 && value <= 1100,
-    true
-  );
+  const isValidPressure = value =>
+    Number.isFinite(value) && value > 0 && value <= 1100;
+  // 優先 GPS 所在鄉鎮的最近有效氣壓站（例如永康區的永康站）；
+  // 該鄉鎮完全沒有有效資料時，才退回同縣市最近有效站，絕不跨縣市。
+  const pressureStation =
+    nearestValidStation('pressure', isValidPressure, true, true) ||
+    nearestValidStation('pressure', isValidPressure, true);
   setCardText('xuan-pressure-value', pressureStation ? pressureStation.pressure.toFixed(1) : '無觀測資料');
   setCardText('xuan-pressure-meta', pressureStation
     ? sourceText(pressureStation)
