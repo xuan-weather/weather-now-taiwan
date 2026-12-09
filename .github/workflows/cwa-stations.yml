@@ -611,11 +611,19 @@ jobs:
           encoded_key = urllib.parse.quote(api_key, safe="")
           catalogue_url = base + "/getDataId/?Authorization=" + encoded_key
           try:
-              catalogue = get_json(catalogue_url)
-          except urllib.error.HTTPError as error:
-              if error.code != 404:
-                  raise
-              catalogue = get_json(base + "/getDataId?Authorization=" + encoded_key)
+              try:
+                  catalogue = get_json(catalogue_url)
+              except urllib.error.HTTPError as error:
+                  if error.code != 404:
+                      raise
+                  try:
+                      catalogue = get_json(base + "/getDataId?Authorization=" + encoded_key)
+                  except (urllib.error.HTTPError, json.JSONDecodeError) as fallback_error:
+                      print("CWA history catalogue unavailable; will probe dataset metadata directly:", str(fallback_error)[:300])
+                      catalogue = {}
+          except json.JSONDecodeError as error:
+              print("CWA history catalogue returned invalid JSON; will probe dataset metadata directly:", str(error)[:300])
+              catalogue = {}
           catalogue_text = json.dumps(catalogue, ensure_ascii=False)
           print("CWA history catalogue response:", catalogue_text[:2500])
           history_ids = sorted(set(re.findall(r"O-[A-Z0-9]+-\d{3}", catalogue_text)))
@@ -638,6 +646,9 @@ jobs:
                       print(f"CWA history metadata unavailable for {candidate_id}: HTTP {error.code}")
                       continue
                   raise
+              except json.JSONDecodeError as error:
+                  print(f"CWA history metadata returned invalid JSON for {candidate_id}: {str(error)[:200]}")
+                  continue
               candidate_urls = list(dict.fromkeys(walk_urls(metadata)))
               print(f"CWA history metadata URL count for {candidate_id}:", len(candidate_urls))
               if candidate_urls:
