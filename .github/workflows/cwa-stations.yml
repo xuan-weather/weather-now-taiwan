@@ -409,9 +409,14 @@ jobs:
               gust_snapshot_payload = {}
           if not isinstance(gust_snapshot_payload.get("stations"), dict):
               gust_snapshot_payload["stations"] = {}
+          # Version 2 stores the actual O-A0003 WindSpeed (10-minute mean) and
+          # PeakGustSpeed snapshots. Earlier versions incorrectly archived the
+          # daily Max10MinAverage value as if it were each 10-minute mean.
+          if gust_snapshot_payload.get("historyVersion") != 2:
+              gust_snapshot_payload["stations"] = {}
+          gust_snapshot_payload["historyVersion"] = 2
           # Keep the previous day's final observations across midnight, then prune to
-          # a rolling two-hour window. This lets the map calculate a true last-hour gust
-          # maximum even when the selected period crosses 00:00 Taiwan time.
+          # a rolling two-hour window for the true last-hour calculation.
           gust_snapshot_payload["date"] = taiwan_today
           gust_snapshot_stations = gust_snapshot_payload.setdefault("stations", {})
           for station in ten_min:
@@ -422,8 +427,11 @@ jobs:
               weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
               gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
               raw_gust = gust_info.get("PeakGustSpeed")
+              # WindSpeed is the actual 10-minute mean at ObsTime. Max10MinAverage
+              # is a daily extreme and must never be used as a rolling-hour sample.
+              raw_mean_wind = weather.get("WindSpeed")
               max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
-              raw_mean_wind = max_mean.get("WindSpeed")
+              raw_max_mean_wind = max_mean.get("WindSpeed")
               if not sid or not stamp.startswith(taiwan_today):
                   continue
               geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
@@ -434,26 +442,29 @@ jobs:
                   "town": str(geo.get("TownName") or "").strip(),
                   "countyCode": str(geo.get("CountyCode") or "").strip(),
                   "townCode": str(geo.get("TownCode") or "").strip(),
-                  "observations": {},
-                  "meanWindObservations": {}
+                  "gustSpeedObservations": {},
+                  "windSpeedObservations": {}
               })
               snapshot_row["stationName"] = str(station.get("StationName") or snapshot_row.get("stationName") or sid)
               snapshot_row["county"] = str(geo.get("CountyName") or snapshot_row.get("county") or "").strip()
               snapshot_row["town"] = str(geo.get("TownName") or snapshot_row.get("town") or "").strip()
               snapshot_row["countyCode"] = str(geo.get("CountyCode") or snapshot_row.get("countyCode") or "").strip()
               snapshot_row["townCode"] = str(geo.get("TownCode") or snapshot_row.get("townCode") or "").strip()
-              snapshot_row.setdefault("observations", {})
-              snapshot_row.setdefault("meanWindObservations", {})
+              snapshot_row.setdefault("gustSpeedObservations", {})
+              snapshot_row.setdefault("windSpeedObservations", {})
               if valid_number(raw_gust, 0, 100):
                   gust_value = float(raw_gust)
-                  previous_gust = snapshot_row["observations"].get(stamp)
-                  snapshot_row["observations"][stamp] = max(float(previous_gust), gust_value) if previous_gust is not None else gust_value
-              # 70 m/s is a conservative QC ceiling for 10-minute mean wind. This
-              # removes malformed spikes such as 92.7 m/s without altering the legend.
+                  previous_gust = snapshot_row["gustSpeedObservations"].get(stamp)
+                  snapshot_row["gustSpeedObservations"][stamp] = max(float(previous_gust), gust_value) if previous_gust is not None else gust_value
+              # Record each 10-minute mean WindSpeed observation, not the daily
+              # Max10MinAverage extreme. This is the input for the rolling-hour mean.
               if valid_number(raw_mean_wind, 0, 70):
                   mean_value = float(raw_mean_wind)
-                  previous_mean = snapshot_row["meanWindObservations"].get(stamp)
-                  snapshot_row["meanWindObservations"][stamp] = max(float(previous_mean), mean_value) if previous_mean is not None else mean_value
+                  snapshot_row["windSpeedObservations"][stamp] = mean_value
+              # Preserve the existing daily maximum wind calculation from its
+              # dedicated Max10MinAverage field.
+              if valid_number(raw_max_mean_wind, 0, 70):
+                  mean_value = float(raw_max_mean_wind)
                   row = daily_stations.get(sid, {
                       "stationId": sid,
                       "stationName": str(station.get("StationName") or sid),
@@ -469,7 +480,7 @@ jobs:
                   daily_stations[sid] = row
           history_cutoff = datetime.now(timezone.utc).timestamp() - 2 * 3600
           for snapshot_row in gust_snapshot_stations.values():
-              for field in ("observations", "meanWindObservations"):
+              for field in ("gustSpeedObservations", "windSpeedObservations"):
                   records = snapshot_row.get(field, {})
                   if not isinstance(records, dict):
                       snapshot_row[field] = {}
@@ -484,7 +495,7 @@ jobs:
                           del records[stamp]
           all_snapshot_times = [
               stamp for row in gust_snapshot_stations.values()
-              for stamp in row.get("observations", {}).keys()
+              for stamp in row.get("gustSpeedObservations", {}).keys()
           ]
           gust_snapshot_payload["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
           gust_snapshot_payload["coverage"] = {
