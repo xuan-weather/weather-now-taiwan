@@ -2351,31 +2351,51 @@ function updateTownshipWindLevelLabels(){
   if(level===null)return;
   const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast());
   if(Math.abs(ne.x-sw.x)<48||Math.abs(ne.y-sw.y)<34)return;
-  const center=map.latLngToContainerPoint(b.getCenter()),labelWidth=level.length>2?24:17,labelHeight=18;
-  const fontSize=zoom>=14?13:12;
-  // 鄉鎮名稱通常位於行政區中心；蒲福數字改放在中心旁的小幅偏移位置。
-  // 逐一檢查候選點是否仍在鄉鎮多邊形內，並與行政區邊界保留距離。
-  const offsets=[[26,7],[-26,7],[26,-7],[-26,-7],[8,25],[-8,25],[8,-25],[-8,-25],[34,0],[-34,0],[0,32],[0,-32]];
+  const name=townshipFeatureName(feature);
+  const nameWidth=Math.max(48,Math.min(88,name.length*13+14)),nameHeight=24;
+  const labelLatLng=name.replace(/台/g,'臺')==='口湖鄉'?L.latLng(23.58056,120.16944):b.getCenter();
+  const center=map.latLngToContainerPoint(labelLatLng);
+  const labelRect={left:center.x-nameWidth/2-3,right:center.x+nameWidth/2+3,top:center.y-nameHeight/2-3,bottom:center.y+nameHeight/2+3};
+  const numberWidth=level.length>2?24:17,numberHeight=18,fontSize=zoom>=14?13:12;
   const polygons=feature.geometry?.type==='Polygon'?[feature.geometry.coordinates]:feature.geometry?.type==='MultiPolygon'?feature.geometry.coordinates:[];
   const boundarySegments=[];
-  polygons.forEach(poly=>(poly[0]||[]).forEach((coord,index,ring)=>{
+  polygons.forEach(poly=>poly.forEach(ring=>ring.forEach((coord,index)=>{
    if(index===0)return;
    boundarySegments.push([map.latLngToContainerPoint([ring[index-1][1],ring[index-1][0]]),map.latLngToContainerPoint([coord[1],coord[0]])]);
-  }));
-  let chosen=null;
-  for(const [dx,dy] of offsets){
-   const point=L.point(center.x+dx,center.y+dy),latlng=map.containerPointToLatLng(point);
-   if(point.x<labelWidth/2+5||point.y<labelHeight/2+5||point.x>size.x-labelWidth/2-5||point.y>size.y-labelHeight/2-5)continue;
-   if(!pointInGeometry({lat:latlng.lat,lon:latlng.lng},feature.geometry))continue;
-   if(boundarySegments.some(([p1,p2])=>distanceToSegment(point,p1,p2)<9))continue;
-   const rect={left:point.x-labelWidth/2-3,right:point.x+labelWidth/2+3,top:point.y-labelHeight/2-3,bottom:point.y+labelHeight/2+3};
-   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
-   chosen={point,rect};break;
+  })));
+  // 從鄉鎮名稱旁邊開始，以最短距離尋找可放置風級數字的位置；
+  // 位置必須留在同一鄉鎮內、避開名稱、其他風級數字及行政區邊界。
+  const candidates=[];
+  for(let dy=-52;dy<=52;dy+=2){
+   for(let dx=-52;dx<=52;dx+=2){
+    const distance=Math.hypot(dx,dy);
+    if(distance<1||distance>52)continue;
+    const point=L.point(center.x+dx,center.y+dy);
+    const rect={left:point.x-numberWidth/2-2,right:point.x+numberWidth/2+2,top:point.y-numberHeight/2-2,bottom:point.y+numberHeight/2+2};
+    if(!(rect.right<=labelRect.left||rect.left>=labelRect.right||rect.bottom<=labelRect.top||rect.top>=labelRect.bottom))continue;
+    if(rect.left<3||rect.top<3||rect.right>size.x-3||rect.bottom>size.y-3)continue;
+    const samplePoints=[
+     point,
+     L.point(rect.left,rect.top),L.point(rect.right,rect.top),
+     L.point(rect.left,rect.bottom),L.point(rect.right,rect.bottom)
+    ];
+    let valid=true;
+    for(const sample of samplePoints){
+     const ll=map.containerPointToLatLng(sample);
+     if(!pointInGeometry({lat:ll.lat,lon:ll.lng},feature.geometry)){valid=false;break}
+     if(boundarySegments.some(([p1,p2])=>distanceToSegment(sample,p1,p2)<7)){valid=false;break}
+    }
+    if(!valid)continue;
+    if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
+    candidates.push({point,rect,distance});
+   }
   }
+  candidates.sort((x,y)=>x.distance-y.distance);
+  const chosen=candidates[0];
   if(!chosen)return;
   occupied.push(chosen.rect);
   const labelLatLng=map.containerPointToLatLng(chosen.point);
-  L.marker(labelLatLng,{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(windLevelLabelLayer);
+  L.marker(labelLatLng,{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[numberWidth,numberHeight],iconAnchor:[numberWidth/2,numberHeight/2]})}).addTo(windLevelLabelLayer);
  });
  windLevelLabelLayer.addTo(map);
 }
