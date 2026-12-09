@@ -6,6 +6,7 @@ on:
       - '.github/workflows/cwa-stations.yml'
       - 'index.html'
   workflow_dispatch:
+  # Re-run history backfill after repository CWA_API_KEY secret setup.
   schedule:
     - cron: "*/5 * * * *"  # 每 5 分鐘同步中央氣象署測站資料
 
