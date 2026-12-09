@@ -2732,7 +2732,7 @@ async function refreshTownshipRecentWindLayer(){
   const now=Date.now(),cutoff=now-60*60*1000,kind=mapMetric==='wind'?'wind':'gust';
   const values=new Map(),stationSeen=new Set();
   if(kind==='gust'){
-   const history=await loadRecentGustHistory(true);
+   const history=await loadRecentGustHistory(false);
    rebuildRecentGustStationValues(history,now);
   }
   cwaStations.forEach(station=>{
