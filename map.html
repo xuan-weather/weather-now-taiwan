@@ -2345,7 +2345,6 @@ function updateTownshipLabels(){
  if(!map)return;
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
- if(((mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled))&&zoom>=11)return;
  // 標準地圖本身已有鄉鎮市區地名，僅在衛星影像／行政區界線底圖保留自訂鄉鎮標籤。
  if(activeBaseLayer==='標準地圖'||!source||zoom<=10)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
