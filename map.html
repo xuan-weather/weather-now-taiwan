@@ -2500,7 +2500,7 @@ async function refreshTownshipDailyWindLayer(){
     const audit=await auditResponse.json();
     if(audit.date===payload.date){
      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\d{2}:\d{2}$/.test(key)).sort();
-     const latest=audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
+     const latest=audit.hourlyPeriods?.[periods[periods.length-1]]?.combined?.townships||audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
      const fallbackField=kind==='dailyMaxWind'?'maxWind':'maxGust';
      latest.forEach(row=>{
       const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[fallbackField],100);
