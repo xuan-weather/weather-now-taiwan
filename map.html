@@ -2474,16 +2474,22 @@ async function refreshTownshipDailyWindLayer(){
  try{
   const payload=await loadDailyWindData();
   const kind=mapMetric==='wind'?'dailyMaxWind':'dailyMaxGust';
-  const stats=new Map();
-  (payload.stations||[]).filter(row=>selectedArea.type!=='city'||normalizeAdminJoinName(row.county)===normalizeAdminJoinName(selectedArea.name)).forEach(row=>{
-   const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[kind]);
-   if(!county||!town||!Number.isFinite(value))return;
-   const key=county+'|'+town;
-   // 日最大鄉鎮平均風／陣風：兩者皆取該鄉鎮所有有效測站「各站今日最大值」中的最高值。
-   const previous=stats.get(key);
-   if(!Number.isFinite(previous)||value>previous)stats.set(key,value);
+  // 先以測站 ID 去重，再按縣市／鄉鎮彙整；每個鄉鎮取有效測站「當日最大值」中的最高值，不取平均。
+  const stationMaxima=new Map();
+  (payload.stations||[]).forEach(row=>{
+   const sid=String(row?.stationId||'').trim();
+   const county=normalizeAdminJoinName(row?.county),town=normalizeAdminJoinName(row?.town);
+   const value=normalizeDailyWindNumber(row?.[kind]);
+   if(!sid||!county||!town||!Number.isFinite(value))return;
+   if(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))return;
+   const previous=stationMaxima.get(sid);
+   if(!previous||value>previous.value)stationMaxima.set(sid,{county,town,value});
   });
-  const values=new Map(stats);
+  const values=new Map();
+  stationMaxima.forEach(station=>{
+   const key=station.county+'|'+station.town,previous=values.get(key);
+   if(!Number.isFinite(previous)||station.value>previous)values.set(key,station.value);
+  });
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
   const geojson=await townshipGeoJsonPromise;
   if(!map.getPane('dailyWindTownshipPane'))map.createPane('dailyWindTownshipPane');
@@ -2494,7 +2500,14 @@ async function refreshTownshipDailyWindLayer(){
   const stillActive=mapMetric==='wind'?dailyTownWindEnabled:mapMetric==='gust'?dailyTownGustEnabled:false;
   if(stillActive){if(!map.hasLayer(townshipDailyWindLayer))townshipDailyWindLayer.addTo(map);townshipDailyWindLayer.bringToBack()}
   else if(map.hasLayer(townshipDailyWindLayer))map.removeLayer(townshipDailyWindLayer);
-  const status=$('map-status');if(status)status.textContent='日最大鄉鎮'+(kind==='dailyMaxWind'?'平均風':'陣風')+'填色已更新｜'+payload.date+'｜'+values.size+' 個鄉鎮有有效資料';
+  const status=$('map-status');
+  if(status){
+   const backfill=payload.historyBackfill;
+   const historyNote=kind==='dailyMaxGust'&&backfill&&backfill.date===payload.date
+    ?'｜歷史回補 '+Number(backfill.mergedObservations||0)+' 筆'
+    :'';
+   status.textContent='日最大鄉鎮'+(kind==='dailyMaxWind'?'平均風':'陣風')+'填色已更新｜'+payload.date+'｜'+stationMaxima.size+' 個有效測站｜'+values.size+' 個鄉鎮'+historyNote;
+  }
  }catch(error){
   console.warn('[Xuan Weather] 日最大鄉鎮風場載入失敗',error);
   const status=$('map-status');if(status)status.textContent='日最大鄉鎮風場資料暫時無法載入：'+(error?.message||'資料錯誤');
@@ -3422,6 +3435,14 @@ setTimeout(()=>{startAutomaticSync().then(()=>loadImmediateLocal())},0);
 // iPhone Safari 從背景返回或使用返回快取時，若首次資料未成功則補做同步
 window.addEventListener('pageshow',()=>{if(!weatherSyncSucceeded&&!weatherSyncInFlight)startAutomaticSync()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!weatherSyncSucceeded&&!weatherSyncInFlight)startAutomaticSync()});
+// 鄉鎮日最大風／陣風圖層每 5 分鐘重新抓取最新彙整檔，與 GitHub Actions 的 5 分鐘同步週期一致。
+setInterval(async()=>{
+ if(document.visibilityState!=='visible'||!document.querySelector('#page-radar.active'))return;
+ if((mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled)){
+  try{await loadDailyWindData(true);await refreshTownshipDailyWindLayer()}
+  catch(error){console.warn('[Xuan Weather] 五分鐘更新鄉鎮日最大風場失敗',error)}
+ }
+},5*60*1000);
 setInterval(()=>{if(document.visibilityState==='visible'){loadAll();if(document.querySelector('#page-radar.active'))loadCwaStations()}},15*60*1000);
 setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))loadCwaStations()},10*60*1000);
 </script>
