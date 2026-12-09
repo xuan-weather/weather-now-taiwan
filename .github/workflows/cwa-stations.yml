@@ -662,47 +662,69 @@ jobs:
                   row["maxGust"] = max(prior, gust_value) if prior is not None else gust_value
 
           snapshot = read_json(snapshot_path, {})
-          live_towns, live_stations = {}, set()
+          live_towns = {}
+          live_station_ids = set()
+          live_wind_station_ids = set()
+          live_gust_station_ids = set()
+          excluded_ids = set(daily.get("townshipExcludedStationIds", []))
           if snapshot.get("date") == today:
               for sid, station in (snapshot.get("stations") or {}).items():
+                  sid = str(sid)
+                  if sid in excluded_ids:
+                      continue
                   county, town = str(station.get("county") or "").strip(), str(station.get("town") or "").strip()
                   if not county or not town:
                       continue
-                  values = [v for v in (valid_gust(x) for x in (station.get("observations") or {}).values()) if v is not None]
-                  if not values:
-                      continue
                   key = (county, town)
-                  live_towns[key] = max(live_towns.get(key, -1), max(values))
-                  live_stations.add(str(sid))
+                  row = live_towns.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 0})
+                  has_value = False
+                  wind_values = [v for v in (valid_gust(x) for x in (station.get("meanWindObservations") or {}).values()) if v is not None and v <= 70]
+                  gust_values = [v for v in (valid_gust(x) for x in (station.get("observations") or {}).values()) if v is not None]
+                  if wind_values:
+                      value = max(wind_values)
+                      row["maxWind"] = max(row["maxWind"], value) if row["maxWind"] is not None else value
+                      live_wind_station_ids.add(sid)
+                      has_value = True
+                  if gust_values:
+                      value = max(gust_values)
+                      row["maxGust"] = max(row["maxGust"], value) if row["maxGust"] is not None else value
+                      live_gust_station_ids.add(sid)
+                      has_value = True
+                  if has_value:
+                      row["stationCount"] += 1
+                      live_station_ids.add(sid)
 
-          def town_rows(values, counts=None):
+          def town_rows(values):
               result = []
               for (county, town), item in sorted(values.items()):
-                  if isinstance(item, dict):
-                      max_wind, max_gust = item.get("maxWind"), item.get("maxGust")
-                      station_count = int(item.get("stationCount") or 1)
-                  else:
-                      max_wind, max_gust = None, item
-                      station_count = (counts or {}).get((county, town), 1)
                   result.append({
                       "county": county, "town": town,
-                      "maxWind": round(max_wind, 1) if max_wind is not None else None,
-                      "maxGust": round(max_gust, 1) if max_gust is not None else None,
-                      "stationCount": station_count
+                      "maxWind": round(item["maxWind"], 1) if item.get("maxWind") is not None else None,
+                      "maxGust": round(item["maxGust"], 1) if item.get("maxGust") is not None else None,
+                      "stationCount": int(item.get("stationCount") or 1)
                   })
               return result
 
+          # 10-minute values take precedence for each township; hourly data only fills
+          # a metric where that township has no valid 10-minute value.
           combined = {key: dict(value) for key, value in history_towns.items()}
-          for key, gust_value in live_towns.items():
-              row = combined.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 1})
-              prior = row.get("maxGust")
-              row["maxGust"] = max(prior, gust_value) if prior is not None else gust_value
+          for key, live_row in live_towns.items():
+              row = combined.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 0})
+              for field in ("maxWind", "maxGust"):
+                  if live_row.get(field) is not None:
+                      row[field] = live_row[field]
+              row["stationCount"] = max(int(row.get("stationCount") or 0), int(live_row.get("stationCount") or 0), 1)
           period = f"00:00-{now.hour:02d}:00"
           periods = dict(old_periods)
           periods[period] = {
               "historyHourly": {"validStations": sum(v["stationCount"] for v in history_towns.values()), "townships": town_rows(history_towns)},
-              "liveTenMinute": {"validStations": len(live_stations), "townships": town_rows(live_towns)},
-              "combined": {"validStations": len(set(history_towns) | set(live_towns)), "townships": town_rows(combined)}
+              "liveTenMinute": {
+                  "validStations": len(live_station_ids),
+                  "validWindStations": len(live_wind_station_ids),
+                  "validGustStations": len(live_gust_station_ids),
+                  "townships": town_rows(live_towns)
+              },
+              "combined": {"validStations": len(set(history_towns) | live_station_ids), "townships": town_rows(combined)}
           }
           audit = {
               "date": today,
@@ -714,7 +736,8 @@ jobs:
           }
           audit_path.write_text(json.dumps(audit, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
           print("Townships with hourly-history wind/gust fallback:", sum(1 for row in history_towns.values() if row.get("maxWind") is not None or row.get("maxGust") is not None))
-          print("Townships with live 10-minute gust:", len(live_towns))
+          print("Townships with live 10-minute mean wind:", sum(1 for row in live_towns.values() if row.get("maxWind") is not None))
+          print("Townships with live 10-minute gust:", sum(1 for row in live_towns.values() if row.get("maxGust") is not None))
           print("Townships with combined coverage:", len(combined))
           PY
 
