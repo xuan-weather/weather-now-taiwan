@@ -2463,7 +2463,10 @@ async function loadDailyWindData(force=false){
 function townshipDailyWindStyle(feature,values){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
- const value=values.get(county+'|'+town);
+ const countyCode=String(featurePropertyByPattern(feature,/^(COUNTYCODE|COUNTY_CODE)$/i)||'').trim();
+ const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE)$/i)||'').trim();
+ const codeValue=countyCode&&townCode?values.get('CODE|'+countyCode+'|'+townCode):undefined;
+ const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
  if(!Number.isFinite(value))return {fillColor:'#ffffff',fillOpacity:.78,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
@@ -2481,16 +2484,21 @@ async function refreshTownshipDailyWindLayer(){
    const sid=String(row?.stationId||'').trim();
    if(excludedStationIds.has(sid))return;
    const county=normalizeAdminJoinName(row?.county),town=normalizeAdminJoinName(row?.town);
+   const countyCode=String(row?.countyCode||'').trim(),townCode=String(row?.townCode||'').trim();
    const value=normalizeDailyWindNumber(row?.[kind],kind==='dailyMaxWind'?70:100);
    if(!sid||!county||!town||!Number.isFinite(value))return;
    if(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))return;
    const previous=stationMaxima.get(sid);
-   if(!previous||value>previous.value)stationMaxima.set(sid,{county,town,value});
+   if(!previous||value>previous.value)stationMaxima.set(sid,{county,town,countyCode,townCode,value});
   });
   const values=new Map();
   stationMaxima.forEach(station=>{
    const key=station.county+'|'+station.town,previous=values.get(key);
    if(!Number.isFinite(previous)||station.value>previous)values.set(key,station.value);
+   if(station.countyCode&&station.townCode){
+    const codeKey='CODE|'+station.countyCode+'|'+station.townCode,codePrevious=values.get(codeKey);
+    if(!Number.isFinite(codePrevious)||station.value>codePrevious)values.set(codeKey,station.value);
+   }
   });
   // O-A0003 十分鐘與 O-A0001 逐時來源都可能保存當日最大值；同一鄉鎮、同一指標取兩者較大有效值，避免低值覆蓋較早的日最大值。
   try{
@@ -2504,10 +2512,15 @@ async function refreshTownshipDailyWindLayer(){
      const fallbackLimit=kind==='dailyMaxWind'?70:100;
      latest.forEach(row=>{
       const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[fallbackField],fallbackLimit);
+      const countyCode=String(row.countyCode||'').trim(),townCode=String(row.townCode||'').trim();
       const key=county+'|'+town;
       if(county&&town&&Number.isFinite(value)&&!(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))){
        const prior=values.get(key);
        if(!Number.isFinite(prior)||value>prior)values.set(key,value);
+       if(countyCode&&townCode){
+        const codeKey='CODE|'+countyCode+'|'+townCode,codePrior=values.get(codeKey);
+        if(!Number.isFinite(codePrior)||value>codePrior)values.set(codeKey,value);
+       }
       }
      });
     }
