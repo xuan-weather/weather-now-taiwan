@@ -707,7 +707,7 @@ jobs:
           audit = {
               "date": today,
               "updatedAt": now.isoformat(),
-              "periodDefinition": "Cumulative CWA hourly-history fallback for townships without valid live 10-minute station data; live 10-minute township maxima take precedence.",
+              "periodDefinition": "Cumulative CWA hourly fallback for daily maximum mean wind (WindSpeed) and gust (PeakGustSpeed) when no valid 10-minute township value exists; live 10-minute township maxima take precedence.",
               "historyDatasets": ["O-A0001-001"],
               "liveTenMinuteCoverage": snapshot.get("coverage", {}) if snapshot.get("date") == today else {},
               "hourlyPeriods": periods
