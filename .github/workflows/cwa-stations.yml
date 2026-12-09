@@ -500,7 +500,7 @@ jobs:
               if isinstance(value, dict):
                   for key, child in value.items():
                       if isinstance(child, str) and child.startswith(("https://", "http://")) and (
-                          key.lower() in {"url", "downloadurl", "fileurl", "download_url"} or
+                          key.lower() in {"url", "downloadurl", "fileurl", "download_url", "producturl"} or
                           any(ext in child.lower() for ext in (".json", ".zip", ".gz", ".xml"))
                       ):
                           yield child
