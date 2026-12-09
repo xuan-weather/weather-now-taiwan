@@ -434,6 +434,8 @@ jobs:
               snapshot_row["stationName"] = str(station.get("StationName") or snapshot_row.get("stationName") or sid)
               snapshot_row["county"] = str(geo.get("CountyName") or snapshot_row.get("county") or "").strip()
               snapshot_row["town"] = str(geo.get("TownName") or snapshot_row.get("town") or "").strip()
+              snapshot_row.setdefault("observations", {})
+              snapshot_row.setdefault("meanWindObservations", {})
               if valid_number(raw_gust, 0, 100):
                   gust_value = float(raw_gust)
                   previous_gust = snapshot_row["observations"].get(stamp)
