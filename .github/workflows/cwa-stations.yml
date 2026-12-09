@@ -478,6 +478,7 @@ jobs:
           if not api_key:
               print("::warning::CWA_API_KEY repository secret is not configured; keep the five-minute live accumulation.")
               raise SystemExit(0)
+          print("CWA API key present:", bool(api_key), "| expected format:", api_key.startswith("CWA-") and len(api_key) == 40, "| length:", len(api_key))
 
           today = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
           now = datetime.now(ZoneInfo("Asia/Taipei")).replace(microsecond=0)
@@ -486,8 +487,14 @@ jobs:
 
           def get_json(url):
               request = urllib.request.Request(url, headers=headers)
-              with urllib.request.urlopen(request, timeout=45) as response:
-                  return json.loads(response.read().decode("utf-8-sig"))
+              try:
+                  with urllib.request.urlopen(request, timeout=45) as response:
+                      return json.loads(response.read().decode("utf-8-sig"))
+              except urllib.error.HTTPError as error:
+                  body = error.read().decode("utf-8", "replace")[:800]
+                  body = body.replace(api_key, "***")
+                  print(f"CWA History API HTTP {error.code} for {urllib.parse.urlsplit(url).path}: {body}")
+                  raise
 
           def walk_urls(value):
               if isinstance(value, dict):
@@ -560,7 +567,15 @@ jobs:
 
           # Query the official short-term-history catalogue first; do not assume
           # that the dataset is available in history API merely because its live API exists.
-          catalogue = get_json(base + "/getDataId/?Authorization=" + urllib.parse.quote(api_key, safe=""))
+          encoded_key = urllib.parse.quote(api_key, safe="")
+          catalogue_url = base + "/getDataId/?Authorization=" + encoded_key
+          try:
+              catalogue = get_json(catalogue_url)
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+              # Some gateway deployments route the catalogue without the trailing slash.
+              catalogue = get_json(base + "/getDataId?Authorization=" + encoded_key)
           catalogue_text = json.dumps(catalogue, ensure_ascii=False)
           if "O-A0001-001" not in catalogue_text:
               print("::warning::CWA history catalogue does not currently list O-A0001-001; keep live accumulation.")
