@@ -6,7 +6,7 @@
 <title>Xuan Weather｜台灣氣象監測中心</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href=\'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css\'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <style>
 :root{color-scheme:dark;--bg:#0B1928;--panel:#10243A;--panel2:#132B40;--panel3:#18364D;--line:rgba(168,187,203,.18);--text:#F1F7FC;--muted:#A8BBCB;--cyan:#42C6D2;--blue:#72a6ff;--green:#62d6a7;--amber:#f4bd68;--red:#f47c8b;--radius:17px}
@@ -1887,7 +1887,27 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 </main>
 </div>
 <nav class="mobile-nav"><button class="active" data-page="current"><i>☀</i>首頁</button><button data-page="overview"><i>▦</i>總覽</button><button data-page="radar"><i>⌖</i>地圖</button><button data-page="forecast"><i>◷</i>預報</button><button data-page="air"><i>◌</i>空品</button><button data-page="environment"><i>⌁</i>環境</button></nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* Leaflet CDN fallback：避免單一 CDN 在 iPhone Safari 載入失敗時整張地圖空白 */
+(()=>{
+ const urls=[
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+ ];
+ let index=0;
+ const load=()=>{
+  if(window.L&&typeof window.L.map==='function'){window.dispatchEvent(new Event('xuan-leaflet-ready'));return}
+  if(index>=urls.length){window.dispatchEvent(new Event('xuan-leaflet-failed'));return}
+  const script=document.createElement('script');
+  script.src=urls[index++];
+  script.onload=()=>{if(window.L&&typeof window.L.map==='function')window.dispatchEvent(new Event('xuan-leaflet-ready'));else load()};
+  script.onerror=load;
+  document.head.appendChild(script);
+ };
+ load();
+})();
+</script>
 <script>
 'use strict';
 
@@ -4079,10 +4099,38 @@ document.addEventListener('click',e=>{
 });
 $('refresh-btn').addEventListener('click',()=>loadAll());
 $('locate-btn').addEventListener('click',()=>{if(!navigator.geolocation){alert('此裝置不支援定位');return}const button=$('locate-btn');if(button)button.disabled=true;navigator.geolocation.getCurrentPosition(p=>{const nearest=locateAndSelectNearestCity(p.coords.latitude,p.coords.longitude);if(button)button.disabled=false;if(nearest)setStatus('已定位，切換至最近縣市：'+nearest[0])},()=>{if(button)button.disabled=false;alert('定位失敗，請確認瀏覽器定位權限')},{enableHighAccuracy:false,timeout:15000,maximumAge:300000})});
-buildCities();initSelectedArea();navigate('radar');try{
- if(window.L&&typeof window.L.map==='function'){initMap()}
- else{console.warn('[Xuan Weather] Leaflet 尚未載入，先略過地圖初始化，不影響氣象資料')}
-}catch(mapError){console.warn('[Xuan Weather] 地圖初始化失敗，氣象資料仍會繼續載入',mapError)}
+function initializeMapSafely(){
+ try{
+  if(!window.L||typeof window.L.map!=='function')throw new Error('Leaflet 尚未載入');
+  initMap();
+  return true;
+ }catch(mapError){
+  console.error('[Xuan Weather] 地圖初始化失敗，啟動底圖緊急復原：',mapError);
+  const status=$('map-status');
+  try{
+   if(window.L&&typeof window.L.map==='function'){
+    if(!map)map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true}).setView([23.7,120.9],8);
+    const fallback=baseLayers['標準地圖']||L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; OpenStreetMap contributors'});
+    baseLayers['標準地圖']=fallback;
+    if(!map.hasLayer(fallback))fallback.addTo(map);
+    if(!map.getContainer().querySelector('.leaflet-control-zoom'))L.control.zoom({position:'bottomright'}).addTo(map);
+    if(status)status.textContent='地圖底圖已恢復，測站與其他圖層正在載入…';
+    setTimeout(()=>{try{map.invalidateSize({pan:false});loadCwaStations()}catch(recoveryError){console.error('[Xuan Weather] 地圖底圖復原後更新失敗：',recoveryError)}},250);
+    return true;
+   }
+  }catch(recoveryError){console.error('[Xuan Weather] 地圖底圖緊急復原也失敗：',recoveryError)}
+  if(status)status.textContent='地圖元件載入失敗，請稍後重新整理。';
+  return false;
+ }
+}
+buildCities();initSelectedArea();navigate('radar');
+if(window.L&&typeof window.L.map==='function')initializeMapSafely();
+else{
+ const status=$('map-status');
+ if(status)status.textContent='正在載入地圖元件…';
+ window.addEventListener('xuan-leaflet-ready',initializeMapSafely,{once:true});
+ window.addEventListener('xuan-leaflet-failed',()=>{if(status)status.textContent='地圖元件連線失敗，請重新整理或稍後再試。';console.error('[Xuan Weather] 所有 Leaflet CDN 均無法載入')},{once:true});
+}
 // DOM 已建立且所有必要元素可用，立即啟動，不等待 window.load
 setTimeout(()=>{startAutomaticSync().then(()=>loadImmediateLocal())},0);
 // iPhone Safari 從背景返回或使用返回快取時，若首次資料未成功則補做同步
