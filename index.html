@@ -2395,11 +2395,19 @@ function updateLocal(station) {
   };
   const originLat = Number.isFinite(gpsPosition?.lat) ? gpsPosition.lat : station.lat;
   const originLon = Number.isFinite(gpsPosition?.lon) ? gpsPosition.lon : station.lon;
-  const nearestValidStation = (key, isValid) => {
+  const nearestValidStation = (key, isValid, sameCountyOnly = false) => {
     if (!Number.isFinite(originLat) || !Number.isFinite(originLon)) return null;
     return stations
-      .filter(item => item.lat !== null && item.lon !== null && isValid(item[key]))
-      .map(item => ({...item,distance:distanceKm(originLat,originLon,item.lat,item.lon)}))
+      .filter(item =>
+        Number.isFinite(Number(item.lat)) &&
+        Number.isFinite(Number(item.lon)) &&
+        (!sameCountyOnly || item.county === station.county) &&
+        isValid(item[key])
+      )
+      .map(item => ({
+        ...item,
+        distance:distanceKm(originLat,originLon,Number(item.lat),Number(item.lon))
+      }))
       .sort((a,b) => a.distance-b.distance)[0] || null;
   };
   const sourceText = item => item
@@ -2433,25 +2441,32 @@ function updateLocal(station) {
   setCardText('xuan-wind-gust', station.gust === null ? '--' : station.gust.toFixed(1));
   setCardText('xuan-wind-meta', `中央氣象署｜${station.name}｜${formatTime(station.time)}`);
 
+  // 氣壓只允許在 GPS 所屬最近氣溫測站的同一縣市內尋找最近有效測站，禁止跨縣市撈資料。
   const pressureStation = nearestValidStation('pressure', value =>
-    Number.isFinite(value) && value > 0 && value <= 1100
+    Number.isFinite(value) && value > 0 && value <= 1100,
+    true
   );
-  setCardText('xuan-pressure-value', pressureStation ? pressureStation.pressure.toFixed(1) : '--');
-  setCardText('xuan-pressure-meta', sourceText(pressureStation));
+  setCardText('xuan-pressure-value', pressureStation ? pressureStation.pressure.toFixed(1) : '無觀測資料');
+  setCardText('xuan-pressure-meta', pressureStation
+    ? sourceText(pressureStation)
+    : `中央氣象署｜${station.county || ''}｜本縣市目前無有效氣壓觀測資料`);
 
+  // 能見度同樣限 GPS 所屬縣市；若氣象署沒有有效值，明確顯示「無觀測資料」，不拿其他縣市資料代替。
   const visibilityStation = nearestValidStation('visibility', value => {
     const raw = String(value ?? '').trim();
     return !!raw &&
       !['X','-99','-98','--','-'].includes(raw.toUpperCase()) &&
-      /^(?:>\s*)?\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?$/.test(raw);
-  });
+      /^(?:>\\s*)?\\d+(?:\\.\\d+)?(?:\\s*-\\s*\\d+(?:\\.\\d+)?)?$/.test(raw);
+  }, true);
   const visibilityRaw = visibilityStation ? String(visibilityStation.visibility).trim() : '';
   const visibilityLabel = visibilityStation
-    ? visibilityRaw.replace(/\s*-\s*/g,'–').replace(/^>\s*/,'>')
-    : '--';
+    ? visibilityRaw.replace(/\\s*-\\s*/g,'–').replace(/^>\\s*/,'>')
+    : '無觀測資料';
   setCardText('xuan-visibility-value', visibilityLabel);
-  setCardText('xuan-visibility-status', visibilityStation ? '即時觀測' : '暫無資料');
-  setCardText('xuan-visibility-meta', sourceText(visibilityStation));
+  setCardText('xuan-visibility-status', visibilityStation ? '即時觀測' : '無觀測資料');
+  setCardText('xuan-visibility-meta', visibilityStation
+    ? sourceText(visibilityStation)
+    : '中央氣象署目前未提供本縣市有效能見度觀測資料');
 
   const status = $('#gps-status');
   if (status) {
