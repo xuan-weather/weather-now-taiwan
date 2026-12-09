@@ -2355,7 +2355,8 @@ function updateTownshipLabels(){
   const isKouhu=name.replace(/台/g,'臺')==='口湖鄉';
   // 標準 OSM 已有其他鄉鎮名稱，只替口湖鄉重新定位；衛星與純白底圖則使用自訂標籤。
   if(activeBaseLayer==='標準地圖'&&!isKouhu)return;
-  const labelLatLng=isKouhu?L.latLng(23.585,120.215):b.getCenter();
+  // 口湖鄉標籤固定在鄉公所統計年報記載的鄉境中心地點（蚵寮村），避免落在鄉界線旁。
+  const labelLatLng=isKouhu?L.latLng(23.58056,120.16944):b.getCenter();
   // OSM 原始地名是圖磚的一部分，於原鄉鎮中心加遮罩，再將口湖鄉名稱繪製到新座標。
   if(isKouhu&&activeBaseLayer==='標準地圖'){
    const mask=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,zIndexOffset:10000,icon:L.divIcon({className:'kouhu-label-mask',html:'<span></span>',iconSize:[104,30],iconAnchor:[52,15]})});
