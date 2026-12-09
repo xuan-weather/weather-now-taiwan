@@ -2499,7 +2499,7 @@ async function refreshTownshipDailyWindLayer(){
     if(auditResponse.ok){
      const audit=await auditResponse.json();
      if(audit.date===payload.date){
-      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\\d{2}:00$/.test(key)).sort();
+      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\d{2}:00$/.test(key)).sort();
       const latest=audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
       latest.forEach(row=>{
        const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row.maxGust,100);
@@ -3086,7 +3086,7 @@ async function loadStationAirQuality(station,popup){
 function cwaPopup(station){
  const w=station.WeatherElement||{},rain=station.RainfallElement?.Now?.Precipitation??w.Now?.Precipitation??w.Precipitation,obs=station.ObsTime?.DateTime||'時間未提供';
  const obsDate=new Date(obs);
- const obsDisplay=Number.isNaN(obsDate.getTime())?String(obs).replace('T',' ').replace(/(?:Z|[+-]\\d{2}:?\\d{2})$/,''):(()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(obsDate);const v=Object.fromEntries(parts.map(part=>[part.type,part.value]));return v.year+'/'+v.month+'/'+v.day+' '+v.hour+':'+v.minute+':'+v.second})();
+ const obsDisplay=Number.isNaN(obsDate.getTime())?String(obs).replace('T',' ').replace(/(?:Z|[+-]\d{2}:?\d{2})$/,''):(()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(obsDate);const v=Object.fromEntries(parts.map(part=>[part.type,part.value]));return v.year+'/'+v.month+'/'+v.day+' '+v.hour+':'+v.minute+':'+v.second})();
  const name=station.StationName||'未命名測站',id=station.StationId||'--',county=station.GeoInfo?.CountyName||'',town=station.GeoInfo?.TownName||'',airTemp=cwaText(w.AirTemperature,''),feelsValue=cwaFeelsTemperature(w),heroIsFeels=mapMetric==='feels',heroTemp=heroIsFeels?(Number.isFinite(feelsValue)?feelsValue.toFixed(1):'--'):airTemp,heroLabel=heroIsFeels?'目前體感溫度':'目前氣溫',weather=escapeMapHtml(w.Weather||'觀測資料');
  const coords=cwaCoordinate(station),elevation=station.GeoInfo?.StationAltitude??station.GeoInfo?.Altitude;
  const rows=[['相對濕度',cwaText(w.RelativeHumidity,'%'),'humidity'],['累積雨量',cwaText(rain,' mm'),'rain'],['平均風速',cwaText(w.WindSpeed,' m/s'),'wind'],['最大陣風',cwaText(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,' m/s'),'gust'],['風向',cwaWindDirection(w.WindDirection),'direction'],['降雨機率','--','probability'],['測站氣壓',cwaText(w.AirPressure,' hPa'),'pressure']];
