@@ -379,6 +379,25 @@ jobs:
           if previous_daily.get("date") == taiwan_today and isinstance(previous_daily.get("stations"), list):
               daily_stations = {str(row.get("stationId")): dict(row) for row in previous_daily["stations"]
                                 if isinstance(row, dict) and row.get("stationId")}
+          # Reject physically implausible 10-minute mean-wind values already retained
+          # from earlier runs; otherwise a single malformed value remains the daily max forever.
+          rejected_wind_values = []
+          for sid, row in daily_stations.items():
+              try:
+                  old_wind = float(row.get("dailyMaxWind"))
+              except (TypeError, ValueError):
+                  old_wind = None
+              if old_wind is not None and (not math.isfinite(old_wind) or old_wind > 70):
+                  rejected_wind_values.append({"stationId": sid, "stationName": row.get("stationName"), "value": old_wind})
+                  row["dailyMaxWind"] = None
+                  row.setdefault("qualityFlags", []).append("rejected_dailyMaxWind_over_70mps")
+
+          # CWA's official township strong-wind guidance identifies these special-terrain
+          # stations as not representative of their containing township.
+          township_excluded_station_ids = [
+              "466950", "C0B020", "466910", "C0AC40", "A0A460",
+              "C0AH30", "CAC040", "C0F0E0"
+          ]
 
           # Persist every distinct 10-minute O-A0003 snapshot as it arrives.
           # The CWA History API does not list O-A0003-001, so this rolling daily archive
@@ -399,11 +418,9 @@ jobs:
               weather = station.get("WeatherElement", {}) if isinstance(station.get("WeatherElement"), dict) else {}
               gust_info = weather.get("GustInfo", {}) if isinstance(weather.get("GustInfo"), dict) else {}
               raw_gust = gust_info.get("PeakGustSpeed")
-              if not sid or not stamp.startswith(taiwan_today) or not valid_number(raw_gust, 0, 100):
-                  continue
-              try:
-                  gust_value = float(raw_gust)
-              except (TypeError, ValueError):
+              max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
+              raw_mean_wind = max_mean.get("WindSpeed")
+              if not sid or not stamp.startswith(taiwan_today):
                   continue
               geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
               snapshot_row = gust_snapshot_stations.setdefault(sid, {
@@ -411,13 +428,33 @@ jobs:
                   "stationName": str(station.get("StationName") or sid),
                   "county": str(geo.get("CountyName") or "").strip(),
                   "town": str(geo.get("TownName") or "").strip(),
-                  "observations": {}
+                  "observations": {},
+                  "meanWindObservations": {}
               })
               snapshot_row["stationName"] = str(station.get("StationName") or snapshot_row.get("stationName") or sid)
               snapshot_row["county"] = str(geo.get("CountyName") or snapshot_row.get("county") or "").strip()
               snapshot_row["town"] = str(geo.get("TownName") or snapshot_row.get("town") or "").strip()
-              previous_gust = snapshot_row["observations"].get(stamp)
-              snapshot_row["observations"][stamp] = max(float(previous_gust), gust_value) if previous_gust is not None else gust_value
+              if valid_number(raw_gust, 0, 100):
+                  gust_value = float(raw_gust)
+                  previous_gust = snapshot_row["observations"].get(stamp)
+                  snapshot_row["observations"][stamp] = max(float(previous_gust), gust_value) if previous_gust is not None else gust_value
+              # 70 m/s is a conservative QC ceiling for 10-minute mean wind. This
+              # removes malformed spikes such as 92.7 m/s without altering the legend.
+              if valid_number(raw_mean_wind, 0, 70):
+                  mean_value = float(raw_mean_wind)
+                  previous_mean = snapshot_row["meanWindObservations"].get(stamp)
+                  snapshot_row["meanWindObservations"][stamp] = max(float(previous_mean), mean_value) if previous_mean is not None else mean_value
+                  row = daily_stations.get(sid, {
+                      "stationId": sid,
+                      "stationName": str(station.get("StationName") or sid),
+                      "county": str(geo.get("CountyName") or "").strip(),
+                      "town": str(geo.get("TownName") or "").strip(),
+                      "dailyMaxWind": None,
+                      "dailyMaxGust": None
+                  })
+                  prior_mean = row.get("dailyMaxWind")
+                  row["dailyMaxWind"] = max(float(prior_mean), mean_value) if prior_mean is not None else mean_value
+                  daily_stations[sid] = row
           all_snapshot_times = [
               stamp for row in gust_snapshot_stations.values()
               for stamp in row.get("observations", {}).keys()
@@ -491,8 +528,14 @@ jobs:
               "source": "CWA O-A0003-001 + O-A0001-001",
               "windSource": "O-A0003-001",
               "gustSources": ["O-A0003-001", "O-A0001-001"],
-              "windDefinition": "daily maximum of station Max10MinAverage.WindSpeed from O-A0003-001",
+              "windDefinition": "daily maximum of station Max10MinAverage.WindSpeed from O-A0003-001; values above 70 m/s rejected by quality control",
               "gustDefinition": "daily maximum of station GustInfo.PeakGustSpeed accumulated from O-A0003-001 and O-A0001-001",
+              "townshipAggregation": "maximum valid station value within each township",
+              "townshipExcludedStationIds": township_excluded_station_ids,
+              "qualityControl": {
+                  "meanWindUpperLimitMps": 70,
+                  "rejectedPriorMeanWindValues": rejected_wind_values
+              },
               "stations": list(daily_stations.values()),
           }
           daily_path.write_text(json.dumps(daily_output, ensure_ascii=False, separators=(",", ":")) + chr(10),
