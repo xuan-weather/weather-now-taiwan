@@ -605,8 +605,9 @@ jobs:
               except (TypeError, ValueError):
                   return None
 
-          # Query the official short-term-history catalogue first; do not assume
-          # that the dataset is available in history API merely because its live API exists.
+          # Query the catalogue, then probe both official history products directly.
+          # O-A0003-001 is the 10-minute observation dataset and is the preferred gust source;
+          # some History API catalogues may omit it even though its metadata endpoint can work.
           encoded_key = urllib.parse.quote(api_key, safe="")
           catalogue_url = base + "/getDataId/?Authorization=" + encoded_key
           try:
@@ -614,18 +615,11 @@ jobs:
           except urllib.error.HTTPError as error:
               if error.code != 404:
                   raise
-              # Some gateway deployments route the catalogue without the trailing slash.
               catalogue = get_json(base + "/getDataId?Authorization=" + encoded_key)
           catalogue_text = json.dumps(catalogue, ensure_ascii=False)
           print("CWA history catalogue response:", catalogue_text[:2500])
           history_ids = sorted(set(re.findall(r"O-[A-Z0-9]+-\d{3}", catalogue_text)))
-          print("CWA short-term-history dataset IDs:", history_ids)
-          # The history catalogue may expose the 10-minute observations dataset
-          # rather than the hourly product. Prefer O-A0003-001 for gust history.
-          history_data_id = next((item for item in ("O-A0003-001", "O-A0001-001") if item in history_ids), None)
-          if not history_data_id:
-              print("::warning::Neither O-A0003-001 nor O-A0001-001 is listed for short-term history; live accumulation remains active.")
-              raise SystemExit(0)
+          print("CWA short-term-history catalogue IDs:", history_ids)
 
           query = urllib.parse.urlencode({
               "Authorization": api_key,
@@ -633,14 +627,27 @@ jobs:
               "timeFrom": today + "T00:00:00",
               "timeTo": now.strftime("%Y-%m-%dT%H:%M:%S")
           })
-          metadata_url = base + "/getMetadata/" + history_data_id + "?" + query
-          metadata = get_json(metadata_url)
-          print("CWA history metadata response:", json.dumps(metadata, ensure_ascii=False)[:2500])
-          urls = list(dict.fromkeys(walk_urls(metadata)))
-          print("CWA history metadata download URL count:", len(urls))
-          if not urls:
-              print("::warning::CWA history metadata returned no downloadable files for today.")
+          history_sources = []
+          download_jobs = []
+          for candidate_id in ("O-A0003-001", "O-A0001-001"):
+              metadata_url = base + "/getMetadata/" + candidate_id + "?" + query
+              try:
+                  metadata = get_json(metadata_url)
+              except urllib.error.HTTPError as error:
+                  if error.code in (400, 403, 404):
+                      print(f"CWA history metadata unavailable for {candidate_id}: HTTP {error.code}")
+                      continue
+                  raise
+              candidate_urls = list(dict.fromkeys(walk_urls(metadata)))
+              print(f"CWA history metadata URL count for {candidate_id}:", len(candidate_urls))
+              if candidate_urls:
+                  history_sources.append(candidate_id)
+                  download_jobs.extend((candidate_id, url) for url in candidate_urls)
+          if not download_jobs:
+              print("::warning::No downloadable O-A0003-001 or O-A0001-001 history files were returned; live accumulation remains active.")
               raise SystemExit(0)
+          print("CWA history datasets selected:", history_sources)
+          print("CWA history metadata download URL count:", len(download_jobs))
 
           station_file = Path("data/cwa-stations.json")
           current_payload = json.loads(station_file.read_text(encoding="utf-8"))
@@ -668,7 +675,7 @@ jobs:
           downloaded = 0
           observed = 0
           merged = 0
-          for url in urls:
+          for history_data_id, url in download_jobs:
               # History metadata URLs are trusted only as HTTPS CWA/Open Data download links.
               if not url.startswith("https://"):
                   continue
@@ -739,13 +746,14 @@ jobs:
 
           daily["stations"] = list(rows.values())
           daily["gustSources"] = list(dict.fromkeys(
-              list(daily.get("gustSources", [])) + [f"CWA {history_data_id} historyAPI"]
+              list(daily.get("gustSources", [])) + [f"CWA {dataset_id} historyAPI" for dataset_id in history_sources]
           ))
           daily["source"] = "CWA O-A0003-001 + O-A0001-001 live/history"
           daily["historyBackfill"] = {
-              "dataset": history_data_id,
+              "dataset": history_sources[0],
+              "datasets": history_sources,
               "date": today,
-              "metadataFiles": len(urls),
+              "metadataFiles": len(download_jobs),
               "downloadedFiles": downloaded,
               "validObservations": observed,
               "mergedObservations": merged,
@@ -766,7 +774,9 @@ jobs:
                       continue
                   station_max = None
                   for source_name, hour_values in hourly_by_source.items():
-                      if source_filter and source_name != source_filter:
+                      if source_filter == "history:*" and not source_name.startswith("history:"):
+                          continue
+                      if source_filter and source_filter != "history:*" and source_name != source_filter:
                           continue
                       if not isinstance(hour_values, dict):
                           continue
@@ -792,14 +802,14 @@ jobs:
           for end_hour in range(0, now.hour + 1):
               period_name = f"00:00-{end_hour:02d}:00"
               hourly_periods[period_name] = {
-                  "historyHourly": township_maxima_for_period(end_hour, "history:" + history_data_id),
+                  "historyHourly": township_maxima_for_period(end_hour, "history:*"),
                   "combined": township_maxima_for_period(end_hour)
               }
           audit = {
               "date": today,
               "updatedAt": now.isoformat(),
               "periodDefinition": "Cumulative station PeakGustSpeed maximum from 00:00 through the selected observation hour, grouped by township maximum.",
-              "historyDataset": history_data_id,
+              "historyDatasets": history_sources,
               "hourlyPeriods": hourly_periods
           }
           Path("data/cwa-wind-township-audit.json").write_text(
@@ -807,7 +817,7 @@ jobs:
               encoding="utf-8"
           )
 
-          print("CWA history metadata files:", len(urls))
+          print("CWA history metadata files:", len(download_jobs))
           print("CWA history files downloaded:", downloaded)
           print("Valid same-day historical gust observations:", observed)
           print("Historical observations merged:", merged)
