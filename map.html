@@ -2350,7 +2350,10 @@ function updateTownshipLabels(){
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
-  const name=townshipFeatureName(layer.feature),center=map.latLngToContainerPoint(b.getCenter());
+  const name=townshipFeatureName(layer.feature);
+  // 口湖鄉標籤移至使用者指定的內陸空白位置，避免原本靠海岸的標籤與界線／測站重疊。
+  const labelLatLng=name.replace(/台/g,'臺')==='口湖鄉'?L.latLng(23.59,120.20):b.getCenter();
+  const center=map.latLngToContainerPoint(labelLatLng);
   const width=Math.max(38,Math.min(78,name.length*12+12)),height=22;
   const rect={left:center.x-width/2-3,right:center.x+width/2+3,top:center.y-height/2-3,bottom:center.y+height/2+3};
   if(rect.left<0||rect.top<0||rect.right>size.x||rect.bottom>size.y)return;
