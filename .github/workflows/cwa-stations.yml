@@ -407,8 +407,12 @@ jobs:
               gust_snapshot_payload = json.loads(gust_snapshot_path.read_text(encoding="utf-8"))
           except (FileNotFoundError, json.JSONDecodeError):
               gust_snapshot_payload = {}
-          if gust_snapshot_payload.get("date") != taiwan_today:
-              gust_snapshot_payload = {"date": taiwan_today, "stations": {}}
+          if not isinstance(gust_snapshot_payload.get("stations"), dict):
+              gust_snapshot_payload["stations"] = {}
+          # Keep the previous day's final observations across midnight, then prune to
+          # a rolling two-hour window. This lets the map calculate a true last-hour gust
+          # maximum even when the selected period crosses 00:00 Taiwan time.
+          gust_snapshot_payload["date"] = taiwan_today
           gust_snapshot_stations = gust_snapshot_payload.setdefault("stations", {})
           for station in ten_min:
               if not isinstance(station, dict):
@@ -463,6 +467,21 @@ jobs:
                   prior_mean = row.get("dailyMaxWind")
                   row["dailyMaxWind"] = max(float(prior_mean), mean_value) if prior_mean is not None else mean_value
                   daily_stations[sid] = row
+          history_cutoff = datetime.now(timezone.utc).timestamp() - 2 * 3600
+          for snapshot_row in gust_snapshot_stations.values():
+              for field in ("observations", "meanWindObservations"):
+                  records = snapshot_row.get(field, {})
+                  if not isinstance(records, dict):
+                      snapshot_row[field] = {}
+                      continue
+                  for stamp in list(records):
+                      try:
+                          observed = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+                      except (TypeError, ValueError):
+                          del records[stamp]
+                          continue
+                      if observed < history_cutoff:
+                          del records[stamp]
           all_snapshot_times = [
               stamp for row in gust_snapshot_stations.values()
               for stamp in row.get("observations", {}).keys()
