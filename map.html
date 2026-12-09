@@ -2493,23 +2493,23 @@ async function refreshTownshipDailyWindLayer(){
    if(!Number.isFinite(previous)||station.value>previous)values.set(key,station.value);
   });
   // 若該鄉鎮沒有10分鐘有效測站資料，才以同日氣象署逐時歷史累積值補齊；已有10分鐘資料的鄉鎮不覆蓋。
-  if(kind==='dailyMaxGust'){
-   try{
-    const auditResponse=await fetch('data/cwa-wind-township-audit.json?ts='+Date.now(),{cache:'no-store'});
-    if(auditResponse.ok){
-     const audit=await auditResponse.json();
-     if(audit.date===payload.date){
-      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\d{2}:00$/.test(key)).sort();
-      const latest=audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
-      latest.forEach(row=>{
-       const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row.maxGust,100);
-       const key=county+'|'+town;
-       if(county&&town&&Number.isFinite(value)&&!(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))&&!values.has(key))values.set(key,value);
-      });
-     }
+  // O-A0001 逐時資料只補足沒有有效 O-A0003 十分鐘資料的鄉鎮；平均風與陣風分別使用各自的日最大值。
+  try{
+   const auditResponse=await fetch('data/cwa-wind-township-audit.json?ts='+Date.now(),{cache:'no-store'});
+   if(auditResponse.ok){
+    const audit=await auditResponse.json();
+    if(audit.date===payload.date){
+     const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\d{2}:\d{2}$/.test(key)).sort();
+     const latest=audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
+     const fallbackField=kind==='dailyMaxWind'?'maxWind':'maxGust';
+     latest.forEach(row=>{
+      const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[fallbackField],100);
+      const key=county+'|'+town;
+      if(county&&town&&Number.isFinite(value)&&!(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))&&!values.has(key))values.set(key,value);
+     });
     }
-   }catch(auditError){console.warn('[Xuan Weather] 鄉鎮逐時陣風補充資料載入失敗',auditError)}
-  }
+   }
+  }catch(auditError){console.warn('[Xuan Weather] 鄉鎮逐時風場補充資料載入失敗',auditError)}
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
   const geojson=await townshipGeoJsonPromise;
   if(!map.getPane('dailyWindTownshipPane'))map.createPane('dailyWindTownshipPane');
