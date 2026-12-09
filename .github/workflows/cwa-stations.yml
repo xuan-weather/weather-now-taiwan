@@ -630,9 +630,13 @@ jobs:
                   }
 
           hourly_payload = read_json(Path("/tmp/cwa-hourly.json"), {})
-          hourly_rows = hourly_payload.get("records", {}).get("Station", [])
-          if not isinstance(hourly_rows, list):
-              hourly_rows = []
+          hourly_candidates = [
+              hourly_payload.get("records", {}).get("Station") if isinstance(hourly_payload.get("records"), dict) else None,
+              hourly_payload.get("cwaopendata", {}).get("dataset", {}).get("Station") if isinstance(hourly_payload.get("cwaopendata"), dict) and isinstance(hourly_payload.get("cwaopendata", {}).get("dataset"), dict) else None,
+              hourly_payload.get("cwaopendata", {}).get("Station") if isinstance(hourly_payload.get("cwaopendata"), dict) else None,
+              hourly_payload.get("dataset", {}).get("Station") if isinstance(hourly_payload.get("dataset"), dict) else None
+          ]
+          hourly_rows = next((rows for rows in hourly_candidates if isinstance(rows, list)), [])
           for station in hourly_rows:
               if not isinstance(station, dict):
                   continue
