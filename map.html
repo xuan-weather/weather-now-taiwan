@@ -2730,19 +2730,18 @@ async function refreshTownshipRecentWindLayer(){
  try{
   if(!Array.isArray(cwaStations)||!cwaStations.length)throw Error('尚未取得中央氣象署測站資料');
   const now=Date.now(),cutoff=now-60*60*1000,kind=mapMetric==='wind'?'wind':'gust';
+  const history=await loadRecentGustHistory(false);
+  rebuildRecentWindStationValues(history,now);
   const values=new Map(),stationSeen=new Set();
-  if(kind==='gust'){
-   const history=await loadRecentGustHistory(false);
-   rebuildRecentGustStationValues(history,now);
-  }
   cwaStations.forEach(station=>{
    if(!stationMatchesSelectedArea(station))return;
    const reading=windStationReading(station,kind,'recent');
-   const value=normalizeDailyWindNumber(reading.value,kind==='wind'?100:100);
+   const value=Number(reading.value);
    if(!Number.isFinite(reading.timestamp)||reading.timestamp<cutoff||reading.timestamp>now+5*60*1000||!Number.isFinite(value))return;
    const county=normalizeAdminJoinName(station.GeoInfo?.CountyName||''),town=normalizeAdminJoinName(station.GeoInfo?.TownName||'');
    const sid=String(station.StationId||'').trim();
    if(!county||!town||!sid)return;
+   // 鄉鎮填色沿用既有規則：取鄉鎮內各測站「一小時統計值」的最高值。
    const key=county+'|'+town,previous=values.get(key);
    if(!Number.isFinite(previous)||value>previous)values.set(key,value);
    const countyCode=String(station.GeoInfo?.CountyCode||'').trim(),townCode=String(station.GeoInfo?.TownCode||'').trim();
@@ -2762,14 +2761,17 @@ async function refreshTownshipRecentWindLayer(){
   else if(map.hasLayer(townshipRecentWindLayer))map.removeLayer(townshipRecentWindLayer);
   updateTownshipWindLevelLabels();
   if(cwaStations.length)renderCwaStations(cwaStations);
+  const counts=kind==='wind'?recentWindStationCounts:recentGustStationCounts;
+  const samples=[...counts.values()].filter(n=>n>0);
+  const averageSamples=samples.length?(samples.reduce((sum,n)=>sum+n,0)/samples.length).toFixed(1):'0';
+  const statistic=kind==='wind'?'一小時內 10 分鐘平均風的測站算術平均':'一小時內歷史陣風最大值';
   const status=$('map-status');
-  if(status)status.textContent='最近 1 小時鄉鎮'+(kind==='wind'?'平均風':'陣風')+'填色｜'+(kind==='wind'?'測站最新觀測時間':'10 分鐘歷史陣風最大值')+'｜'+new Date(cutoff).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'–'+new Date(now).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'｜'+stationSeen.size+' 個有效測站｜'+values.size+' 個鄉鎮';
+  if(status)status.textContent='最近 1 小時鄉鎮'+(kind==='wind'?'平均風':'陣風')+'填色｜'+statistic+'｜'+new Date(cutoff).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'–'+new Date(now).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})+'｜'+stationSeen.size+' 個有效測站｜每站平均 '+averageSamples+' 筆歷史紀錄';
  }catch(error){
   console.warn('[Xuan Weather] 最近一小時鄉鎮風場載入失敗',error);
   const status=$('map-status');if(status)status.textContent='最近一小時鄉鎮風場資料暫時無法載入：'+(error?.message||'資料錯誤');
  }
-}
-function updateBeaufortLevelToggle(){
+}function updateBeaufortLevelToggle(){
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-town-beaufort-toggle');
  if(!button)return;
  const visible=mapMetric==='wind'||mapMetric==='gust';
@@ -3509,42 +3511,59 @@ function addContinuousAqiLegendControl(){
 }
 function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title"></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
 function mapMetricColor(value,metric){const cfg=mapMetricConfig[metric];if(!Number.isFinite(value)||!cfg)return null;if(metric==='aqi')return cwaAqiColor(value);if(metric==='temperature')return temperatureDistributionColor(value);if(metric==='feels')return feelsTemperatureColor(value);if(metric==='humidity')return humidityDistributionColor(value);if(metric==='rain')return rainDistributionColor(value);if(metric==='wind'||metric==='gust')return windDistributionColor(value);const ratio=Math.max(0,Math.min(.9999,(value-cfg.min)/(cfg.max-cfg.min)));return genericMapMetricColors[Math.floor(ratio*genericMapMetricColors.length)]}
-let recentGustHistory=null,recentGustHistoryFetchedAt=0,recentGustHistoryLoading=null,recentGustStationValues=new Map(),recentGustStationTimes=new Map();
+let recentGustHistory=null,recentGustHistoryFetchedAt=0,recentGustHistoryLoading=null,recentGustStationValues=new Map(),recentGustStationTimes=new Map(),recentWindStationValues=new Map(),recentWindStationTimes=new Map(),recentWindStationCounts=new Map(),recentGustStationCounts=new Map();
 const RECENT_GUST_HISTORY_URL='./data/cwa-wind-10min-gust-history.json';
 async function loadRecentGustHistory(force=false){
  if(!force&&recentGustHistory&&Date.now()-recentGustHistoryFetchedAt<4*60*1000)return recentGustHistory;
  if(recentGustHistoryLoading)return recentGustHistoryLoading;
  recentGustHistoryLoading=(async()=>{
   const response=await fetch(RECENT_GUST_HISTORY_URL+'?ts='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw Error('最近一小時陣風歷史資料 HTTP '+response.status);
+  if(!response.ok)throw Error('最近一小時風場歷史資料 HTTP '+response.status);
   const payload=await response.json();
-  if(!payload||typeof payload.stations!=='object'||!payload.stations)throw Error('陣風歷史資料格式不正確');
+  if(!payload||typeof payload.stations!=='object'||!payload.stations)throw Error('風場歷史資料格式不正確');
   recentGustHistory=payload;recentGustHistoryFetchedAt=Date.now();return payload;
  })().finally(()=>{recentGustHistoryLoading=null});
  return recentGustHistoryLoading;
 }
-function rebuildRecentGustStationValues(payload,now=Date.now()){
- const cutoff=now-60*60*1000,latest=now+5*60*1000,values=new Map(),times=new Map();
+function rebuildRecentWindStationValues(payload,now=Date.now()){
+ const cutoff=now-60*60*1000,latest=now+5*60*1000;
+ const windValues=new Map(),windTimes=new Map(),windCounts=new Map(),gustValues=new Map(),gustTimes=new Map(),gustCounts=new Map();
  Object.entries(payload?.stations||{}).forEach(([sid,row])=>{
-  let max=-Infinity,maxTime=NaN;
-  Object.entries(row?.observations||{}).forEach(([stamp,raw])=>{
-   const time=Date.parse(stamp),value=normalizeDailyWindNumber(raw,100);
-   if(!Number.isFinite(time)||time<cutoff||time>latest||!Number.isFinite(value))return;
-   if(value>max){max=value;maxTime=time}
-  });
-  if(Number.isFinite(max)){values.set(String(sid),max);times.set(String(sid),maxTime)}
+  const collect=(records,maxValue)=>{
+   const valid=[];
+   Object.entries(records||{}).forEach(([stamp,raw])=>{
+    const time=Date.parse(stamp),value=cwaMapNumber(raw,0,maxValue);
+    if(!Number.isFinite(time)||time<cutoff||time>latest||!Number.isFinite(value))return;
+    valid.push({time,value});
+   });
+   valid.sort((x,y)=>x.time-y.time);
+   return valid;
+  };
+  // 最近一小時平均風：先計算單一測站所有有效 10 分鐘平均風觀測的算術平均。
+  const winds=collect(row?.meanWindObservations,70);
+  if(winds.length){
+   windValues.set(String(sid),winds.reduce((sum,item)=>sum+item.value,0)/winds.length);
+   windTimes.set(String(sid),winds[winds.length-1].time);
+   windCounts.set(String(sid),winds.length);
+  }
+  // 最近一小時陣風：取單一測站在同一時窗內的最大陣風。
+  const gusts=collect(row?.observations,100);
+  if(gusts.length){
+   const peak=gusts.reduce((best,item)=>item.value>best.value?item:best,gusts[0]);
+   gustValues.set(String(sid),peak.value);
+   gustTimes.set(String(sid),peak.time);
+   gustCounts.set(String(sid),gusts.length);
+  }
  });
- recentGustStationValues=values;recentGustStationTimes=times;
- return values;
+ recentWindStationValues=windValues;recentWindStationTimes=windTimes;recentWindStationCounts=windCounts;
+ recentGustStationValues=gustValues;recentGustStationTimes=gustTimes;recentGustStationCounts=gustCounts;
+ return {windValues,gustValues};
 }
 function windStationReading(station,kind,mode='live'){
  const weather=station?.WeatherElement||{};
- if(kind==='wind'&&mode==='recent'){
-  const timestamp=Date.parse(station?.ObsTime?.DateTime||'');
-  return {value:cwaMapNumber(weather.WindSpeed,0,100),timestamp};
- }
- if(kind==='gust'&&mode==='recent'){
+ if(mode==='recent'){
   const sid=String(station?.StationId||'').trim();
+  if(kind==='wind')return {value:recentWindStationValues.get(sid),timestamp:recentWindStationTimes.get(sid)};
   return {value:recentGustStationValues.get(sid),timestamp:recentGustStationTimes.get(sid)};
  }
  const metric=kind==='wind'?weather:(weather.GustInfo||{});
