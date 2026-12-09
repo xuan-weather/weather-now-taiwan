@@ -2738,7 +2738,7 @@ async function refreshTownshipRecentWindLayer(){
    const raw=kind==='wind'?metric?.WindSpeed:metric?.PeakGustSpeed;
    const occurred=metric?.Occurred_at?.DateTime;
    const timestamp=occurred?new Date(occurred).getTime():NaN;
-   const value=normalizeDailyWindNumber(raw,kind==='wind'?70:100);
+   const value=normalizeDailyWindNumber(raw,kind==='wind'?100:120);
    if(!Number.isFinite(timestamp)||timestamp<cutoff||timestamp>now+5*60*1000||!Number.isFinite(value))return;
    const county=normalizeAdminJoinName(station.GeoInfo?.CountyName||''),town=normalizeAdminJoinName(station.GeoInfo?.TownName||'');
    const sid=String(station.StationId||'').trim();
