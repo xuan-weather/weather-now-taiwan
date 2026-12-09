@@ -680,7 +680,7 @@ jobs:
               "liveTenMinuteCoverage": snapshot.get("coverage", {}) if snapshot.get("date") == today else {},
               "hourlyPeriods": periods
           }
-          audit_path.write_text(json.dumps(audit, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+          audit_path.write_text(json.dumps(audit, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
           print("Townships with hourly-history fallback:", len(history_values))
           print("Townships with live 10-minute gust:", len(live_towns))
           print("Townships with combined coverage:", len(combined))
