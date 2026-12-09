@@ -2449,7 +2449,7 @@ async function refreshTownshipTemperatureLayer(){
  }catch(error){console.warn('[Xuan Weather] 鄉鎮氣溫填色載入失敗',error)}
 }
 const DAILY_WIND_DATA_URL='./data/cwa-wind-daily-max.json';
-function normalizeDailyWindNumber(value){return cwaMapNumber(value,0,100)}
+function normalizeDailyWindNumber(value,max=100){return cwaMapNumber(value,0,max)}
 async function loadDailyWindData(force=false){
  if(!force&&dailyWindData&&Date.now()-dailyWindDataFetchedAt<5*60*1000)return dailyWindData;
  const response=await fetch(DAILY_WIND_DATA_URL+'?ts='+Date.now(),{cache:'no-store'});
@@ -2476,10 +2476,12 @@ async function refreshTownshipDailyWindLayer(){
   const kind=mapMetric==='wind'?'dailyMaxWind':'dailyMaxGust';
   // 先以測站 ID 去重，再按縣市／鄉鎮彙整；每個鄉鎮取有效測站「當日最大值」中的最高值，不取平均。
   const stationMaxima=new Map();
+  const excludedStationIds=new Set(payload.townshipExcludedStationIds||['466950','C0B020','466910','C0AC40','A0A460','C0AH30','CAC040','C0F0E0']);
   (payload.stations||[]).forEach(row=>{
    const sid=String(row?.stationId||'').trim();
+   if(excludedStationIds.has(sid))return;
    const county=normalizeAdminJoinName(row?.county),town=normalizeAdminJoinName(row?.town);
-   const value=normalizeDailyWindNumber(row?.[kind]);
+   const value=normalizeDailyWindNumber(row?.[kind],kind==='dailyMaxWind'?70:100);
    if(!sid||!county||!town||!Number.isFinite(value))return;
    if(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))return;
    const previous=stationMaxima.get(sid);
