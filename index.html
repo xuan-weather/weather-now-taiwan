@@ -2147,7 +2147,7 @@ async function xuanRefreshDailyTownWind(){
   if(!weatherMap.getPane('xuanDailyWindPane')){const pane=weatherMap.createPane('xuanDailyWindPane');pane.style.zIndex='365';pane.style.pointerEvents='none'}
   const style=feature=>{
    const key=xuanFeatureCounty(feature)+'|'+String(xuanTownName(feature)).replace(/[台臺]/g,'臺').replace(/\s/g,''),value=values.get(key);
-   return Number.isFinite(value)?{fillColor:getWindSpeedColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false}:{fillColor:'#94a3b8',fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
+   return Number.isFinite(value)?{fillColor:getWindSpeedColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false}:{fillColor:'#ffffff',fillOpacity:.78,color:'transparent',opacity:0,weight:0,interactive:false};
   };
   if(!xuanDailyWindLayer)xuanDailyWindLayer=L.geoJSON(geo,{pane:'xuanDailyWindPane',style,interactive:false});
   else xuanDailyWindLayer.setStyle(style);
