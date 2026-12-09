@@ -502,7 +502,15 @@ jobs:
                       max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
                       values_to_update.append(("dailyMaxWind", max_mean.get("WindSpeed")))
                   for field, raw in values_to_update:
-                      if not valid_number(raw, 0, 100):
+                      upper_limit = 70 if field == "dailyMaxWind" else 100
+                      if not valid_number(raw, 0, upper_limit):
+                          if field == "dailyMaxWind" and raw is not None:
+                              try:
+                                  rejected = float(raw)
+                              except (TypeError, ValueError):
+                                  rejected = None
+                              if rejected is not None and rejected > upper_limit:
+                                  row.setdefault("qualityFlags", []).append("rejected_dailyMaxWind_over_70mps")
                           continue
                       value = float(raw)
                       previous_value = row.get(field)
