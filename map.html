@@ -2335,6 +2335,7 @@ async function startAutomaticSync(){
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
 let radarEchoLayer=null,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
+let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null;
 const CWA_RADAR_TIMES_URLS=[
  'https://api.core.exptech.dev/api/v2/tiles/radar/list',
  'https://api.core-tnn1.exptech.dev/api/v2/tiles/radar/list',
@@ -2377,7 +2378,83 @@ function switchRadarTileHost(){
  if(status&&mapMetric==='radar')status.textContent='雷達回波主要節點連線異常，已切換備援節點…';
  return true;
 }
-async function refreshRadarEchoLayer(force=false){
+function formatRadarTimelineTime(timestamp){
+ if(!timestamp)return '--:--';
+ return new Date(timestamp*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function updateRadarTimelineControl(){
+ if(!radarTimelineControl)return;
+ const visible=mapMetric==='radar';
+ radarTimelineControl.classList.toggle('is-visible',visible);
+ if(!visible)return;
+ const times=radarEchoWindowTimes;
+ if(!times.length){
+  if(radarTimelineRange){radarTimelineRange.min='0';radarTimelineRange.max='0';radarTimelineRange.value='0';radarTimelineRange.disabled=true}
+  if(radarTimelineTime)radarTimelineTime.textContent='等待雷達時間資料…';
+  if(radarTimelineStatus)radarTimelineStatus.textContent='時間軸載入中';
+  return;
+ }
+ const index=Math.max(0,times.indexOf(radarEchoSelectedTime));
+ if(radarTimelineRange){
+  radarTimelineRange.min='0';radarTimelineRange.max=String(times.length-1);
+  radarTimelineRange.step='1';radarTimelineRange.value=String(index);
+  radarTimelineRange.disabled=times.length<2;
+ }
+ if(radarTimelineTime)radarTimelineTime.textContent=formatRadarTimelineTime(radarEchoSelectedTime);
+ if(radarTimelineStatus)radarTimelineStatus.textContent=radarEchoLiveMode?'目前最新回波':'歷史回波';
+ const currentButton=radarTimelineControl.querySelector('.radar-timeline-current');
+ if(currentButton){currentButton.classList.toggle('active',radarEchoLiveMode);currentButton.disabled=radarEchoLiveMode}
+ const start=radarTimelineControl.querySelector('.radar-timeline-start');
+ const end=radarTimelineControl.querySelector('.radar-timeline-end');
+ if(start)start.textContent=formatRadarTimelineTime(times[0]);
+ if(end)end.textContent='目前';
+}
+function applyRadarEchoFrame(timestamp,liveMode=false){
+ if(!map||mapMetric!=='radar'||!timestamp)return;
+ radarEchoSelectedTime=timestamp;radarEchoLiveMode=!!liveMode;
+ if(!radarEchoLayer){refreshRadarEchoLayer(true);updateRadarTimelineControl();return}
+ radarEchoTileErrorCount=0;
+ if(radarEchoCurrentTime!==timestamp){
+  radarEchoLayer.setUrl(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],timestamp));
+  radarEchoCurrentTime=timestamp;
+ }
+ if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
+ radarEchoLayer.bringToFront();
+ const observedAt=formatRadarTimelineTime(timestamp);
+ const status=document.getElementById('map-status');
+ if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜0～65 dBZ｜'+observedAt;
+ const dataTime=document.getElementById('map-data-time');
+ if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜觀測時間 '+observedAt;
+ updateRadarTimelineControl();
+}
+function selectRadarTimelineIndex(index){
+ if(!radarEchoWindowTimes.length)return;
+ const safe=Math.max(0,Math.min(radarEchoWindowTimes.length-1,Number(index)||0));
+ const timestamp=radarEchoWindowTimes[safe],live=safe===radarEchoWindowTimes.length-1;
+ radarEchoSelectedTime=timestamp;radarEchoLiveMode=live;updateRadarTimelineControl();
+ if(radarTimelineDebounce)clearTimeout(radarTimelineDebounce);
+ radarTimelineDebounce=setTimeout(()=>applyRadarEchoFrame(timestamp,live),140);
+}
+function addRadarTimelineControl(){
+ const control=L.control({position:'bottomleft'});
+ control.onAdd=function(){
+  const root=L.DomUtil.create('div','radar-timeline-control');
+  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">雷達回波時間軸</span><span class="radar-timeline-status">等待雷達時間資料…</span><button type="button" class="radar-timeline-current">目前</button></div><input class="radar-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇雷達回波觀測時間" disabled><div class="radar-timeline-bottom"><span class="radar-timeline-start">--:--</span><strong class="radar-timeline-selected-time">--:--</strong><span class="radar-timeline-end">目前</span></div>';
+  radarTimelineControl=root;radarTimelineRange=root.querySelector('.radar-timeline-range');radarTimelineTime=root.querySelector('.radar-timeline-selected-time');radarTimelineStatus=root.querySelector('.radar-timeline-status');
+  const currentButton=root.querySelector('.radar-timeline-current');
+  L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
+  radarTimelineRange.addEventListener('input',event=>selectRadarTimelineIndex(event.target.value));
+  currentButton.addEventListener('click',()=>{
+   if(radarEchoAvailableTimes.length){
+    const latest=radarEchoAvailableTimes[radarEchoAvailableTimes.length-1];
+    if(!radarEchoWindowTimes.includes(latest))radarEchoWindowTimes=radarEchoAvailableTimes.slice(-7);
+    applyRadarEchoFrame(latest,true);
+   }else refreshRadarEchoLayer(true);
+  });
+  updateRadarTimelineControl();return root;
+ };
+ control.addTo(map);updateRadarTimelineControl();
+}
  if(!map)return;
  if(mapMetric!=='radar'){
   if(radarEchoLayer&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);
@@ -2391,10 +2468,15 @@ async function refreshRadarEchoLayer(force=false){
  }
  radarEchoLoading=(async()=>{
   const times=await fetchLatestRadarTimes();
+  radarEchoAvailableTimes=times;
+  radarEchoWindowTimes=times.slice(-7);
   const latest=times[times.length-1];
+  let targetTime=radarEchoLiveMode?latest:radarEchoSelectedTime;
+  if(!targetTime||!times.includes(targetTime)){targetTime=latest;radarEchoLiveMode=true}
+  radarEchoSelectedTime=targetTime;updateRadarTimelineControl();
   if(!radarEchoLayer){
    radarEchoTileHostIndex=0;radarEchoTileErrorCount=0;
-   radarEchoLayer=L.tileLayer(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],latest),{
+   radarEchoLayer=L.tileLayer(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],targetTime),{
     minZoom:3,maxNativeZoom:12,maxZoom:19,opacity:.94,pane:'radarEchoPane',
     bounds:CWA_RADAR_ECHO_BOUNDS,noWrap:true,updateWhenIdle:true,
     attribution:'資料來源：中央氣象署、ExpTech Studio（exptech.dev）'
@@ -2409,17 +2491,17 @@ async function refreshRadarEchoLayer(force=false){
    radarEchoLayer.on('tileload',()=>{radarEchoTileErrorCount=0});
    radarEchoLayer.addTo(map);
   }else{
-   if(radarEchoCurrentTime!==latest){
+   if(radarEchoCurrentTime!==targetTime){
     radarEchoTileErrorCount=0;
-    radarEchoLayer.setUrl(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],latest));
+    radarEchoLayer.setUrl(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],targetTime));
    }
    if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
    radarEchoLayer.bringToFront();
   }
-  radarEchoCurrentTime=latest;radarEchoLastRefresh=Date.now();
-  const observedAt=new Date(latest*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+  radarEchoCurrentTime=targetTime;radarEchoLastRefresh=Date.now();
+  const observedAt=formatRadarTimelineTime(targetTime);updateRadarTimelineControl();
   const status=document.getElementById('map-status');
-  if(status&&mapMetric==='radar')status.textContent='中央氣象署雷達整合回波｜0～65 dBZ｜觀測時間 '+observedAt;
+  if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜0～65 dBZ｜觀測時間 '+observedAt;
   const dataTime=document.getElementById('map-data-time');
   if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜觀測時間 '+observedAt;
  })().catch(error=>{
@@ -3885,6 +3967,7 @@ async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  mapMetric=metric;
  if(metric!=='radar'&&radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);
+ if(metric!=='radar'&&radarTimelineControl)radarTimelineControl.classList.remove('is-visible');
  // 切換至風速／陣風時，預設恢復各自的測站圓點；使用者仍可在設定中手動關閉。
  if(metric==='wind')dailyTownWindDotsVisible=true;
  if(metric==='gust')dailyTownGustDotsVisible=true;
@@ -3976,7 +4059,7 @@ function locateMapUser(button){
   alert(message);
  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
 }
-function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true)},5*60*1000);baseLayers['標準地圖']=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'});baseLayers['衛星影像']=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:''});baseLayers['衛星影像'].addTo(map);map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','600','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';showTownshipBoundaries('satellite').then(()=>updateBasemapMenu()).catch(error=>console.warn('[Xuan Weather] 預設衛星影像行政區界線載入失敗',error));stationLabelLayer=L.layerGroup().addTo(map);addBasemapControl();addTemperatureLegendControl();addContinuousAqiLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels();updateTownshipWindLevelLabels()});loadTownshipLabelData();const mapZoomControl=L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');try{window.parent.document.body.classList.toggle('xuan-map-fullscreen-active',enabled);window.parent.document.documentElement.style.overflow=enabled?'hidden':'';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:enabled},'*');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);const userLocationControl=L.control({position:'bottomright'});userLocationControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-control main-map-location-control');const button=L.DomUtil.create('button','main-map-location-button',wrap);button.type='button';button.title='定位所在地';button.setAttribute('aria-label','定位所在地');button.innerHTML='<i class="fas fa-location-crosshairs"></i>';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.stopPropagation(e);locateMapUser(button)});return wrap};userLocationControl.addTo(map);const bottomRight=map._controlCorners&&map._controlCorners.bottomright;const locationEl=userLocationControl.getContainer&&userLocationControl.getContainer();const zoomEl=mapZoomControl.getContainer&&mapZoomControl.getContainer();const fullscreenEl=fullscreenControl.getContainer&&fullscreenControl.getContainer();if(bottomRight&&locationEl&&zoomEl&&fullscreenEl){bottomRight.appendChild(locationEl);bottomRight.appendChild(fullscreenEl);bottomRight.appendChild(zoomEl);locationEl.style.marginTop='0';fullscreenEl.style.marginTop='10px';zoomEl.style.marginTop='10px';locationEl.style.transform='translateY(6px)';zoomEl.style.transform='translateY(-10px)'}document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');try{window.parent.document.body.classList.remove('xuan-map-fullscreen-active');window.parent.document.documentElement.style.overflow='';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:false},'*');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
+function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true)},5*60*1000);baseLayers['標準地圖']=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'});baseLayers['衛星影像']=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:''});baseLayers['衛星影像'].addTo(map);map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','600','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';showTownshipBoundaries('satellite').then(()=>updateBasemapMenu()).catch(error=>console.warn('[Xuan Weather] 預設衛星影像行政區界線載入失敗',error));stationLabelLayer=L.layerGroup().addTo(map);addBasemapControl();addTemperatureLegendControl();addRadarTimelineControl();addContinuousAqiLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels();updateTownshipWindLevelLabels()});loadTownshipLabelData();const mapZoomControl=L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');try{window.parent.document.body.classList.toggle('xuan-map-fullscreen-active',enabled);window.parent.document.documentElement.style.overflow=enabled?'hidden':'';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:enabled},'*');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);const userLocationControl=L.control({position:'bottomright'});userLocationControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-control main-map-location-control');const button=L.DomUtil.create('button','main-map-location-button',wrap);button.type='button';button.title='定位所在地';button.setAttribute('aria-label','定位所在地');button.innerHTML='<i class="fas fa-location-crosshairs"></i>';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.stopPropagation(e);locateMapUser(button)});return wrap};userLocationControl.addTo(map);const bottomRight=map._controlCorners&&map._controlCorners.bottomright;const locationEl=userLocationControl.getContainer&&userLocationControl.getContainer();const zoomEl=mapZoomControl.getContainer&&mapZoomControl.getContainer();const fullscreenEl=fullscreenControl.getContainer&&fullscreenControl.getContainer();if(bottomRight&&locationEl&&zoomEl&&fullscreenEl){bottomRight.appendChild(locationEl);bottomRight.appendChild(fullscreenEl);bottomRight.appendChild(zoomEl);locationEl.style.marginTop='0';fullscreenEl.style.marginTop='10px';zoomEl.style.marginTop='10px';locationEl.style.transform='translateY(6px)';zoomEl.style.transform='translateY(-10px)'}document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');try{window.parent.document.body.classList.remove('xuan-map-fullscreen-active');window.parent.document.documentElement.style.overflow='';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:false},'*');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
 document.addEventListener('click',e=>{
  const popupTab=e.target.closest('.cwa-popup-tab');
  if(popupTab){
@@ -4101,6 +4184,21 @@ body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
  .continuous-aqi-gradient{width:13px}
  .continuous-aqi-ticks{font-size:8px;min-width:25px}
 }
+
+/* Radar echo time scrubber */
+.radar-timeline-control{display:none;box-sizing:border-box;width:min(460px,calc(100vw - 32px));margin:0 0 12px 10px;padding:10px 12px 9px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:0 3px 14px rgba(29,55,73,.16);color:#29485b;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto}
+.radar-timeline-control.is-visible{display:block}
+.radar-timeline-top{display:flex;align-items:center;gap:8px;min-width:0}
+.radar-timeline-heading{font-size:12px;font-weight:800;white-space:nowrap}
+.radar-timeline-status{font-size:10px;color:#718695;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}
+.radar-timeline-current{border:0;border-radius:999px;padding:5px 11px;background:#e7f4f6;color:#167f8b;font-size:11px;font-weight:800;white-space:nowrap}
+.radar-timeline-current.active{background:#168c99;color:#fff}
+.radar-timeline-current:disabled{opacity:1}
+.radar-timeline-range{display:block;width:100%;height:24px;margin:5px 0 1px;accent-color:#168c99;cursor:grab;touch-action:pan-y}
+.radar-timeline-range:active{cursor:grabbing}
+.radar-timeline-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#80919d;font-variant-numeric:tabular-nums}
+.radar-timeline-selected-time{font-size:12px;color:#167f8b;font-weight:800}
+@media(max-width:600px){.radar-timeline-control{width:calc(100vw - 28px);margin:0 0 8px 7px;padding:8px 10px 7px;border-radius:13px}.radar-timeline-heading{font-size:11px}.radar-timeline-status{font-size:9px}.radar-timeline-range{height:26px;margin:3px 0 0}.radar-timeline-bottom{font-size:9px}.radar-timeline-selected-time{font-size:11px}}
 </style>
 
 </body></html>
