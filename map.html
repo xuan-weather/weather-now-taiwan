@@ -2394,8 +2394,8 @@ function updateTownshipWindLevelLabels(){
   const chosen=candidates[0];
   if(!chosen)return;
   occupied.push(chosen.rect);
-  const labelLatLng=map.containerPointToLatLng(chosen.point);
-  L.marker(labelLatLng,{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[numberWidth,numberHeight],iconAnchor:[numberWidth/2,numberHeight/2]})}).addTo(windLevelLabelLayer);
+  const numberLatLng=map.containerPointToLatLng(chosen.point);
+  L.marker(numberLatLng,{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[numberWidth,numberHeight],iconAnchor:[numberWidth/2,numberHeight/2]})}).addTo(windLevelLabelLayer);
  });
  windLevelLabelLayer.addTo(map);
 }
