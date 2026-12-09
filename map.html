@@ -3541,9 +3541,9 @@ function rebuildRecentWindStationValues(payload,now=Date.now()){
   };
   // 最近一小時平均風：先計算單一測站所有有效 10 分鐘平均風觀測的算術平均。
   const winds=collect(row?.windSpeedObservations,70);
-  // Require at least five 10-minute samples spanning 40 minutes so a
-  // single live reading cannot masquerade as a one-hour average.
-  if(winds.length>=5&&winds[winds.length-1].time-winds[0].time>=40*60*1000){
+  // Require six 10-minute samples spanning at least 50 minutes so a
+  // short sample or single live reading cannot masquerade as a one-hour average.
+  if(winds.length>=6&&winds[winds.length-1].time-winds[0].time>=50*60*1000){
    windValues.set(String(sid),winds.reduce((sum,item)=>sum+item.value,0)/winds.length);
    windTimes.set(String(sid),winds[winds.length-1].time);
    windCounts.set(String(sid),winds.length);
@@ -3551,7 +3551,7 @@ function rebuildRecentWindStationValues(payload,now=Date.now()){
   // 最近一小時陣風：取單一測站在同一時窗內的最大陣風。
   const gusts=collect(row?.gustSpeedObservations,100);
   // Apply the same coverage requirement to historical gust snapshots.
-  if(gusts.length>=5&&gusts[gusts.length-1].time-gusts[0].time>=40*60*1000){
+  if(gusts.length>=6&&gusts[gusts.length-1].time-gusts[0].time>=50*60*1000){
    const peak=gusts.reduce((best,item)=>item.value>best.value?item:best,gusts[0]);
    gustValues.set(String(sid),peak.value);
    gustTimes.set(String(sid),peak.time);
