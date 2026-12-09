@@ -2310,7 +2310,7 @@ function clearTownshipWindLevelLabels(){
 function updateTownshipWindLevelLabels(){
  if(!map)return;
  clearTownshipWindLevelLabels();
- const active=beaufortLevelEnabled&&((mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled));
+ const active=beaufortLevelEnabled&&(mapMetric==='wind'||mapMetric==='gust');
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
  if(!active||zoom<10||!source||!dailyWindLevelValues)return;
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
