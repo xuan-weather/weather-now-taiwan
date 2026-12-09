@@ -998,7 +998,6 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
   <div class="wrap head">
 
     <div class="brand">
-
       <div class="logo">🌦️</div>
 
       <div>
@@ -1997,8 +1996,7 @@ const XUAN_WORLD_GEO = 'https://raw.githubusercontent.com/nvkelso/natural-earth-
 
 function xuanTownName(feature) {
   const p=feature?.properties||{}, keys=Object.keys(p);
-  const k=keys.find(x=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(x))||keys.find(x=>/town.*name|name.*town/i.test(x));
-  return String((k&&p[k])||p.name||p.NAME||'行政區');
+  const k=keys.find(x=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(x))||keys.find(x=>/town.*name|name.*town/i.test(x));  return String((k&&p[k])||p.name||p.NAME||'行政區');
 }
 function xuanClearTownLabels() {
   xuanTownshipLabels.forEach(m=>weatherMap.removeLayer(m));
@@ -2829,7 +2827,7 @@ startWeather();
   if (mapPage) {
     const frame = document.createElement('iframe');
     frame.className = 'xuan-legacy-map-frame';
-    frame.src = './map.html?v=20261208-feels-popup-v81';
+    frame.src = './map.html?v=20261209-recent-hour-wind-v1';
     frame.title = 'Xuan Weather 全台測站觀測地圖';
     frame.loading = 'eager';
     frame.setAttribute('allow','geolocation; fullscreen');
@@ -2997,8 +2995,7 @@ startWeather();
   let selectedForecastCounty = '';
   let selectedForecastIndex = -1;
   let airUpdatedAt = '';
-  let forecastUpdatedAt = '';
-  const el = id => document.getElementById(id);
+  let forecastUpdatedAt = '';  const el = id => document.getElementById(id);
   const text = (id,value) => { const node=el(id); if(node) node.textContent=value; };
   const pick = (obj,...keys) => {
     if (!obj) return '';
