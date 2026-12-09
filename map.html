@@ -3581,16 +3581,10 @@ function isRecentWindStation(station,kind,now=Date.now()){
 }
 function mapMetricValue(station){
  const weather=station.WeatherElement||{},cfg=mapMetricConfig[mapMetric];
- // 最近一小時模式優先使用完整歷史統計；歷史樣本尚未累積足夠時，
- // 測站圓點暫以最新即時觀測維持可見，絕不把即時值寫入鄉鎮一小時統計。
- if(mapMetric==='wind'&&recentTownWindEnabled){
-  const recent=windStationReading(station,'wind','recent').value;
-  return Number.isFinite(recent)?recent:windStationReading(station,'wind','live').value;
- }
- if(mapMetric==='gust'&&recentTownGustEnabled){
-  const recent=windStationReading(station,'gust','recent').value;
-  return Number.isFinite(recent)?recent:windStationReading(station,'gust','live').value;
- }
+ // 最近一小時模式只顯示真正累積的歷史統計；沒有有效歷史值時回傳 NaN，
+ // 讓測站圓點不顯示、鄉鎮維持白色，絕不以即時觀測值代替。
+ if(mapMetric==='wind'&&recentTownWindEnabled)return windStationReading(station,'wind','recent').value;
+ if(mapMetric==='gust'&&recentTownGustEnabled)return windStationReading(station,'gust','recent').value;
  return cfg.value(weather,station);
 }
 // Leaflet circleMarker radius is in screen pixels; keep it fixed across zoom levels.
