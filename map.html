@@ -2751,7 +2751,7 @@ function toggleTownshipDailyWindStationDots(kind){
 }
 function toggleTownshipDailyWind(kind){
  if(kind==='wind'){dailyTownWindEnabled=!dailyTownWindEnabled;if(dailyTownWindEnabled)recentTownWindEnabled=false}else{dailyTownGustEnabled=!dailyTownGustEnabled;if(dailyTownGustEnabled)recentTownGustEnabled=false}if(townshipRecentWindLayer&&map&&map.hasLayer(townshipRecentWindLayer))map.removeLayer(townshipRecentWindLayer);
- updateTownshipDailyWindToggles();
+ updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();
  const enabled=kind==='wind'?dailyTownWindEnabled:dailyTownGustEnabled;
  showMapToast((kind==='wind'?'日最大鄉鎮平均風':'日最大鄉鎮陣風')+'已'+(enabled?'開啟':'關閉'));
  // 關閉時立即移除目前填色，不等待資料載入或重新繪製；測站圓點仍由獨立開關控制。
