@@ -711,14 +711,16 @@ jobs:
                   })
               return result
 
-          # 10-minute values take precedence for each township; hourly data only fills
-          # a metric where that township has no valid 10-minute value.
+          # Both sources are cumulative daily maxima. Merge by the larger valid value
+          # per metric; never replace an earlier hourly maximum with a lower live value.
           combined = {key: dict(value) for key, value in history_towns.items()}
           for key, live_row in live_towns.items():
               row = combined.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 0})
               for field in ("maxWind", "maxGust"):
-                  if live_row.get(field) is not None:
-                      row[field] = live_row[field]
+                  live_value = live_row.get(field)
+                  prior_value = row.get(field)
+                  if live_value is not None:
+                      row[field] = max(prior_value, live_value) if prior_value is not None else live_value
               row["stationCount"] = max(int(row.get("stationCount") or 0), int(live_row.get("stationCount") or 0), 1)
           period = f"00:00-{now.hour:02d}:00"
           periods = dict(old_periods)
@@ -735,7 +737,7 @@ jobs:
           audit = {
               "date": today,
               "updatedAt": now.isoformat(),
-              "periodDefinition": "Cumulative CWA hourly fallback for daily maximum mean wind (WindSpeed) and gust (PeakGustSpeed) when no valid 10-minute township value exists; live 10-minute township maxima take precedence.",
+              "periodDefinition": "Cumulative daily maxima from CWA hourly and 10-minute sources; merge each township metric by the larger valid value, without allowing a lower later value to erase an earlier daily maximum.",
               "historyDatasets": ["O-A0001-001"],
               "liveTenMinuteCoverage": snapshot.get("coverage", {}) if snapshot.get("date") == today else {},
               "hourlyPeriods": periods
