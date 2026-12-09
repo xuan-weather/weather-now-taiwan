@@ -584,6 +584,7 @@ jobs:
           print(f"Newest observation timestamp: {max((obs_time(x) for x in merged), default='unknown')}")
           PY
 
+      # Keep the previous same-day hourly audit as a fallback until live coverage catches up.
       - name: Build township gust coverage fallback from CWA hourly history and 10-minute archive
         run: |
           python - <<'PY'
