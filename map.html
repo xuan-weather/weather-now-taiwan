@@ -3700,7 +3700,30 @@ async function loadStationAqi(){
  }).finally(()=>{stationAqiLoading=null});
  return stationAqiLoading;
 }
-async function selectMapMetric(metric){if(!mapMetricConfig[metric])return;mapMetric=metric;if(metric!=='aqi'){continuousAqiEnabled=false;continuousAqiRenderToken++;if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer)}updateContinuousAqiToggle();mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];updateMapMetricLegend();updateMapMetricControl();refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();refreshTownshipDailyWindLayer();refreshTownshipRecentWindLayer();refreshTownshipRealtimeWindLayer();if(metric==='aqi'){const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';const ok=await loadStationAqi();if(!ok){stationAqiRecords=[];renderCwaStations([]);return}renderCwaStations(cwaStations);return}if(cwaStations.length)renderCwaStations(cwaStations)}
+async function selectMapMetric(metric){
+ if(!mapMetricConfig[metric])return;
+ mapMetric=metric;
+ // 切換至風速／陣風時，預設恢復各自的測站圓點；使用者仍可在設定中手動關閉。
+ if(metric==='wind')dailyTownWindDotsVisible=true;
+ if(metric==='gust')dailyTownGustDotsVisible=true;
+ if(metric!=='aqi'){
+  continuousAqiEnabled=false;continuousAqiRenderToken++;
+  if(continuousAqiLayer&&map.hasLayer(continuousAqiLayer))map.removeLayer(continuousAqiLayer);
+ }
+ updateContinuousAqiToggle();
+ mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];
+ updateMapMetricLegend();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();
+ refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();
+ updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();
+ refreshTownshipDailyWindLayer();refreshTownshipRecentWindLayer();refreshTownshipRealtimeWindLayer();
+ if(metric==='aqi'){
+  const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';
+  const ok=await loadStationAqi();if(!ok){stationAqiRecords=[];renderCwaStations([]);return}
+  renderCwaStations(cwaStations);return;
+ }
+ // 若測站資料尚未完成載入，切換項目時主動補載，避免地圖只有底圖與行政區界線。
+ if(cwaStations.length)renderCwaStations(cwaStations);else await loadCwaStations();
+}
 function updateMapMarkers(){mapMarkers.forEach(m=>{if(m&&typeof m.setOpacity==='function')m.setOpacity(.95)})}
 let mainMapUserLocationMarker=null;
 let mainMapUserLocationCircle=null;
