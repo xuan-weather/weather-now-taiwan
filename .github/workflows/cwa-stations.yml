@@ -428,12 +428,16 @@ jobs:
                   "stationName": str(station.get("StationName") or sid),
                   "county": str(geo.get("CountyName") or "").strip(),
                   "town": str(geo.get("TownName") or "").strip(),
+                  "countyCode": str(geo.get("CountyCode") or "").strip(),
+                  "townCode": str(geo.get("TownCode") or "").strip(),
                   "observations": {},
                   "meanWindObservations": {}
               })
               snapshot_row["stationName"] = str(station.get("StationName") or snapshot_row.get("stationName") or sid)
               snapshot_row["county"] = str(geo.get("CountyName") or snapshot_row.get("county") or "").strip()
               snapshot_row["town"] = str(geo.get("TownName") or snapshot_row.get("town") or "").strip()
+              snapshot_row["countyCode"] = str(geo.get("CountyCode") or snapshot_row.get("countyCode") or "").strip()
+              snapshot_row["townCode"] = str(geo.get("TownCode") or snapshot_row.get("townCode") or "").strip()
               snapshot_row.setdefault("observations", {})
               snapshot_row.setdefault("meanWindObservations", {})
               if valid_number(raw_gust, 0, 100):
@@ -451,6 +455,8 @@ jobs:
                       "stationName": str(station.get("StationName") or sid),
                       "county": str(geo.get("CountyName") or "").strip(),
                       "town": str(geo.get("TownName") or "").strip(),
+                      "countyCode": str(geo.get("CountyCode") or "").strip(),
+                      "townCode": str(geo.get("TownCode") or "").strip(),
                       "dailyMaxWind": None,
                       "dailyMaxGust": None
                   })
@@ -499,6 +505,8 @@ jobs:
                   })
                   row["stationName"] = str(station.get("StationName") or row.get("stationName") or "")
                   row["county"], row["town"] = county, town
+                  row["countyCode"] = str(geo.get("CountyCode") or row.get("countyCode") or "").strip()
+                  row["townCode"] = str(geo.get("TownCode") or row.get("townCode") or "").strip()
                   values_to_update = [("dailyMaxGust", gust_info.get("PeakGustSpeed"))]
                   if source_name == "O-A0003-001":
                       max_mean = weather.get("Max10MinAverage", {}) if isinstance(weather.get("Max10MinAverage"), dict) else {}
@@ -659,7 +667,11 @@ jobs:
               if not county or not town or (wind_value is None and gust_value is None):
                   continue
               key = (county, town)
-              row = history_towns.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 1})
+              row = history_towns.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 1,
+                                                      "countyCode": str(geo.get("CountyCode") or "").strip(),
+                                                      "townCode": str(geo.get("TownCode") or "").strip()})
+              row["countyCode"] = str(geo.get("CountyCode") or row.get("countyCode") or "").strip()
+              row["townCode"] = str(geo.get("TownCode") or row.get("townCode") or "").strip()
               if wind_value is not None:
                   prior = row.get("maxWind")
                   row["maxWind"] = max(prior, wind_value) if prior is not None else wind_value
@@ -682,7 +694,11 @@ jobs:
                   if not county or not town:
                       continue
                   key = (county, town)
-                  row = live_towns.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 0})
+                  row = live_towns.setdefault(key, {"maxWind": None, "maxGust": None, "stationCount": 0,
+                                                    "countyCode": str(station.get("countyCode") or "").strip(),
+                                                    "townCode": str(station.get("townCode") or "").strip()})
+                  row["countyCode"] = str(station.get("countyCode") or row.get("countyCode") or "").strip()
+                  row["townCode"] = str(station.get("townCode") or row.get("townCode") or "").strip()
                   has_value = False
                   wind_values = [v for v in (valid_gust(x) for x in (station.get("meanWindObservations") or {}).values()) if v is not None and v <= 70]
                   gust_values = [v for v in (valid_gust(x) for x in (station.get("observations") or {}).values()) if v is not None]
@@ -705,6 +721,8 @@ jobs:
               for (county, town), item in sorted(values.items()):
                   result.append({
                       "county": county, "town": town,
+                      "countyCode": str(item.get("countyCode") or ""),
+                      "townCode": str(item.get("townCode") or ""),
                       "maxWind": round(item["maxWind"], 1) if item.get("maxWind") is not None else None,
                       "maxGust": round(item["maxGust"], 1) if item.get("maxGust") is not None else None,
                       "stationCount": int(item.get("stationCount") or 1)
