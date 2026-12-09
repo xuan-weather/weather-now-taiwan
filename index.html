@@ -2124,6 +2124,24 @@ async function xuanRefreshDailyTownWind(){
    stats.set(key,Math.max(stats.get(key)??-Infinity,value));
   });
   const values=stats;
+  // 只補上缺少10分鐘有效測站的鄉鎮；保留已有10分鐘資料的鄉鎮數值。
+  if(field==='dailyMaxGust'){
+   try{
+    const response=await fetch('data/cwa-wind-township-audit.json?t='+Date.now(),{cache:'no-store'});
+    if(response.ok){
+     const audit=await response.json();
+     if(audit.date===payload.date){
+      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\\d{2}:00$/.test(key)).sort();
+      const rows=audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
+      rows.forEach(row=>{
+       const county=String(row.county||'').replace(/[台臺]/g,'臺').replace(/\\s/g,''),town=String(row.town||'').replace(/[台臺]/g,'臺').replace(/\\s/g,''),value=Number(row.maxGust);
+       const key=county+'|'+town;
+       if(county&&town&&Number.isFinite(value)&&value>=0&&value<=100&&!(selectedArea.type==='city'&&county!==String(selectedArea.name).replace(/[台臺]/g,'臺').replace(/\\s/g,''))&&!values.has(key))values.set(key,value);
+      });
+     }
+    }
+   }catch(error){console.warn('[Xuan Weather] 鄉鎮逐時陣風補充資料載入失敗',error)}
+  }
   if(!xuanTownGeoPromise)xuanTownGeoPromise=fetch(XUAN_TOWNSHIP_GEO,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
   const geo=await xuanTownGeoPromise;
   if(!weatherMap.getPane('xuanDailyWindPane')){const pane=weatherMap.createPane('xuanDailyWindPane');pane.style.zIndex='365';pane.style.pointerEvents='none'}
