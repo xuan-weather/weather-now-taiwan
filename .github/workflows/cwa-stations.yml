@@ -605,6 +605,8 @@ jobs:
               except (FileNotFoundError, json.JSONDecodeError):
                   return default
 
+          daily = read_json(daily_path, {})
+
           def valid_gust(value):
               try:
                   number = float(value)
