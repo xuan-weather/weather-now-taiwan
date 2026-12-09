@@ -3809,7 +3809,14 @@ async function selectMapMetric(metric){
  updateContinuousAqiToggle();
  mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];
  updateMapMetricLegend();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();
- refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();
+ if(metric==='radar'){
+  townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
+  if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
+  if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
+  updateTownshipTemperatureToggle();updateContinuousTemperatureToggle();
+ }else{
+  refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();
+ }
  updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();
  refreshTownshipDailyWindLayer();refreshTownshipRecentWindLayer();refreshTownshipRealtimeWindLayer();
  if(metric==='radar'){
