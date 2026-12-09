@@ -2317,6 +2317,24 @@ function updateTownshipWindLevelLabels(){
  if(!map.getPane('townshipWindNumbersPane'))map.createPane('townshipWindNumbersPane');
  const pane=map.getPane('townshipWindNumbersPane');pane.style.zIndex='645';pane.style.pointerEvents='none';
  windLevelLabelLayer=L.layerGroup();
+ const pointInRing=(point,ring)=>{
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const xi=Number(ring[i][0]),yi=Number(ring[i][1]),xj=Number(ring[j][0]),yj=Number(ring[j][1]);
+   if(((yi>point.lat)!==(yj>point.lat))&&(point.lon<(xj-xi)*(point.lat-yi)/(yj-yi+1e-12)+xi))inside=!inside;
+  }
+  return inside;
+ };
+ const pointInGeometry=(point,geometry)=>{
+  if(!geometry)return false;
+  const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
+  return polygons.some(poly=>poly.length&&pointInRing(point,poly[0])&&!poly.slice(1).some(ring=>pointInRing(point,ring)));
+ };
+ const distanceToSegment=(p,a,b)=>{
+  const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;
+  return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy));
+ };
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
   const feature=layer.feature||{},props=feature.properties||{},keys=Object.keys(props);
@@ -2332,14 +2350,32 @@ function updateTownshipWindLevelLabels(){
   const level=townshipWindBeaufortLevel(resolved);
   if(level===null)return;
   const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast());
-  if(Math.abs(ne.x-sw.x)<25||Math.abs(ne.y-sw.y)<22)return;
+  if(Math.abs(ne.x-sw.x)<48||Math.abs(ne.y-sw.y)<34)return;
   const center=map.latLngToContainerPoint(b.getCenter()),labelWidth=level.length>2?24:17,labelHeight=18;
-  const rect={left:center.x-labelWidth/2-3,right:center.x+labelWidth/2+3,top:center.y-labelHeight/2-3,bottom:center.y+labelHeight/2+3};
-  if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)return;
-  if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;
-  occupied.push(rect);
   const fontSize=zoom>=14?13:12;
-  L.marker(b.getCenter(),{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(windLevelLabelLayer);
+  // 鄉鎮名稱通常位於行政區中心；蒲福數字改放在中心旁的小幅偏移位置。
+  // 逐一檢查候選點是否仍在鄉鎮多邊形內，並與行政區邊界保留距離。
+  const offsets=[[26,7],[-26,7],[26,-7],[-26,-7],[8,25],[-8,25],[8,-25],[-8,-25],[34,0],[-34,0],[0,32],[0,-32]];
+  const polygons=feature.geometry?.type==='Polygon'?[feature.geometry.coordinates]:feature.geometry?.type==='MultiPolygon'?feature.geometry.coordinates:[];
+  const boundarySegments=[];
+  polygons.forEach(poly=>(poly[0]||[]).forEach((coord,index,ring)=>{
+   if(index===0)return;
+   boundarySegments.push([map.latLngToContainerPoint([ring[index-1][1],ring[index-1][0]]),map.latLngToContainerPoint([coord[1],coord[0]])]);
+  }));
+  let chosen=null;
+  for(const [dx,dy] of offsets){
+   const point=L.point(center.x+dx,center.y+dy),latlng=map.containerPointToLatLng(point);
+   if(point.x<labelWidth/2+5||point.y<labelHeight/2+5||point.x>size.x-labelWidth/2-5||point.y>size.y-labelHeight/2-5)continue;
+   if(!pointInGeometry({lat:latlng.lat,lon:latlng.lng},feature.geometry))continue;
+   if(boundarySegments.some(([p1,p2])=>distanceToSegment(point,p1,p2)<9))continue;
+   const rect={left:point.x-labelWidth/2-3,right:point.x+labelWidth/2+3,top:point.y-labelHeight/2-3,bottom:point.y+labelHeight/2+3};
+   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
+   chosen={point,rect};break;
+  }
+  if(!chosen)return;
+  occupied.push(chosen.rect);
+  const labelLatLng=map.containerPointToLatLng(chosen.point);
+  L.marker(labelLatLng,{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(windLevelLabelLayer);
  });
  windLevelLabelLayer.addTo(map);
 }
