@@ -2401,6 +2401,8 @@ function updateRadarTimelineControl(){
   radarTimelineRange.disabled=times.length<2;
  }
  if(radarTimelineTime)radarTimelineTime.textContent=formatRadarTimelineTime(radarEchoSelectedTime);
+ const ticks=radarTimelineControl.querySelector('.radar-timeline-ticks');
+ if(ticks)ticks.innerHTML=times.map((time,i)=>'<span class="radar-timeline-tick'+(i===index?' active':'')+'"></span>').join('');
  if(radarTimelineStatus)radarTimelineStatus.textContent=radarEchoLiveMode?'目前最新回波':'歷史回波';
  const currentButton=radarTimelineControl.querySelector('.radar-timeline-current');
  if(currentButton){currentButton.classList.toggle('active',radarEchoLiveMode);currentButton.disabled=radarEchoLiveMode}
@@ -2439,7 +2441,7 @@ function addRadarTimelineControl(){
  const control=L.control({position:'bottomleft'});
  control.onAdd=function(){
   const root=L.DomUtil.create('div','radar-timeline-control');
-  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">雷達回波時間軸</span><span class="radar-timeline-status">等待雷達時間資料…</span><button type="button" class="radar-timeline-current">目前</button></div><input class="radar-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇雷達回波觀測時間" disabled><div class="radar-timeline-bottom"><span class="radar-timeline-start">--:--</span><strong class="radar-timeline-selected-time">--:--</strong><span class="radar-timeline-end">目前</span></div>';
+  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">雷達回波時間軸｜每10分鐘</span><span class="radar-timeline-status">等待雷達時間資料…</span><button type="button" class="radar-timeline-current">目前</button></div><input class="radar-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇雷達回波觀測時間" disabled><div class="radar-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start">--:--</span><strong class="radar-timeline-selected-time">--:--</strong><span class="radar-timeline-end">目前</span></div>';
   radarTimelineControl=root;radarTimelineRange=root.querySelector('.radar-timeline-range');radarTimelineTime=root.querySelector('.radar-timeline-selected-time');radarTimelineStatus=root.querySelector('.radar-timeline-status');
   const currentButton=root.querySelector('.radar-timeline-current');
   L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
@@ -4199,6 +4201,10 @@ body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
 .radar-timeline-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#80919d;font-variant-numeric:tabular-nums}
 .radar-timeline-selected-time{font-size:12px;color:#167f8b;font-weight:800}
 @media(max-width:600px){.radar-timeline-control{width:calc(100vw - 28px);margin:0 0 8px 7px;padding:8px 10px 7px;border-radius:13px}.radar-timeline-heading{font-size:11px}.radar-timeline-status{font-size:9px}.radar-timeline-range{height:26px;margin:3px 0 0}.radar-timeline-bottom{font-size:9px}.radar-timeline-selected-time{font-size:11px}}
+
+.radar-timeline-ticks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;height:7px;margin-top:-1px}
+.radar-timeline-tick{justify-self:center;width:4px;height:4px;border-radius:50%;background:#c0ccd4}
+.radar-timeline-tick.active{width:7px;height:7px;background:#168c99;box-shadow:0 0 0 2px rgba(22,140,153,.14)}
 </style>
 
 </body></html>
