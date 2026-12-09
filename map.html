@@ -2647,14 +2647,14 @@ function updateTownshipDailyWindToggles(){
 function updateTownshipRecentWindToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const wind=root.querySelector('.xuan-town-recent-wind-toggle'),gust=root.querySelector('.xuan-town-recent-gust-toggle');
- if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(recentTownWindEnabled));applyLayerToggleOutline(wind,recentTownWindEnabled);wind.innerHTML='<span>最近 1 小時鄉鎮平均風（同步圓點）</span><span class="toggle-track" aria-hidden="true"></span>';wind.title=recentTownWindEnabled?'關閉最近 1 小時鄉鎮平均風填色':'顯示最近 1 小時鄉鎮平均風填色'}
- if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(recentTownGustEnabled));applyLayerToggleOutline(gust,recentTownGustEnabled);gust.innerHTML='<span>最近 1 小時鄉鎮陣風（同步圓點）</span><span class="toggle-track" aria-hidden="true"></span>';gust.title=recentTownGustEnabled?'關閉最近 1 小時鄉鎮陣風填色':'顯示最近 1 小時鄉鎮陣風填色'}
+ if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(recentTownWindEnabled));applyLayerToggleOutline(wind,recentTownWindEnabled);wind.innerHTML='<span>最近 1 小時鄉鎮平均風</span><span class="toggle-track" aria-hidden="true"></span>';wind.title=recentTownWindEnabled?'關閉最近 1 小時鄉鎮平均風填色':'顯示最近 1 小時鄉鎮平均風填色'}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(recentTownGustEnabled));applyLayerToggleOutline(gust,recentTownGustEnabled);gust.innerHTML='<span>最近 1 小時鄉鎮陣風</span><span class="toggle-track" aria-hidden="true"></span>';gust.title=recentTownGustEnabled?'關閉最近 1 小時鄉鎮陣風填色':'顯示最近 1 小時鄉鎮陣風填色'}
 }
 function updateTownshipRealtimeWindToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const wind=root.querySelector('.xuan-town-live-wind-toggle'),gust=root.querySelector('.xuan-town-live-gust-toggle');
- if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(realtimeTownWindEnabled));applyLayerToggleOutline(wind,realtimeTownWindEnabled);wind.innerHTML='<span>即時鄉鎮平均風（同步圓點）</span><span class="toggle-track" aria-hidden="true"></span>'}
- if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(realtimeTownGustEnabled));applyLayerToggleOutline(gust,realtimeTownGustEnabled);gust.innerHTML='<span>即時鄉鎮陣風（同步圓點）</span><span class="toggle-track" aria-hidden="true"></span>'}
+ if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(realtimeTownWindEnabled));applyLayerToggleOutline(wind,realtimeTownWindEnabled);wind.innerHTML='<span>即時鄉鎮平均風</span><span class="toggle-track" aria-hidden="true"></span>'}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(realtimeTownGustEnabled));applyLayerToggleOutline(gust,realtimeTownGustEnabled);gust.innerHTML='<span>即時鄉鎮陣風</span><span class="toggle-track" aria-hidden="true"></span>'}
 }
 function toggleTownshipRealtimeWind(kind){
  if(kind==='wind'){realtimeTownWindEnabled=!realtimeTownWindEnabled;if(realtimeTownWindEnabled){dailyTownWindEnabled=false;recentTownWindEnabled=false}}
