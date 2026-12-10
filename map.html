@@ -4353,7 +4353,7 @@ async function loadCwaAlertCaps(){
  console.info('[Xuan Weather] CAP 同網域快取載入',{updatedAt:payload.updatedAt,latestSentByKind:Object.fromEntries(latestSentByKind)});
  return latestRecords;
 }
-async function cwaAlertPopupTime(value){
+function cwaAlertPopupTime(value){
  if(!value)return '未提供';
  const date=new Date(value);
  return Number.isNaN(date.getTime())?escapeMapHtml(value):escapeMapHtml(date.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'}));
@@ -4373,7 +4373,7 @@ function cwaAlertTownPopup(feature,records){
  return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title">'+escapeMapHtml(county+town)+'</div><div class="cwa-alert-popup-subtitle">目前有效的中央氣象署特報</div>'+cards+
   '<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
 }
-function renderWeatherAlerts(){
+async function renderWeatherAlerts(){
  if(!map)return;
  map.closePopup();
  mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];
