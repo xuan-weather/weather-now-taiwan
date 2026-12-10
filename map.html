@@ -4137,7 +4137,8 @@ function cwaAlertCodeMatch(feature,geocode){
   const isMunicipal=county===municipalCounty;
   expectedCounty=isMunicipal?municipalCounty:code.slice(0,5);
   const townPart=isMunicipal?code.slice(2,5):code.slice(5,7);
-  expectedTown=isMunicipal?String(Number(townPart)*10).padStart(3,'0'):townPart+'0';
+  // Taiwan_Geocode_103 的直轄市鄉鎮碼已是三位數（例如 6501000 -> 010），不可再乘以 10。
+  expectedTown=isMunicipal?townPart:townPart+'0';
  }else if(code.length===7&&valueName.startsWith('Taiwan_Geocode_')){
   expectedCounty=code.slice(0,5);
   expectedTown=code.slice(5,7)+'0';
