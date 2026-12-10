@@ -4207,7 +4207,14 @@ function cwaAlertCountyCode(geocode){
 function cwaAlertCountyMatch(feature,geocode){
  const props=feature?.properties||{},keys=Object.keys(props),key=keys.find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k));
  return !!key&&String(props[key]||'').trim()===cwaAlertCountyCode(geocode)&&!!cwaAlertCountyCode(geocode);
-}function addCwaAlertLegendControl(){
+}let cwaAlertLegendControl=null;
+function updateCwaAlertLegendVisibility(){
+ const alertMode=mapMetric==='weather-alert';
+ const alertContainer=cwaAlertLegendControl?.getContainer?.();
+ if(alertContainer)alertContainer.style.display=alertMode?'block':'none';
+ if(temperatureLegendRoot)temperatureLegendRoot.style.display=alertMode?'none':'';
+}
+function addCwaAlertLegendControl(){
  const control=L.control({position:'topleft'});
  control.onAdd=function(){
   const wrap=L.DomUtil.create('div','leaflet-control-cwa-alert-legend');
@@ -4216,6 +4223,8 @@ function cwaAlertCountyMatch(feature,geocode){
   return wrap;
  };
  control.addTo(map);
+ cwaAlertLegendControl=control;
+ updateCwaAlertLegendVisibility();
 }
 function cwaAlertColorRank(record){
  const c=String(record?.alertColor||'')+' '+String(record?.headline||'');
@@ -4465,7 +4474,7 @@ async function selectMapMetric(metric){
  }
  updateContinuousAqiToggle();
  mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];
- updateMapMetricLegend();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();
+ updateMapMetricLegend();updateCwaAlertLegendVisibility();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();
  if(metric==='radar'){
   townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
   if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
