@@ -4244,8 +4244,11 @@ async function renderWeatherAlerts(){
    let townMatches=0,countyMatches=0;
    townSource.eachLayer(layer=>{
     const nameMatched=cwaAlertAreaNameMatch(layer.feature,area);
-    const codeMatched=area.geocodes.some(g=>cwaAlertCodeMatch(layer.feature,g));
-    if(!nameMatched&&!codeMatched)return;
+    // CAP 有鄉鎮層級 geocode 時，以代碼作為唯一填色依據；areaDesc 可能是整份公告的彙總文字，不能用文字命中覆蓋未列入的鄉鎮。
+    // 僅在官方未提供可用鄉鎮 geocode 時，才退回 areaDesc 名稱比對。
+    const townGeocodes=area.geocodes.filter(g=>/^\d+$/.test(String(g?.value||'').trim())&&String(g.value).trim().length>=7);
+    const codeMatched=townGeocodes.some(g=>cwaAlertCodeMatch(layer.feature,g));
+    if(townGeocodes.length?!codeMatched:!nameMatched)return;
     const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town+'|'+townshipFeatureName(layer.feature);
     if(!affectedTowns.has(key))affectedTowns.set(key,{feature:layer.feature,records:[]});
     if(!affectedTowns.get(key).records.includes(record))affectedTowns.get(key).records.push(record);
