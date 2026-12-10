@@ -4409,6 +4409,8 @@ body:not(.light-mode) .xuan-temp-rank-tabs button.active{background:#174a59;bord
 /* Radar echo time scrubber */
 .radar-timeline-control{display:none;box-sizing:border-box;width:min(420px,calc(100vw - 108px));margin:0 0 12px 10px;padding:9px 11px 8px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:0 3px 14px rgba(29,55,73,.16);color:#29485b;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto}
 .radar-timeline-control.is-visible{display:block}
+/* 雷達回波進入全螢幕時隱藏時間軸，退出後由原本 is-visible 狀態自動恢復 */
+body.map-fullscreen .radar-timeline-control{display:none!important}
 .radar-timeline-top{display:flex;align-items:center;gap:8px;min-width:0}
 .radar-timeline-heading{font-size:12px;font-weight:800;white-space:nowrap}
 .radar-timeline-status{font-size:10px;color:#718695;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}
