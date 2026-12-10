@@ -1773,11 +1773,19 @@ body.dark-mode .cwa-alert-popup-subtitle,body.dark-mode .cwa-alert-popup-level,b
 .leaflet-control-basemap .metric-option{pointer-events:auto!important;touch-action:manipulation!important;position:relative;z-index:1}
 </style>
 <style id="cwa-alert-fill-click-fix">
-/* Leaflet createPane 會把 weatherAlertFillPane 轉成 leaflet-weatherAlertFill-pane */
-.leaflet-weatherAlertFill-pane{z-index:660!important;pointer-events:auto!important}
-.leaflet-weatherAlertFill-pane .leaflet-zoom-animated{pointer-events:auto!important}
-.leaflet-weatherAlertFill-pane svg{pointer-events:auto!important}
-.leaflet-weatherAlertFill-pane path.leaflet-interactive{
+/* 警特報模式才允許警特報 SVG 接收觸控；離開模式時連 SVG 子節點一併停用，
+   避免子節點 pointer-events 覆蓋父 pane 的 none 而攔截測站圓點。 */
+.leaflet-weatherAlertFill-pane{z-index:660!important}
+.leaflet-container:not(.weather-alert-mode) .leaflet-weatherAlertFill-pane,
+.leaflet-container:not(.weather-alert-mode) .leaflet-weatherAlertFill-pane *{
+ pointer-events:none!important;
+}
+.leaflet-container.weather-alert-mode .leaflet-weatherAlertFill-pane,
+.leaflet-container.weather-alert-mode .leaflet-weatherAlertFill-pane .leaflet-zoom-animated,
+.leaflet-container.weather-alert-mode .leaflet-weatherAlertFill-pane svg{
+ pointer-events:auto!important;
+}
+.leaflet-container.weather-alert-mode .leaflet-weatherAlertFill-pane path.leaflet-interactive{
  pointer-events:all!important;cursor:pointer!important;touch-action:manipulation!important;
 }
 </style>
@@ -4422,6 +4430,8 @@ async function renderWeatherAlerts(){
  }
  const alertPane=map.getPane('weatherAlertFillPane');
  if(alertPane)alertPane.style.setProperty('pointer-events','auto','important');
+ // renderWeatherAlerts 僅在 weather-alert-mode 啟用時執行，CSS 會同步啟用其 SVG 子節點。
+ if(!map.getContainer().classList.contains('weather-alert-mode'))return;
  if(!map.hasLayer(weatherAlertLayer))weatherAlertLayer.addTo(map);
  try{
   await showTownshipBoundaries(activeBaseLayer==='衛星影像'?'satellite':'boundary');
@@ -4619,7 +4629,13 @@ function updateRadarWhiteBasemapBoundaryStyle(){
 async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  mapMetric=metric;
- if(map)map.getContainer().classList.toggle('weather-alert-mode',metric==='weather-alert');
+ if(map){
+  const mapContainer=map.getContainer();
+  mapContainer.classList.toggle('weather-alert-mode',metric==='weather-alert');
+  // 以模式 class 控制 pane 與所有 SVG 後代的觸控權限，不只設定父層。
+  const alertPane=map.getPane('weatherAlertFillPane');
+  if(alertPane)alertPane.style.setProperty('pointer-events',metric==='weather-alert'?'auto':'none','important');
+ }
  updateRadarWhiteBasemapBoundaryStyle();
  if(metric!=='weather-alert'){
   // 使尚未完成的 CAP / 行政區非同步繪製立即失效，並從其他觀測項目完全移除警特報互動圖層。
