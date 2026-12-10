@@ -3495,7 +3495,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  const boundaryPane=map.getPane('temperatureContinuousBoundaryPane');
  boundaryPane.style.setProperty('z-index','405','important');
  boundaryPane.style.setProperty('pointer-events','none','important');
- const boundaryStyle={color:'#8293A1',opacity:.58,weight:1.0,fill:false,fillOpacity:0,interactive:false,lineCap:'round',lineJoin:'round'};
+ const boundaryStyle={color:'#AAB7C1',opacity:.48,weight:.85,fill:false,fillOpacity:0,interactive:false,lineCap:'round',lineJoin:'round'};
  if(!continuousTemperatureBoundaryLayer)continuousTemperatureBoundaryLayer=L.geoJSON(geojson,{pane:'temperatureContinuousBoundaryPane',style:boundaryStyle,interactive:false});
  else continuousTemperatureBoundaryLayer.setStyle(boundaryStyle);
  if(map.hasLayer(continuousTemperatureBoundaryLayer))map.removeLayer(continuousTemperatureBoundaryLayer);
