@@ -4108,23 +4108,30 @@ function parseCwaCap(xmlText,kind){
 }
 function cwaAlertMapTownCode(raw){
  const digits=String(raw||'').trim().replace(/\D/g,'');
- if(digits.length>=8)return digits.slice(-3);
- if(digits.length===7)return digits.slice(-2)+'0';
+ // 10碼：前5碼縣市、接續3碼鄉鎮、末2碼為00；8碼格式取第6至8碼。
+ // 不可取最後3碼，否則10碼代碼會錯成000。
+ if(digits.length>=10)return digits.slice(5,8);
+ if(digits.length===8)return digits.slice(5,8);
+ if(digits.length===7)return digits.slice(5,7)+'0';
  if(digits.length===3)return digits;
  if(digits.length===2)return digits+'0';
  return '';
+}
+function cwaAlertMapCountyCode(raw){
+ const digits=String(raw||'').trim().replace(/\D/g,'');
+ return digits.length>=5?digits.slice(0,5):digits;
 }
 function cwaAlertCodeMatch(feature,geocode){
  const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
  if(!/^\d+$/.test(code))return false;
  const props=feature?.properties||{},keys=Object.keys(props),countyKey=keys.find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k)),townKey=keys.find(k=>/^(TOWNCODE|TOWN_CODE)$/i.test(k));
- const county=String(countyKey?props[countyKey]||'':'').trim(),town=cwaAlertMapTownCode(townKey?props[townKey]||'':'');
+ const county=cwaAlertMapCountyCode(countyKey?props[countyKey]||'':''),town=cwaAlertMapTownCode(townKey?props[townKey]||'':'');
  if(!town)return false;
  // Taiwan_Geocode_103：非直轄市 7 碼（縣市 5 碼＋鄉鎮 2 碼），圖資 8 碼需補尾數 0。
  if(valueName==='Taiwan_Geocode_103'&&code.length===7){
   const municipalCounty=code.slice(0,2)+'000',isMunicipal=county===municipalCounty;
   const cwaTownPart=isMunicipal?code.slice(2,5):code.slice(5,7);
-  const townCode=isMunicipal?String(Number(cwaTownPart)*10).padStart(3,'0'):cwaTownPart+'0';
+  const townCode=isMunicipal?cwaTownPart:cwaTownPart+'0';
   const expectedCounty=isMunicipal?municipalCounty:code.slice(0,5);
   return county===expectedCounty&&town===townCode;
  }
@@ -4222,9 +4229,9 @@ async function renderWeatherAlerts(){
   records.forEach(record=>record.areas.forEach(area=>{
    let townMatches=0,countyMatches=0;
    townSource.eachLayer(layer=>{
-    const nameMatched=cwaAlertAreaNameMatch(layer.feature,area);
+    // 鄉鎮填色只認官方 CAP geocode；areaDesc 不可單靠名稱模糊命中。
     const codeMatched=area.geocodes.some(g=>cwaAlertCodeMatch(layer.feature,g));
-    if(!nameMatched&&!codeMatched)return;
+    if(!codeMatched)return;
     const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town+'|'+townshipFeatureName(layer.feature);
     if(!affectedTowns.has(key))affectedTowns.set(key,{feature:layer.feature,records:[]});
     if(!affectedTowns.get(key).records.includes(record))affectedTowns.get(key).records.push(record);
@@ -4252,7 +4259,7 @@ async function renderWeatherAlerts(){
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
   const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
   const latestSent=records.map(r=>r.sent||'').filter(Boolean).sort().at(-1)||records.map(r=>r.effective||'').filter(Boolean).sort().at(-1)||'未提供';
-  console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,changhuaMatched:matchedNames.filter(n=>['福興鄉','線西鄉','伸港鄉','鹿港鎮','芳苑鄉','大城鄉'].includes(n)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g)||cwaAlertAreaNameMatch(layer.feature,area))found=true});return found})).map(area=>({areaDesc:area.areaDesc,geocodes:area.geocodes}))});
+  console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,changhuaMatched:matchedNames.filter(n=>['福興鄉','線西鄉','伸港鄉','鹿港鎮','芳苑鄉','大城鄉'].includes(n)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g))found=true});return found})).map(area=>({areaDesc:area.areaDesc,geocodes:area.geocodes}))});
   const status=$('map-status');
   if(status)status.textContent=weatherAlertTownCount?'氣象署最新 CAP｜更新 '+latestSent+'｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個':'最新 CAP 尚無可對應的有效鄉鎮特報範圍';
   const dataTime=$('map-data-time');
