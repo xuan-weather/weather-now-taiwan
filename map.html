@@ -3851,6 +3851,16 @@ function cwaAqiLevel(value){const n=Number(value);return CWA_AQI_LEVELS.find(lev
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
  const cfg=mapMetricConfig[mapMetric];
+ if(mapMetric==='weather-alert'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend');
+  temperatureLegendRoot.setAttribute('aria-label','天氣警特報圖例');
+  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='⚠️ 天氣警特報';
+  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
+  const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
+  gradient.style.background='none';gradient.innerHTML='';
+  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">紅色標記：目前有效警特報</div>';
+  return;
+ }
  const isWind=mapMetric==='wind'||mapMetric==='gust';
  temperatureLegendRoot.classList.toggle('wind-legend',isWind);
  temperatureLegendRoot.classList.toggle('aqi-legend',mapMetric==='aqi');
