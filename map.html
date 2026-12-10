@@ -3558,7 +3558,11 @@ function updateTemperatureRankingMapLabels(){
   }
   if(!chosen)continue;occupied.push(chosen.rect);
   const target=map.containerPointToLatLng([anchor.x+chosen.dx,anchor.y+chosen.dy]);
-  L.polyline([item.point,target],{pane:'temperatureRankingPane',color,weight:1.7,opacity:.95,interactive:false}).addTo(temperatureRankingLayer);
+  // 引線只畫到標籤框外緣：以標籤中心為矩形中心，求測站至中心連線與框邊的交點。
+  const rayX=chosen.dx,rayY=chosen.dy;
+  const edgeScale=Math.min(58/Math.max(Math.abs(rayX),0.0001),15/Math.max(Math.abs(rayY),0.0001));
+  const lineEnd=map.containerPointToLatLng([anchor.x+rayX*(1-edgeScale),anchor.y+rayY*(1-edgeScale)]);
+  L.polyline([item.point,lineEnd],{pane:'temperatureRankingPane',color,weight:1.7,opacity:.95,interactive:false}).addTo(temperatureRankingLayer);
   const html='<span class="xuan-temp-map-callout '+item.type+'"><b>'+(item.type==='high'?'高':'低')+item.rank+'</b><span>'+escapeMapHtml(item.station.StationName||'測站')+'</span><strong>'+item.value.toFixed(1)+'°</strong></span>';
   L.marker(target,{pane:'temperatureRankingPane',interactive:false,keyboard:false,icon:L.divIcon({className:'xuan-temp-map-callout-wrap',html,iconSize:[116,30],iconAnchor:[58,15]})}).addTo(temperatureRankingLayer);
  }
