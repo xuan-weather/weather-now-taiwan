@@ -1,0 +1,87 @@
+name: Sync CWA weather alert CAP
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-weather-alerts.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cwa-weather-alerts
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Fetch latest CWA CAP feeds and publish same-origin cache
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          feeds = {
+              "strongWind": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-006.cap",
+              "heavyRain": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-003.cap",
+          }
+          target = Path("data/cwa-weather-alert-caps.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          previous = {}
+          if target.exists():
+              try:
+                  previous = json.loads(target.read_text(encoding="utf-8")).get("feeds", {})
+              except Exception:
+                  previous = {}
+
+          result = dict(previous)
+          successes = 0
+          for key, url in feeds.items():
+              try:
+                  request = urllib.request.Request(
+                      url,
+                      headers={"User-Agent": "XuanWeather-CWACAP-Sync/1.0", "Accept": "application/xml,text/xml,*/*"},
+                  )
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      body = response.read().decode("utf-8-sig")
+                  ET.fromstring(body)
+                  result[key] = body
+                  successes += 1
+                  print(f"{key}: fetched {len(body)} chars")
+              except Exception as exc:
+                  print(f"{key}: fetch failed: {exc}")
+                  if key not in result:
+                      print(f"{key}: no cached copy available")
+          if not result:
+              raise SystemExit("Both CWA CAP feeds failed and no previous cache exists.")
+
+          payload = {
+              "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%S+08:00", time.gmtime(time.time() + 8 * 3600)),
+              "source": "中央氣象署 CAP",
+              "feeds": result,
+          }
+          target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+          print(f"CAP cache updated; successful fresh feeds: {successes}/{len(feeds)}")
+          PY
+      - name: Commit updated CAP cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cwa-weather-alert-caps.json
+          if git diff --cached --quiet; then
+            echo "CAP cache unchanged."
+          else
+            git commit -m "chore: refresh CWA weather alert CAP cache"
+            git push
+          fi
