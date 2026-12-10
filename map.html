@@ -997,8 +997,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title,
 body:not(.light-mode) .leaflet-control-basemap .basemap-menu-title{color:#A8BBCB!important}
 body:not(.light-mode) .leaflet-control-basemap .metric-option,
 body:not(.light-mode) .leaflet-control-basemap .basemap-option{color:#F1F7FC!important}
-body:not(.light-mode) .leaflet-control-basemap .metric-option.active,
-body:not(.light-mode) .leaflet-control-basemap .basemap-option.active{
+body:not(.light-mode) .leaflet-control-basemap .metric-option.active,body:not(.light-mode) .leaflet-control-basemap .basemap-option.active{
   background:#16465E!important;border-color:#42C6D2!important;color:#F1F7FC!important;
 }
 body:not(.light-mode) .leaflet-popup-content-wrapper,
@@ -1997,8 +1996,7 @@ body.dark-mode .cwa-alert-county-stat,body.dark-mode .cwa-alert-county-empty{bac
 <script>
 /* Leaflet CDN fallback：避免單一 CDN 在 iPhone Safari 載入失敗時整張地圖空白 */
 (()=>{
- const urls=[
-  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+ const urls=[  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
  ];
@@ -2997,8 +2995,7 @@ async function refreshTownshipTemperatureLayer(){
 const DAILY_WIND_DATA_URL='./data/cwa-wind-daily-max.json';
 function normalizeDailyWindNumber(value,max=100){return cwaMapNumber(value,0,max)}
 async function loadDailyWindData(force=false){
- if(!force&&dailyWindData&&Date.now()-dailyWindDataFetchedAt<5*60*1000)return dailyWindData;
- const response=await fetch(DAILY_WIND_DATA_URL+'?ts='+Date.now(),{cache:'no-store'});
+ if(!force&&dailyWindData&&Date.now()-dailyWindDataFetchedAt<5*60*1000)return dailyWindData; const response=await fetch(DAILY_WIND_DATA_URL+'?ts='+Date.now(),{cache:'no-store'});
  if(!response.ok)throw Error('日最大風資料 HTTP '+response.status);
  const payload=await response.json();
  const localDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -3997,8 +3994,7 @@ const genericMapMetricColors=["#08798A","#16899A","#2999A9","#48AAB6","#70C0CA",
 const CWA_WIND_COLOR_LEVELS = ["#94a3b8","#a5f3fc","#67e8f9","#38bdf8","#0ea5e9","#2563eb","#14b8a6","#22c55e","#84cc16","#eab308","#f59e0b","#f97316","#ef4444","#dc2626","#b91c1c","#991b1b","#7e22ce","#c026d3","#581c87"];
 const CWA_WIND_COLOR_UPPER = [0.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7,37,41.5,46.2,51,56.1,61.3];
 function windDistributionColor(value){
- if(!Number.isFinite(value)||value<0)return null;
- for(let i=0;i<CWA_WIND_COLOR_UPPER.length;i++){if(value<CWA_WIND_COLOR_UPPER[i])return CWA_WIND_COLOR_LEVELS[i]}
+ if(!Number.isFinite(value)||value<0)return null; for(let i=0;i<CWA_WIND_COLOR_UPPER.length;i++){if(value<CWA_WIND_COLOR_UPPER[i])return CWA_WIND_COLOR_LEVELS[i]}
  return CWA_WIND_COLOR_LEVELS[CWA_WIND_COLOR_LEVELS.length-1];
 }
 function windDistributionGradient(){
@@ -4700,13 +4696,18 @@ async function renderWeatherAlerts(){
    const countyRecords=[];
    affectedCounties.forEach((item,key)=>{const code=String(key||'').split('|')[0];if(countyCode&&code===countyCode)item.records.forEach(record=>{if(!countyRecords.includes(record))countyRecords.push(record)})});
    const countyHtml=cwaAlertCountyPopup(countyFeature,countyTownItems,countyRecords);
-   const hit=L.geoJSON(countyFeature,{pane:'weatherAlertCountyHitPane',interactive:true,bubblingMouseEvents:false,style:{stroke:false,fill:true,color:'#ffffff',weight:0,opacity:0,fillColor:'#ffffff',fillOpacity:.001,interactive:true}});
-   hit.eachLayer(hitPolygon=>hitPolygon.on('click',event=>{
-    if(mapMetric!=='weather-alert'||!isCurrentAlertRender())return;
-    if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
-    const popupOptions={pane:'popupPane',maxWidth:380,minWidth:280,closeButton:true,autoPan:true,keepInView:true,className:'cwa-alert-county-leaflet-popup'};
-    map.openPopup(countyHtml,event.latlng,popupOptions);
-   }));
+   // 提高透明縣市點擊面的 hit-test 可靠性，避免 iOS Safari 將極低透明度填色視為不可命中。
+   const hit=L.geoJSON(countyFeature,{pane:'weatherAlertCountyHitPane',interactive:true,bubblingMouseEvents:false,style:{stroke:false,fill:true,color:'#ffffff',weight:0,opacity:0,fillColor:'#ffffff',fillOpacity:.025,interactive:true}});
+   hit.eachLayer(hitPolygon=>{
+    hitPolygon.options.interactive=true;
+    hitPolygon.options.bubblingMouseEvents=false;
+    hitPolygon.on('click',event=>{
+     if(mapMetric!=='weather-alert'||!isCurrentAlertRender())return;
+     if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+     const popupOptions={pane:'popupPane',maxWidth:380,minWidth:280,closeButton:true,autoPan:true,keepInView:true,className:'cwa-alert-county-leaflet-popup'};
+     map.openPopup(countyHtml,event.latlng,popupOptions);
+    });
+   });
    hit.addTo(weatherAlertCountyHitLayer);
   });
   weatherAlertCountyHitLayer.addTo(map);
@@ -4780,7 +4781,7 @@ function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-aler
   const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='環境部官方 AQI · '+(stationAqiUpdatedAt?new Date(stationAqiUpdatedAt).toLocaleString('zh-TW',{hour12:false}):'更新時間未提供');
   return;
  }
- if(!map.getPane('mainStationDotsPane')){map.createPane('mainStationDotsPane');map.getPane('mainStationDotsPane').style.zIndex='647';map.getPane('mainStationDotsPane').style.pointerEvents='auto'}const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;const color=mapMetricColor(value,mapMetric);if(!color)return;valid++;if(mapMetric==='temperature'&&mainStationsVisible&&!['467530','466881','466930','466910','467610','467300'].includes(String(station.StationId||''))&&/^46\d{4}$/.test(String(station.StationId||''))){const mainMarker=L.marker(point,{pane:'mainStationDotsPane',keyboard:true,riseOnHover:true,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-station-fixed-icon cwa-main-station-icon',html:'<span style="display:block;width:15px;height:15px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:'+color+';box-shadow:0 0 0 2px #164c68,0 1px 5px #0008;opacity:1;pointer-events:auto"></span>',iconSize:[15,15],iconAnchor:[7.5,7.5]})}).addTo(map);mainMarker.bindPopup(cwaPopup(station),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});mainMarker.on('popupopen',()=>{const popup=mainMarker.getPopup();requestAnimationFrame(()=>{loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});mainMarker.on('click',()=>mainMarker.openPopup());mainStationMarkers.push(mainMarker)}if(!shouldShowCurrentMetricStationDots())return;const marker=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-station-fixed-icon',html:'<span style="display:block;width:13px;height:13px;box-sizing:border-box;border:1.45px solid #eafaff;border-radius:50%;background:'+color+';opacity:.98;pointer-events:auto"></span>',iconSize:[13,13],iconAnchor:[6.5,6.5]})}).addTo(map);marker.bindPopup(cwaPopup(station)+(mapMetric==='aqi'?'<div class="cwa-popup-grid"><span>環境部空氣 AQI</span><strong>'+Math.round(value)+'｜'+cwaAqiLevel(value)+'</strong></div>':''),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});marker.on('popupopen',()=>{const popup=marker.getPopup();requestAnimationFrame(()=>{if(mapMetric!=='aqi')loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});marker.on('click',()=>marker.openPopup());mapMarkers.push(marker)});updateTemperatureRankingPanel();updateTemperatureRankingMapLabels();if(shouldShowCurrentMetricStationDots())updateStationNameLabels();else if(stationLabelLayer)stationLabelLayer.clearLayers();refreshTownshipTemperatureLayer();const times=visibleStations.map(x=>x.ObsTime?.DateTime).filter(Boolean).sort();cwaLastUpdated=times[times.length-1]||null;const status=$('map-status');if(status)status.textContent=(selectedArea.type==='all'?'全台':selectedArea.name)+'有有效'+cfg.label+'資料測站 '+valid+' 站 · 各站依氣象署實際觀測時間顯示'+(mapMetric==='aqi'?' · 環境部官方測站資料':'');const dataTime=$('map-data-time');if(dataTime)dataTime.textContent=mapMetric==='aqi'?'環境部官方 AQI · '+(stationAqiUpdatedAt?new Date(stationAqiUpdatedAt).toLocaleString('zh-TW',{hour12:false}):'更新時間未提供'):'各站觀測時間依氣象署發布 · 最近一小時歷史樣本不足時圓點暫顯示最新即時觀測 · 最新一筆 '+(cwaLastUpdated?new Date(cwaLastUpdated).toLocaleString('zh-TW',{hour12:false}):'時間未提供')}
+ if(!map.getPane('mainStationDotsPane'))map.createPane('mainStationDotsPane');map.getPane('mainStationDotsPane').style.setProperty('z-index','647','important');map.getPane('mainStationDotsPane').style.setProperty('pointer-events','auto','important');if(!map.getPane('stationDotsPane'))map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','600','important');map.getPane('stationDotsPane').style.setProperty('pointer-events','auto','important');const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;const color=mapMetricColor(value,mapMetric);if(!color)return;valid++;if(mapMetric==='temperature'&&mainStationsVisible&&!['467530','466881','466930','466910','467610','467300'].includes(String(station.StationId||''))&&/^46\d{4}$/.test(String(station.StationId||''))){const mainMarker=L.marker(point,{pane:'mainStationDotsPane',keyboard:true,riseOnHover:true,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-station-fixed-icon cwa-main-station-icon',html:'<span style="display:block;width:15px;height:15px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:'+color+';box-shadow:0 0 0 2px #164c68,0 1px 5px #0008;opacity:1;pointer-events:auto"></span>',iconSize:[15,15],iconAnchor:[7.5,7.5]})}).addTo(map);mainMarker.bindPopup(cwaPopup(station),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});mainMarker.on('popupopen',()=>{const popup=mainMarker.getPopup();requestAnimationFrame(()=>{loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});mainMarker.on('click',event=>{if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);mainMarker.openPopup()});mainStationMarkers.push(mainMarker)}if(!shouldShowCurrentMetricStationDots())return;const marker=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-station-fixed-icon',html:'<span style="display:block;width:13px;height:13px;box-sizing:border-box;border:1.45px solid #eafaff;border-radius:50%;background:'+color+';opacity:.98;pointer-events:auto"></span>',iconSize:[13,13],iconAnchor:[6.5,6.5]})}).addTo(map);marker.bindPopup(cwaPopup(station)+(mapMetric==='aqi'?'<div class="cwa-popup-grid"><span>環境部空氣 AQI</span><strong>'+Math.round(value)+'｜'+cwaAqiLevel(value)+'</strong></div>':''),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});marker.on('popupopen',()=>{const popup=marker.getPopup();requestAnimationFrame(()=>{if(mapMetric!=='aqi')loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});marker.on('click',event=>{if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);marker.openPopup()});mapMarkers.push(marker)});updateTemperatureRankingPanel();updateTemperatureRankingMapLabels();if(shouldShowCurrentMetricStationDots())updateStationNameLabels();else if(stationLabelLayer)stationLabelLayer.clearLayers();refreshTownshipTemperatureLayer();const times=visibleStations.map(x=>x.ObsTime?.DateTime).filter(Boolean).sort();cwaLastUpdated=times[times.length-1]||null;const status=$('map-status');if(status)status.textContent=(selectedArea.type==='all'?'全台':selectedArea.name)+'有有效'+cfg.label+'資料測站 '+valid+' 站 · 各站依氣象署實際觀測時間顯示'+(mapMetric==='aqi'?' · 環境部官方測站資料':'');const dataTime=$('map-data-time');if(dataTime)dataTime.textContent=mapMetric==='aqi'?'環境部官方 AQI · '+(stationAqiUpdatedAt?new Date(stationAqiUpdatedAt).toLocaleString('zh-TW',{hour12:false}):'更新時間未提供'):'各站觀測時間依氣象署發布 · 最近一小時歷史樣本不足時圓點暫顯示最新即時觀測 · 最新一筆 '+(cwaLastUpdated?new Date(cwaLastUpdated).toLocaleString('zh-TW',{hour12:false}):'時間未提供')}
 function formatCwaMapTime(value){if(!value)return'時間未知';const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value);return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',month:'2-digit',day:'2-digit',hour12:false}).format(date)}
 async function loadCwaStations(){const status=$('map-status');if(status)status.textContent='正在同步中央氣象署測站觀測…';try{const response=await fetch('./data/cwa-stations.json?ts='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('測站資料 HTTP '+response.status);const data=await response.json();const stations=data?.records?.Station;if(!Array.isArray(stations)||!stations.length)throw Error(data?.error||'目前沒有可用的測站觀測資料');cwaStations=stations;const source=data?.sourceFreshness?.['O-A0003-001'];const syncTime=formatCwaMapTime(data?.updatedAt||data?.generatedAt);const sourceTime=formatCwaMapTime(source?.latestObservationAt||data?.latestObservationAt);const delay=Number(source?.consecutiveStaleRuns||0);if(status){if(source?.isFresh)status.textContent='中央氣象署資料同步成功｜10 分鐘觀測 '+sourceTime;else if(delay>=2)status.textContent='觀測資料延遲：來源連續 '+delay+' 次未更新｜保留上一筆有效資料（'+sourceTime+'）';else status.textContent='資料同步成功，但氣象署尚未發布新觀測｜目前 '+sourceTime}const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='資料同步 '+syncTime+'｜10 分鐘來源觀測 '+sourceTime+(source?.isFresh?'｜正常':'｜延遲');renderCwaStations(cwaStations);refreshTownshipTemperatureLayer();refreshContinuousTemperatureLayer();if(dailyTownWindEnabled||dailyTownGustEnabled)refreshTownshipDailyWindLayer();if(recentTownWindEnabled||recentTownGustEnabled)refreshTownshipRecentWindLayer();if(realtimeTownWindEnabled||realtimeTownGustEnabled)refreshTownshipRealtimeWindLayer();return true}catch(error){console.warn('[Xuan Weather] CWA 測站資料載入失敗',error);if(status)status.textContent='中央氣象署測站資料暫時無法載入：'+error.message;return false}}
 async function loadStationAqi(){
@@ -4829,6 +4830,7 @@ async function selectMapMetric(metric){
   if(weatherAlertLayer)weatherAlertLayer.clearLayers();
   weatherAlertLayer=null;
   if(weatherAlertCountyHitLayer&&map&&map.hasLayer(weatherAlertCountyHitLayer))map.removeLayer(weatherAlertCountyHitLayer);
+  if(weatherAlertCountyHitLayer)weatherAlertCountyHitLayer.clearLayers?.();
   weatherAlertCountyHitLayer=null;
   if(map)map.closePopup();
  }
@@ -4997,8 +4999,7 @@ setTimeout(()=>{startAutomaticSync().then(()=>loadImmediateLocal())},0);
 window.addEventListener('pageshow',()=>{if(!weatherSyncSucceeded&&!weatherSyncInFlight)startAutomaticSync()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!weatherSyncSucceeded&&!weatherSyncInFlight)startAutomaticSync()});
 // 鄉鎮日最大風／陣風圖層每 5 分鐘重新抓取最新彙整檔，與 GitHub Actions 的 5 分鐘同步週期一致。
-setInterval(async()=>{
- if(document.visibilityState!=='visible'||!document.querySelector('#page-radar.active'))return;
+setInterval(async()=>{ if(document.visibilityState!=='visible'||!document.querySelector('#page-radar.active'))return;
  if((mapMetric==='wind'&&dailyTownWindEnabled)||(mapMetric==='gust'&&dailyTownGustEnabled)){
   try{await loadDailyWindData(true);await refreshTownshipDailyWindLayer()}
   catch(error){console.warn('[Xuan Weather] 五分鐘更新鄉鎮日最大風場失敗',error)}
