@@ -2537,7 +2537,8 @@ function updateRadarRainStationStats(){
  const activeEl=radarTimelineControl.querySelector('.radar-rain-active');
  if(!totalEl||!activeEl)return;
  if(!Array.isArray(cwaStations)||!cwaStations.length){totalEl.textContent='--';activeEl.textContent='--';return;}
- const rows=cwaStations.filter(station=>stationMatchesSelectedArea(station)).map(station=>overviewValidNumber(station?.RainfallElement?.Past1hr?.Precipitation,0,500)).filter(Number.isFinite);
+ // 以最新一筆觀測的過去10分鐘累積雨量判定「目前有雨」，不再使用過去1小時累積值。
+ const rows=cwaStations.filter(station=>stationMatchesSelectedArea(station)).map(station=>overviewValidNumber(station?.RainfallElement?.Past10Min?.Precipitation,0,500)).filter(Number.isFinite);
  const active=rows.filter(value=>value>0).length;
  totalEl.textContent=rows.length.toLocaleString('zh-TW')+' 站';
  activeEl.textContent=active.toLocaleString('zh-TW')+' 站';
