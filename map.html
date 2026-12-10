@@ -1739,7 +1739,7 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 .cwa-alert-legend-swatch{display:block;flex:0 0 17px;width:17px;height:17px;border:1px solid rgba(40,57,72,.24);border-radius:4px}
 .cwa-alert-legend-swatch.wind{background:#FFEA00}
 .cwa-alert-legend-swatch.rain{background:#258de8}
-.cwa-alert-legend-swatch.double{background:#963CCB}
+.cwa-alert-legend-swatch.double{background:#F2A900}
 .cwa-alert-legend-swatch.rain-torrential{background:#FF8C00}
 .cwa-alert-legend-swatch.rain-extreme{background:#E60000}
 .cwa-alert-legend-swatch.rain-super{background:#800080}
@@ -4539,7 +4539,7 @@ async function renderWeatherAlerts(){
    const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
    // 同一鄉鎮同時有強風與大雨時使用專屬紫色；點擊資訊卡仍列出兩種特報各自資訊。
    let fillColor=null;
-   if(wind.length&&rainRecords.length)fillColor='#963CCB';
+   if(wind.length&&rainRecords.length)fillColor='#F2A900';
    else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
    if(fillColor)drawAlertFill(item.feature,fillColor,item.records);
