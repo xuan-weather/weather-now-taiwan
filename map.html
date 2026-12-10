@@ -1733,6 +1733,23 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 .cwa-alert-legend-swatch.rain-super{background:#800080}
 @media(max-width:700px){.leaflet-control-cwa-alert-legend{margin:9px 0 0 9px!important}.cwa-alert-legend{min-width:138px;padding:8px 10px;border-radius:10px;font-size:11px}.cwa-alert-legend-title{font-size:11px;margin-bottom:6px}.cwa-alert-legend-row+.cwa-alert-legend-row{margin-top:6px}.cwa-alert-legend-swatch{width:15px;height:15px;flex-basis:15px}}
 </style>
+<style id="cwa-alert-town-click-popup">
+.cwa-alert-town-leaflet-popup .leaflet-popup-content-wrapper{border-radius:13px}
+.cwa-alert-town-leaflet-popup .leaflet-popup-content{margin:13px 15px;width:270px!important;max-width:calc(100vw - 90px);font-family:'Noto Sans TC',sans-serif;color:#18364d}
+.cwa-alert-popup-title{font-size:16px;font-weight:800;line-height:1.45}
+.cwa-alert-popup-subtitle{font-size:11px;color:#718493;margin:2px 0 10px}
+.cwa-alert-popup-item{padding:9px 0;border-top:1px solid #dce6ec}
+.cwa-alert-popup-heading{display:flex;align-items:center;gap:7px;font-size:13px}
+.cwa-alert-popup-dot{width:11px;height:11px;border-radius:50%;border:1px solid #8294a0;flex:none}
+.cwa-alert-popup-level{margin-left:auto;font-size:10px;color:#607786}
+.cwa-alert-popup-description{font-size:11px;line-height:1.55;margin:7px 0;color:#405968;white-space:pre-wrap;overflow-wrap:anywhere}
+.cwa-alert-popup-times{display:grid;gap:4px;font-size:10px;color:#344e5e}
+.cwa-alert-popup-times div{display:flex;justify-content:space-between;gap:8px}
+.cwa-alert-popup-times span{color:#81919b;flex:none}
+.cwa-alert-popup-source{font-size:9px;color:#8b9aa3;border-top:1px solid #e4ebef;padding-top:7px;margin-top:2px}
+body.dark-mode .cwa-alert-town-leaflet-popup .leaflet-popup-content-wrapper{background:#142c3d;color:#e4f0f6}
+body.dark-mode .cwa-alert-popup-subtitle,body.dark-mode .cwa-alert-popup-level,body.dark-mode .cwa-alert-popup-description,body.dark-mode .cwa-alert-popup-times,body.dark-mode .cwa-alert-popup-times span,body.dark-mode .cwa-alert-popup-source{color:#bfd0db}
+</style>
 </head>
 <body class="map-only">
 <div class="layout">
@@ -4336,14 +4353,34 @@ async function loadCwaAlertCaps(){
  console.info('[Xuan Weather] CAP 同網域快取載入',{updatedAt:payload.updatedAt,latestSentByKind:Object.fromEntries(latestSentByKind)});
  return latestRecords;
 }
-async function renderWeatherAlerts(){
+async function cwaAlertPopupTime(value){
+ if(!value)return '未提供';
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?escapeMapHtml(value):escapeMapHtml(date.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'}));
+}
+function cwaAlertTownPopup(feature,records){
+ const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+ const town=townshipFeatureName(feature);
+ const cards=records.map(record=>{
+  const isWind=record.kind==='strongWind',label=isWind?'強風特報':(record.headline||record.event||'大雨特報');
+  const color=isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
+  const level=isWind?(record.alertColor||'黃色'):({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]+'特報');
+  const detail=String(record.description||'').trim();
+  return '<section class="cwa-alert-popup-item"><div class="cwa-alert-popup-heading"><span class="cwa-alert-popup-dot" style="background:'+color+'"></span><strong>'+escapeMapHtml(label)+'</strong><span class="cwa-alert-popup-level">'+escapeMapHtml(level)+'</span></div>'+
+   (detail?'<p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p>':'')+
+   '<div class="cwa-alert-popup-times"><div><span>發布時間</span>'+cwaAlertPopupTime(record.sent)+'</div><div><span>生效時間</span>'+cwaAlertPopupTime(record.onset||record.effective)+'</div><div><span>預計解除</span>'+cwaAlertPopupTime(record.expires)+'</div></div></section>';
+ }).join('');
+ return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title">'+escapeMapHtml(county+town)+'</div><div class="cwa-alert-popup-subtitle">目前有效的中央氣象署特報</div>'+cards+
+  '<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
+}
+function renderWeatherAlerts(){
  if(!map)return;
  map.closePopup();
  mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
  if(stationLabelLayer)stationLabelLayer.clearLayers();
  if(!weatherAlertLayer){
-  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='365';map.getPane('weatherAlertFillPane').style.pointerEvents='none'}
+  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='365';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
   weatherAlertLayer=L.layerGroup().addTo(map);
  }
  try{
@@ -4392,7 +4429,7 @@ async function renderWeatherAlerts(){
    });
    if(!townMatches&&!countyMatches)unmatchedAreas.push(area.areaDesc||'（未提供區域名稱）');
   }));
-  const drawAlertFill=(feature,color)=>L.geoJSON(feature,{pane:'weatherAlertFillPane',style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:false}}).addTo(weatherAlertLayer);
+  const drawAlertFill=(feature,color,records)=>L.geoJSON(feature,{pane:'weatherAlertFillPane',interactive:true,onEachFeature:(geoFeature,layer)=>{layer.bindPopup(cwaAlertTownPopup(geoFeature,records),{maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,className:'cwa-alert-town-leaflet-popup'});layer.on('click',()=>layer.openPopup())},style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:true}}).addTo(weatherAlertLayer);
   // 特報地圖以 CAP 明列的鄉鎮為唯一填色單位；不再把縣市層級代碼擴張成整縣填色。
   // 2026-12-10 強風特報依使用者提供的氣象署官方範圍圖校正彰化沿海鄉鎮。
   // CAP 快取目前把福興鄉列入、卻漏掉線西鄉；不得直接照錯誤清單繪製。
@@ -4417,8 +4454,11 @@ async function renderWeatherAlerts(){
   }
   affectedTowns.forEach(item=>{
    const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
-   if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];drawAlertFill(item.feature,cwaRainAlertColor(strongestRainAlert));}
-   if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];drawAlertFill(item.feature,cwaAlertOutlineColor(strongestWindAlert));}
+   // 每個鄉鎮只繪製一層填色，避免大雨與強風圖層互相覆蓋；點擊資訊卡列出該鄉鎮所有有效特報。
+   let fillColor=null;
+   if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
+   else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
+   if(fillColor)drawAlertFill(item.feature,fillColor,item.records);
   });
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
   const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
