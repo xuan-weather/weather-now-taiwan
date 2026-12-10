@@ -1713,6 +1713,11 @@ body:not(.light-mode) .moenv-aqi-scale-ticks{border-color:#637b92}
 body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-aqi-source{color:#a8bacb}
 @media(max-width:420px){.leaflet-popup.moenv-aqi-leaflet-popup .leaflet-popup-content{width:250px!important;max-width:calc(100vw - 70px)!important;margin:10px!important}.moenv-aqi-row{font-size:11px}.moenv-aqi-row strong{font-size:11px}}
 </style>
+
+<style id="cwa-alert-outline-map-style">
+.leaflet-container.weather-alert-mode .temperature-legend-control{display:none!important}
+.leaflet-container.weather-alert-mode .leaflet-popup-pane{display:none!important}
+</style>
 </head>
 <body class="map-only">
 <div class="layout">
@@ -4072,34 +4077,119 @@ function updateStationNameLabels(){
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
 }
-let weatherAlertLayer=null,weatherAlertFetchedAt=0,weatherAlertPayload=null,weatherAlertLoading=null;
+let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0;
+const CWA_ALERT_CAP_URLS={
+ strongWind:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-006.cap',
+ heavyRain:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-003.cap'
+};
+function capNodeText(node,name){
+ const found=node?.getElementsByTagNameNS?.('*',name)?.[0]||node?.getElementsByTagName?.(name)?.[0];
+ return String(found?.textContent||'').trim();
+}
+function parseCwaCap(xmlText,kind){
+ const doc=new DOMParser().parseFromString(xmlText,'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)throw Error('CWA '+kind+' CAP XML 格式錯誤');
+ if(capNodeText(doc,'status')!=='Actual'||capNodeText(doc,'msgType')==='Cancel')return [];
+ const infos=Array.from(doc.getElementsByTagNameNS('*','info')),now=Date.now(),records=[];
+ infos.forEach(info=>{
+  const expires=capNodeText(info,'expires');
+  if(expires&&Number.isFinite(Date.parse(expires))&&Date.parse(expires)<now)return;
+  const event={kind,event:capNodeText(info,'event'),headline:capNodeText(info,'headline'),description:capNodeText(info,'description'),effective:capNodeText(info,'effective'),onset:capNodeText(info,'onset'),expires,alertColor:'',areas:[]};
+  const parameters=Array.from(info.getElementsByTagNameNS('*','parameter'));
+  const param=name=>{const p=parameters.find(x=>capNodeText(x,'valueName')===name);return p?capNodeText(p,'value'):''};
+  event.alertColor=param('alert_color')||param('severity_level');
+  Array.from(info.getElementsByTagNameNS('*','area')).forEach(area=>{
+   const geocodes=Array.from(area.getElementsByTagNameNS('*','geocode')).map(g=>({valueName:capNodeText(g,'valueName'),value:capNodeText(g,'value')})).filter(g=>g.value);
+   event.areas.push({areaDesc:capNodeText(area,'areaDesc'),geocodes});
+  });
+  if(event.areas.length)records.push(event);
+ });
+ return records;
+}
+function cwaAlertCodeMatch(feature,geocode){
+ const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
+ if(!/^\d+$/.test(code))return false;
+ const props=feature?.properties||{},keys=Object.keys(props),countyKey=keys.find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k)),townKey=keys.find(k=>/^(TOWNCODE|TOWN_CODE)$/i.test(k));
+ const county=String(countyKey?props[countyKey]||'':'').trim(),townRaw=String(townKey?props[townKey]||'':'').trim(),town=townRaw.length===8?townRaw.slice(5):townRaw.padStart(3,'0');
+ if(valueName==='Taiwan_Geocode_112'){
+  if(code.length!==8)return false;
+  return code.slice(5)==='000'?county===code.slice(0,5):county===code.slice(0,5)&&town===code.slice(5,8);
+ }
+ if(valueName==='Taiwan_Geocode_103'){
+  if(code.length<=2)return county===code.padStart(2,'0')+'000';
+  if(code.length===5)return county===code;
+  if(code.length===7){
+   const municipalCounty=code.slice(0,2)+'000',isMunicipal=county===municipalCounty;
+   const townCode=isMunicipal?String(Number(code.slice(2,5))).padStart(3,'0'):code.slice(5).padStart(3,'0');
+   return county===(isMunicipal?municipalCounty:code.slice(0,5))&&town===townCode;
+  }
+ }
+ if(code.length===8)return county===code.slice(0,5)&&(code.slice(5)==='000'||town===code.slice(5,8));
+ if(code.length===5)return county===code;
+ return false;
+}
+function cwaAlertOutlineColor(record){
+ if(record.kind==='heavyRain')return '#258de8';
+ const c=String(record.alertColor||'');
+ if(c.includes('紅')||c.toLowerCase().includes('red'))return '#e0443e';
+ if(c.includes('橙')||c.toLowerCase().includes('orange'))return '#ed8a23';
+ return '#e6b629';
+}
+async function loadCwaAlertCaps(){
+ const entries=Object.entries(CWA_ALERT_CAP_URLS);
+ const results=await Promise.allSettled(entries.map(async([kind,url])=>{
+  const response=await fetch(url+'?t='+Date.now(),{cache:'no-store',mode:'cors'});
+  if(!response.ok)throw Error('CWA '+kind+' CAP HTTP '+response.status);
+  return parseCwaCap(await response.text(),kind);
+ }));
+ const records=[];
+ results.forEach((result,index)=>{
+  if(result.status==='fulfilled')records.push(...result.value);
+  else console.warn('[Xuan Weather] CWA '+entries[index][0]+' 特報載入失敗',result.reason);
+ });
+ if(!results.some(x=>x.status==='fulfilled'))throw Error('中央氣象署強風／大雨 CAP 資料均無法讀取');
+ return records;
+}
 async function renderWeatherAlerts(){
  if(!map)return;
+ map.closePopup();
  mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
- if(!weatherAlertLayer)weatherAlertLayer=L.layerGroup().addTo(map);
+ if(stationLabelLayer)stationLabelLayer.clearLayers();
+ if(!weatherAlertLayer){
+  if(!map.getPane('weatherAlertOutlinePane')){map.createPane('weatherAlertOutlinePane');map.getPane('weatherAlertOutlinePane').style.zIndex='390';map.getPane('weatherAlertOutlinePane').style.pointerEvents='none'}
+  weatherAlertLayer=L.layerGroup().addTo(map);
+ }
  weatherAlertLayer.clearLayers();
  try{
-  if(!weatherAlertPayload||Date.now()-weatherAlertFetchedAt>5*60*1000){
-   if(!weatherAlertLoading)weatherAlertLoading=fetch('https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/weather-alerts.json?t='+Date.now(),{cache:'no-store'})
-    .then(r=>{if(!r.ok)throw Error('警特報資料 HTTP '+r.status);return r.json()})
-    .then(data=>{weatherAlertPayload=data;weatherAlertFetchedAt=Date.now();return data})
-    .finally(()=>{weatherAlertLoading=null});
-   await weatherAlertLoading;
-  }
-  const alerts=Array.isArray(weatherAlertPayload?.alerts)?weatherAlertPayload.alerts:[];
-  const active=alerts.filter(a=>!a.expires||!Number.isFinite(Date.parse(a.expires))||Date.parse(a.expires)>=Date.now());
-  let markerCount=0;
-  active.forEach(a=>(Array.isArray(a.centers)?a.centers:[]).forEach(pt=>{
-   if(!Array.isArray(pt)||pt.length<2)return;
-   const lat=Number(pt[0]),lon=Number(pt[1]);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
-   const marker=L.circleMarker([lat,lon],{radius:9,color:'#9f2525',weight:2,fillColor:'#ef6258',fillOpacity:.88});
-   marker.bindPopup('<div class="cwa-popup"><b>'+escapeMapHtml(a.headline||a.event||'天氣警特報')+'</b><div class="cwa-popup-grid"><span>影響範圍</span><strong>'+escapeMapHtml(a.areaDesc||'未提供')+'</strong><span>生效時間</span><strong>'+escapeMapHtml(a.onset||'--')+'</strong><span>預計解除</span><strong>'+escapeMapHtml(a.expires||'--')+'</strong></div><small>資料來源：中央氣象署天氣警特報</small></div>');
-   marker.addTo(weatherAlertLayer);markerCount++;
-  }));
-  const status=$('map-status');if(status)status.textContent='中央氣象署天氣警特報｜有效 '+active.length+' 件｜地圖標記 '+markerCount+' 處';
-  const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='警特報同步時間：'+(weatherAlertPayload?.updatedAt||'未提供');
- }catch(error){console.warn('[Xuan Weather] 天氣警特報載入失敗',error);const status=$('map-status');if(status)status.textContent='天氣警特報暫時無法載入：'+(error?.message||'資料來源錯誤')}
+  await showTownshipBoundaries(activeBaseLayer==='衛星影像'?'satellite':'boundary');
+  if(!weatherAlertLoading)weatherAlertLoading=loadCwaAlertCaps().finally(()=>{weatherAlertLoading=null});
+  const records=await weatherAlertLoading,source=townshipBoundaryLayer;
+  if(!source)throw Error('鄉鎮市區界線尚未載入');
+  const affected=new Map();
+  records.forEach(record=>record.areas.forEach(area=>area.geocodes.forEach(geocode=>{
+   source.eachLayer(layer=>{
+    if(!cwaAlertCodeMatch(layer.feature,geocode))return;
+    const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town;
+    if(!affected.has(key))affected.set(key,{feature:layer.feature,records:[]});
+    affected.get(key).records.push(record);
+   });
+  })));
+  affected.forEach(item=>{
+   const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
+   if(rain)L.geoJSON(item.feature,{pane:'weatherAlertOutlinePane',style:{color:'#258de8',weight:3.2,opacity:1,fillColor:'#258de8',fillOpacity:0,interactive:false}}).addTo(weatherAlertLayer);
+   if(wind.length){
+    const color=wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0];
+    L.geoJSON(item.feature,{pane:'weatherAlertOutlinePane',style:{color,weight:3.4,opacity:1,fillColor:color,fillOpacity:0,interactive:false,dashArray:'7 3'}}).addTo(weatherAlertLayer);
+   }
+  });
+  weatherAlertTownCount=affected.size;
+  const status=$('map-status');if(status)status.textContent='中央氣象署官方 CAP｜強風／大雨特報｜影響鄉鎮 '+weatherAlertTownCount+' 個';
+  const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署 W-C0033-006（陸上強風）、W-C0033-003（豪大雨）';
+ }catch(error){
+  console.warn('[Xuan Weather] 天氣警特報載入失敗',error);
+  const status=$('map-status');if(status)status.textContent='中央氣象署天氣特報資料暫時無法載入：'+(error?.message||'資料來源錯誤');
+ }
 }
 function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
@@ -4177,6 +4267,7 @@ function updateRadarWhiteBasemapBoundaryStyle(){
 async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  mapMetric=metric;
+ if(map)map.getContainer().classList.toggle('weather-alert-mode',metric==='weather-alert');
  updateRadarWhiteBasemapBoundaryStyle();
  if(metric!=='weather-alert'&&weatherAlertLayer&&map&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();
  if(metric!=='radar'){if(radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);if(radarEchoPendingLayer&&map&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);radarEchoPendingLayer=null;radarEchoPendingTime=null;}
