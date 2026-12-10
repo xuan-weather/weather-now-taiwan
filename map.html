@@ -4128,6 +4128,13 @@ function cwaAlertCodeMatch(feature,geocode){
  if(!valueName&&code.length===8&&code.slice(5)!=='000')return county===code.slice(0,5)&&town===code.slice(5,8);
  return false;
 }
+function cwaAlertAreaNameMatch(feature,areaDesc){
+ const text=normalizeAdminJoinName(areaDesc);
+ if(!text)return false;
+ const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+ const town=normalizeAdminJoinName(townshipFeatureName(feature));
+ return !!county&&!!town&&text.includes(county)&&text.includes(town);
+}
 function cwaAlertCountyCode(geocode){
  const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
  if(!/^\\d+$/.test(code))return '';
@@ -4183,7 +4190,7 @@ async function renderWeatherAlerts(){
   const affectedTowns=new Map(),affectedCounties=new Map();
   records.forEach(record=>record.areas.forEach(area=>area.geocodes.forEach(geocode=>{
    townSource.eachLayer(layer=>{
-    if(!cwaAlertCodeMatch(layer.feature,geocode))return;
+    if(!cwaAlertCodeMatch(layer.feature,geocode)&&!cwaAlertAreaNameMatch(layer.feature,area.areaDesc))return;
     const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town;
     if(!affectedTowns.has(key))affectedTowns.set(key,{feature:layer.feature,records:[]});
     affectedTowns.get(key).records.push(record);
