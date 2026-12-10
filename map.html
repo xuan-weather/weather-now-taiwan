@@ -4188,21 +4188,31 @@ async function renderWeatherAlerts(){
   if(!weatherAlertLoading)weatherAlertLoading=loadCwaAlertCaps().finally(()=>{weatherAlertLoading=null});
   const records=await weatherAlertLoading,townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
-  const affectedTowns=new Map(),affectedCounties=new Map();
-  records.forEach(record=>record.areas.forEach(area=>area.geocodes.forEach(geocode=>{
+  const affectedTowns=new Map(),affectedCounties=new Map(),unmatchedAreas=[];
+  // 以每一筆 CAP area 為單位比對；即使官方資料未附 geocode，也不能跳過 areaDesc。
+  records.forEach(record=>record.areas.forEach(area=>{
+   let townMatches=0,countyMatches=0;
    townSource.eachLayer(layer=>{
-    if(!cwaAlertCodeMatch(layer.feature,geocode)&&!cwaAlertAreaNameMatch(layer.feature,area.areaDesc))return;
-    const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town;
+    const nameMatched=cwaAlertAreaNameMatch(layer.feature,area.areaDesc);
+    const codeMatched=area.geocodes.some(g=>cwaAlertCodeMatch(layer.feature,g));
+    if(!nameMatched&&!codeMatched)return;
+    const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town+'|'+townshipFeatureName(layer.feature);
     if(!affectedTowns.has(key))affectedTowns.set(key,{feature:layer.feature,records:[]});
-    affectedTowns.get(key).records.push(record);
+    if(!affectedTowns.get(key).records.includes(record))affectedTowns.get(key).records.push(record);
+    townMatches++;
    });
-   const countyCode=cwaAlertCountyCode(geocode);
-   if(countyCode)countySource.eachLayer(layer=>{
-    if(!cwaAlertCountyMatch(layer.feature,geocode))return;
-    if(!affectedCounties.has(countyCode))affectedCounties.set(countyCode,{feature:layer.feature,records:[]});
-    affectedCounties.get(countyCode).records.push(record);
+   area.geocodes.forEach(geocode=>{
+    const countyCode=cwaAlertCountyCode(geocode);
+    if(!countyCode)return;
+    countySource.eachLayer(layer=>{
+     if(!cwaAlertCountyMatch(layer.feature,geocode))return;
+     if(!affectedCounties.has(countyCode))affectedCounties.set(countyCode,{feature:layer.feature,records:[]});
+     if(!affectedCounties.get(countyCode).records.includes(record))affectedCounties.get(countyCode).records.push(record);
+     countyMatches++;
+    });
    });
-  })));
+   if(!townMatches&&!countyMatches)unmatchedAreas.push(area.areaDesc||'（未提供區域名稱）');
+  }));
   const drawAlertFill=(feature,color)=>L.geoJSON(feature,{pane:'weatherAlertFillPane',style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:false}}).addTo(weatherAlertLayer);
   affectedCounties.forEach(item=>{
    const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
@@ -4215,12 +4225,16 @@ async function renderWeatherAlerts(){
    if(wind.length)drawAlertFill(item.feature,wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0]);
   });
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
-  console.info('[Xuan Weather] CWA 特報範圍對應結果', {capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g)||cwaAlertAreaNameMatch(layer.feature,area.areaDesc))found=true});return found})).map(area=>area.areaDesc)});
-  const status=$('map-status');if(status)status.textContent=weatherAlertTownCount?'中央氣象署官方 CAP｜強風／大雨特報｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個':'目前 CAP 尚無可對應的有效鄉鎮特報範圍';
-  const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署 W-C0033-006（陸上強風）、W-C0033-003（豪大雨）';
+  const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
+  const latestSent=records.map(r=>r.sent||'').filter(Boolean).sort().at(-1)||'未提供';
+  console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,unmatchedAreas});
+  const status=$('map-status');
+  if(status)status.textContent=weatherAlertTownCount?'氣象署最新 CAP｜更新 '+latestSent+'｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個':'最新 CAP 尚無可對應的有效鄉鎮特報範圍';
+  const dataTime=$('map-data-time');
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署最新 CAP｜未匹配區域：'+(unmatchedAreas.length?unmatchedAreas.join('、'):'無');
  }catch(error){
   console.warn('[Xuan Weather] 天氣警特報載入失敗',error);
-  const status=$('map-status');if(status)status.textContent='中央氣象署天氣特報資料暫時無法載入：'+(error?.message||'資料來源錯誤');
+  const status=$('map-status');if(status)status.textContent='中央氣象署最新天氣特報載入失敗：'+(error?.message||'資料來源錯誤');
  }
 }
 function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
