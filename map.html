@@ -4178,6 +4178,7 @@ async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  mapMetric=metric;
  updateRadarWhiteBasemapBoundaryStyle();
+ if(metric!=='weather-alert'&&weatherAlertLayer&&map&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();
  if(metric!=='radar'){if(radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);if(radarEchoPendingLayer&&map&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);radarEchoPendingLayer=null;radarEchoPendingTime=null;}
  if(metric!=='radar'&&radarTimelineControl)radarTimelineControl.classList.remove('is-visible');
  // 切換至風速／陣風時，預設恢復各自的測站圓點；使用者仍可在設定中手動關閉。
