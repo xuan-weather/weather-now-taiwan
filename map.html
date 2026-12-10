@@ -1762,11 +1762,13 @@ body.dark-mode .cwa-alert-popup-subtitle,body.dark-mode .cwa-alert-popup-level,b
 .leaflet-control-basemap .metric-option{pointer-events:auto!important;touch-action:manipulation!important;position:relative;z-index:1}
 </style>
 <style id="cwa-alert-fill-click-fix">
-/* 天氣警特報填色必須高於行政區線與文字標籤，並讓 SVG 面積本身接收觸控 */
-.leaflet-weatherAlertFillPane{z-index:660!important;pointer-events:auto!important}
-.leaflet-weatherAlertFillPane svg,
-.leaflet-weatherAlertFillPane svg path{pointer-events:all!important}
-.leaflet-weatherAlertFillPane path.leaflet-interactive{pointer-events:all!important;cursor:pointer!important;touch-action:manipulation}
+/* Leaflet createPane 會把 weatherAlertFillPane 轉成 leaflet-weatherAlertFill-pane */
+.leaflet-weatherAlertFill-pane{z-index:660!important;pointer-events:auto!important}
+.leaflet-weatherAlertFill-pane .leaflet-zoom-animated{pointer-events:auto!important}
+.leaflet-weatherAlertFill-pane svg{pointer-events:auto!important}
+.leaflet-weatherAlertFill-pane path.leaflet-interactive{
+ pointer-events:all!important;cursor:pointer!important;touch-action:manipulation!important;
+}
 </style>
 </head>
 <body class="map-only">
@@ -4398,7 +4400,11 @@ async function renderWeatherAlerts(){
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
  if(stationLabelLayer)stationLabelLayer.clearLayers();
  if(!weatherAlertLayer){
-  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='660';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
+  if(!map.getPane('weatherAlertFillPane'))map.createPane('weatherAlertFillPane');
+  // 每次進入警特報模式都重新套用 pane 設定，避免先前建立時沿用舊層級。
+  const alertPane=map.getPane('weatherAlertFillPane');
+  alertPane.style.setProperty('z-index','660','important');
+  alertPane.style.setProperty('pointer-events','auto','important');
   weatherAlertLayer=L.layerGroup().addTo(map);
  }
  try{
@@ -4453,15 +4459,18 @@ async function renderWeatherAlerts(){
     pane:'weatherAlertFillPane',
     interactive:true,
     bubblingMouseEvents:false,
-    style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:true},
+    style:{stroke:false,fill:true,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,fillRule:'evenodd'},
     onEachFeature:(geoFeature,layer)=>{
-     layer.bindPopup(cwaAlertTownPopup(geoFeature,records),{
-      maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,
+     const popupOptions={
+      pane:'popupPane',maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,
       className:'cwa-alert-town-leaflet-popup'
-     });
+     };
+     const popupHtml=cwaAlertTownPopup(geoFeature,records);
+     layer.bindPopup(popupHtml,popupOptions);
+     // 直接以點擊座標開啟地圖彈窗，不依賴 Path 自動綁定的 popup 開啟流程。
      layer.on('click',event=>{
       if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
-      layer.openPopup();
+      map.openPopup(popupHtml,event.latlng,popupOptions);
      });
     }
    });
