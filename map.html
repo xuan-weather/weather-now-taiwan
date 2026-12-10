@@ -4116,9 +4116,14 @@ function cwaAlertCodeMatch(feature,geocode){
   return county===code.slice(0,5)&&town===code.slice(5,8);
  }
  if(valueName==='Taiwan_Geocode_103'&&code.length===7){
+  // CWA 103 代碼與 NLSC 八碼 TOWNCODE 的轉換：
+  // 直轄市 6502600 -> 65000260（區碼 026 需乘 10 成 260）
+  // 一般縣市 1001304 -> 10013040（鄉鎮碼 04 需補尾數 0 成 040）
   const municipalCounty=code.slice(0,2)+'000',isMunicipal=county===municipalCounty;
-  const townCode=isMunicipal?String(Number(code.slice(2,5))).padStart(3,'0'):code.slice(5).padStart(3,'0');
-  return county===(isMunicipal?municipalCounty:code.slice(0,5))&&town===townCode;
+  const cwaTownPart=isMunicipal?code.slice(2,5):code.slice(5,7);
+  const townCode=String(Number(cwaTownPart)*10).padStart(3,'0');
+  const expectedCounty=isMunicipal?municipalCounty:code.slice(0,5);
+  return county===expectedCounty&&town===townCode;
  }
  if(!valueName&&code.length===8&&code.slice(5)!=='000')return county===code.slice(0,5)&&town===code.slice(5,8);
  return false;
@@ -4202,7 +4207,8 @@ async function renderWeatherAlerts(){
    if(wind.length)drawOutline(item.feature,wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0],3.4,'7 3');
   });
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
-  const status=$('map-status');if(status)status.textContent='中央氣象署官方 CAP｜強風／大雨特報｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個';
+  console.info('[Xuan Weather] CWA 特報範圍對應結果', {capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g))found=true});return found})).map(area=>area.areaDesc)});
+  const status=$('map-status');if(status)status.textContent=weatherAlertTownCount?'中央氣象署官方 CAP｜強風／大雨特報｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個':'目前 CAP 尚無可對應的有效鄉鎮特報範圍';
   const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署 W-C0033-006（陸上強風）、W-C0033-003（豪大雨）';
  }catch(error){
   console.warn('[Xuan Weather] 天氣警特報載入失敗',error);
