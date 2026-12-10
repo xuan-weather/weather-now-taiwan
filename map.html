@@ -4380,7 +4380,7 @@ async function renderWeatherAlerts(){
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
  if(stationLabelLayer)stationLabelLayer.clearLayers();
  if(!weatherAlertLayer){
-  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='365';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
+  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='385';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
   weatherAlertLayer=L.layerGroup().addTo(map);
  }
  try{
