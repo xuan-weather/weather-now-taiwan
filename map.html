@@ -3489,17 +3489,22 @@ async function toggleContinuousAqi(){
 const TEMPERATURE_FLATLAND_MAX_ALTITUDE=100;
 let temperatureRankingPanel=null,temperatureRankingList=null,temperatureRankingLayer=null;
 let temperatureRankingVisible=false,temperatureHighLabelsVisible=false,temperatureLowLabelsVisible=false,temperatureRankingMode='high';
-let temperatureRankingRows={high:[],low:[]};
+let temperatureRankingRows={high:[],low:[],mountainLow:[]};
 function getTemperatureRankingRows(){
- const allRows=(cwaStations||[]).map(station=>{
+ const observedRows=(cwaStations||[]).map(station=>{
   const altitude=Number(station?.GeoInfo?.StationAltitude),point=cwaCoordinate(station);
   const value=cwaTemperatureValue(station?.WeatherElement?.AirTemperature);
-  if(!point||!Number.isFinite(altitude)||!Number.isFinite(value)||!stationMatchesSelectedArea(station))return null;
-  return {station,point,value,altitude};
+  const observationTime=station?.ObsTime?.DateTime||'';
+  const observationMs=Date.parse(observationTime);
+  if(!point||!Number.isFinite(altitude)||!Number.isFinite(value)||!Number.isFinite(observationMs)||!stationMatchesSelectedArea(station))return null;
+  return {station,point,value,altitude,observationTime,observationMs};
  }).filter(Boolean);
+ // 全部排行與地圖引線統一採用資料集中最新的觀測時刻；不混用較早時刻的數值。
+ const latestObservationMs=observedRows.reduce((latest,row)=>Math.max(latest,row.observationMs),-Infinity);
+ const allRows=observedRows.filter(row=>row.observationMs===latestObservationMs);
  const flatRows=allRows.filter(row=>row.altitude<=TEMPERATURE_FLATLAND_MAX_ALTITUDE);
  const mountainRows=allRows.filter(row=>row.altitude>TEMPERATURE_FLATLAND_MAX_ALTITUDE);
- // 全台高溫榜比照氣象署即時觀測排名，不套用平地海拔門檻，避免三地門（105m）等有效測站遭排除。
+ // 全台高溫不限制海拔；平地／山區低溫分開排名。
  const byHigh=(a,b)=>b.value-a.value||String(a.station.StationName||'').localeCompare(String(b.station.StationName||''),'zh-Hant');
  const byLow=(a,b)=>a.value-b.value||String(a.station.StationName||'').localeCompare(String(b.station.StationName||''),'zh-Hant');
  const high=[...allRows].sort(byHigh).slice(0,10);
