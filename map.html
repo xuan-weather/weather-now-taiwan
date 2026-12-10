@@ -4137,8 +4137,7 @@ function cwaAlertCodeMatch(feature,geocode){
   const isMunicipal=county===municipalCounty;
   expectedCounty=isMunicipal?municipalCounty:code.slice(0,5);
   const townPart=isMunicipal?code.slice(2,5):code.slice(5,7);
-  // Taiwan_Geocode_103 的直轄市鄉鎮碼已是三位數（例如 6501000 -> 010），不可再乘以 10。
-  expectedTown=isMunicipal?townPart:townPart+'0';
+  expectedTown=isMunicipal?String(Number(townPart)*10).padStart(3,'0'):townPart+'0';
  }else if(code.length===7&&valueName.startsWith('Taiwan_Geocode_')){
   expectedCounty=code.slice(0,5);
   expectedTown=code.slice(5,7)+'0';
@@ -4254,7 +4253,9 @@ async function renderWeatherAlerts(){
     // 僅在官方未提供可用鄉鎮 geocode 時，才退回 areaDesc 名稱比對。
     const townGeocodes=area.geocodes.filter(g=>/^\d+$/.test(String(g?.value||'').trim())&&String(g.value).trim().length>=7);
     const codeMatched=townGeocodes.some(g=>cwaAlertCodeMatch(layer.feature,g));
-    if(townGeocodes.length?!codeMatched:!nameMatched)return;
+    // 優先用官方代碼；代碼格式與行政區圖資版本不一致時，允許以 CAP 明列的完整縣市＋鄉鎮名稱精確補配。
+    // cwaAlertAreaNameMatch 會同時驗證縣市，不會把同名鄉鎮擴張到其他縣市。
+    if(!codeMatched&&!nameMatched)return;
     const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town+'|'+townshipFeatureName(layer.feature);
     if(!affectedTowns.has(key))affectedTowns.set(key,{feature:layer.feature,records:[]});
     if(!affectedTowns.get(key).records.includes(record))affectedTowns.get(key).records.push(record);
