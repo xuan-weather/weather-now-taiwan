@@ -3542,7 +3542,7 @@ function updateTemperatureRankingPanel(){
 }
 function updateTemperatureRankingMapLabels(){
  if(!temperatureRankingLayer||!map)return;
- temperatureRankingLayer.clearLayers();if(!temperatureRankingLabelsVisible||mapMetric!=='temperature')return;
+ temperatureRankingLayer.clearLayers();if((!temperatureHighLabelsVisible&&!temperatureLowLabelsVisible)||mapMetric!=='temperature')return;
  temperatureRankingRows=getTemperatureRankingRows();
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  const candidates=[...(temperatureHighLabelsVisible?temperatureRankingRows.high.slice(0,5).map((row,index)=>({...row,rank:index+1,type:'high'})):[]),...(temperatureLowLabelsVisible?temperatureRankingRows.low.slice(0,5).map((row,index)=>({...row,rank:index+1,type:'low'})):[])];
