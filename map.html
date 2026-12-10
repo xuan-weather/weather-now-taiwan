@@ -4380,7 +4380,7 @@ async function renderWeatherAlerts(){
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
  if(stationLabelLayer)stationLabelLayer.clearLayers();
  if(!weatherAlertLayer){
-  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='385';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
+  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='410';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
   weatherAlertLayer=L.layerGroup().addTo(map);
  }
  try{
@@ -4430,21 +4430,24 @@ async function renderWeatherAlerts(){
    if(!townMatches&&!countyMatches)unmatchedAreas.push(area.areaDesc||'（未提供區域名稱）');
   }));
   const drawAlertFill=(feature,color,records)=>{
-   // 填色層只負責視覺呈現，不攔截點擊；資訊卡直接綁定原始鄉鎮行政區圖層。
-   L.geoJSON(feature,{pane:'weatherAlertFillPane',interactive:false,style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:false}}).addTo(weatherAlertLayer);
-   let clickTargetFound=false;
-   townSource.eachLayer(townLayer=>{
-    if(townLayer.feature!==feature)return;
-    clickTargetFound=true;
-    townLayer.unbindPopup();
-    townLayer.bindPopup(cwaAlertTownPopup(feature,records),{pane:'popupPane',maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,className:'cwa-alert-town-leaflet-popup'});
-    if(townLayer._cwaAlertClickHandler)townLayer.off('click',townLayer._cwaAlertClickHandler);
-    townLayer._cwaAlertClickHandler=function(event){if(event)L.DomEvent.stopPropagation(event);this.openPopup()};
-    townLayer.on('click',townLayer._cwaAlertClickHandler);
-    // 原始鄉鎮面維持幾乎透明但可命中，供使用者點選填色區域。
-    townLayer.setStyle({fillColor:'#ffffff',fillOpacity:.001});
+   // 可見填色面本身就是唯一點擊目標，避免上層填色遮住下層行政區的點擊事件。
+   const hitLayer=L.geoJSON(feature,{
+    pane:'weatherAlertFillPane',
+    interactive:true,
+    bubblingMouseEvents:false,
+    style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:true},
+    onEachFeature:(geoFeature,layer)=>{
+     layer.bindPopup(cwaAlertTownPopup(geoFeature,records),{
+      maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,
+      className:'cwa-alert-town-leaflet-popup'
+     });
+     layer.on('click',event=>{
+      if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+      layer.openPopup();
+     });
+    }
    });
-   if(!clickTargetFound)console.warn('[Xuan Weather] 找不到特報鄉鎮點擊目標',townshipFeatureName(feature));
+   hitLayer.addTo(weatherAlertLayer);
   };
   // 特報地圖以 CAP 明列的鄉鎮為唯一填色單位；不再把縣市層級代碼擴張成整縣填色。
   // 2026-12-10 強風特報依使用者提供的氣象署官方範圍圖校正彰化沿海鄉鎮。
