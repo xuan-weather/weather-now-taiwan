@@ -4152,18 +4152,24 @@ function cwaAlertAreaNameMatch(feature,area){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  if(!county||!town)return false;
- // 僅接受 CAP 明列的完整「縣市＋鄉鎮」或「鄉鎮名稱＋同縣市鄉鎮層級代碼」。
- // 只有「彰化縣」及縣市層級代碼時，不可將整個彰化縣全部填色。
  if(text.includes(county+town))return true;
- const tokens=text.split(/[、,，;；|/／\s]+/).filter(Boolean);
- if(!tokens.includes(town))return false;
+ // CAP 部分版本的 areaDesc 只列鄉鎮名，縣市另放在 geocode。
+ // 必須同時命中鄉鎮名與相同縣市代碼，避免縣市層級訊息擴張成全縣填色。
+ if(!text.includes(town))return false;
  const props=feature?.properties||{},countyKey=Object.keys(props).find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k));
  const featureCountyCode=cwaAlertMapCountyCode(countyKey?props[countyKey]||'':'');
- const townLevelCodes=(area?.geocodes||[]).filter(g=>{
-  const code=String(g?.value||'').trim();
-  return /^\d+$/.test(code)&&((code.length>=8&&code.slice(5,8)!=='000')||(code.length===7&&String(g?.valueName||'').startsWith('Taiwan_Geocode_')));
- });
- return townLevelCodes.some(g=>String(g.value).slice(0,5)===featureCountyCode);
+ const countyCodes=(area?.geocodes||[]).map(g=>{
+  const code=String(g?.value||'').trim(),name=String(g?.valueName||'');
+  if(!/^\d+$/.test(code))return '';
+  if(code.length>=8)return code.slice(0,5);
+  if(code.length===7&&name==='Taiwan_Geocode_103'){
+   const prefix=code.slice(0,2);
+   return ['63','64','65','66','67'].includes(prefix)?prefix+'000':code.slice(0,5);
+  }
+  if(code.length===5)return code;
+  return '';
+ }).filter(Boolean);
+ return text.includes(county)||countyCodes.includes(featureCountyCode);
 }
 function cwaAlertCountyCode(geocode){
  const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
