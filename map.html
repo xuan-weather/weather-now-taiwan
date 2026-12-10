@@ -3496,12 +3496,12 @@ function getTemperatureRankingRows(){
   const value=cwaTemperatureValue(station?.WeatherElement?.AirTemperature);
   const observationTime=station?.ObsTime?.DateTime||'';
   const observationMs=Date.parse(observationTime);
-  if(!point||!Number.isFinite(altitude)||!Number.isFinite(value)||!Number.isFinite(observationMs)||!stationMatchesSelectedArea(station))return null;
+  if(!point||!Number.isFinite(altitude)||!Number.isFinite(value)||!Number.isFinite(observationMs))return null;
   return {station,point,value,altitude,observationTime,observationMs};
  }).filter(Boolean);
- // 全部排行與地圖引線統一採用資料集中最新的觀測時刻；不混用較早時刻的數值。
+ // 先以全台資料決定最新共同觀測時刻，再套用縣市篩選，避免各縣市混入不同時間。
  const latestObservationMs=observedRows.reduce((latest,row)=>Math.max(latest,row.observationMs),-Infinity);
- const allRows=observedRows.filter(row=>row.observationMs===latestObservationMs);
+ const allRows=observedRows.filter(row=>row.observationMs===latestObservationMs&&stationMatchesSelectedArea(row.station));
  const flatRows=allRows.filter(row=>row.altitude<=TEMPERATURE_FLATLAND_MAX_ALTITUDE);
  const mountainRows=allRows.filter(row=>row.altitude>TEMPERATURE_FLATLAND_MAX_ALTITUDE);
  // 全台高溫不限制海拔；平地／山區低溫分開排名。
@@ -4288,7 +4288,7 @@ setInterval(async()=>{
  if((mapMetric==='wind'&&realtimeTownWindEnabled)||(mapMetric==='gust'&&realtimeTownGustEnabled)){try{await loadCwaStations();await refreshTownshipRealtimeWindLayer()}catch(error){console.warn('[Xuan Weather] 五分鐘更新即時鄉鎮風場失敗',error)}}
 },5*60*1000);
 setInterval(()=>{if(document.visibilityState==='visible'){loadAll();if(document.querySelector('#page-radar.active'))loadCwaStations()}},15*60*1000);
-setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))loadCwaStations()},10*60*1000);
+setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))loadCwaStations()},5*60*1000);
 </script>
 
 <script>
