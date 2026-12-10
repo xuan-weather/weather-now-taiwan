@@ -1739,6 +1739,7 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 .cwa-alert-legend-swatch{display:block;flex:0 0 17px;width:17px;height:17px;border:1px solid rgba(40,57,72,.24);border-radius:4px}
 .cwa-alert-legend-swatch.wind{background:#FFEA00}
 .cwa-alert-legend-swatch.rain{background:#258de8}
+.cwa-alert-legend-swatch.double{background:#963CCB}
 .cwa-alert-legend-swatch.rain-torrential{background:#FF8C00}
 .cwa-alert-legend-swatch.rain-extreme{background:#E60000}
 .cwa-alert-legend-swatch.rain-super{background:#800080}
@@ -4150,7 +4151,7 @@ function updateStationNameLabels(){
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
 }
-let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0,cwaAlertLegendRecords=[],cwaAlertRenderToken=0;
+let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0,cwaAlertLegendRecords=[],cwaAlertRenderToken=0,cwaAlertHasDoubleTown=false;
 let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true;
 const CWA_ALERT_CAP_URLS={
  strongWind:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-006.cap',
@@ -4301,6 +4302,7 @@ function updateCwaAlertLegendVisibility(){
    const hasWind=cwaStrongWindAlertEnabled&&cwaAlertLegendRecords.some(record=>record.kind==='strongWind');
    if(hasWind)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind" aria-hidden="true"></span><span>強風特報（黃色）</span></div>');
    const rainRecords=cwaHeavyRainAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='heavyRain'):[];
+   if(cwaAlertHasDoubleTown&&hasWind&&rainRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch double" aria-hidden="true"></span><span>雙重特報</span></div>');
    const rainLevels=[
     {rank:1,cls:'rain',label:'大雨特報（藍色）'},
     {rank:2,cls:'rain-torrential',label:'豪雨特報（橙色）'},
@@ -4530,12 +4532,15 @@ async function renderWeatherAlerts(){
    console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   if(!isCurrentAlertRender())return;
+  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>item.records.some(r=>r.kind==='strongWind')&&item.records.some(r=>r.kind==='heavyRain'));
+  updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
    if(!isCurrentAlertRender())return;
    const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
-   // 每個鄉鎮只繪製一層填色，避免大雨與強風圖層互相覆蓋；點擊資訊卡列出該鄉鎮所有有效特報。
+   // 同一鄉鎮同時有強風與大雨時使用專屬紫色；點擊資訊卡仍列出兩種特報各自資訊。
    let fillColor=null;
-   if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
+   if(wind.length&&rainRecords.length)fillColor='#963CCB';
+   else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
    if(fillColor)drawAlertFill(item.feature,fillColor,item.records);
   });
