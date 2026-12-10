@@ -4611,7 +4611,7 @@ async function selectMapMetric(metric){
  if(metric!=='weather-alert'){
   // 使尚未完成的 CAP / 行政區非同步繪製立即失效，並從其他觀測項目完全移除警特報互動圖層。
   cwaAlertRenderToken++;
-  if(map&&map.hasLayer(weatherAlertLayer))map.removeLayer(weatherAlertLayer);
+  if(map&&weatherAlertLayer&&map.hasLayer(weatherAlertLayer))map.removeLayer(weatherAlertLayer);
   if(weatherAlertLayer)weatherAlertLayer.clearLayers();
   if(map)map.closePopup();
  }
