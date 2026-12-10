@@ -1761,6 +1761,13 @@ body.dark-mode .cwa-alert-popup-subtitle,body.dark-mode .cwa-alert-popup-level,b
 .leaflet-control-basemap.metric-open .metric-menu{display:grid!important;visibility:visible!important;opacity:1!important}
 .leaflet-control-basemap .metric-option{pointer-events:auto!important;touch-action:manipulation!important;position:relative;z-index:1}
 </style>
+<style id="cwa-alert-fill-click-fix">
+/* 天氣警特報填色必須高於行政區線與文字標籤，並讓 SVG 面積本身接收觸控 */
+.leaflet-weatherAlertFillPane{z-index:660!important;pointer-events:auto!important}
+.leaflet-weatherAlertFillPane svg,
+.leaflet-weatherAlertFillPane svg path{pointer-events:all!important}
+.leaflet-weatherAlertFillPane path.leaflet-interactive{pointer-events:all!important;cursor:pointer!important;touch-action:manipulation}
+</style>
 </head>
 <body class="map-only">
 <div class="layout">
@@ -4391,7 +4398,7 @@ async function renderWeatherAlerts(){
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
  if(stationLabelLayer)stationLabelLayer.clearLayers();
  if(!weatherAlertLayer){
-  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='410';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
+  if(!map.getPane('weatherAlertFillPane')){map.createPane('weatherAlertFillPane');map.getPane('weatherAlertFillPane').style.zIndex='660';map.getPane('weatherAlertFillPane').style.pointerEvents='auto'}
   weatherAlertLayer=L.layerGroup().addTo(map);
  }
  try{
