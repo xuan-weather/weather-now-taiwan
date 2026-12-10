@@ -1766,6 +1766,39 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 .cwa-alert-popup-source{font-size:9px;color:#8b9aa3;border-top:1px solid #e4ebef;padding-top:7px;margin-top:2px}
 body.dark-mode .cwa-alert-town-leaflet-popup .leaflet-popup-content-wrapper{background:#142c3d;color:#e4f0f6}
 body.dark-mode .cwa-alert-popup-subtitle,body.dark-mode .cwa-alert-popup-level,body.dark-mode .cwa-alert-popup-description,body.dark-mode .cwa-alert-popup-times,body.dark-mode .cwa-alert-popup-times span,body.dark-mode .cwa-alert-popup-source{color:#bfd0db}
+
+/* Rich CWA alert popup: official CAP details, affected areas and validity. */
+.cwa-alert-town-leaflet-popup .leaflet-popup-content{width:320px!important;max-width:calc(100vw - 58px);margin:12px 13px;font-family:'Noto Sans TC',sans-serif}
+.cwa-alert-popup-rich{color:#18364d}
+.cwa-alert-popup-rich .cwa-alert-popup-title{font-size:17px}
+.cwa-alert-popup-rich .cwa-alert-popup-subtitle{margin:3px 0 9px}
+.cwa-alert-popup-status.expired{background:#eef1f3;color:#6e7d86}
+.cwa-alert-popup-status.expired .cwa-alert-popup-status-dot{background:#9aa7ae;box-shadow:none}
+.cwa-alert-popup-list-title{font-size:12px;font-weight:800;color:#29495e;padding:8px 0 5px;border-top:1px solid #dce6ec}
+.cwa-alert-popup-expanded{padding:9px 0 8px}
+.cwa-alert-popup-expanded+.cwa-alert-popup-expanded{border-top:1px solid #dce6ec}
+.cwa-alert-popup-expanded .cwa-alert-popup-heading{flex-wrap:wrap;gap:6px;font-size:13px}
+.cwa-alert-record-state{margin-left:auto;padding:3px 7px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}
+.cwa-alert-record-state.active{background:#e7f6eb;color:#168343}
+.cwa-alert-record-state.pending{background:#fff4dd;color:#98630a}
+.cwa-alert-record-state.expired{background:#edf0f2;color:#6e7d86}
+.cwa-alert-popup-meta{display:grid;gap:5px;padding:8px 0;font-size:10px;border-bottom:1px solid #e5edf1}
+.cwa-alert-popup-meta div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;align-items:start}
+.cwa-alert-popup-meta span{color:#81919b}
+.cwa-alert-popup-meta b{font-weight:600;color:#344e5e;overflow-wrap:anywhere}
+.cwa-alert-popup-section{margin-top:8px}
+.cwa-alert-popup-section-title{font-size:11px;font-weight:800;color:#24465d;margin-bottom:5px}
+.cwa-alert-popup-description{font-size:11px;line-height:1.65;margin:0;padding:8px 9px;border-radius:9px;background:#f0f6fa;color:#405968;white-space:pre-wrap;overflow-wrap:anywhere}
+.cwa-alert-area-list{display:flex;flex-wrap:wrap;gap:5px}
+.cwa-alert-area-chip{display:inline-block;padding:3px 7px;border-radius:7px;background:#edf4f8;color:#35556b;font-size:10px;line-height:1.4}
+.cwa-alert-no-area{font-size:10px;color:#8b9aa3}
+.cwa-alert-popup-rich .cwa-alert-popup-source{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:7px;font-size:9px}
+body.dark-mode .cwa-alert-popup-list-title,body.dark-mode .cwa-alert-popup-expanded+.cwa-alert-popup-expanded{border-color:#385063;color:#e4f0f6}
+body.dark-mode .cwa-alert-popup-meta{border-color:#385063}
+body.dark-mode .cwa-alert-popup-meta b{color:#d7e5ed}
+body.dark-mode .cwa-alert-popup-description{background:#20394b;color:#d7e5ed}
+body.dark-mode .cwa-alert-area-chip{background:#20394b;color:#d7e5ed}
+
 </style>
 
 <style id="xuan-metric-menu-click-fix">
@@ -4509,24 +4542,47 @@ function cwaAlertTownPopup(feature,records){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=townshipFeatureName(feature);
  const now=Date.now();
- const hasActiveAlert=records.some(record=>{
+ const recordState=record=>{
   const start=Date.parse(record.onset||record.effective||record.sent||'');
   const end=Date.parse(record.expires||'');
-  return (!Number.isFinite(start)||start<=now)&&(!Number.isFinite(end)||end>now);
- });
- const statusLabel=hasActiveAlert?'生效中':'尚未生效';
- const statusClass=hasActiveAlert?'':' pending';
- const cards=records.map(record=>{
-  const isWind=record.kind==='strongWind',label=isWind?'強風特報':(record.headline||record.event||'大雨特報');
+  if(Number.isFinite(end)&&end<=now)return '已解除';
+  if(Number.isFinite(start)&&start>now)return '尚未生效';
+  return '生效中';
+ };
+ const states=records.map(recordState);
+ const hasActiveAlert=states.includes('生效中');
+ const hasPendingAlert=states.includes('尚未生效');
+ const statusLabel=hasActiveAlert?'生效中':(hasPendingAlert?'尚未生效':'已解除');
+ const statusClass=hasActiveAlert?'':(hasPendingAlert?' pending':' expired');
+ const latestUpdate=records.map(record=>record.sent||record.effective||'').filter(Boolean).sort().at(-1)||'';
+ const cards=records.map((record,index)=>{
+  const isWind=record.kind==='strongWind';
+  const label=isWind?'強風特報':(record.headline||record.event||'大雨特報');
   const color=isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
   const level=isWind?(record.alertColor||'黃色'):({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]+'特報');
   const detail=String(record.description||'').trim();
-  return '<section class="cwa-alert-popup-item"><div class="cwa-alert-popup-heading"><span class="cwa-alert-popup-dot" style="background:'+color+'"></span><strong>'+escapeMapHtml(label)+'</strong><span class="cwa-alert-popup-level">'+escapeMapHtml(level)+'</span></div>'+
-   (detail?'<p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p>':'')+
-   '<div class="cwa-alert-popup-times"><div><span>發布時間</span>'+cwaAlertPopupTime(record.sent)+'</div><div><span>生效時間</span>'+cwaAlertPopupTime(record.onset||record.effective)+'</div><div><span>預計解除</span>'+cwaAlertPopupTime(record.expires)+'</div></div></section>';
+  const state=states[index];
+  const affectedAreas=Array.from(new Set((record.areas||[]).map(area=>String(area.areaDesc||'').trim()).filter(Boolean)));
+  const areaHtml=affectedAreas.length?affectedAreas.map(area=>'<span class="cwa-alert-area-chip">'+escapeMapHtml(area)+'</span>').join(''):'<span class="cwa-alert-no-area">CAP 未提供可辨識的影響區域文字</span>';
+  const validity=(record.onset||record.effective||record.expires)?cwaAlertPopupTime(record.onset||record.effective)+' ～ '+cwaAlertPopupTime(record.expires):'未提供';
+  return '<section class="cwa-alert-popup-item cwa-alert-popup-expanded">'+
+   '<div class="cwa-alert-popup-heading"><span class="cwa-alert-popup-dot" style="background:'+color+'"></span><strong>'+escapeMapHtml(label)+'</strong><span class="cwa-alert-popup-level">'+escapeMapHtml(level)+'</span><span class="cwa-alert-record-state '+(state==='生效中'?'active':state==='尚未生效'?'pending':'expired')+'">'+state+'</span></div>'+
+   '<div class="cwa-alert-popup-meta">'+
+    '<div><span>發布時間</span><b>'+cwaAlertPopupTime(record.sent)+'</b></div>'+
+    '<div><span>有效期間</span><b>'+validity+'</b></div>'+
+    '<div><span>預計解除</span><b>'+cwaAlertPopupTime(record.expires)+'</b></div>'+
+   '</div>'+
+   (detail?'<div class="cwa-alert-popup-section"><div class="cwa-alert-popup-section-title">📢 特報內容與注意事項</div><p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p></div>':'')+
+   '<div class="cwa-alert-popup-section"><div class="cwa-alert-popup-section-title">📍 影響區域</div><div class="cwa-alert-area-list">'+areaHtml+'</div></div>'+
+  '</section>';
  }).join('');
- return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(county+town)+'</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+statusLabel+'</span></div><div class="cwa-alert-popup-subtitle">目前有效的中央氣象署特報</div>'+cards+
-  '<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
+ const total=records.length;
+ return '<div class="cwa-alert-town-popup cwa-alert-popup-rich">'+
+  '<div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(county+town)+'</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+statusLabel+'</span></div>'+
+  '<div class="cwa-alert-popup-subtitle">中央氣象署天氣警特報｜目前 '+total+' 項</div>'+
+  '<div class="cwa-alert-popup-list-title">目前發布的警特報</div>'+cards+
+  '<div class="cwa-alert-popup-source"><span>資料來源：中央氣象署（CAP 警特報）</span><span>最新發布：'+cwaAlertPopupTime(latestUpdate)+'</span></div>'+
+ '</div>';
 }
 async function renderWeatherAlerts(){
  if(!map||mapMetric!=='weather-alert')return;
