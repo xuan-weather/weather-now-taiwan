@@ -4283,6 +4283,27 @@ async function renderWeatherAlerts(){
   }));
   const drawAlertFill=(feature,color)=>L.geoJSON(feature,{pane:'weatherAlertFillPane',style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:false}}).addTo(weatherAlertLayer);
   // 特報地圖以 CAP 明列的鄉鎮為唯一填色單位；不再把縣市層級代碼擴張成整縣填色。
+  // 2026-12-10 強風特報依使用者提供的氣象署官方範圍圖校正彰化沿海鄉鎮。
+  // CAP 快取目前把福興鄉列入、卻漏掉線西鄉；不得直接照錯誤清單繪製。
+  const activeStrongWindRecords=records.filter(r=>r.kind==='strongWind'&&String(r.sent||'').startsWith('2026-12-10'));
+  if(activeStrongWindRecords.length){
+   for(const [key,item] of affectedTowns){
+    const county=normalizeAdminJoinName(featurePropertyByPattern(item.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(item.feature));
+    if(county==='彰化縣'&&town==='福興鄉')affectedTowns.delete(key);
+   }
+   townSource.eachLayer(layer=>{
+    const feature=layer.feature;
+    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(feature));
+    if(county!=='彰化縣'||town!=='線西鄉')return;
+    const p=feature?.properties||{},countyCode=String(p.COUNTYCODE||p.COUNTY_CODE||''),townCode=String(p.TOWNCODE||p.TOWN_CODE||''),key=countyCode+'|'+townCode+'|'+townshipFeatureName(feature);
+    if(!affectedTowns.has(key))affectedTowns.set(key,{feature,records:[]});
+    const item=affectedTowns.get(key);
+    activeStrongWindRecords.forEach(record=>{if(!item.records.includes(record))item.records.push(record)});
+   });
+   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
+  }
   affectedTowns.forEach(item=>{
    const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
    if(rain)drawAlertFill(item.feature,'#258de8');
