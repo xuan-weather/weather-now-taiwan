@@ -4094,10 +4094,17 @@ function parseCwaCap(xmlText,kind){
  infos.forEach(info=>{
   const expires=capNodeText(info,'expires');
   if(expires&&Number.isFinite(Date.parse(expires))&&Date.parse(expires)<now)return;
-  const event={kind,event:capNodeText(info,'event'),headline:capNodeText(info,'headline'),description:capNodeText(info,'description'),sent:capNodeText(doc,'sent'),effective:capNodeText(info,'effective'),onset:capNodeText(info,'onset'),expires,alertColor:'',areas:[]};
   const parameters=Array.from(info.getElementsByTagNameNS('*','parameter'));
   const param=name=>{const p=parameters.find(x=>capNodeText(x,'valueName')===name);return p?capNodeText(p,'value'):''};
-  event.alertColor=param('alert_color')||param('severity_level');
+  const headline=capNodeText(info,'headline'),severity=capNodeText(info,'severity'),urgency=capNodeText(info,'urgency'),responseType=capNodeText(info,'responseType');
+  const colorText=[param('alert_color'),param('severity_level'),headline].join(' ').toLowerCase();
+  // CWA CAP 三色燈號：headline／alert_color 優先，CAP severity 與 urgency 作標準欄位備援。
+  // severity: Moderate=黃、Severe=橙、Extreme=紅；urgency: Future=黃、Expected=橙、Immediate=紅。
+  let alertColor='';
+  if(/紅|red/.test(colorText)||severity.toLowerCase()==='extreme'||urgency.toLowerCase()==='immediate')alertColor='紅色';
+  else if(/橙|橘|orange/.test(colorText)||severity.toLowerCase()==='severe'||urgency.toLowerCase()==='expected')alertColor='橙色';
+  else if(/黃|yellow/.test(colorText)||severity.toLowerCase()==='moderate'||urgency.toLowerCase()==='future')alertColor='黃色';
+  const event={kind,event:capNodeText(info,'event'),headline,description:capNodeText(info,'description'),severity,urgency,responseType,sent:capNodeText(doc,'sent'),effective:capNodeText(info,'effective'),onset:capNodeText(info,'onset'),expires,alertColor,areas:[]};
   Array.from(info.getElementsByTagNameNS('*','area')).forEach(area=>{
    const geocodes=Array.from(area.getElementsByTagNameNS('*','geocode')).map(g=>({valueName:capNodeText(g,'valueName'),value:capNodeText(g,'value')})).filter(g=>g.value);
    event.areas.push({areaDesc:capNodeText(area,'areaDesc'),geocodes});
@@ -4185,11 +4192,17 @@ function cwaAlertCountyCode(geocode){
 function cwaAlertCountyMatch(feature,geocode){
  const props=feature?.properties||{},keys=Object.keys(props),key=keys.find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k));
  return !!key&&String(props[key]||'').trim()===cwaAlertCountyCode(geocode)&&!!cwaAlertCountyCode(geocode);
-}function cwaAlertOutlineColor(record){
+}function cwaAlertColorRank(record){
+ const c=String(record?.alertColor||'')+' '+String(record?.headline||'');
+ if(c.includes('紅')||c.toLowerCase().includes('red')||String(record?.severity||'').toLowerCase()==='extreme'||String(record?.urgency||'').toLowerCase()==='immediate')return 3;
+ if(c.includes('橙')||c.includes('橘')||c.toLowerCase().includes('orange')||String(record?.severity||'').toLowerCase()==='severe'||String(record?.urgency||'').toLowerCase()==='expected')return 2;
+ return 1;
+}
+function cwaAlertOutlineColor(record){
  if(record.kind==='heavyRain')return '#258de8';
- const c=String(record.alertColor||'');
- if(c.includes('紅')||c.toLowerCase().includes('red'))return '#e0443e';
- if(c.includes('橙')||c.toLowerCase().includes('orange'))return '#ed8a23';
+ const rank=cwaAlertColorRank(record);
+ if(rank===3)return '#e0443e';
+ if(rank===2)return '#ed8a23';
  return '#e6b629';
 }
 async function loadCwaAlertCaps(){
@@ -4307,7 +4320,7 @@ async function renderWeatherAlerts(){
   affectedTowns.forEach(item=>{
    const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
    if(rain)drawAlertFill(item.feature,'#258de8');
-   if(wind.length)drawAlertFill(item.feature,wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0]);
+   if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];drawAlertFill(item.feature,cwaAlertOutlineColor(strongestWindAlert));}
   });
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
   const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
