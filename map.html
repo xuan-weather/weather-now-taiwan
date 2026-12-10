@@ -4409,6 +4409,8 @@ async function renderWeatherAlerts(){
   alertPane.style.setProperty('pointer-events','auto','important');
   weatherAlertLayer=L.layerGroup();
  }
+ const alertPane=map.getPane('weatherAlertFillPane');
+ if(alertPane)alertPane.style.setProperty('pointer-events','auto','important');
  if(!map.hasLayer(weatherAlertLayer))weatherAlertLayer.addTo(map);
  try{
   await showTownshipBoundaries(activeBaseLayer==='衛星影像'?'satellite':'boundary');
@@ -4611,8 +4613,12 @@ async function selectMapMetric(metric){
  if(metric!=='weather-alert'){
   // 使尚未完成的 CAP / 行政區非同步繪製立即失效，並從其他觀測項目完全移除警特報互動圖層。
   cwaAlertRenderToken++;
+  // 離開警特報模式時，關閉整個互動 pane；即使有舊圖形節點殘留，也不能攔截雨量／氣溫測站點擊。
+  const alertPane=map?.getPane('weatherAlertFillPane');
+  if(alertPane)alertPane.style.setProperty('pointer-events','none','important');
   if(map&&weatherAlertLayer&&map.hasLayer(weatherAlertLayer))map.removeLayer(weatherAlertLayer);
   if(weatherAlertLayer)weatherAlertLayer.clearLayers();
+  weatherAlertLayer=null;
   if(map)map.closePopup();
  }
  if(metric!=='radar'){if(radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);if(radarEchoPendingLayer&&map&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);radarEchoPendingLayer=null;radarEchoPendingTime=null;}
@@ -4708,7 +4714,13 @@ function locateMapUser(button){
   alert(message);
  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
 }
-function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true)},5*60*1000);
+function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);
+ // 最後一道保護：任何情況下，非警特報模式都不允許 CAP 警特報彈窗出現在地圖上。
+ map.on('popupopen',event=>{
+  const popup=event?.popup,classes=String(popup?.options?.className||'');
+  if(classes.includes('cwa-alert-town-leaflet-popup')&&mapMetric!=='weather-alert')map.closePopup(popup);
+ });
+ map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true)},5*60*1000);
 // CWA 天氣特報每分鐘同步最新 CAP：不沿用上次鄉鎮清單；以官方目前回傳的 CAP 為準。
 let cwaAlertRefreshInFlight=false;
 async function refreshCwaAlertIfVisible(){
