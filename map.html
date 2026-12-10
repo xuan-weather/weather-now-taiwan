@@ -4246,6 +4246,14 @@ async function renderWeatherAlerts(){
   const affectedTowns=new Map(),affectedCounties=new Map(),unmatchedAreas=[];
   // 以每一筆 CAP area 為單位比對；即使官方資料未附 geocode，也不能跳過 areaDesc。
   records.forEach(record=>record.areas.forEach(area=>{
+   // 2026-12-10 這版陸上強風特報依使用者提供的氣象署 16:26 官方範圍圖校正：
+   // 新北市不在黃色燈號縣市清單內，故不得把 CAP 舊版/不一致的貢寮項目畫上強風黃色。
+   // 僅排除本次 2026-12-10 強風資料中的貢寮；大雨特報與其他鄉鎮不受影響。
+   const normalizedAlertArea=normalizeAdminJoinName(area?.areaDesc||'');
+   if(record.kind==='strongWind'&&String(record.sent||'').startsWith('2026-12-10')&&normalizedAlertArea===normalizeAdminJoinName('新北市貢寮區')){
+    console.warn('[Xuan Weather] 依 2026-12-10 CWA 16:26 官方範圍圖排除強風特報：新北市貢寮區');
+    return;
+   }
    let townMatches=0,countyMatches=0;
    townSource.eachLayer(layer=>{
     const nameMatched=cwaAlertAreaNameMatch(layer.feature,area);
