@@ -2537,10 +2537,16 @@ function updateRadarRainStationStats(){
  const activeEl=radarTimelineControl.querySelector('.radar-rain-active');
  if(!totalEl||!activeEl)return;
  if(!Array.isArray(cwaStations)||!cwaStations.length){totalEl.textContent='--';activeEl.textContent='--';return;}
- // 以最新一筆觀測的過去10分鐘累積雨量判定「目前有雨」，不再使用過去1小時累積值。
- const rows=cwaStations.filter(station=>stationMatchesSelectedArea(station)).map(station=>overviewValidNumber(station?.RainfallElement?.Past10Min?.Precipitation,0,500)).filter(Number.isFinite);
- const active=rows.filter(value=>value>0).length;
- totalEl.textContent=rows.length.toLocaleString('zh-TW')+' 站';
+ // 僅統計所選地區中「最新共同觀測時間」的有效 Past10Min 雨量，避免把較早整點資料混入目前數字。
+ const rows=cwaStations.filter(station=>stationMatchesSelectedArea(station)).map(station=>({
+  time:String(station?.ObsTime?.DateTime||'').trim(),
+  value:overviewValidNumber(station?.RainfallElement?.Past10Min?.Precipitation,0,500)
+ })).filter(row=>row.time&&Number.isFinite(row.value));
+ if(!rows.length){totalEl.textContent='--';activeEl.textContent='--';return;}
+ const latestTime=rows.reduce((latest,row)=>row.time>latest?row.time:latest,'');
+ const latestRows=rows.filter(row=>row.time===latestTime);
+ const active=latestRows.filter(row=>row.value>0).length;
+ totalEl.textContent=latestRows.length.toLocaleString('zh-TW')+' 站';
  activeEl.textContent=active.toLocaleString('zh-TW')+' 站';
 }
 function updateRadarTimelineControl(){
