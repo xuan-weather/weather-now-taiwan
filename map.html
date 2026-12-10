@@ -4072,7 +4072,36 @@ function updateStationNameLabels(){
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
 }
-function renderCwaStations(stations){if(!map)return;mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+let weatherAlertLayer=null,weatherAlertFetchedAt=0,weatherAlertPayload=null,weatherAlertLoading=null;
+async function renderWeatherAlerts(){
+ if(!map)return;
+ mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];
+ mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
+ if(!weatherAlertLayer)weatherAlertLayer=L.layerGroup().addTo(map);
+ weatherAlertLayer.clearLayers();
+ try{
+  if(!weatherAlertPayload||Date.now()-weatherAlertFetchedAt>5*60*1000){
+   if(!weatherAlertLoading)weatherAlertLoading=fetch('https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/weather-alerts.json?t='+Date.now(),{cache:'no-store'})
+    .then(r=>{if(!r.ok)throw Error('警特報資料 HTTP '+r.status);return r.json()})
+    .then(data=>{weatherAlertPayload=data;weatherAlertFetchedAt=Date.now();return data})
+    .finally(()=>{weatherAlertLoading=null});
+   await weatherAlertLoading;
+  }
+  const alerts=Array.isArray(weatherAlertPayload?.alerts)?weatherAlertPayload.alerts:[];
+  const active=alerts.filter(a=>!a.expires||!Number.isFinite(Date.parse(a.expires))||Date.parse(a.expires)>=Date.now());
+  let markerCount=0;
+  active.forEach(a=>(Array.isArray(a.centers)?a.centers:[]).forEach(pt=>{
+   if(!Array.isArray(pt)||pt.length<2)return;
+   const lat=Number(pt[0]),lon=Number(pt[1]);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+   const marker=L.circleMarker([lat,lon],{radius:9,color:'#9f2525',weight:2,fillColor:'#ef6258',fillOpacity:.88});
+   marker.bindPopup('<div class="cwa-popup"><b>'+escapeMapHtml(a.headline||a.event||'天氣警特報')+'</b><div class="cwa-popup-grid"><span>影響範圍</span><strong>'+escapeMapHtml(a.areaDesc||'未提供')+'</strong><span>生效時間</span><strong>'+escapeMapHtml(a.onset||'--')+'</strong><span>預計解除</span><strong>'+escapeMapHtml(a.expires||'--')+'</strong></div><small>資料來源：中央氣象署天氣警特報</small></div>');
+   marker.addTo(weatherAlertLayer);markerCount++;
+  }));
+  const status=$('map-status');if(status)status.textContent='中央氣象署天氣警特報｜有效 '+active.length+' 件｜地圖標記 '+markerCount+' 處';
+  const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='警特報同步時間：'+(weatherAlertPayload?.updatedAt||'未提供');
+ }catch(error){console.warn('[Xuan Weather] 天氣警特報載入失敗',error);const status=$('map-status');if(status)status.textContent='天氣警特報暫時無法載入：'+(error?.message||'資料來源錯誤')}
+}
+function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
