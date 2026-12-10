@@ -1728,6 +1728,9 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 .cwa-alert-legend-swatch{display:block;flex:0 0 17px;width:17px;height:17px;border:1px solid rgba(40,57,72,.24);border-radius:4px}
 .cwa-alert-legend-swatch.wind{background:#FFEA00}
 .cwa-alert-legend-swatch.rain{background:#258de8}
+.cwa-alert-legend-swatch.rain-torrential{background:#FF8C00}
+.cwa-alert-legend-swatch.rain-extreme{background:#E60000}
+.cwa-alert-legend-swatch.rain-super{background:#800080}
 @media(max-width:700px){.leaflet-control-cwa-alert-legend{margin:9px 0 0 9px!important}.cwa-alert-legend{min-width:138px;padding:8px 10px;border-radius:10px;font-size:11px}.cwa-alert-legend-title{font-size:11px;margin-bottom:6px}.cwa-alert-legend-row+.cwa-alert-legend-row{margin-top:6px}.cwa-alert-legend-swatch{width:15px;height:15px;flex-basis:15px}}
 </style>
 </head>
@@ -4208,7 +4211,7 @@ function cwaAlertCountyMatch(feature,geocode){
  const control=L.control({position:'topleft'});
  control.onAdd=function(){
   const wrap=L.DomUtil.create('div','leaflet-control-cwa-alert-legend');
-  wrap.innerHTML='<div class="cwa-alert-legend" role="group" aria-label="天氣警特報填色圖例"><div class="cwa-alert-legend-title">天氣警特報圖例</div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind" aria-hidden="true"></span><span>強風特報（黃色）</span></div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch rain" aria-hidden="true"></span><span>大雨特報（藍色）</span></div></div>';
+  wrap.innerHTML='<div class="cwa-alert-legend" role="group" aria-label="天氣警特報填色圖例"><div class="cwa-alert-legend-title">天氣警特報圖例</div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind" aria-hidden="true"></span><span>強風特報（黃色）</span></div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch rain" aria-hidden="true"></span><span>大雨特報（藍色）</span></div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch rain-torrential" aria-hidden="true"></span><span>豪雨特報（橙色）</span></div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch rain-extreme" aria-hidden="true"></span><span>大豪雨特報（紅色）</span></div><div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch rain-super" aria-hidden="true"></span><span>超大豪雨特報（紫色）</span></div></div>';
   L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(wrap);
   return wrap;
  };
@@ -4220,8 +4223,23 @@ function cwaAlertColorRank(record){
  if(c.includes('橙')||c.includes('橘')||c.toLowerCase().includes('orange')||String(record?.severity||'').toLowerCase()==='severe'||String(record?.urgency||'').toLowerCase()==='expected')return 2;
  return 1;
 }
+function cwaRainAlertRank(record){
+ const text=String(record?.headline||'')+' '+String(record?.description||'');
+ // 由最嚴重名稱開始判斷，避免「超大豪雨」被較短關鍵字先攔截。
+ if(text.includes('超大豪雨'))return 4;
+ if(text.includes('大豪雨'))return 3;
+ if(text.includes('豪雨'))return 2;
+ return 1;
+}
+function cwaRainAlertColor(record){
+ const rank=cwaRainAlertRank(record);
+ if(rank===4)return '#800080';
+ if(rank===3)return '#E60000';
+ if(rank===2)return '#FF8C00';
+ return '#258de8';
+}
 function cwaAlertOutlineColor(record){
- if(record.kind==='heavyRain')return '#258de8';
+ if(record.kind==='heavyRain')return cwaRainAlertColor(record);
  const rank=cwaAlertColorRank(record);
  if(rank===3)return '#e0443e';
  if(rank===2)return '#ed8a23';
@@ -4340,8 +4358,8 @@ async function renderWeatherAlerts(){
    console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   affectedTowns.forEach(item=>{
-   const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
-   if(rain)drawAlertFill(item.feature,'#258de8');
+   const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
+   if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];drawAlertFill(item.feature,cwaRainAlertColor(strongestRainAlert));}
    if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];drawAlertFill(item.feature,cwaAlertOutlineColor(strongestWindAlert));}
   });
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
