@@ -1715,8 +1715,19 @@ body:not(.light-mode) .moenv-aqi-scale-ticks span,body:not(.light-mode) .moenv-a
 </style>
 
 <style id="cwa-alert-outline-map-style">
+/* 警特報模式只隱藏一般氣溫圖例，不可隱藏 Leaflet popup pane；
+   警特報鄉鎮點擊彈窗也必須透過 popupPane 顯示。 */
 .leaflet-container.weather-alert-mode .temperature-legend-control{display:none!important}
-.leaflet-container.weather-alert-mode .leaflet-popup-pane{display:none!important}
+.leaflet-container.weather-alert-mode .leaflet-popup-pane{
+ display:block!important;
+ visibility:visible!important;
+ pointer-events:none!important;
+}
+.leaflet-container.weather-alert-mode .leaflet-popup-pane .leaflet-popup{
+ display:block!important;
+ visibility:visible!important;
+ pointer-events:auto!important;
+}
 </style>
 
 <style id="cwa-alert-legend-style">
