@@ -1689,9 +1689,9 @@ function ensureMapStyles() {
     .xuan-map-control-row .xuan-map-settings-trigger,.xuan-map-control-row .xuan-map-layers-trigger{width:42px;padding:0}
     .xuan-map-control-row .xuan-map-metric-trigger{font-size:11px;min-width:95px}
     .xuan-map-settings-menu,.xuan-map-metric-menu{display:none;position:absolute;right:0;top:49px;width:190px;max-width:calc(100vw - 28px);padding:9px;border:1px solid #c9d9e4;border-radius:13px;background:rgba(255,255,255,.97);box-shadow:0 8px 24px #18344a30;z-index:1000;color:#244057}
-    .xuan-map-settings-control.base-open .xuan-map-settings-menu,.xuan-map-settings-control.metric-open .xuan-map-metric-menu{display:grid;gap:4px}
+    .xuan-map-settings-control.base-open .xuan-map-settings-menu,.xuan-map-settings-control.metric-open .xuan-map-metric-menu{display:grid;gap:2px}
     .xuan-map-settings-menu b,.xuan-map-metric-menu b{font-size:11px;padding:5px 7px;color:#58758b}
-    .xuan-map-settings-menu button,.xuan-map-metric-menu button{border:1px solid transparent;border-radius:8px;background:transparent;color:#2b465d;text-align:left;padding:8px 9px;font-size:11px}
+    .xuan-map-settings-menu button,.xuan-map-metric-menu button{border:1px solid transparent;border-radius:8px;background:transparent;color:#2b465d;text-align:left;padding:5px 9px;min-height:34px;font-size:11px;line-height:1.25}
     .xuan-map-settings-menu .xuan-daily-town-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:38px;margin-top:4px;border:1px solid #d5e3ec;border-radius:9px;background:#f4f8fb;font-weight:700}
     .xuan-map-settings-menu .xuan-daily-town-toggle[hidden]{display:none!important}
     .xuan-daily-town-toggle i{width:30px;height:17px;flex:none;border-radius:99px;background:#aab9c5;position:relative}
@@ -1702,9 +1702,9 @@ function ensureMapStyles() {
 
     .xuan-map-settings-menu button.active,.xuan-map-metric-menu button.active{background:#e5f2f8;border-color:#a8cbdc;color:#145b7a;font-weight:800}
     .xuan-current-basemap{font-size:9px;color:#71889a;padding:3px 7px}
-    .xuan-white-boundary-map{background:#eaf3f8!important}
+    .xuan-white-boundary-map{background:#fff!important}
     .xuan-white-boundary-map .leaflet-tile-pane{display:none!important}
-    .xuan-white-boundary-map .leaflet-map-pane{background:#eaf3f8!important}
+    .xuan-white-boundary-map .leaflet-map-pane{background:#fff!important}
     .xuan-satellite-map{background:#102b3b!important}
     .xuan-township-name{display:inline-block;color:#193246;font:600 9px 'Noto Sans TC',sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(255,255,255,.9)}
     .xuan-satellite-map .xuan-township-name{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9)}
@@ -1871,6 +1871,7 @@ function getMapValue(station) {
     return t+0.33*vapor-0.70*wind-4;
   }
   if (mapMetric === 'aqi') return xuanAqiValues.get(station.id) ?? null;
+  if (mapMetric === 'weather-alert') return null;
   return station.temperature;
 }
 
@@ -1931,6 +1932,7 @@ function getColor(value) {
   }
 
   if (mapMetric === 'wind' || mapMetric === 'gust') return getWindSpeedColor(value);
+  if (mapMetric === 'weather-alert') return '#ef6258';
   if (mapMetric === 'aqi') {
     const colors=['#08798A','#16899A','#2999A9','#48AAB6','#70C0CA','#A1DCE0','#078F55','#149E5C','#2EAA61','#55B96B','#7BC978','#A0D985','#C1E694','#E5EEA0','#F6E18A','#F5C05D','#F49A30','#EE4C50','#A60026','#7D2691'];
     return colors[Math.floor(Math.max(0,Math.min(.9999,value/150))*colors.length)];
@@ -1959,6 +1961,7 @@ function updateMapLegend() {
     gust:{title:'🌬️ 陣風（m/s）',max:61.3,ticks:[60,50,40,30,20,10,0],gradient:getWindSpeedGradient()},
     aqi:{title:'😷 空氣 AQI（模式估算）',max:150,ticks:[150,125,100,75,50,25,0],gradient:'linear-gradient(to top,#9B2C79,#E85D4A,#F39B45,#F3D35C,#A8D96C,#50B86C)'}
   };
+  if(mapMetric==='weather-alert'){legend.innerHTML='<div class="xuan-floating-legend-title">⚠️ 天氣警特報</div><div style="font-size:11px;color:#42536a">顯示目前有效警特報</div>';return;}
   const cfg=configs[mapMetric]||configs.temperature;
   legend.innerHTML='<div class="xuan-floating-legend-title">'+cfg.title+'</div><div class="xuan-floating-legend-scale"><div class="xuan-floating-legend-bar" style="background:'+cfg.gradient+'"></div><div class="xuan-floating-legend-labels">'+cfg.ticks.map(v=>'<span style="top:'+((cfg.max-v)/cfg.max*100).toFixed(2)+'%">'+v+'</span>').join('')+'</div></div>';
 }
@@ -2075,10 +2078,10 @@ async function xuanSetBasemap(name) {
   const el=weatherMap.getContainer();el.classList.remove('xuan-white-boundary-map','xuan-satellite-map');
   if(name==='標準地圖')xuanBasemaps.osm.addTo(weatherMap);
   if(name==='衛星影像')xuanBasemaps.satellite.addTo(weatherMap);
-  if(name==='行政區界線')el.classList.add('xuan-white-boundary-map');
+  if(name==='純白鄉鎮地圖')el.classList.add('xuan-white-boundary-map');
   if(name!=='標準地圖') {
     try { await xuanLoadBoundaries(name); }
-    catch(error){console.warn('[Xuan Weather] 行政區圖資載入失敗',error);if(name==='行政區界線'){xuanBasemaps.osm.addTo(weatherMap);xuanActiveBasemap='標準地圖';}}
+    catch(error){console.warn('[Xuan Weather] 行政區圖資載入失敗',error);if(name==='純白鄉鎮地圖'){xuanBasemaps.osm.addTo(weatherMap);xuanActiveBasemap='標準地圖';}}
   }
   if(name==='衛星影像')el.classList.add('xuan-satellite-map');
   xuanSyncGeoLabels();xuanUpdateTownLabels();xuanUpdateBasemapControl();
@@ -2168,7 +2171,7 @@ function xuanAddMapControls() {
   const control=L.control({position:'topright'});
   control.onAdd=function(){
     const root=L.DomUtil.create('div','xuan-map-settings-control');
-    root.innerHTML='<div class="xuan-map-control-row"><button type="button" class="xuan-map-settings-trigger" aria-label="地圖設定" title="地圖設定">☷</button><button type="button" class="xuan-map-layers-trigger" aria-label="底圖圖層" title="選擇底圖">▱</button><button type="button" class="xuan-map-metric-trigger" aria-label="觀測項目" title="切換觀測項目">🌡️ 氣溫⌄</button></div><div class="xuan-map-settings-menu"><b>地圖底圖</b><button data-xuan-basemap="標準地圖">標準地圖</button><button data-xuan-basemap="行政區界線">行政區界線白地圖</button><button data-xuan-basemap="衛星影像">衛星影像</button><div class="xuan-current-basemap"></div><button type="button" class="xuan-daily-town-toggle" data-daily-town-wind hidden aria-pressed="false">日最大鄉鎮平均風<i aria-hidden="true"></i></button><button type="button" class="xuan-daily-town-toggle" data-daily-town-gust hidden aria-pressed="false">日最大鄉鎮陣風<i aria-hidden="true"></i></button></div><div class="xuan-map-metric-menu"><b>選擇地圖觀測項目</b><button data-xuan-metric="temperature">🌡️ 氣溫</button><button data-xuan-metric="rain">🌧️ 雨量</button><button data-xuan-metric="feels">🌡️ 體感溫度</button><button data-xuan-metric="humidity">💧 濕度</button><button data-xuan-metric="wind">💨 風速</button><button data-xuan-metric="gust">🌬️ 陣風</button><button data-xuan-metric="aqi">😷 空氣 AQI</button></div>';
+    root.innerHTML='<div class="xuan-map-control-row"><button type="button" class="xuan-map-settings-trigger" aria-label="地圖設定" title="地圖設定">☷</button><button type="button" class="xuan-map-layers-trigger" aria-label="底圖圖層" title="選擇底圖">▱</button><button type="button" class="xuan-map-metric-trigger" aria-label="觀測項目" title="切換觀測項目">🌡️ 氣溫⌄</button></div><div class="xuan-map-settings-menu"><b>地圖底圖</b><button data-xuan-basemap="標準地圖">標準地圖</button><button data-xuan-basemap="純白鄉鎮地圖">純白鄉鎮地圖</button><button data-xuan-basemap="衛星影像">衛星影像</button><div class="xuan-current-basemap"></div><button type="button" class="xuan-daily-town-toggle" data-daily-town-wind hidden aria-pressed="false">日最大鄉鎮平均風<i aria-hidden="true"></i></button><button type="button" class="xuan-daily-town-toggle" data-daily-town-gust hidden aria-pressed="false">日最大鄉鎮陣風<i aria-hidden="true"></i></button></div><div class="xuan-map-metric-menu"><b>選擇地圖觀測項目</b><button data-xuan-metric="temperature">🌡️ 氣溫</button><button data-xuan-metric="rain">🌧️ 雨量</button><button data-xuan-metric="feels">🌡️ 體感溫度</button><button data-xuan-metric="humidity">💧 濕度</button><button data-xuan-metric="wind">💨 風速</button><button data-xuan-metric="gust">🌬️ 陣風</button><button data-xuan-metric="aqi">😷 空氣 AQI</button><button data-xuan-metric="weather-alert">⚠️ 天氣警特報</button></div>';
     L.DomEvent.disableClickPropagation(root);
     const baseMenu=root.querySelector('.xuan-map-settings-menu'),metricMenu=root.querySelector('.xuan-map-metric-menu');
     root.querySelector('[data-daily-town-wind]').addEventListener('click',()=>xuanToggleDailyTownWind('wind'));
@@ -2189,7 +2192,7 @@ function xuanUpdateMetricButtons() {
   document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('active',b.dataset.map===mapMetric));
   document.querySelectorAll('[data-xuan-metric]').forEach(b=>b.classList.toggle('active',b.dataset.xuanMetric===mapMetric));
   const trigger=document.querySelector('.xuan-map-metric-trigger');
-  if(trigger){const names={temperature:'🌡️ 氣溫',rain:'🌧️ 雨量',feels:'🌡️ 體感',humidity:'💧 濕度',wind:'💨 風速',gust:'🌬️ 陣風',aqi:'😷 AQI'};trigger.textContent=(names[mapMetric]||'🌡️ 氣溫')+'⌄'}
+  if(trigger){const names={temperature:'🌡️ 氣溫',rain:'🌧️ 雨量',feels:'🌡️ 體感',humidity:'💧 濕度',wind:'💨 風速',gust:'🌬️ 陣風',aqi:'😷 AQI','weather-alert':'⚠️ 天氣警特報'};trigger.textContent=(names[mapMetric]||'🌡️ 氣溫')+'⌄'}
 }
 
 function initMap() {
@@ -2247,9 +2250,47 @@ function initMap() {
 
 /* 繪製測站 */
 
+let xuanWeatherAlertLayer=null,xuanWeatherAlertsFetchedAt=0,xuanWeatherAlertsLoading=null;
+async function xuanDrawWeatherAlerts(){
+  if(!weatherMap||!stationMarkers)return;
+  stationMarkers.clearLayers();
+  if(!xuanWeatherAlertLayer)xuanWeatherAlertLayer=L.layerGroup().addTo(weatherMap);
+  xuanWeatherAlertLayer.clearLayers();
+  try{
+    if(!xuanWeatherAlertsLoading && Date.now()-xuanWeatherAlertsFetchedAt>5*60*1000){
+      xuanWeatherAlertsLoading=fetch('https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/weather-alerts.json?v='+Date.now(),{cache:'no-store'})
+        .then(r=>{if(!r.ok)throw Error('警特報資料 HTTP '+r.status);return r.json()})
+        .then(data=>{xuanWeatherAlertsFetchedAt=Date.now();return data})
+        .finally(()=>{xuanWeatherAlertsLoading=null});
+    }
+    const payload=xuanWeatherAlertsLoading?await xuanWeatherAlertsLoading:window.xuanWeatherAlertsPayload;
+    if(payload)window.xuanWeatherAlertsPayload=payload;
+    const alerts=Array.isArray(payload?.alerts)?payload.alerts:[];
+    const active=alerts.filter(a=>!a.expires||!Number.isFinite(Date.parse(a.expires))||Date.parse(a.expires)>=Date.now());
+    let count=0;
+    active.forEach(a=>{
+      (Array.isArray(a.centers)?a.centers:[]).forEach(pt=>{
+        if(!Array.isArray(pt)||pt.length<2)return;
+        const lat=Number(pt[0]),lon=Number(pt[1]);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+        const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        L.circleMarker([lat,lon],{radius:9,color:'#a52e2e',weight:2,fillColor:'#ef6258',fillOpacity:.86})
+          .bindPopup('<b>'+esc(a.headline||a.event||'氣象警特報')+'</b><br>影響範圍：'+esc(a.areaDesc||'未提供')+'<br>生效：'+esc(a.onset||'--')+'<br>解除：'+esc(a.expires||'--'))
+          .addTo(xuanWeatherAlertLayer);count++;
+      });
+    });
+    const legend=document.getElementById('xuan-floating-legend');
+    if(legend)legend.innerHTML='<div class="xuan-floating-legend-title">⚠️ 天氣警特報</div><div style="font-size:11px;line-height:1.7;color:#42536a">目前有效 '+active.length+' 件<br>地圖標記 '+count+' 處</div>';
+    const status=document.getElementById('map-status');if(status)status.textContent='中央氣象署天氣警特報｜有效 '+active.length+' 件｜地圖標記 '+count+' 處';
+  }catch(error){
+    console.warn('[Xuan Weather] 天氣警特報圖層載入失敗',error);
+    const legend=document.getElementById('xuan-floating-legend');if(legend)legend.innerHTML='<div class="xuan-floating-legend-title">⚠️ 天氣警特報</div><div style="font-size:11px;color:#a33">警特報資料暫時無法載入</div>';
+  }
+}
+
 function drawMarkers() {
   if (!weatherMap || !stationMarkers) return;
-
+  if(mapMetric==='weather-alert'){xuanDrawWeatherAlerts();return;}
+  if(xuanWeatherAlertLayer&&weatherMap.hasLayer(xuanWeatherAlertLayer))xuanWeatherAlertLayer.clearLayers();
   stationMarkers.clearLayers();
 
   // 氣溫圖層只顯示有正常氣溫讀值的測站；
