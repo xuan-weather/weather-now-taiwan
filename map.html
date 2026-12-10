@@ -3510,7 +3510,7 @@ function getTemperatureRankingRows(){
 function updateTemperatureRankingToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const panel=root.querySelector('.xuan-temp-ranking-toggle'),highLabels=root.querySelector('.xuan-temp-ranking-high-toggle'),lowLabels=root.querySelector('.xuan-temp-ranking-low-toggle');
- [[panel,temperatureRankingVisible,'（平）高低溫前 10 名'],[highLabels,temperatureHighLabelsVisible,'標示高溫前 10 名'],[lowLabels,temperatureLowLabelsVisible,'標示低溫前 10 名']].forEach(([button,active,label])=>{
+ [[panel,temperatureRankingVisible,'平地／山區氣溫排行'],[highLabels,temperatureHighLabelsVisible,'標示高溫前 10 名'],[lowLabels,temperatureLowLabelsVisible,'標示低溫前 10 名']].forEach(([button,active,label])=>{
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
@@ -3522,7 +3522,7 @@ function ensureTemperatureRankingControl(){
  const control=L.control({position:'bottomleft'});
  control.onAdd=function(){
   const root=L.DomUtil.create('section','xuan-temperature-ranking-panel');
-  root.innerHTML='<div class="xuan-temp-rank-head"><strong>測站氣溫排名</strong><button type="button" class="xuan-temp-rank-close" aria-label="關閉排名">×</button></div><div class="xuan-temp-rank-tabs"><button type="button" data-mode="high" class="active">全台高溫 TOP 10</button><button type="button" data-mode="low">平地低溫 TOP 10</button><button type="button" data-mode="mountainLow">山區低溫 TOP 10</button></div><div class="xuan-temp-rank-list">載入測站資料中…</div><div class="xuan-temp-rank-foot">全台高溫不限制海拔；平地／山區低溫以海拔 100 公尺為分界。依各站有效即時觀測時間排序。</div>';
+  root.innerHTML='<div class="xuan-temp-rank-head"><strong>測站氣溫排名</strong><button type="button" class="xuan-temp-rank-close" aria-label="關閉排名">×</button></div><div class="xuan-temp-rank-tabs"><button type="button" data-mode="high" class="active">全台高溫 TOP 10</button><button type="button" data-mode="low">平地低溫 TOP 10</button><button type="button" data-mode="mountainLow">山區低溫 TOP 10</button></div><div class="xuan-temp-rank-list">載入測站資料中…</div>';
   temperatureRankingPanel=root;temperatureRankingList=root.querySelector('.xuan-temp-rank-list');
   L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
   root.querySelectorAll('[data-mode]').forEach(button=>L.DomEvent.on(button,'click',()=>{temperatureRankingMode=button.dataset.mode;updateTemperatureRankingPanel()}));
