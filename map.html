@@ -4094,7 +4094,7 @@ function parseCwaCap(xmlText,kind){
  infos.forEach(info=>{
   const expires=capNodeText(info,'expires');
   if(expires&&Number.isFinite(Date.parse(expires))&&Date.parse(expires)<now)return;
-  const event={kind,event:capNodeText(info,'event'),headline:capNodeText(info,'headline'),description:capNodeText(info,'description'),effective:capNodeText(info,'effective'),onset:capNodeText(info,'onset'),expires,alertColor:'',areas:[]};
+  const event={kind,event:capNodeText(info,'event'),headline:capNodeText(info,'headline'),description:capNodeText(info,'description'),sent:capNodeText(doc,'sent'),effective:capNodeText(info,'effective'),onset:capNodeText(info,'onset'),expires,alertColor:'',areas:[]};
   const parameters=Array.from(info.getElementsByTagNameNS('*','parameter'));
   const param=name=>{const p=parameters.find(x=>capNodeText(x,'valueName')===name);return p?capNodeText(p,'value'):''};
   event.alertColor=param('alert_color')||param('severity_level');
@@ -4143,6 +4143,8 @@ function cwaAlertAreaNameMatch(feature,area){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  if(!county||!town)return false;
+ // 必須同時命中縣市＋鄉鎮，或 CAP 明確列出鄉鎮名稱且縣市代碼相符。
+ // 嚴禁僅因 areaDesc 含「彰化縣」就把彰化縣所有鄉鎮都填色。
  if(text.includes(county+town))return true;
  const tokens=text.split(/[、,，;；|/／\s]+/).filter(Boolean);
  if(!tokens.includes(town))return false;
@@ -4159,8 +4161,9 @@ function cwaAlertAreaNameMatch(feature,area){
   }
   return '';
  }).filter(Boolean);
- return text.includes(county)&&(!countyCodes.length||countyCodes.includes(featureCountyCode)) ||
-        !text.includes(county)&&countyCodes.includes(featureCountyCode);
+ const countyTextMatches=text.includes(county);
+ return (countyTextMatches||countyCodes.includes(featureCountyCode)) &&
+        (!countyCodes.length||countyCodes.includes(featureCountyCode));
 }
 function cwaAlertCountyCode(geocode){
  const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
@@ -4240,11 +4243,7 @@ async function renderWeatherAlerts(){
    if(!townMatches&&!countyMatches)unmatchedAreas.push(area.areaDesc||'（未提供區域名稱）');
   }));
   const drawAlertFill=(feature,color)=>L.geoJSON(feature,{pane:'weatherAlertFillPane',style:{stroke:false,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,interactive:false}}).addTo(weatherAlertLayer);
-  affectedCounties.forEach(item=>{
-   const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
-   if(rain)drawAlertFill(item.feature,'#258de8');
-   if(wind.length)drawAlertFill(item.feature,wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0]);
-  });
+  // 特報地圖以 CAP 明列的鄉鎮為唯一填色單位；不再把縣市層級代碼擴張成整縣填色。
   affectedTowns.forEach(item=>{
    const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
    if(rain)drawAlertFill(item.feature,'#258de8');
@@ -4252,7 +4251,7 @@ async function renderWeatherAlerts(){
   });
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
   const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
-  const latestSent=records.map(r=>r.sent||'').filter(Boolean).sort().at(-1)||'未提供';
+  const latestSent=records.map(r=>r.sent||'').filter(Boolean).sort().at(-1)||records.map(r=>r.effective||'').filter(Boolean).sort().at(-1)||'未提供';
   console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,changhuaMatched:matchedNames.filter(n=>['福興鄉','線西鄉','伸港鄉','鹿港鎮','芳苑鄉','大城鄉'].includes(n)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g)||cwaAlertAreaNameMatch(layer.feature,area))found=true});return found})).map(area=>({areaDesc:area.areaDesc,geocodes:area.geocodes}))});
   const status=$('map-status');
   if(status)status.textContent=weatherAlertTownCount?'氣象署最新 CAP｜更新 '+latestSent+'｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個':'最新 CAP 尚無可對應的有效鄉鎮特報範圍';
