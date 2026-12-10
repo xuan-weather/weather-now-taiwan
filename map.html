@@ -2732,7 +2732,7 @@ async function refreshRadarEchoLayer(force=false){
  }).finally(()=>{radarEchoLoading=null});
  return radarEchoLoading;
 }
-let baseLayers={},activeBaseLayer='衛星影像',townshipBoundaryLayer=null,townshipLabelDataLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null,townshipTemperatureLayer=null,townshipTemperatureEnabled=false,townshipDailyWindLayer=null,windLevelLabelLayer=null,dailyWindLevelValues=null,dailyWindData=null,dailyWindDataFetchedAt=0,dailyTownWindEnabled=false,dailyTownGustEnabled=false,recentTownWindEnabled=false,recentTownGustEnabled=false,realtimeTownWindEnabled=false,realtimeTownGustEnabled=false,townshipRecentWindLayer=null,townshipRealtimeWindLayer=null,beaufortLevelEnabled=false,dailyTownWindDotsVisible=true,dailyTownGustDotsVisible=true,stationDotsVisible=true,mainStationsVisible=false,mainStationMarkers=[],continuousTemperatureEnabled=true,continuousTemperatureLayer=null,continuousTemperatureBoundaryLayer=null,continuousTemperatureRenderToken=0,continuousTemperatureMaskPixels=null,continuousTemperatureMaskKey="",continuousTemperatureImageUrl=null,continuousTemperatureDataKey="",continuousAqiEnabled=false,continuousAqiLayer=null,continuousAqiRenderToken=0,continuousAqiImageUrl=null,continuousAqiDataKey="";
+let baseLayers={},activeBaseLayer='衛星影像',townshipBoundaryLayer=null,townshipLabelDataLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null,townshipTemperatureLayer=null,townshipTemperatureEnabled=false,townshipDailyWindLayer=null,windLevelLabelLayer=null,dailyWindLevelValues=null,dailyWindData=null,dailyWindDataFetchedAt=0,dailyTownWindEnabled=false,dailyTownGustEnabled=false,recentTownWindEnabled=false,recentTownGustEnabled=false,realtimeTownWindEnabled=false,realtimeTownGustEnabled=false,townshipRecentWindLayer=null,townshipRealtimeWindLayer=null,beaufortLevelEnabled=false,dailyTownWindDotsVisible=true,dailyTownGustDotsVisible=true,stationDotsVisible=true,mainStationsVisible=false,mainStationMarkers=[],continuousTemperatureEnabled=true,continuousTemperatureLayer=null,continuousTemperatureBoundaryLayer=null,continuousTemperatureCountyBoundaryLayer=null,continuousTemperatureRenderToken=0,continuousTemperatureMaskPixels=null,continuousTemperatureMaskKey="",continuousTemperatureImageUrl=null,continuousTemperatureDataKey="",continuousAqiEnabled=false,continuousAqiLayer=null,continuousAqiRenderToken=0,continuousAqiImageUrl=null,continuousAqiDataKey="";
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
@@ -3490,16 +3490,27 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
  continuousTemperatureLayer=L.imageOverlay(continuousTemperatureImageUrl,[[south,west],[north,east]],{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
  continuousTemperatureLayer.addTo(map);
- // 僅在氣溫連續分佈圖啟用時，加強鄉鎮市區界線；不修改其他地圖模式的既有界線樣式。
+ // 僅在氣溫連續分佈圖啟用時，使用白色鄉鎮界線及較粗縣市界線；不修改其他地圖模式。
  if(!map.getPane('temperatureContinuousBoundaryPane'))map.createPane('temperatureContinuousBoundaryPane');
  const boundaryPane=map.getPane('temperatureContinuousBoundaryPane');
- boundaryPane.style.setProperty('z-index','405','important');
+ boundaryPane.style.setProperty('z-index','395','important');
  boundaryPane.style.setProperty('pointer-events','none','important');
- const boundaryStyle={color:'#C8D3DB',opacity:.36,weight:.8,fill:false,fillOpacity:0,interactive:false,lineCap:'round',lineJoin:'round'};
+ const boundaryStyle={color:'#FFFFFF',opacity:.78,weight:.75,fill:false,fillOpacity:0,interactive:false,lineCap:'round',lineJoin:'round'};
  if(!continuousTemperatureBoundaryLayer)continuousTemperatureBoundaryLayer=L.geoJSON(geojson,{pane:'temperatureContinuousBoundaryPane',style:boundaryStyle,interactive:false});
  else continuousTemperatureBoundaryLayer.setStyle(boundaryStyle);
  if(map.hasLayer(continuousTemperatureBoundaryLayer))map.removeLayer(continuousTemperatureBoundaryLayer);
  continuousTemperatureBoundaryLayer.addTo(map);
+ if(!map.getPane('temperatureContinuousCountyBoundaryPane'))map.createPane('temperatureContinuousCountyBoundaryPane');
+ const countyPane=map.getPane('temperatureContinuousCountyBoundaryPane');
+ countyPane.style.setProperty('z-index','396','important');
+ countyPane.style.setProperty('pointer-events','none','important');
+ if(!countyGeoJsonPromise)countyGeoJsonPromise=fetch('https://geo.maderaojen.me/datasets/tw-counties/releases/v1/2026-08-07.1/data.geojson',{mode:'cors'}).then(response=>{if(!response.ok)throw Error('縣市界線圖資 HTTP '+response.status);return response.json()});
+ const countyData=await countyGeoJsonPromise;
+ const countyStyle={color:'#FFFFFF',opacity:.98,weight:1.65,fill:false,fillOpacity:0,interactive:false,lineCap:'round',lineJoin:'round'};
+ if(!continuousTemperatureCountyBoundaryLayer)continuousTemperatureCountyBoundaryLayer=L.geoJSON(countyData,{pane:'temperatureContinuousCountyBoundaryPane',style:countyStyle,interactive:false});
+ else continuousTemperatureCountyBoundaryLayer.setStyle(countyStyle);
+ if(map.hasLayer(continuousTemperatureCountyBoundaryLayer))map.removeLayer(continuousTemperatureCountyBoundaryLayer);
+ continuousTemperatureCountyBoundaryLayer.addTo(map);
  const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜全行政區遮罩、加強鄉鎮界線及普通克利金內插完成 · '+samples.length+' 個有效測站';
 }
 async function refreshContinuousTemperatureLayer(){
@@ -3507,6 +3518,7 @@ async function refreshContinuousTemperatureLayer(){
  if(!map||!continuousTemperatureEnabled||mapMetric!=='temperature'){
   if(continuousTemperatureLayer&&map?.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
   if(continuousTemperatureBoundaryLayer&&map?.hasLayer(continuousTemperatureBoundaryLayer))map.removeLayer(continuousTemperatureBoundaryLayer);
+  if(continuousTemperatureCountyBoundaryLayer&&map?.hasLayer(continuousTemperatureCountyBoundaryLayer))map.removeLayer(continuousTemperatureCountyBoundaryLayer);
   return;
  }
  const status=$('map-status');if(status)status.textContent='正在計算氣溫連續分佈圖…';
@@ -3530,6 +3542,7 @@ function toggleContinuousTemperature(){
  }else{
   if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
   if(continuousTemperatureBoundaryLayer&&map.hasLayer(continuousTemperatureBoundaryLayer))map.removeLayer(continuousTemperatureBoundaryLayer);
+  if(continuousTemperatureCountyBoundaryLayer&&map.hasLayer(continuousTemperatureCountyBoundaryLayer))map.removeLayer(continuousTemperatureCountyBoundaryLayer);
   const status=$('map-status');if(status)status.textContent='已關閉氣溫連續分佈圖';
  }
  updateContinuousTemperatureToggle();
