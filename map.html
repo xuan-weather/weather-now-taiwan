@@ -4302,7 +4302,6 @@ function updateCwaAlertLegendVisibility(){
    const hasWind=cwaStrongWindAlertEnabled&&cwaAlertLegendRecords.some(record=>record.kind==='strongWind');
    if(hasWind)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind" aria-hidden="true"></span><span>強風特報（黃色）</span></div>');
    const rainRecords=cwaHeavyRainAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='heavyRain'):[];
-   if(cwaAlertHasDoubleTown&&hasWind&&rainRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch double" aria-hidden="true"></span><span>雙重特報</span></div>');
    const rainLevels=[
     {rank:1,cls:'rain',label:'大雨特報（藍色）'},
     {rank:2,cls:'rain-torrential',label:'豪雨特報（橙色）'},
@@ -4314,6 +4313,7 @@ function updateCwaAlertLegendVisibility(){
      rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch '+level.cls+'" aria-hidden="true"></span><span>'+level.label+'</span></div>');
     }
    });
+   if(cwaAlertHasDoubleTown&&hasWind&&rainRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch double" aria-hidden="true"></span><span>雙重特報</span></div>');
    legend.innerHTML='<div class="cwa-alert-legend-title">天氣警特報圖例</div>'+rows.join('');
   }
  }
