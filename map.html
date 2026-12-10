@@ -4202,10 +4202,25 @@ async function loadCwaAlertCaps(){
  const records=[];
  results.forEach((result,index)=>{
   if(result.status==='fulfilled')records.push(...result.value);
-  else console.warn('[Xuan Weather] CWA '+entries[index][0]+' 特報載入失敗',result.reason);
+  else console.warn('[Xuan Weather] CWA '+entries[index][0]+' CAP 特報載入失敗',result.reason);
  });
  if(!results.some(x=>x.status==='fulfilled'))throw Error('中央氣象署強風／大雨 CAP 資料均無法讀取');
- return records;
+ // 同一類特報只採用氣象署 sent 時間最新的一版。
+ // CAP 舊版即使 expires 尚未到期，也不能與新版範圍聯集，否則已從最新公告移除的鄉鎮仍會殘留填色。
+ const latestSentByKind=new Map();
+ records.forEach(record=>{
+  const sent=String(record.sent||record.effective||'');
+  if(!sent)return;
+  const previous=latestSentByKind.get(record.kind)||'';
+  if(sent>previous)latestSentByKind.set(record.kind,sent);
+ });
+ const latestRecords=records.filter(record=>{
+  const latest=latestSentByKind.get(record.kind);
+  const sent=String(record.sent||record.effective||'');
+  return !latest||sent===latest;
+ });
+ console.info('[Xuan Weather] CAP 最新版本篩選',Object.fromEntries(latestSentByKind));
+ return latestRecords;
 }
 async function renderWeatherAlerts(){
  if(!map)return;
