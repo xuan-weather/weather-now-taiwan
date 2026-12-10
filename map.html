@@ -4108,27 +4108,36 @@ function parseCwaCap(xmlText,kind){
 }
 function cwaAlertCodeMatch(feature,geocode){
  const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
- if(!/^\d+$/.test(code))return false;
+ if(!/^\\d+$/.test(code))return false;
  const props=feature?.properties||{},keys=Object.keys(props),countyKey=keys.find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k)),townKey=keys.find(k=>/^(TOWNCODE|TOWN_CODE)$/i.test(k));
  const county=String(countyKey?props[countyKey]||'':'').trim(),townRaw=String(townKey?props[townKey]||'':'').trim(),town=townRaw.length===8?townRaw.slice(5):townRaw.padStart(3,'0');
  if(valueName==='Taiwan_Geocode_112'){
-  if(code.length!==8)return false;
-  return code.slice(5)==='000'?county===code.slice(0,5):county===code.slice(0,5)&&town===code.slice(5,8);
+  if(code.length!==8||code.slice(5)==='000')return false;
+  return county===code.slice(0,5)&&town===code.slice(5,8);
  }
- if(valueName==='Taiwan_Geocode_103'){
-  if(code.length<=2)return county===code.padStart(2,'0')+'000';
-  if(code.length===5)return county===code;
-  if(code.length===7){
-   const municipalCounty=code.slice(0,2)+'000',isMunicipal=county===municipalCounty;
-   const townCode=isMunicipal?String(Number(code.slice(2,5))).padStart(3,'0'):code.slice(5).padStart(3,'0');
-   return county===(isMunicipal?municipalCounty:code.slice(0,5))&&town===townCode;
-  }
+ if(valueName==='Taiwan_Geocode_103'&&code.length===7){
+  const municipalCounty=code.slice(0,2)+'000',isMunicipal=county===municipalCounty;
+  const townCode=isMunicipal?String(Number(code.slice(2,5))).padStart(3,'0'):code.slice(5).padStart(3,'0');
+  return county===(isMunicipal?municipalCounty:code.slice(0,5))&&town===townCode;
  }
- if(code.length===8)return county===code.slice(0,5)&&(code.slice(5)==='000'||town===code.slice(5,8));
- if(code.length===5)return county===code;
+ if(!valueName&&code.length===8&&code.slice(5)!=='000')return county===code.slice(0,5)&&town===code.slice(5,8);
  return false;
 }
-function cwaAlertOutlineColor(record){
+function cwaAlertCountyCode(geocode){
+ const code=String(geocode?.value||'').trim(),valueName=String(geocode?.valueName||'');
+ if(!/^\\d+$/.test(code))return '';
+ if(valueName==='Taiwan_Geocode_103'){
+  if(code.length<=2)return code.padStart(2,'0')+'000';
+  if(code.length===5)return code;
+ }
+ if(valueName==='Taiwan_Geocode_112'&&code.length===8&&code.slice(5)==='000')return code.slice(0,5);
+ if(!valueName&&code.length===5)return code;
+ return '';
+}
+function cwaAlertCountyMatch(feature,geocode){
+ const props=feature?.properties||{},keys=Object.keys(props),key=keys.find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k));
+ return !!key&&String(props[key]||'').trim()===cwaAlertCountyCode(geocode)&&!!cwaAlertCountyCode(geocode);
+}function cwaAlertOutlineColor(record){
  if(record.kind==='heavyRain')return '#258de8';
  const c=String(record.alertColor||'');
  if(c.includes('紅')||c.toLowerCase().includes('red'))return '#e0443e';
@@ -4164,27 +4173,36 @@ async function renderWeatherAlerts(){
  try{
   await showTownshipBoundaries(activeBaseLayer==='衛星影像'?'satellite':'boundary');
   if(!weatherAlertLoading)weatherAlertLoading=loadCwaAlertCaps().finally(()=>{weatherAlertLoading=null});
-  const records=await weatherAlertLoading,source=townshipBoundaryLayer;
-  if(!source)throw Error('鄉鎮市區界線尚未載入');
-  const affected=new Map();
+  const records=await weatherAlertLoading,townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
+  if(!townSource||!countySource)throw Error('行政區界線尚未載入');
+  const affectedTowns=new Map(),affectedCounties=new Map();
   records.forEach(record=>record.areas.forEach(area=>area.geocodes.forEach(geocode=>{
-   source.eachLayer(layer=>{
+   townSource.eachLayer(layer=>{
     if(!cwaAlertCodeMatch(layer.feature,geocode))return;
     const p=layer.feature?.properties||{},county=String(p.COUNTYCODE||p.COUNTY_CODE||''),town=String(p.TOWNCODE||p.TOWN_CODE||''),key=county+'|'+town;
-    if(!affected.has(key))affected.set(key,{feature:layer.feature,records:[]});
-    affected.get(key).records.push(record);
+    if(!affectedTowns.has(key))affectedTowns.set(key,{feature:layer.feature,records:[]});
+    affectedTowns.get(key).records.push(record);
+   });
+   const countyCode=cwaAlertCountyCode(geocode);
+   if(countyCode)countySource.eachLayer(layer=>{
+    if(!cwaAlertCountyMatch(layer.feature,geocode))return;
+    if(!affectedCounties.has(countyCode))affectedCounties.set(countyCode,{feature:layer.feature,records:[]});
+    affectedCounties.get(countyCode).records.push(record);
    });
   })));
-  affected.forEach(item=>{
+  const drawOutline=(feature,color,weight,dash)=>L.geoJSON(feature,{pane:'weatherAlertOutlinePane',style:{color,weight,opacity:1,fillColor:color,fillOpacity:0,interactive:false,dashArray:dash||null}}).addTo(weatherAlertLayer);
+  affectedCounties.forEach(item=>{
    const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
-   if(rain)L.geoJSON(item.feature,{pane:'weatherAlertOutlinePane',style:{color:'#258de8',weight:3.2,opacity:1,fillColor:'#258de8',fillOpacity:0,interactive:false}}).addTo(weatherAlertLayer);
-   if(wind.length){
-    const color=wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0];
-    L.geoJSON(item.feature,{pane:'weatherAlertOutlinePane',style:{color,weight:3.4,opacity:1,fillColor:color,fillOpacity:0,interactive:false,dashArray:'7 3'}}).addTo(weatherAlertLayer);
-   }
+   if(rain)drawOutline(item.feature,'#258de8',3.4,'');
+   if(wind.length)drawOutline(item.feature,wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0],3.5,'7 3');
   });
-  weatherAlertTownCount=affected.size;
-  const status=$('map-status');if(status)status.textContent='中央氣象署官方 CAP｜強風／大雨特報｜影響鄉鎮 '+weatherAlertTownCount+' 個';
+  affectedTowns.forEach(item=>{
+   const rain=item.records.some(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
+   if(rain)drawOutline(item.feature,'#258de8',3.2,'');
+   if(wind.length)drawOutline(item.feature,wind.map(cwaAlertOutlineColor).sort((a,b)=>a.localeCompare(b))[0],3.4,'7 3');
+  });
+  weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
+  const status=$('map-status');if(status)status.textContent='中央氣象署官方 CAP｜強風／大雨特報｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個';
   const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署 W-C0033-006（陸上強風）、W-C0033-003（豪大雨）';
  }catch(error){
   console.warn('[Xuan Weather] 天氣警特報載入失敗',error);
