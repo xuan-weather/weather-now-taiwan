@@ -2354,7 +2354,7 @@ async function startAutomaticSync(){
  }
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
-let radarEchoLayer=null,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
+let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null;
 const CWA_RADAR_TIMES_URLS=[
  'https://api.core.exptech.dev/api/v2/tiles/radar/list',
@@ -2387,16 +2387,65 @@ async function fetchLatestRadarTimes(){
  throw lastError||Error('所有雷達時間清單節點均無法連線');
 }
 function radarTileUrl(host,time){return host+CWA_RADAR_TILE_PATH.replace('{time}',String(time))}
+function createRadarEchoTileLayer(timestamp,hostIndex){
+ const layer=L.tileLayer(radarTileUrl(CWA_RADAR_TILE_HOSTS[hostIndex],timestamp),{
+  minZoom:3,maxNativeZoom:12,maxZoom:19,opacity:radarEchoLayer?0:.94,pane:'radarEchoPane',
+  bounds:CWA_RADAR_ECHO_BOUNDS,noWrap:true,updateWhenIdle:false,updateWhenZooming:false,keepBuffer:8,updateInterval:100,
+  attribution:'資料來源：中央氣象署、ExpTech Studio（exptech.dev）'
+ });
+ let loadedTiles=0,failedTiles=0;
+ layer.on('tileload',()=>{loadedTiles++;});
+ layer.on('tileerror',()=>{
+  if(layer!==radarEchoPendingLayer)return;
+  failedTiles++;
+  if(failedTiles>=4){
+   if(hostIndex<CWA_RADAR_TILE_HOSTS.length-1){
+    if(map.hasLayer(layer))map.removeLayer(layer);
+    radarEchoPendingLayer=null;radarEchoPendingTime=null;
+    startRadarEchoLayerSwap(timestamp,hostIndex+1);
+   }else if(!radarEchoLayer){
+    const status=document.getElementById('map-status');
+    if(status&&mapMetric==='radar')status.textContent='雷達圖磚暫時無法連線，等待自動重試…';
+   }
+  }
+ });
+ layer.once('load',()=>{
+  if(layer!==radarEchoPendingLayer||radarEchoPendingTime!==timestamp)return;
+  if(loadedTiles<1){
+   if(hostIndex<CWA_RADAR_TILE_HOSTS.length-1){
+    if(map.hasLayer(layer))map.removeLayer(layer);
+    radarEchoPendingLayer=null;radarEchoPendingTime=null;
+    startRadarEchoLayerSwap(timestamp,hostIndex+1);
+   }
+   return;
+  }
+  const previous=radarEchoLayer;
+  layer.setOpacity(.94);layer.bringToFront();
+  radarEchoLayer=layer;radarEchoCurrentTime=timestamp;radarEchoTileHostIndex=hostIndex;radarEchoLastRefresh=Date.now();
+  radarEchoPendingLayer=null;radarEchoPendingTime=null;
+  if(previous&&previous!==layer&&map.hasLayer(previous))map.removeLayer(previous);
+  const observedAt=formatRadarTimelineTime(timestamp);
+  const status=document.getElementById('map-status');
+  if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜0～65 dBZ｜觀測時間 '+observedAt;
+  const dataTime=document.getElementById('map-data-time');
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜觀測時間 '+observedAt;
+ });
+ return layer;
+}
+function startRadarEchoLayerSwap(timestamp,hostIndex=radarEchoTileHostIndex){
+ if(!map||!timestamp)return;
+ if(radarEchoPendingLayer&&radarEchoPendingTime===timestamp&&radarEchoPendingHostIndex===hostIndex)return;
+ if(radarEchoPendingLayer&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);
+ radarEchoPendingLayer=null;radarEchoPendingTime=timestamp;radarEchoPendingHostIndex=hostIndex;
+ const candidate=createRadarEchoTileLayer(timestamp,hostIndex);
+ radarEchoPendingLayer=candidate;candidate.addTo(map);
+ if(radarEchoLayer&&map.hasLayer(radarEchoLayer))radarEchoLayer.bringToFront();
+}
 function switchRadarTileHost(){
- if(!radarEchoLayer||radarEchoTileHostIndex>=CWA_RADAR_TILE_HOSTS.length-1)return false;
- radarEchoTileHostIndex++;
- radarEchoTileErrorCount=0;
- const url=radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],radarEchoCurrentTime);
- console.warn('[Xuan Weather] 雷達圖磚節點切換至備援',CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex]);
- radarEchoLayer.setUrl(url,true);radarEchoLayer.redraw();radarEchoLayer.bringToFront();
- const status=document.getElementById('map-status');
- if(status&&mapMetric==='radar')status.textContent='雷達回波主要節點連線異常，已切換備援節點…';
- return true;
+ const timestamp=radarEchoPendingTime||radarEchoSelectedTime||radarEchoCurrentTime;
+ const hostIndex=radarEchoPendingLayer?radarEchoPendingHostIndex:radarEchoTileHostIndex;
+ if(!timestamp||hostIndex>=CWA_RADAR_TILE_HOSTS.length-1)return false;
+ startRadarEchoLayerSwap(timestamp,hostIndex+1);return true;
 }
 function formatRadarTimelineTime(timestamp){
  if(!timestamp)return '--:--';
@@ -2433,20 +2482,19 @@ function updateRadarTimelineControl(){
 }
 function applyRadarEchoFrame(timestamp,liveMode=false){
  if(!map||mapMetric!=='radar'||!timestamp)return;
- radarEchoSelectedTime=timestamp;radarEchoLiveMode=!!liveMode;
- if(!radarEchoLayer){refreshRadarEchoLayer(true);updateRadarTimelineControl();return}
- radarEchoTileErrorCount=0;
- if(radarEchoCurrentTime!==timestamp){
-  radarEchoLayer.setUrl(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],timestamp),true);radarEchoLayer.redraw();
-  radarEchoCurrentTime=timestamp;
+ radarEchoSelectedTime=timestamp;radarEchoLiveMode=!!liveMode;radarEchoTileErrorCount=0;
+ if(radarEchoCurrentTime===timestamp&&radarEchoLayer){
+  if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
+  radarEchoLayer.bringToFront();
+ }else{
+  if(radarEchoLayer&&!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
+  startRadarEchoLayerSwap(timestamp,radarEchoTileHostIndex);
  }
- if(!map.hasLayer(radarEchoLayer)){radarEchoLayer.addTo(map);radarEchoLayer.redraw();}
- radarEchoLayer.bringToFront();
  const observedAt=formatRadarTimelineTime(timestamp);
  const status=document.getElementById('map-status');
- if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜0～65 dBZ｜'+observedAt;
+ if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜載入 '+observedAt+'（保留上一張回波直到新影像完成）';
  const dataTime=document.getElementById('map-data-time');
- if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜觀測時間 '+observedAt;
+ if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜選取時間 '+observedAt;
  updateRadarTimelineControl();
 }
 function selectRadarTimelineIndex(index){
@@ -2481,59 +2529,30 @@ async function refreshRadarEchoLayer(force=false){
  if(!map)return;
  if(mapMetric!=='radar'){
   if(radarEchoLayer&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);
-  return;
+  if(radarEchoPendingLayer&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);
+  radarEchoPendingLayer=null;radarEchoPendingTime=null;return;
  }
  if(radarEchoLoading)return radarEchoLoading;
  const now=Date.now();
  if(!force&&radarEchoLayer&&radarEchoCurrentTime&&now-radarEchoLastRefresh<5*60*1000){
   if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
-  return;
+  radarEchoLayer.bringToFront();return;
  }
  radarEchoLoading=(async()=>{
   const times=await fetchLatestRadarTimes();
-  radarEchoAvailableTimes=times;
-  radarEchoWindowTimes=times.slice(-7);
+  radarEchoAvailableTimes=times;radarEchoWindowTimes=times.slice(-7);
   const latest=times[times.length-1];
   let targetTime=radarEchoLiveMode?latest:radarEchoSelectedTime;
   if(!targetTime||!times.includes(targetTime)){targetTime=latest;radarEchoLiveMode=true}
   radarEchoSelectedTime=targetTime;updateRadarTimelineControl();
-  if(!radarEchoLayer){
-   radarEchoTileHostIndex=0;radarEchoTileErrorCount=0;
-   radarEchoLayer=L.tileLayer(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],targetTime),{
-    minZoom:3,maxNativeZoom:12,maxZoom:19,opacity:.94,pane:'radarEchoPane',
-    bounds:CWA_RADAR_ECHO_BOUNDS,noWrap:true,updateWhenIdle:false,updateWhenZooming:true,keepBuffer:6,updateInterval:100,
-    attribution:'資料來源：中央氣象署、ExpTech Studio（exptech.dev）'
-   });
-   radarEchoLayer.on('tileerror',event=>{
-    const currentPrefix=radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],radarEchoCurrentTime);
-    const failedUrl=event&&event.tile&&event.tile.src;
-    if(failedUrl&&!failedUrl.startsWith(currentPrefix))return;
-    radarEchoTileErrorCount++;
-    if(radarEchoTileErrorCount>=6&&!switchRadarTileHost()){
-     const status=document.getElementById('map-status');
-     if(status&&mapMetric==='radar')status.textContent='雷達圖磚暫時無法連線，正在等待自動重試…';
-    }
-   });
-   radarEchoLayer.on('tileload',()=>{radarEchoTileErrorCount=0});
-   radarEchoLayer.addTo(map);
-  }else{
-   if(radarEchoCurrentTime!==targetTime){
-    radarEchoTileErrorCount=0;
-    radarEchoLayer.setUrl(radarTileUrl(CWA_RADAR_TILE_HOSTS[radarEchoTileHostIndex],targetTime),true);radarEchoLayer.redraw();
-   }
-   if(!map.hasLayer(radarEchoLayer)){radarEchoLayer.addTo(map);radarEchoLayer.redraw();}
-   radarEchoLayer.bringToFront();
-  }
-  radarEchoCurrentTime=targetTime;radarEchoLastRefresh=Date.now();
-  const observedAt=formatRadarTimelineTime(targetTime);updateRadarTimelineControl();
-  const status=document.getElementById('map-status');
-  if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜0～65 dBZ｜觀測時間 '+observedAt;
-  const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署、ExpTech Studio｜觀測時間 '+observedAt;
+  if(radarEchoCurrentTime===targetTime&&radarEchoLayer){
+   if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);
+   radarEchoLayer.bringToFront();radarEchoLastRefresh=Date.now();
+  }else applyRadarEchoFrame(targetTime,radarEchoLiveMode);
  })().catch(error=>{
   console.warn('[Xuan Weather] 雷達回波載入失敗',error);
   const status=document.getElementById('map-status');
-  if(status&&mapMetric==='radar')status.textContent='雷達回波暫時無法載入，系統將自動重試：'+(error?.message||'未知錯誤');
+  if(status&&mapMetric==='radar')status.textContent='雷達回波時間資料暫時無法載入，保留目前已顯示影像：'+(error?.message||'未知錯誤');
  }).finally(()=>{radarEchoLoading=null});
  return radarEchoLoading;
 }
@@ -3992,7 +4011,7 @@ async function loadStationAqi(){
 async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  mapMetric=metric;
- if(metric!=='radar'&&radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);
+ if(metric!=='radar'){if(radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);if(radarEchoPendingLayer&&map&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);radarEchoPendingLayer=null;radarEchoPendingTime=null;}
  if(metric!=='radar'&&radarTimelineControl)radarTimelineControl.classList.remove('is-visible');
  // 切換至風速／陣風時，預設恢復各自的測站圓點；使用者仍可在設定中手動關閉。
  if(metric==='wind')dailyTownWindDotsVisible=true;
