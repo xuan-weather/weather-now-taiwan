@@ -3504,7 +3504,7 @@ function getTemperatureRankingRows(){
 function updateTemperatureRankingToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const panel=root.querySelector('.xuan-temp-ranking-toggle'),highLabels=root.querySelector('.xuan-temp-ranking-high-toggle'),lowLabels=root.querySelector('.xuan-temp-ranking-low-toggle');
- [[panel,temperatureRankingVisible,'平地高低溫前 10 名'],[highLabels,temperatureHighLabelsVisible,'地圖標示高溫前 10 名'],[lowLabels,temperatureLowLabelsVisible,'地圖標示低溫前 10 名']].forEach(([button,active,label])=>{
+ [[panel,temperatureRankingVisible,'平地高低溫前 10 名'],[highLabels,temperatureHighLabelsVisible,'標示高溫前 10 名'],[lowLabels,temperatureLowLabelsVisible,'標示低溫前 10 名']].forEach(([button,active,label])=>{
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
