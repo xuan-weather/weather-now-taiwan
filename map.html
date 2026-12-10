@@ -2818,7 +2818,7 @@ function townshipDailyWindStyle(feature,values){
  const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE)$/i)||'').trim();
  const codeValue=countyCode&&townCode?values.get('CODE|'+countyCode+'|'+townCode):undefined;
  const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
- if(!Number.isFinite(value))return {fillColor:'#ffffff',fillOpacity:.78,color:'transparent',opacity:0,weight:0,interactive:false};
+ if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
 async function refreshTownshipDailyWindLayer(){
@@ -3890,14 +3890,15 @@ function updateMapMetricLegend(){
    ['3級','3.4–5.4'],['2級','1.6–3.3'],['1級','0.3–1.5'],['0級','<0.3']
   ];
   gradient.innerHTML='';
+   const legendColors=[...CWA_WIND_COLOR_LEVELS,'#E5E7EB'];
    const blockStops=[];
-   CWA_WIND_COLOR_LEVELS.forEach((color,index)=>{
-    const start=(index/CWA_WIND_COLOR_LEVELS.length*100).toFixed(4)+'%';
-    const end=((index+1)/CWA_WIND_COLOR_LEVELS.length*100).toFixed(4)+'%';
+   legendColors.forEach((color,index)=>{
+    const start=(index/legendColors.length*100).toFixed(4)+'%';
+    const end=((index+1)/legendColors.length*100).toFixed(4)+'%';
     blockStops.push(color+' '+start,color+' '+end);
    });
    gradient.style.background='linear-gradient(to top,'+blockStops.join(',')+')';
-   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/^</,'<span class="wind-legend-less-than">&lt;</span>')+'</span></div>').join('');
+   labels.innerHTML='<div class="wind-legend-row"><strong>無資料</strong><span>No Data</span></div>'+rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/^</,'<span class="wind-legend-less-than">&lt;</span>')+'</span></div>').join('');
  }else{
   gradient.innerHTML='';
   if(mapMetric==='rain'){
