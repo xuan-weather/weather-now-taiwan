@@ -3516,6 +3516,9 @@ function toggleContinuousRain(){continuousRainEnabled=!continuousRainEnabled;con
 function updateContinuousTemperatureToggle(){
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-continuous-temp-toggle');
  if(!button)return;
+ // 以實際地圖圖層作為顯示狀態的校正依據，避免影像已顯示但開關仍為關閉。
+ const layerVisible=!!(continuousTemperatureLayer&&map&&map.hasLayer(continuousTemperatureLayer));
+ if(layerVisible)continuousTemperatureEnabled=true;
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(continuousTemperatureEnabled));
  applyLayerToggleOutline(button,continuousTemperatureEnabled);
@@ -3671,6 +3674,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
  continuousTemperatureLayer=L.imageOverlay(continuousTemperatureImageUrl,[[south,west],[north,east]],{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
  continuousTemperatureLayer.addTo(map);
+ updateContinuousTemperatureToggle();
  const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜全行政區遮罩及普通克利金內插完成 · '+samples.length+' 個有效測站';
 }
 async function refreshContinuousTemperatureLayer(){
