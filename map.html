@@ -2617,22 +2617,30 @@ async function loadRadarCardCaptureLibrary(){if(window.html2canvas)return window
 async function downloadRadarEchoCard(button,note){
  if(!map||mapMetric!=='radar'){if(note)note.textContent='請先切換至雷達回波圖層';return}
  const timestamp=radarEchoSelectedTime||radarEchoCurrentTime;if(!timestamp){if(note)note.textContent='雷達影像尚未載入，請稍後再試';return}
- const original=button?button.textContent:'';if(button){button.disabled=true;button.textContent='正在製作高清圖卡…'}if(note)note.textContent='正在擷取目前地圖，請稍候…';
+ const original=button?button.textContent:'';if(button){button.disabled=true;button.textContent='正在製作社群圖卡…'}if(note)note.textContent='正在擷取雷達影像並排版，請稍候…';
  try{
-  const capture=await loadRadarCardCaptureLibrary(),scale=3,mapNode=map.getContainer();
-  const shot=await capture(mapNode,{scale,useCORS:true,allowTaint:false,backgroundColor:'#0a1a2a',logging:false,imageTimeout:20000,ignoreElements:el=>el.classList&&(el.classList.contains('leaflet-control')||el.classList.contains('leaflet-control-container'))});
-  const headerH=42*scale,footerH=58*scale,pad=16*scale,out=document.createElement('canvas');out.width=shot.width;out.height=shot.height+headerH+footerH;
-  const ctx=out.getContext('2d');ctx.fillStyle='#081a2a';ctx.fillRect(0,0,out.width,out.height);ctx.fillStyle='#102c43';ctx.fillRect(0,0,out.width,headerH);ctx.drawImage(shot,0,headerH);
-  ctx.fillStyle='#f1f8fc';ctx.font='700 '+15*scale+'px "Noto Sans TC",sans-serif';ctx.textBaseline='middle';ctx.fillText('XUAN WEATHER｜台灣雷達回波',pad,headerH/2);
-  ctx.textAlign='right';ctx.fillStyle=radarEchoLiveMode?'#79e0b2':'#ffd27a';ctx.font='600 '+10*scale+'px "Noto Sans TC",sans-serif';ctx.fillText((radarEchoLiveMode?'LIVE｜':'歷史回放｜')+formatRadarTimelineTime(timestamp),out.width-pad,headerH/2);
-  const fy=headerH+shot.height;ctx.fillStyle='#0c2235';ctx.fillRect(0,fy,out.width,footerH);ctx.textAlign='left';ctx.fillStyle='#c7d9e5';ctx.font='600 '+9*scale+'px "Noto Sans TC",sans-serif';ctx.fillText('雷達回波強度（dBZ）',pad,fy+13*scale);
-  const gx=pad,gy=fy+25*scale,gw=Math.min(out.width-pad*2,340*scale),gh=7*scale,grad=ctx.createLinearGradient(gx,0,gx+gw,0);
-  [['#00ffff',0],['#0000ff',.215],['#00ff00',.23],['#009600',.38],['#ffff00',.46],['#ffc800',.54],['#ff1800',.68],['#960000',.82],['#ea00cc',.91],['#ff00ff',.93],['#9600ff',1]].forEach(v=>grad.addColorStop(v[1],v[0]));
-  ctx.fillStyle=grad;ctx.fillRect(gx,gy,gw,gh);ctx.fillStyle='#d2e0e9';ctx.font='500 '+8*scale+'px "DM Sans",sans-serif';ctx.textAlign='left';[0,10,20,30,40,50,60,65].forEach((v,i)=>ctx.fillText(String(v),gx+gw*i/7,fy+48*scale));
-  ctx.textAlign='right';ctx.fillStyle='#91aabd';ctx.font='400 '+7*scale+'px "Noto Sans TC",sans-serif';ctx.fillText('資料來源：中央氣象署雷達整合回波／ExpTech Studio',out.width-pad,fy+48*scale);
-  const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 圖片產生失敗');
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='XuanWeather_雷達回波_'+String(timestamp)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);if(note)note.textContent='已產生 3× 高清 PNG 圖卡';
- }catch(error){console.error('[Xuan Weather] 雷達圖卡匯出失敗',error);if(note)note.textContent='匯出失敗：部分地圖圖磚可能不允許跨來源擷取，請稍後重試'}
+  const capture=await loadRadarCardCaptureLibrary(),scale=3,shot=await capture(map.getContainer(),{scale,useCORS:true,allowTaint:false,backgroundColor:'#071b2b',logging:false,imageTimeout:25000,ignoreElements:el=>el.classList&&(el.classList.contains('leaflet-control')||el.classList.contains('leaflet-control-container'))});
+  const W=1320,H=1140,out=document.createElement('canvas');out.width=W*scale;out.height=H*scale;const ctx=out.getContext('2d');ctx.scale(scale,scale);
+  const box=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}};
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#edf6fb');bg.addColorStop(1,'#f1f0fb');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#183247';ctx.font='800 27px "Noto Sans TC",sans-serif';ctx.fillText('台灣雷達回波分布',34,63);ctx.textAlign='right';ctx.fillStyle='#6caeb8';ctx.font='800 13px "DM Sans",sans-serif';ctx.fillText('RADAR ECHO MAP',W-34,61);ctx.textAlign='left';
+  const x=32,y=82,lw=690,ch=1026,rx=744,rw=544;box(x,y,lw,ch,22,'#fff','#d9e2e9');box(rx,y,rw,ch,22,'#fff','#d9e2e9');
+  ctx.save();ctx.beginPath();ctx.roundRect(x+18,y+18,lw-36,ch-64,15);ctx.clip();const iw=lw-36,ih=ch-64,ratio=Math.min(iw/shot.width,ih/shot.height),dw=shot.width*ratio,dh=shot.height*ratio;ctx.fillStyle='#071b2b';ctx.fillRect(x+18,y+18,iw,ih);ctx.drawImage(shot,x+18+(iw-dw)/2,y+18+(ih-dh)/2,dw,dh);ctx.restore();
+  ctx.fillStyle='#7b8999';ctx.font='500 12px "Noto Sans TC",sans-serif';ctx.fillText('雷達回波影像｜依目前地圖範圍擷取',x+20,y+ch-22);
+  const live=!!radarEchoLiveMode,obs=formatRadarTimelineTime(timestamp);
+  box(rx+18,y+18,rw-36,178,16,'#f5f9fc','#e0e8ee');ctx.fillStyle='#1d3448';ctx.font='800 22px "Noto Sans TC",sans-serif';ctx.fillText('雷達回波資訊',rx+38,y+58);
+  box(rx+38,y+78,live?82:112,27,13,live?'#e2f7ef':'#fff2db');ctx.fillStyle=live?'#16845d':'#a66b13';ctx.font='800 12px "Noto Sans TC",sans-serif';ctx.fillText(live?'LIVE 即時':'歷史回放',rx+50,y+97);
+  ctx.fillStyle='#748597';ctx.font='600 13px "Noto Sans TC",sans-serif';ctx.fillText('觀測時間',rx+38,y+139);ctx.fillStyle='#1d3448';ctx.font='800 20px "DM Sans","Noto Sans TC",sans-serif';ctx.fillText(obs,rx+38,y+169);
+  box(rx+18,y+214,rw-36,344,16,'#f9fbfd','#e0e8ee');ctx.fillStyle='#1d3448';ctx.font='800 20px "Noto Sans TC",sans-serif';ctx.fillText('雷達回波強度',rx+38,y+254);ctx.fillStyle='#7b8999';ctx.font='500 12px "Noto Sans TC",sans-serif';ctx.fillText('反射率 dBZ｜色階示意',rx+38,y+279);
+  const gx=rx+42,gy=y+306,gw=rw-84,gh=22,g=ctx.createLinearGradient(gx,0,gx+gw,0);[['#00ffff',0],['#0000ff',14/65],['#00ff00',15/65],['#009600',25/65],['#33ab00',26/65],['#ccea00',29/65],['#ffff00',30/65],['#ffc800',35/65],['#ffb800',36/65],['#ff1800',44/65],['#ff0000',45/65],['#960000',55/65],['#ab0033',56/65],['#ea00cc',59/65],['#ff00ff',60/65],['#9600ff',1]].forEach(v=>g.addColorStop(v[1],v[0]));box(gx,gy,gw,gh,7,g);
+  ctx.fillStyle='#617487';ctx.font='600 12px "DM Sans",sans-serif';[0,10,20,30,40,50,60,65].forEach((v,i)=>ctx.fillText(String(v),gx+gw*i/7-3,gy+47));
+  ctx.fillStyle='#1d3448';ctx.font='800 16px "Noto Sans TC",sans-serif';ctx.fillText('圖例判讀',rx+38,y+405);
+  [['0–14 dBZ','弱回波／微弱回波','#00bce5'],['15–29 dBZ','較弱回波','#24b84c'],['30–44 dBZ','中等回波','#ffc21b'],['45–59 dBZ','強回波','#e32618'],['60–65 dBZ','極強回波','#b000c8']].forEach((r,i)=>{const yy=y+435+i*23;box(rx+40,yy-10,12,12,4,r[2]);ctx.fillStyle='#31475b';ctx.font='700 12px "DM Sans",sans-serif';ctx.fillText(r[0],rx+62,yy);ctx.fillStyle='#718295';ctx.font='500 11px "Noto Sans TC",sans-serif';ctx.fillText(r[1],rx+162,yy)});
+  box(rx+18,y+578,rw-36,174,16,'#f5f9fc','#e0e8ee');ctx.fillStyle='#1d3448';ctx.font='800 17px "Noto Sans TC",sans-serif';ctx.fillText('圖卡資訊',rx+38,y+617);ctx.fillStyle='#63778a';ctx.font='500 13px "Noto Sans TC",sans-serif';ctx.fillText('資料來源：中央氣象署雷達整合回波',rx+38,y+649);ctx.fillText('回波圖磚：ExpTech Studio',rx+38,y+676);ctx.fillText('時間：台灣時間（UTC+8）',rx+38,y+703);
+  box(rx+18,y+772,rw-36,180,16,'#edf7fa','#d7e8ed');ctx.fillStyle='#1d5265';ctx.font='800 17px "Noto Sans TC",sans-serif';ctx.fillText('使用提醒',rx+38,y+812);ctx.fillStyle='#547184';ctx.font='500 12px "Noto Sans TC",sans-serif';ctx.fillText('雷達回波顯示降水粒子的反射強度，',rx+38,y+843);ctx.fillText('不等同地面雨量；實際降雨情形請',rx+38,y+866);ctx.fillText('搭配測站觀測與官方資訊判讀。',rx+38,y+889);
+  ctx.fillStyle='#7b91a2';ctx.font='600 11px "DM Sans","Noto Sans TC",sans-serif';ctx.fillText('XUAN WEATHER  |  TAIWAN WEATHER MONITOR',rx+38,y+990);ctx.textAlign='right';ctx.fillStyle='#7b91a2';ctx.font='500 10px "Noto Sans TC",sans-serif';ctx.fillText('雷達圖卡',W-34,H-20);ctx.textAlign='left';
+  const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG 圖片產生失敗');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='XuanWeather_雷達回波社群圖卡_'+String(timestamp)+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);if(note)note.textContent='已產生 1320 × 1140、3× 高清 PNG 社群圖卡';
+ }catch(error){console.error('[Xuan Weather] 雷達圖卡匯出失敗',error);if(note)note.textContent='匯出失敗：部分地圖圖磚可能不允許跨來源擷取，請稍後再試'}
  finally{if(button){button.disabled=false;button.textContent=original||'⇩ 下載圖卡'}}
 }
 function updateRadarTimelineControl(){
