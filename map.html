@@ -1517,6 +1517,130 @@ body.light-mode #xuan-map-toast.xuan-map-toast.is-enabled{color:#00A86B!importan
 
 </style>
 
+<style id="xuan-lightning-toggle-style">
+.leaflet-control-basemap .xuan-lightning-toggle{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ width:100%;padding:10px 11px;margin:5px 0 7px;border:1px solid rgba(130,190,220,.2);
+ border-radius:10px;background:rgba(16,39,57,.72);color:#d8e8f2;
+ font:600 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer;
+}
+.leaflet-control-basemap .xuan-lightning-toggle[hidden],
+.leaflet-control-basemap 
+.leaflet-control-basemap 
+.leaflet-control-basemap 
+.leaflet-control-basemap {display:none!important}
+.leaflet-control-basemap .xuan-lightning-toggle .toggle-track{
+ width:34px;height:19px;flex:none;border-radius:999px;background:#53697a;
+ position:relative;transition:background .18s ease;
+}
+.leaflet-control-basemap .xuan-lightning-toggle .toggle-track:after{
+ content:'';position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;
+ background:#fff;transition:transform .18s ease;
+}
+.leaflet-control-basemap .xuan-lightning-toggle[aria-pressed="true"] .toggle-track{background:#1599a7}
+.leaflet-control-basemap .xuan-lightning-toggle[aria-pressed="true"] .toggle-track:after{transform:translateX(15px)}
+body.light-mode .leaflet-control-basemap .xuan-lightning-toggle{
+ background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important;
+}
+body.light-mode .leaflet-control-basemap .xuan-lightning-toggle .toggle-track{background:#A9BAC7}
+body.light-mode .leaflet-control-basemap .xuan-lightning-toggle[aria-pressed="true"] .toggle-track,
+body.light-mode .leaflet-control-basemap .xuan-town-daily-wind-toggle[aria-pressed="true"] .toggle-track,
+body.light-mode .leaflet-control-basemap .xuan-town-daily-gust-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
+
+.leaflet-control-basemap .xuan-station-dots-toggle{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ width:100%;padding:10px 11px;margin:5px 0 7px;border:1px solid rgba(130,190,220,.2);
+ border-radius:10px;background:rgba(16,39,57,.72);color:#d8e8f2;
+ font:600 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer;
+}
+.leaflet-control-basemap .xuan-station-dots-toggle[hidden]{display:none!important}
+.leaflet-control-basemap .xuan-station-dots-toggle .toggle-track{
+ width:34px;height:19px;flex:none;border-radius:999px;background:#53697a;
+ position:relative;transition:background .18s ease;
+}
+.leaflet-control-basemap .xuan-station-dots-toggle .toggle-track:after{
+ content:'';position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;
+ background:#fff;transition:transform .18s ease;
+}
+.leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"] .toggle-track{background:#1599a7}
+.leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"] .toggle-track:after{transform:translateX(15px)}
+body.light-mode .leaflet-control-basemap .xuan-station-dots-toggle{
+ background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important;
+}
+body.light-mode .leaflet-control-basemap .xuan-station-dots-toggle .toggle-track{background:#A9BAC7}
+body.light-mode .leaflet-control-basemap .xuan-station-dots-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
+
+.leaflet-control-basemap .xuan-continuous-aqi-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:10px 11px;border:1px solid rgba(66,198,210,.28);border-radius:10px;background:rgba(16,39,59,.92);color:#eaf6ff;font:700 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer;touch-action:manipulation;pointer-events:auto;position:relative;z-index:2}
+.leaflet-control-basemap .xuan-continuous-aqi-toggle[hidden]{display:none!important}
+.leaflet-control-basemap .xuan-continuous-aqi-toggle .toggle-track{position:relative;display:block;flex:none;width:32px;height:18px;border-radius:99px;background:#536779;transition:background .18s}
+.leaflet-control-basemap .xuan-continuous-aqi-toggle .toggle-track:after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s}
+.leaflet-control-basemap .xuan-continuous-aqi-toggle[aria-pressed="true"] .toggle-track{background:#1599a7}
+.leaflet-control-basemap .xuan-continuous-aqi-toggle[aria-pressed="true"] .toggle-track:after{transform:translateX(14px)}
+body.light-mode .leaflet-control-basemap .xuan-continuous-aqi-toggle{background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important}
+body.light-mode .leaflet-control-basemap .xuan-continuous-aqi-toggle .toggle-track{background:#A9BAC7}
+body.light-mode .leaflet-control-basemap .xuan-continuous-aqi-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
+.leaflet-control-basemap .xuan-continuous-rain-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:10px 11px;border:1px solid rgba(66,198,210,.28);border-radius:10px;background:rgba(16,39,59,.92);color:#eaf6ff;font:700 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer;touch-action:manipulation;pointer-events:auto;position:relative;z-index:2}
+.leaflet-control-basemap .xuan-continuous-rain-toggle[hidden]{display:none!important}
+.leaflet-control-basemap .xuan-continuous-rain-toggle .toggle-track{position:relative;display:block;flex:none;width:32px;height:18px;border-radius:99px;background:#536779;transition:background .18s}
+.leaflet-control-basemap .xuan-continuous-rain-toggle .toggle-track:after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s}
+.leaflet-control-basemap .xuan-continuous-rain-toggle[aria-pressed="true"] .toggle-track{background:#1599a7}
+.leaflet-control-basemap .xuan-continuous-rain-toggle[aria-pressed="true"] .toggle-track:after{transform:translateX(14px)}
+body.light-mode .leaflet-control-basemap .xuan-continuous-rain-toggle{background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important}
+body.light-mode .leaflet-control-basemap .xuan-continuous-rain-toggle .toggle-track{background:#A9BAC7}
+body.light-mode .leaflet-control-basemap .xuan-continuous-rain-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
+.leaflet-control-basemap .xuan-continuous-temp-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:10px 11px;border:1px solid rgba(66,198,210,.28);border-radius:10px;background:rgba(16,39,59,.92);color:#eaf6ff;font:700 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer;touch-action:manipulation;pointer-events:auto;position:relative;z-index:2}
+.leaflet-control-basemap .xuan-continuous-temp-toggle[hidden]{display:none!important}
+.leaflet-control-basemap .xuan-continuous-temp-toggle .toggle-track{position:relative;display:block;flex:none;width:32px;height:18px;border-radius:99px;background:#536779;transition:background .18s}
+.leaflet-control-basemap .xuan-continuous-temp-toggle .toggle-track:after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s}
+.leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"] .toggle-track{background:#1599a7}
+.leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"] .toggle-track:after{transform:translateX(14px)}
+body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle{background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important}
+body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle .toggle-track{background:#A9BAC7}
+body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
+
+/* 綠色外框僅顯示於開啟狀態的地圖通知，不改動設定卡片 */
+/* 地圖底部中央固定提示：不受 Leaflet 圖層或設定面板遮擋 */
+/* 圖層開關通知：純文字提示，不加任何外框或彩色描邊；位置略向下 */
+#xuan-map-toast.xuan-map-toast,
+body.light-mode #xuan-map-toast.xuan-map-toast{
+ position:fixed!important;left:50%!important;bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;
+ z-index:2147483647!important;transform:translate(-50%,12px)!important;
+ opacity:0;visibility:hidden;display:block!important;
+ max-width:calc(100vw - 34px);width:max-content;
+ padding:11px 18px!important;
+ border:0!important;border-width:0!important;border-style:none!important;border-color:transparent!important;
+ outline:0!important;outline-offset:0!important;
+ border-radius:999px;background:rgba(255,255,255,.97)!important;color:#18364d;
+ box-shadow:0 6px 18px rgba(35,55,75,.12)!important;
+ text-shadow:none!important;filter:none!important;
+ font:700 13px 'Noto Sans TC',sans-serif;line-height:1.4;text-align:center;
+ pointer-events:none;white-space:nowrap;
+ transition:opacity .2s ease,transform .2s ease,visibility .2s ease;
+}
+#xuan-map-toast.xuan-map-toast::before,
+#xuan-map-toast.xuan-map-toast::after{content:none!important;display:none!important;border:0!important;outline:0!important;box-shadow:none!important}
+#xuan-map-toast.xuan-map-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)!important}
+#xuan-map-toast.xuan-map-toast.is-enabled,
+body.light-mode #xuan-map-toast.xuan-map-toast.is-enabled{color:#00A86B!important;border:0!important;outline:0!important;box-shadow:0 6px 18px rgba(35,55,75,.12)!important}
+@media(max-width:700px){#xuan-map-toast.xuan-map-toast{bottom:auto!important;font-size:12px;padding:10px 15px!important;z-index:2147483647!important}}
+
+/* FIX: station popups must stack above every station marker and map overlay */
+.leaflet-stationDotsPane{z-index:600!important}
+.leaflet-stationLabelsPane{z-index:650!important}
+.leaflet-popup-pane{z-index:2147483000!important}
+.leaflet-popup-pane .leaflet-popup{z-index:2147483001!important;pointer-events:auto!important}
+.leaflet-popup-pane .leaflet-popup-content-wrapper,
+.leaflet-popup-pane .leaflet-popup-tip{opacity:1!important}
+
+/* Dedicated station popup pane: always above station markers */
+.leaflet-stationDotsPane{z-index:600!important}
+.leaflet-stationLabelsPane{z-index:650!important}
+.leaflet-stationPopupPane{z-index:10000!important;isolation:isolate!important;pointer-events:auto!important}
+.leaflet-stationPopupPane .leaflet-popup{z-index:10001!important;pointer-events:auto!important}
+.leaflet-stationPopupPane .leaflet-popup-content-wrapper{position:relative;z-index:10002!important;opacity:1!important}
+
+</style>
+
 
 
 
@@ -4022,7 +4146,7 @@ function toggleTemperatureRanking(){temperatureRankingVisible=!temperatureRankin
 function toggleTemperatureHighLabels(){temperatureHighLabelsVisible=!temperatureHighLabelsVisible;updateTemperatureRankingToggles();updateTemperatureRankingMapLabels();showMapToast('高溫前十名溫度標籤已'+(temperatureHighLabelsVisible?'開啟':'關閉'))}
 function toggleTemperatureLowLabels(){temperatureLowLabelsVisible=!temperatureLowLabelsVisible;updateTemperatureRankingToggles();updateTemperatureRankingMapLabels();showMapToast('低溫前十名溫度標籤已'+(temperatureLowLabelsVisible?'開啟':'關閉'))}
 
-function addBasemapControl(){const control=L.control({position:'topright'});control.onAdd=function(){const root=L.DomUtil.create('div','leaflet-control-basemap');const countyTrigger=L.DomUtil.create('button','xuan-county-trigger',root);countyTrigger.type='button';countyTrigger.setAttribute('aria-expanded','false');const countyMenu=L.DomUtil.create('div','xuan-county-menu',root);const countyTitle=L.DomUtil.create('div','xuan-county-menu-title',countyMenu);countyTitle.textContent='選擇縣市｜只顯示該縣市測站';const allCounty=L.DomUtil.create('button','xuan-county-option',countyMenu);allCounty.type='button';allCounty.dataset.county='';allCounty.innerHTML='<span>全台灣</span><span class="county-current">目前</span>';L.DomEvent.on(allCounty,'click',e=>{L.DomEvent.stop(e);selectMapCounty('')});cities.forEach(city=>{const b=L.DomUtil.create('button','xuan-county-option',countyMenu);b.type='button';b.dataset.county=city[0];b.innerHTML='<span>'+escapeMapHtml(city[0])+'</span><span class="county-current">目前</span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);selectMapCounty(city[0])})});const settings=L.DomUtil.create('button','basemap-trigger',root);settings.type='button';settings.innerHTML='<svg class="basemap-settings-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="18" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/></svg>';settings.setAttribute('aria-label','地圖設定');settings.title='地圖設定';settings.setAttribute('aria-expanded','false');const basemapMenu=L.DomUtil.create('div','basemap-menu',root);const menuTitle=L.DomUtil.create('div','basemap-menu-title',basemapMenu);menuTitle.innerHTML='<span class="basemap-menu-title-main"><span>地圖設定</span><span class="basemap-toggle-count" aria-live="polite">已開啟 0 / 0</span></span><small>選擇資料圖層</small>';const cwaFogAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-fog-alert-toggle',basemapMenu);cwaFogAlertToggle.type='button';cwaFogAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('denseFog')});const cwaWindAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-wind-alert-toggle',basemapMenu);cwaWindAlertToggle.type='button';cwaWindAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('strongWind')});const cwaRainAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-rain-alert-toggle',basemapMenu);cwaRainAlertToggle.type='button';cwaRainAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('heavyRain')});const aqiContinuousToggle=L.DomUtil.create('button','xuan-continuous-aqi-toggle',basemapMenu);aqiContinuousToggle.type='button';aqiContinuousToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousAqi()});const lightningToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-lightning-toggle',basemapMenu);lightningToggle.type='button';lightningToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleLightningOverlay()});const townTempToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-temp-fill-toggle',basemapMenu);townTempToggle.type='button';townTempToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipTemperature()});const liveWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-wind-toggle',basemapMenu);liveWindToggle.type='button';liveWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('wind')});const liveGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-gust-toggle',basemapMenu);liveGustToggle.type='button';liveGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('gust')});const dailyWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-wind-toggle',basemapMenu);dailyWindToggle.type='button';dailyWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('wind')});const dailyGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-gust-toggle',basemapMenu);dailyGustToggle.type='button';dailyGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('gust')});const recentWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-wind-toggle',basemapMenu);recentWindToggle.type='button';recentWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('wind')});const recentGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-gust-toggle',basemapMenu);recentGustToggle.type='button';recentGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('gust')});const beaufortToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-beaufort-toggle',basemapMenu);beaufortToggle.type='button';beaufortToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleBeaufortLevel()});const stationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle',basemapMenu);stationDotsToggle.type='button';stationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleStationDots()});const mainStationsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-main-stations-toggle',basemapMenu);mainStationsToggle.type='button';mainStationsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleMainStations()});
+function addBasemapControl(){const control=L.control({position:'topright'});control.onAdd=function(){const root=L.DomUtil.create('div','leaflet-control-basemap');const countyTrigger=L.DomUtil.create('button','xuan-county-trigger',root);countyTrigger.type='button';countyTrigger.setAttribute('aria-expanded','false');const countyMenu=L.DomUtil.create('div','xuan-county-menu',root);const countyTitle=L.DomUtil.create('div','xuan-county-menu-title',countyMenu);countyTitle.textContent='選擇縣市｜只顯示該縣市測站';const allCounty=L.DomUtil.create('button','xuan-county-option',countyMenu);allCounty.type='button';allCounty.dataset.county='';allCounty.innerHTML='<span>全台灣</span><span class="county-current">目前</span>';L.DomEvent.on(allCounty,'click',e=>{L.DomEvent.stop(e);selectMapCounty('')});cities.forEach(city=>{const b=L.DomUtil.create('button','xuan-county-option',countyMenu);b.type='button';b.dataset.county=city[0];b.innerHTML='<span>'+escapeMapHtml(city[0])+'</span><span class="county-current">目前</span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);selectMapCounty(city[0])})});const settings=L.DomUtil.create('button','basemap-trigger',root);settings.type='button';settings.innerHTML='<svg class="basemap-settings-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="18" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/></svg>';settings.setAttribute('aria-label','地圖設定');settings.title='地圖設定';settings.setAttribute('aria-expanded','false');const basemapMenu=L.DomUtil.create('div','basemap-menu',root);const menuTitle=L.DomUtil.create('div','basemap-menu-title',basemapMenu);menuTitle.innerHTML='<span class="basemap-menu-title-main"><span>地圖設定</span><span class="basemap-toggle-count" aria-live="polite">已開啟 0 / 0</span></span><small>選擇資料圖層</small>';const cwaFogAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-fog-alert-toggle',basemapMenu);cwaFogAlertToggle.type='button';cwaFogAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('denseFog')});const cwaWindAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-wind-alert-toggle',basemapMenu);cwaWindAlertToggle.type='button';cwaWindAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('strongWind')});const cwaRainAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-rain-alert-toggle',basemapMenu);cwaRainAlertToggle.type='button';cwaRainAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('heavyRain')});const aqiContinuousToggle=L.DomUtil.create('button','xuan-continuous-aqi-toggle',basemapMenu);aqiContinuousToggle.type='button';aqiContinuousToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousAqi()});const lightningToggle=L.DomUtil.create('button','xuan-lightning-toggle',basemapMenu);lightningToggle.type='button';lightningToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleLightningOverlay()});const townTempToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-temp-fill-toggle',basemapMenu);townTempToggle.type='button';townTempToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipTemperature()});const liveWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-wind-toggle',basemapMenu);liveWindToggle.type='button';liveWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('wind')});const liveGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-gust-toggle',basemapMenu);liveGustToggle.type='button';liveGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('gust')});const dailyWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-wind-toggle',basemapMenu);dailyWindToggle.type='button';dailyWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('wind')});const dailyGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-gust-toggle',basemapMenu);dailyGustToggle.type='button';dailyGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('gust')});const recentWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-wind-toggle',basemapMenu);recentWindToggle.type='button';recentWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('wind')});const recentGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-gust-toggle',basemapMenu);recentGustToggle.type='button';recentGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('gust')});const beaufortToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-beaufort-toggle',basemapMenu);beaufortToggle.type='button';beaufortToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleBeaufortLevel()});const stationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle',basemapMenu);stationDotsToggle.type='button';stationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleStationDots()});const mainStationsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-main-stations-toggle',basemapMenu);mainStationsToggle.type='button';mainStationsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleMainStations()});
 const tempRankingToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-toggle',basemapMenu);tempRankingToggle.type='button';tempRankingToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureRanking()});
 const tempRankingHighToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-high-toggle',basemapMenu);tempRankingHighToggle.type='button';tempRankingHighToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureHighLabels()});
 const tempRankingLowToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-low-toggle',basemapMenu);tempRankingLowToggle.type='button';tempRankingLowToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureLowLabels()});
