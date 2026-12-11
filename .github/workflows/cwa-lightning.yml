@@ -1,0 +1,181 @@
+name: Sync CWA Lightning Observations
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-lightning.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cwa-lightning-observations
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download and convert official CWA KMZ
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          import zipfile
+          import io
+          import urllib.parse
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+
+          # CWA 的 O-A0039-001 為官方即時閃電 KMZ；若 repo 未設定 secret，
+          # 使用政府資料開放平台公開資源頁提供的下載授權參數。
+          key = os.environ.get("CWA_API_KEY", "").strip() or "rdec-key-123-45678-011121314"
+          url = "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/O-A0039-001?Authorization=" + urllib.parse.quote(key, safe="") + "&format=KMZ"
+          request = urllib.request.Request(url, headers={
+              "User-Agent": "XuanWeather-Lightning-Sync/1.0",
+              "Accept": "application/vnd.google-earth.kmz,application/zip,application/octet-stream,*/*",
+              "Cache-Control": "no-cache",
+          })
+          with urllib.request.urlopen(request, timeout=45) as response:
+              raw = response.read()
+          if len(raw) < 20:
+              raise SystemExit("CWA lightning KMZ response is empty or too small")
+
+          if raw[:2] == b"PK":
+              with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                  kml_names = [name for name in archive.namelist() if name.lower().endswith(".kml")]
+                  if not kml_names:
+                      raise SystemExit("CWA KMZ contains no KML document")
+                  kml_bytes = archive.read(kml_names[0])
+          else:
+              kml_bytes = raw
+
+          root = ET.fromstring(kml_bytes)
+          local = lambda tag: tag.rsplit("}", 1)[-1].lower()
+          placemarks = [node for node in root.iter() if local(node.tag) == "placemark"]
+          events = []
+          now = datetime.now(timezone.utc)
+          cutoff = now - timedelta(minutes=90)
+
+          def parse_time(value):
+              value = (value or "").strip()
+              if not value:
+                  return ""
+              candidates = [value, value.replace("Z", "+00:00")]
+              for candidate in candidates:
+                  try:
+                      parsed = datetime.fromisoformat(candidate)
+                      if parsed.tzinfo is None:
+                          parsed = parsed.replace(tzinfo=timezone.utc)
+                      return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+                  except ValueError:
+                      pass
+              for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%Y-%m-%dT%H:%M:%SZ"):
+                  try:
+                      return datetime.strptime(value, fmt).replace(tzinfo=timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+                  except ValueError:
+                      pass
+              return ""
+
+          def clean_key(value):
+              return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
+
+          for placemark in placemarks:
+              fields = {}
+              coordinates = []
+              timestamp = ""
+              for node in placemark.iter():
+                  tag = local(node.tag)
+                  if tag == "data":
+                      name = node.attrib.get("name", "")
+                      value_node = next((child for child in node if local(child.tag) == "value"), None)
+                      if name and value_node is not None:
+                          fields[clean_key(name)] = (value_node.text or "").strip()
+                  elif tag == "simpledata":
+                      name = node.attrib.get("name", "")
+                      if name:
+                          fields[clean_key(name)] = (node.text or "").strip()
+                  elif tag == "when" and not timestamp:
+                      timestamp = parse_time(node.text)
+                  elif tag == "coordinates" and node.text:
+                      coordinates.extend(node.text.strip().split())
+
+              for coord in coordinates:
+                  parts = coord.split(",")
+                  if len(parts) < 2:
+                      continue
+                  try:
+                      lon, lat = float(parts[0]), float(parts[1])
+                  except ValueError:
+                      continue
+                  if not (5 <= lat <= 35 and 110 <= lon <= 130):
+                      continue
+                  raw_time = timestamp or next((value for key, value in fields.items() if key in ("time", "datetime", "observationtime", "lightningtime")), "")
+                  event_time = parse_time(raw_time)
+                  if event_time:
+                      parsed_time = datetime.fromisoformat(event_time.replace("Z", "+00:00"))
+                      if parsed_time < cutoff or parsed_time > now + timedelta(minutes=5):
+                          continue
+                  raw_type = next((value for key, value in fields.items() if "cloudorground" in key or key in ("type", "lightningtype", "kind")), "")
+                  normalized_type = "Ground" if re.search(r"ground|對地|落雷|cg", raw_type, re.I) else "Cloud" if re.search(r"cloud|雲間|ic", raw_type, re.I) else (raw_type or "Lightning")
+                  events.append({
+                      "lat": round(lat, 5),
+                      "lon": round(lon, 5),
+                      "time": event_time,
+                      "type": normalized_type,
+                  })
+
+          # 去除重複點，並以時間、座標排序，讓前端更新穩定。
+          unique = {}
+          for event in events:
+              unique[(event["lat"], event["lon"], event["time"], event["type"])] = event
+          events = sorted(unique.values(), key=lambda item: (item["time"], item["lat"], item["lon"]))
+
+          target = Path("data/cwa-lightning.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          previous = {}
+          if target.exists():
+              try:
+                  previous = json.loads(target.read_text(encoding="utf-8"))
+              except Exception:
+                  previous = {}
+          previous_events = previous.get("events") if isinstance(previous.get("events"), list) else None
+          changed = previous_events != events
+          payload = {
+              "source": "中央氣象署 O-A0039-001",
+              "productId": "O-A0039-001",
+              "windowMinutes": 60,
+              "updatedAt": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+              "events": events,
+          }
+          if not changed and previous:
+              payload["updatedAt"] = previous.get("updatedAt") or payload["updatedAt"]
+          target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+          print(f"CWA lightning KMZ parsed: {len(placemarks)} placemarks, {len(events)} valid Taiwan-area events; changed={changed}")
+          PY
+
+      - name: Commit updated lightning snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cwa-lightning.json
+          if git diff --cached --quiet; then
+            echo "Lightning snapshot unchanged."
+          else
+            git commit -m "chore: refresh CWA lightning observations"
+            git push
+          fi
