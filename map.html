@@ -2636,6 +2636,7 @@ async function downloadRadarEchoCard(button,note){
  finally{if(button){button.disabled=false;button.textContent=original||'⇩ 下載圖卡'}}
 }
 function updateRadarTimelineControl(){
+ const radarDownloadCard=document.querySelector('.xuan-radar-download-card');if(radarDownloadCard)radarDownloadCard.hidden=mapMetric!=='radar';
  if(!radarTimelineControl)return;
  const visible=mapMetric==='radar';
  radarTimelineControl.classList.toggle('is-visible',visible);
