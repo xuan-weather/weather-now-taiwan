@@ -4582,7 +4582,17 @@ function cwaAlertPopupTime(value){
  const date=new Date(value);
  return Number.isNaN(date.getTime())?escapeMapHtml(value):escapeMapHtml(date.toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'}));
 }
-function cwaAlertTownPopup(feature,records){
+function cwaAlertRemainingTime(value){
+ const end=Date.parse(value||'');
+ if(!Number.isFinite(end))return '未提供';
+ const diff=end-Date.now();
+ if(diff<=0)return '已超過預計解除時間';
+ const minutes=Math.ceil(diff/60000),days=Math.floor(minutes/1440),hours=Math.floor((minutes%1440)/60),mins=minutes%60;
+ if(days)return '剩餘約 '+days+' 天 '+hours+' 小時';
+ if(hours)return '剩餘約 '+hours+' 小時'+(mins?' '+mins+' 分鐘':'');
+ return '剩餘約 '+Math.max(1,mins)+' 分鐘';
+}
+function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=townshipFeatureName(feature);
  const now=Date.now();
@@ -4591,20 +4601,32 @@ function cwaAlertTownPopup(feature,records){
   const end=Date.parse(record.expires||'');
   return (!Number.isFinite(start)||start<=now)&&(!Number.isFinite(end)||end>now);
  });
- const statusLabel=!records.length?'無有效警報':hasActiveAlert?'生效中':'尚未生效';
- const statusClass=!records.length?' empty':hasActiveAlert?'':' pending';
+ const hasPendingAlert=records.some(record=>{
+  const start=Date.parse(record.onset||record.effective||record.sent||'');
+  const end=Date.parse(record.expires||'');
+  return Number.isFinite(start)&&start>now&&(!Number.isFinite(end)||end>now);
+ });
+ const statusLabel=!records.length?'無有效警報':hasActiveAlert?'生效中':hasPendingAlert?'尚未生效':'已解除';
+ const statusClass=!records.length?' empty':hasActiveAlert?'':hasPendingAlert?' pending':' empty';
+ const countyTownships=Array.from(affectedTowns.values()).filter(item=>{
+  const itemCounty=normalizeAdminJoinName(featurePropertyByPattern(item.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+  return itemCounty===county;
+ });
  const cards=records.map(record=>{
   const isFog=record.kind==='denseFog',isWind=record.kind==='strongWind',label=isFog?'濃霧特報':isWind?'強風特報':(record.headline||record.event||'大雨特報');
   const color=isFog?'#AAEE5D':isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
   const level=isFog?'縣市範圍':isWind?(record.alertColor||'黃色'):({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]+'特報');
   const detail=String(record.description||'').trim();
+  const impacted=Array.from(new Set(countyTownships.filter(item=>item.records.includes(record)).map(item=>townshipFeatureName(item.feature)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+  const impactHtml='<details class="cwa-alert-popup-impact"><summary>影響鄉鎮 '+(impacted.length?'（'+impacted.length+' 區）':'（依官方公告）')+'</summary><p>'+(impacted.length?impacted.map(escapeMapHtml).join('、'):'依中央氣象署 CAP 官方公告範圍')+'</p></details>';
+  const descriptionHtml=detail?'<details class="cwa-alert-popup-description-wrap"><summary>展開完整警報說明</summary><p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p></details>':'';
   return '<section class="cwa-alert-popup-item"><div class="cwa-alert-popup-heading"><span class="cwa-alert-popup-dot" style="background:'+color+'"></span><strong>'+escapeMapHtml(label)+'</strong><span class="cwa-alert-popup-level">'+escapeMapHtml(level)+'</span></div>'+
-   (detail?'<p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p>':'')+
-   '<div class="cwa-alert-popup-times"><div><span>發布時間</span>'+cwaAlertPopupTime(record.sent)+'</div><div><span>生效時間</span>'+cwaAlertPopupTime(record.onset||record.effective)+'</div><div><span>預計解除</span>'+cwaAlertPopupTime(record.expires)+'</div></div></section>';
+   descriptionHtml+impactHtml+
+   '<div class="cwa-alert-popup-times"><div><span>發布時間</span><strong>'+cwaAlertPopupTime(record.sent)+'</strong></div><div><span>生效時間</span><strong>'+cwaAlertPopupTime(record.onset||record.effective)+'</strong></div><div><span>預計解除</span><strong>'+cwaAlertPopupTime(record.expires)+'</strong></div><div class="cwa-alert-popup-remaining"><span>剩餘有效時間</span><strong>'+cwaAlertRemainingTime(record.expires)+'</strong></div></div></section>';
  }).join('');
- const placeName=county+(town&&!String(town).includes(county)?town:'');
+ const placeName=county+(town?'・'+town:'');
  const alertContent=cards||'<div class="cwa-alert-popup-empty">目前此縣市／鄉鎮沒有有效警特報。</div>';
- return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(placeName||'行政區')+'</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+statusLabel+'</span></div><div class="cwa-alert-popup-subtitle">'+(records.length?'目前有效的中央氣象署特報':'目前沒有有效的中央氣象署特報')+'</div>'+alertContent+
+ return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(placeName||'行政區')+'</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+statusLabel+'</span></div><div class="cwa-alert-popup-subtitle">'+(records.length?'中央氣象署目前發布的警特報':'目前沒有有效的中央氣象署警特報')+'</div>'+alertContent+
   '<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
 }
 async function renderWeatherAlerts(){
@@ -4709,7 +4731,7 @@ async function renderWeatherAlerts(){
       pane:'popupPane',maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,
       className:'cwa-alert-town-leaflet-popup'
      };
-     const popupHtml=cwaAlertTownPopup(geoFeature,records);
+     const popupHtml=cwaAlertTownPopup(geoFeature,records,affectedTowns);
      layer.bindPopup(popupHtml,popupOptions);
      // 直接以點擊座標開啟地圖彈窗，不依賴 Path 自動綁定的 popup 開啟流程。
      layer.on('click',event=>{
@@ -4748,7 +4770,7 @@ async function renderWeatherAlerts(){
     style:{stroke:false,fill:true,color:'#000',weight:0,opacity:0,fillColor:'#000',fillOpacity:0.001},
     onEachFeature:(countyFeature,layer)=>{
      const popupOptions={pane:'popupPane',maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,className:'cwa-alert-town-leaflet-popup'};
-     const popupHtml=cwaAlertTownPopup(countyFeature,recordsForCounty);
+     const popupHtml=cwaAlertTownPopup(countyFeature,recordsForCounty,affectedTowns);
      layer.bindPopup(popupHtml,popupOptions);
      layer.on('click',event=>{
       if(mapMetric!=='weather-alert'||!isCurrentAlertRender())return;
@@ -5263,5 +5285,37 @@ body:not(.light-mode) .xuan-lightning-popup{color:#eaf3fa}
 <style id="xuan-radar-white-basemap-boundary-v1">
 /* 僅雷達回波＋純白鄉鎮底圖隱藏縣市外圍白色光暈；其他觀測項目維持原樣。 */
 .leaflet-container.radar-white-basemap .county-outline-halo{display:none!important}
+</style>
+
+<style id="cwa-alert-popup-detail-enhancement-v1">
+.cwa-alert-popup-status.empty{background:#edf1f4;color:#687b88}
+.cwa-alert-popup-status.empty .cwa-alert-popup-status-dot{background:#91a0aa;box-shadow:none}
+.cwa-alert-popup-item{padding:9px 0;border-top:1px solid #dce6ec}
+.cwa-alert-popup-description-wrap,.cwa-alert-popup-impact{margin:6px 0 7px;border-radius:8px;background:#f3f7f9;padding:7px 9px}
+.cwa-alert-popup-description-wrap summary,.cwa-alert-popup-impact summary{cursor:pointer;color:#356276;font-size:10px;font-weight:750;list-style:none}
+.cwa-alert-popup-description-wrap summary::-webkit-details-marker,.cwa-alert-popup-impact summary::-webkit-details-marker{display:none}
+.cwa-alert-popup-description-wrap summary:after,.cwa-alert-popup-impact summary:after{content:'＋';float:right;color:#16899a;font-weight:800}
+.cwa-alert-popup-description-wrap[open] summary:after,.cwa-alert-popup-impact[open] summary:after{content:'－'}
+.cwa-alert-popup-description{font-size:10px;line-height:1.6;margin:7px 0 1px;color:#405968;white-space:pre-wrap;overflow-wrap:anywhere}
+.cwa-alert-popup-impact p{font-size:10px;line-height:1.6;margin:6px 0 1px;color:#405968;overflow-wrap:anywhere}
+.cwa-alert-popup-times{display:grid;gap:5px;font-size:10px;color:#344e5e;margin-top:7px}
+.cwa-alert-popup-times div{display:flex;justify-content:space-between;align-items:flex-start;gap:9px}
+.cwa-alert-popup-times span{color:#81919b;flex:none}
+.cwa-alert-popup-times strong{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.cwa-alert-popup-remaining{padding-top:5px;border-top:1px dashed #d7e2e8}
+.cwa-alert-popup-remaining strong{color:#168343}
+.cwa-alert-popup-empty{padding:12px 0;color:#718493;font-size:11px}
+body.dark-mode .cwa-alert-popup-status.empty{background:#293b49;color:#c5d2db}
+body.dark-mode .cwa-alert-popup-description-wrap,body.dark-mode .cwa-alert-popup-impact{background:#1c394b}
+body.dark-mode .cwa-alert-popup-description-wrap summary,body.dark-mode .cwa-alert-popup-impact summary{color:#a9dbe8}
+body.dark-mode .cwa-alert-popup-description,body.dark-mode .cwa-alert-popup-impact p,body.dark-mode .cwa-alert-popup-times{color:#d4e1e8}
+body.dark-mode .cwa-alert-popup-times span{color:#a8bac6}
+body.dark-mode .cwa-alert-popup-remaining{border-color:#496173}
+@media(max-width:420px){
+ .cwa-alert-town-leaflet-popup .leaflet-popup-content{width:250px!important;max-width:calc(100vw - 76px)!important;margin:10px 11px!important}
+ .cwa-alert-popup-title{font-size:15px}
+ .cwa-alert-popup-description,.cwa-alert-popup-impact p{font-size:9px}
+ .cwa-alert-popup-times{font-size:9px}
+}
 </style>
 </body></html>
