@@ -2451,7 +2451,7 @@ async function startAutomaticSync(){
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[];
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
-let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null;
+let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null,radarHistoryHours=1,radarPlaybackTimer=null,radarPlaybackPlaying=false,radarPlaybackDelay=1400;
 const CWA_RADAR_TIMES_URLS=[
  'https://api.core.exptech.dev/api/v2/tiles/radar/list',
  'https://api.core-tnn1.exptech.dev/api/v2/tiles/radar/list',
@@ -2520,6 +2520,7 @@ function createRadarEchoTileLayer(timestamp,hostIndex){
   radarEchoLayer=layer;radarEchoCurrentTime=timestamp;radarEchoTileHostIndex=hostIndex;radarEchoLastRefresh=Date.now();
   radarEchoPendingLayer=null;radarEchoPendingTime=null;
   if(previous&&previous!==layer&&map.hasLayer(previous))map.removeLayer(previous);
+  if(lightningEnabled&&lightningLayer&&lightningEvents.length&&!map.hasLayer(lightningLayer))lightningLayer.addTo(map);
   const observedAt=formatRadarTimelineTime(timestamp);
   const status=document.getElementById('map-status');
   if(status&&mapMetric==='radar')status.textContent=(radarEchoLiveMode?'中央氣象署雷達整合回波｜目前最新':'中央氣象署雷達整合回波｜歷史回放')+'｜0～65 dBZ｜觀測時間 '+observedAt;
@@ -2613,18 +2614,72 @@ async function toggleLightningOverlay(){
  }
  updateMapToggleCount();
 }
+function stopRadarPlayback(){
+ if(radarPlaybackTimer){clearInterval(radarPlaybackTimer);radarPlaybackTimer=null}
+ radarPlaybackPlaying=false;
+ const button=radarTimelineControl?.querySelector('.radar-playback-button');
+ if(button){button.textContent='▶ 播放';button.setAttribute('aria-label','播放雷達回波動畫');button.classList.remove('is-playing')}
+}
+function toggleRadarPlayback(){
+ if(radarPlaybackPlaying){stopRadarPlayback();return}
+ if(mapMetric!=='radar'||radarEchoWindowTimes.length<2)return;
+ radarPlaybackPlaying=true;
+ const button=radarTimelineControl?.querySelector('.radar-playback-button');
+ if(button){button.textContent='Ⅱ 暫停';button.setAttribute('aria-label','暫停雷達回波動畫');button.classList.add('is-playing')}
+ const advance=()=>{
+  if(!radarPlaybackPlaying||mapMetric!=='radar'||radarEchoWindowTimes.length<2){stopRadarPlayback();return}
+  const current=Math.max(0,radarEchoWindowTimes.indexOf(radarEchoSelectedTime));
+  const next=(current+1)%radarEchoWindowTimes.length;
+  selectRadarTimelineIndex(next);
+ };
+ advance();radarPlaybackTimer=setInterval(advance,radarPlaybackDelay);
+}
+function stepRadarFrame(direction){
+ if(!radarEchoWindowTimes.length)return;
+ stopRadarPlayback();
+ const current=Math.max(0,radarEchoWindowTimes.indexOf(radarEchoSelectedTime));
+ const next=Math.max(0,Math.min(radarEchoWindowTimes.length-1,current+direction));
+ selectRadarTimelineIndex(next);
+}
+function setRadarHistoryRange(hours,refresh=true){
+ const parsed=[1,3,6].includes(Number(hours))?Number(hours):1;
+ radarHistoryHours=parsed;
+ if(radarEchoAvailableTimes.length){
+  const latest=radarEchoAvailableTimes[radarEchoAvailableTimes.length-1];
+  const cutoff=latest-parsed*60*60;
+  radarEchoWindowTimes=radarEchoAvailableTimes.filter(t=>t>=cutoff&&t<=latest);
+  if(!radarEchoWindowTimes.length)radarEchoWindowTimes=radarEchoAvailableTimes.slice(-1);
+  if(radarEchoSelectedTime&&!radarEchoWindowTimes.includes(radarEchoSelectedTime)){
+   radarEchoSelectedTime=radarEchoWindowTimes[0];radarEchoLiveMode=false;
+  }
+ }
+ const select=radarTimelineControl?.querySelector('.radar-history-range');
+ if(select)select.value=String(parsed);
+ if(refresh)updateRadarTimelineControl();
+}
 function updateRadarTimelineControl(){
  if(!radarTimelineControl)return;
  const visible=mapMetric==='radar';
  radarTimelineControl.classList.toggle('is-visible',visible);
- if(!visible)return;
+ if(!visible){stopRadarPlayback();return}
  const times=radarEchoWindowTimes;
+ const playButton=radarTimelineControl.querySelector('.radar-playback-button');
+ const backButton=radarTimelineControl.querySelector('.radar-step-back');
+ const forwardButton=radarTimelineControl.querySelector('.radar-step-forward');
+ const historySelect=radarTimelineControl.querySelector('.radar-history-range');
+ if(historySelect)historySelect.value=String(radarHistoryHours);
  if(!times.length){
   if(radarTimelineRange){radarTimelineRange.min='0';radarTimelineRange.max='0';radarTimelineRange.value='0';radarTimelineRange.disabled=true}
   if(radarTimelineTime)radarTimelineTime.textContent='等待雷達時間資料…';
   if(radarTimelineStatus)radarTimelineStatus.textContent='時間軸載入中';
+  if(playButton)playButton.disabled=true;
+  if(backButton)backButton.disabled=true;
+  if(forwardButton)forwardButton.disabled=true;
   return;
  }
+ if(playButton)playButton.disabled=times.length<2;
+ if(backButton)backButton.disabled=times.length<2;
+ if(forwardButton)forwardButton.disabled=times.length<2;
  const index=Math.max(0,times.indexOf(radarEchoSelectedTime));
  if(radarTimelineRange){
   radarTimelineRange.min='0';radarTimelineRange.max=String(times.length-1);
@@ -2634,7 +2689,7 @@ function updateRadarTimelineControl(){
  if(radarTimelineTime)radarTimelineTime.textContent=formatRadarTimelineTime(radarEchoSelectedTime);
  const ticks=radarTimelineControl.querySelector('.radar-timeline-ticks');
  if(ticks)ticks.innerHTML=times.map((time,i)=>'<span class="radar-timeline-tick'+(i===index?' active':'')+'"></span>').join('');
- if(radarTimelineStatus)radarTimelineStatus.textContent=radarEchoLiveMode?'目前最新回波':'歷史回波';
+ if(radarTimelineStatus)radarTimelineStatus.textContent=(radarPlaybackPlaying?'動畫播放中｜':'')+(radarEchoLiveMode?'目前最新回波':'歷史回波')+'｜'+times.length+' 張';
  const currentButton=radarTimelineControl.querySelector('.radar-timeline-current');
  if(currentButton){currentButton.classList.toggle('active',radarEchoLiveMode);currentButton.disabled=radarEchoLiveMode}
  const start=radarTimelineControl.querySelector('.radar-timeline-start');
@@ -2762,15 +2817,22 @@ function addRadarTimelineControl(){
  const control=L.control({position:'bottomleft'});
  control.onAdd=function(){
   const root=L.DomUtil.create('div','radar-timeline-control');
-  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">雷達回波時間軸｜每10分鐘</span><span class="radar-timeline-status">等待雷達時間資料…</span><button type="button" class="radar-timeline-current">目前</button></div><input class="radar-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇雷達回波觀測時間" disabled><div class="radar-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start">--:--</span><strong class="radar-timeline-selected-time">--:--</strong><span class="radar-timeline-end">目前</span></div>';
+  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">雷達回波時間軸｜每10分鐘</span><span class="radar-timeline-status">等待雷達時間資料…</span><button type="button" class="radar-timeline-current">目前</button></div><div class="radar-playback-row"><button type="button" class="radar-playback-button" aria-label="播放雷達回波動畫">▶ 播放</button><button type="button" class="radar-step-button radar-step-back" aria-label="上一張回波">◀</button><button type="button" class="radar-step-button radar-step-forward" aria-label="下一張回波">▶</button><label class="radar-history-label">回放<select class="radar-history-range" aria-label="雷達歷史回波範圍"><option value="1">1 小時</option><option value="3">3 小時</option><option value="6">6 小時</option></select></label></div><input class="radar-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇雷達回波觀測時間" disabled><div class="radar-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start">--:--</span><strong class="radar-timeline-selected-time">--:--</strong><span class="radar-timeline-end">目前</span></div>';
   radarTimelineControl=root;radarTimelineRange=root.querySelector('.radar-timeline-range');radarTimelineTime=root.querySelector('.radar-timeline-selected-time');radarTimelineStatus=root.querySelector('.radar-timeline-status');
   const currentButton=root.querySelector('.radar-timeline-current');
+  const playButton=root.querySelector('.radar-playback-button');
+  const historySelect=root.querySelector('.radar-history-range');
+  historySelect.value=String(radarHistoryHours);
+  playButton.addEventListener('click',toggleRadarPlayback);
+  root.querySelector('.radar-step-back').addEventListener('click',()=>stepRadarFrame(-1));
+  root.querySelector('.radar-step-forward').addEventListener('click',()=>stepRadarFrame(1));
+  historySelect.addEventListener('change',event=>setRadarHistoryRange(Number(event.target.value)));
   L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
   radarTimelineRange.addEventListener('input',event=>selectRadarTimelineIndex(event.target.value));
   currentButton.addEventListener('click',()=>{
    if(radarEchoAvailableTimes.length){
     const latest=radarEchoAvailableTimes[radarEchoAvailableTimes.length-1];
-    if(!radarEchoWindowTimes.includes(latest))radarEchoWindowTimes=radarEchoAvailableTimes.slice(-7);
+    if(!radarEchoWindowTimes.includes(latest))setRadarHistoryRange(radarHistoryHours);
     applyRadarEchoFrame(latest,true);
    }else refreshRadarEchoLayer(true);
   });
@@ -2793,7 +2855,7 @@ async function refreshRadarEchoLayer(force=false){
  }
  radarEchoLoading=(async()=>{
   const times=await fetchLatestRadarTimes();
-  radarEchoAvailableTimes=times;radarEchoWindowTimes=times.slice(-7);
+  radarEchoAvailableTimes=times;setRadarHistoryRange(radarHistoryHours,false);
   const latest=times[times.length-1];
   let targetTime=radarEchoLiveMode?latest:radarEchoSelectedTime;
   if(!targetTime||!times.includes(targetTime)){targetTime=latest;radarEchoLiveMode=true}
@@ -5361,9 +5423,18 @@ body:not(.light-mode) .xuan-temp-rank-tabs button.active{background:#174a59;bord
 .radar-timeline-current.active{background:#168c99;color:#fff}
 .radar-timeline-current:disabled{opacity:1}
 .radar-timeline-range{display:block;width:100%;height:24px;margin:5px 0 1px;accent-color:#168c99;cursor:grab;touch-action:pan-y}
+.radar-playback-row{display:flex;align-items:center;gap:5px;margin-top:7px}
+.radar-playback-button,.radar-step-button{border:1px solid rgba(22,140,153,.2);border-radius:8px;background:#e8f5f6;color:#147f8b;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap}
+.radar-playback-button.is-playing{background:#168c99;color:#fff}
+.radar-step-button{padding:5px 7px}
+.radar-history-label{display:flex;align-items:center;gap:4px;margin-left:auto;color:#718695;font-size:10px;white-space:nowrap}
+.radar-history-range{border:1px solid rgba(120,151,169,.35);border-radius:7px;background:#fff;color:#29485b;padding:4px 5px;font-size:10px}
+.radar-playback-row button:disabled{opacity:.4}
+
 .radar-timeline-range:active{cursor:grabbing}
 .radar-timeline-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;color:#80919d;font-variant-numeric:tabular-nums}
 .radar-timeline-selected-time{font-size:12px;color:#167f8b;font-weight:800}
+@media(max-width:600px){.radar-playback-row{gap:4px;margin-top:5px}.radar-playback-button,.radar-step-button{padding:4px 6px;font-size:9px}.radar-history-label{font-size:9px}.radar-history-range{font-size:9px;padding:3px 4px}}
 @media(max-width:600px){.radar-timeline-control{width:min(310px,calc(100vw - 108px));margin:0 0 8px 7px;padding:7px 9px 6px;border-radius:12px}.radar-timeline-top{gap:5px}.radar-timeline-heading{font-size:10px}.radar-timeline-status{font-size:8px}.radar-timeline-current{padding:4px 8px;font-size:10px}.radar-timeline-range{height:23px;margin:2px 0 0}.radar-timeline-bottom{font-size:8px}.radar-timeline-selected-time{font-size:10px}}
 
 .radar-timeline-ticks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;height:7px;margin-top:-1px}
