@@ -159,9 +159,11 @@ jobs:
           if failures or successes != len(feeds):
               raise SystemExit(f"CWA CAP sync incomplete: {successes}/{len(feeds)} feeds succeeded; {len(failures)} failed.")
 
-          # Only publish a new cache timestamp/commit when CWA actually changes a CAP feed.
+          # A successful poll confirms the current official CAP snapshot even when its XML is unchanged.
+          # Keep updatedAt fresh on every complete 5-minute sync so the map's 30-minute safety check
+          # does not erase still-active alerts merely because CWA has not issued a new CAP revision.
           payload = {
-              "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%S+08:00", time.gmtime(time.time() + 8 * 3600)) if changed or not previous.get("updatedAt") else previous["updatedAt"],
+              "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%S+08:00", time.gmtime(time.time() + 8 * 3600)),
               "source": "中央氣象署 CAP（S3 + OpenData API 備援）",
               "feeds": result,
           }
