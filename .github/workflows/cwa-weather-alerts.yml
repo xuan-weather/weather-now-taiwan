@@ -100,7 +100,7 @@ jobs:
                       if attempt < 4:
                           time.sleep(5 * attempt)
 
-              # OpenData API 是備援來源；使用 GitHub Actions Secret，不把授權碼寫入檔案或日誌。
+              # OpenData API 備援使用 GitHub Actions Secret，不把授權碼寫入檔案或日誌。
               if api_key:
                   api_url = "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/" + config["dataid"] + "?" + urllib.parse.urlencode({"Authorization": api_key, "format": "CAP"})
                   for attempt in range(1, 4):
@@ -149,13 +149,13 @@ jobs:
           for key, source, sent, size, meta, source_errors in diagnostics:
               summary.append(f"- {key}: 採用 {source}；CAP sent={sent}；{size} chars；HTTP {meta['status']}；Last-Modified={meta['last_modified'] or '未提供'}；Age={meta['age'] or '未提供'}")
               for error in source_errors:
-                  summary.append(f"  - 備援／來源警告：{error}")
+                  summary.append(f"  - 來源警告：{error}")
           for key, error in failures:
               summary.append(f"- **失敗 {key}:** {error}")
           with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as report:
-              report.write("\\n".join(summary) + "\\n")
+              report.write("\n".join(summary) + "\n")
 
-          # 只有三類特報都至少取得一份有效 CAP 才發布；任一類失敗就保留舊快取並標記失敗。
+          # 任一特報類別未取得有效 CAP，就保留舊快取並明確標記失敗。
           if failures or successes != len(feeds):
               raise SystemExit(f"CWA CAP sync incomplete: {successes}/{len(feeds)} feeds succeeded; {len(failures)} failed.")
 
@@ -165,29 +165,8 @@ jobs:
               "source": "中央氣象署 CAP（S3 + OpenData API 備援）",
               "feeds": result,
           }
-          target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
-          print(f"CAP sync complete; successful feeds: {successes}/{len(feeds)}; changed={changed}")
-          summary = ["## CWA CAP 同步檢查", f"- 檢查時間（台灣）：{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time() + 8 * 3600))}", f"- 成功來源：{successes}/{len(feeds)}"]
-          for key, sent, size, meta in diagnostics:
-              summary.append(f"- {key}: CAP sent={sent}；{size} chars；HTTP {meta['status']}；Last-Modified={meta['last_modified'] or '未提供'}；Age={meta['age'] or '未提供'}")
-          for key, error in failures:
-              summary.append(f"- **失敗 {key}:** {error}")
-          with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as report:
-              report.write("\\n".join(summary) + "\\n")
-
-          # 任一來源抓取失敗就明確標記工作流程失敗，保留最後一份成功快取。
-          if failures or successes != len(feeds):
-              raise SystemExit(f"CWA CAP sync incomplete: {successes}/{len(feeds)} feeds succeeded; {len(failures)} failed.")
-
-          # Only publish a new cache timestamp/commit when CWA actually changes a CAP feed.
-          # This prevents a five-minute schedule from creating an unnecessary commit every run.
-          payload = {
-              "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%S+08:00", time.gmtime(time.time() + 8 * 3600)) if changed or not previous.get("updatedAt") else previous["updatedAt"],
-              "source": "中央氣象署 CAP",
-              "feeds": result,
-          }
           target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-          print(f"CAP sync complete; successful fresh feeds: {successes}/{len(feeds)}; changed={changed}")
+          print(f"CAP sync complete; successful feeds: {successes}/{len(feeds)}; changed={changed}")
           PY
       - name: Commit updated CAP cache
         if: success()
