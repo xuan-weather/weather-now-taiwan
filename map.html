@@ -5720,6 +5720,37 @@ body:not(.light-mode) .xuan-radar-info-close{background:#20394d;color:#dceaf2}
 .temperature-legend-control.lightning-legend .temperature-legend-scale{display:block!important;height:auto!important}
 .temperature-legend-control.lightning-legend .temperature-legend-gradient{display:none!important}
 .temperature-legend-control.lightning-legend .temperature-legend-labels{display:block!important;position:static!important;width:auto!important;min-width:0!important;height:auto!important;font-size:11px!important;line-height:1.4!important;color:inherit!important}
+/* 閃電圖例必須解除一般氣溫圖例對 span 的絕對定位，否則符號與色階刻度會重疊。 */
+.temperature-legend-control.lightning-legend .temperature-legend-labels span{
+ position:static!important;left:auto!important;top:auto!important;transform:none!important;
+ display:inline-flex!important;align-items:center;justify-content:center;
+ white-space:nowrap!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows>div{
+ display:flex!important;position:static!important;align-items:center;gap:7px;
+ min-height:25px;white-space:nowrap;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows .cwa-lightning-symbol{
+ position:static!important;left:auto!important;transform:none!important;
+ display:inline-flex!important;flex:0 0 18px;width:18px;height:24px;
+ align-items:center;justify-content:center;font-size:20px!important;line-height:1!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows b{
+ position:static!important;display:inline-block!important;white-space:nowrap!important;
+ margin-left:5px;font-size:11px!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-ticks{
+ display:flex!important;position:static!important;justify-content:space-between;gap:4px;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-ticks span{
+ display:inline-block!important;position:static!important;transform:none!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-caption{
+ display:grid!important;position:static!important;grid-template-columns:1fr 1fr;gap:3px 7px;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-caption span{
+ display:inline-block!important;position:static!important;transform:none!important;white-space:nowrap!important;
+}
 .cwa-lightning-symbol-rows{display:grid;gap:5px}
 .cwa-lightning-symbol-rows>div{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .cwa-lightning-symbol-rows b{font-size:11px;font-weight:600;margin-left:5px}
