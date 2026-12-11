@@ -4594,6 +4594,14 @@ function cwaAlertRemainingTime(value){
  if(hours)return '剩餘約 '+hours+' 小時'+(mins?' '+mins+' 分鐘':'');
  return '剩餘約 '+Math.max(1,mins)+' 分鐘';
 }
+function cwaAlertSwipeDeck(cards,deckLabel='警報'){
+ const items=Array.isArray(cards)?cards:[];
+ if(items.length<=1)return items.join('');
+ return '<div class="cwa-alert-swipe-hint"><span>↔ 左右滑動切換'+escapeMapHtml(deckLabel)+'</span><span>共 '+items.length+' 則</span></div>'+
+  '<div class="cwa-alert-swipe-track" role="group" aria-label="左右滑動切換'+escapeMapHtml(deckLabel)+'">'+
+  items.map((item,index)=>'<div class="cwa-alert-swipe-slide" role="group" aria-label="第 '+(index+1)+' 則，共 '+items.length+' 則">'+item+'</div>').join('')+
+  '</div>';
+}
 function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=townshipFeatureName(feature);
@@ -4625,9 +4633,10 @@ function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
   return '<section class="cwa-alert-popup-item"><div class="cwa-alert-popup-heading"><span class="cwa-alert-popup-dot" style="background:'+color+'"></span><strong>'+escapeMapHtml(label)+'</strong><span class="cwa-alert-popup-level">'+escapeMapHtml(level)+'</span></div>'+
    descriptionHtml+impactHtml+
    '<div class="cwa-alert-popup-times"><div><span>發布時間</span><strong>'+cwaAlertPopupTime(record.sent)+'</strong></div><div><span>生效時間</span><strong>'+cwaAlertPopupTime(record.onset||record.effective)+'</strong></div><div><span>預計解除</span><strong>'+cwaAlertPopupTime(record.expires)+'</strong></div><div class="cwa-alert-popup-remaining"><span>剩餘有效時間</span><strong>'+cwaAlertRemainingTime(record.expires)+'</strong></div></div></section>';
- }).join('');
+ });
+ const swipeCards=cwaAlertSwipeDeck(cards,'警報');
  const placeName=county+(town?'・'+town:'');
- const alertContent=cards||'<div class="cwa-alert-popup-empty">目前此縣市／鄉鎮沒有有效警特報。</div>';
+ const alertContent=swipeCards||'<div class="cwa-alert-popup-empty">目前此縣市／鄉鎮沒有有效警特報。</div>';
  return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(placeName||'行政區')+'</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+statusLabel+'</span></div><div class="cwa-alert-popup-subtitle">'+(records.length?'中央氣象署目前發布的警特報':'目前沒有有效的中央氣象署警特報')+'</div>'+alertContent+
   '<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
 }
@@ -4672,9 +4681,10 @@ function cwaAlertCountySummaryPopup(feature,records,affectedTowns=new Map()){
    '<details class="cwa-alert-popup-impact"><summary>查看受影響鄉鎮'+(impacted.length?'（'+impacted.length+' 區）':'')+'</summary><p>'+impactText+'</p></details>'+
    (detail?'<details class="cwa-alert-popup-description-wrap"><summary>展開完整警報說明</summary><p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p></details>':'')+
    '<div class="cwa-alert-popup-times"><div><span>發布時間</span><strong>'+cwaAlertPopupTime(record.sent)+'</strong></div><div><span>生效時間</span><strong>'+cwaAlertPopupTime(record.onset||record.effective)+'</strong></div><div><span>預計解除</span><strong>'+cwaAlertPopupTime(record.expires)+'</strong></div></div></section>';
- }).join('');
+ });
+ const swipeCards=cwaAlertSwipeDeck(cards,'警報');
  const summary='<div class="cwa-alert-county-stats"><div><span>有效警報種類</span><strong>'+validRecords.length+' 種</strong></div><div><span>受影響鄉鎮</span><strong>'+allAffected.size+' 區</strong></div><div><span>重疊警報鄉鎮</span><strong>'+overlapCount+' 區</strong></div></div>';
- const content=cards||'<div class="cwa-alert-popup-empty">目前此縣市沒有有效警特報。</div>';
+ const content=swipeCards||'<div class="cwa-alert-popup-empty">目前此縣市沒有有效警特報。</div>';
  return '<div class="cwa-alert-town-popup cwa-alert-county-summary"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(county)+'｜警特報總覽</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+status+'</span></div><div class="cwa-alert-popup-subtitle">中央氣象署目前發布的有效警特報</div>'+summary+content+'<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
 }
 
@@ -5344,6 +5354,15 @@ body:not(.light-mode) .xuan-lightning-popup{color:#eaf3fa}
 </style>
 
 <style id="cwa-alert-popup-detail-enhancement-v1">
+/* 重疊警報改為橫向滑動卡片，避免多則警報在手機彈窗內垂直堆疊過長。 */
+.cwa-alert-swipe-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0 2px;color:#16899a;font-size:10px;font-weight:800}
+.cwa-alert-swipe-track{display:flex;gap:0;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none}
+.cwa-alert-swipe-track::-webkit-scrollbar{display:none}
+.cwa-alert-swipe-slide{flex:0 0 100%;min-width:0;width:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow-wrap:anywhere}
+.cwa-alert-swipe-slide .cwa-alert-popup-item,.cwa-alert-swipe-slide .cwa-alert-county-item{border-top:1px solid #dce6ec}
+body:not(.light-mode) .cwa-alert-swipe-hint{color:#8bd3df}
+body:not(.light-mode) .cwa-alert-swipe-slide .cwa-alert-popup-item,body:not(.light-mode) .cwa-alert-swipe-slide .cwa-alert-county-item{border-color:rgba(168,187,203,.16)}
+
 .cwa-alert-popup-status.empty{background:#edf1f4;color:#687b88}
 .cwa-alert-popup-status.empty .cwa-alert-popup-status-dot{background:#91a0aa;box-shadow:none}
 .cwa-alert-popup-item{padding:9px 0;border-top:1px solid #dce6ec}
