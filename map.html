@@ -5955,4 +5955,52 @@ body:not(.light-mode) .cwa-alert-county-item{border-color:rgba(168,187,203,.16)}
 }
 </style>
 
+
+<style id="xuan-lightning-symbol-label-stack-v5">
+/* 閃電符號說明：名稱獨立一行，四種顏色符號另起一行，避免窄卡片擠壓重疊。 */
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:9px!important;
+  width:100%!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows>div{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  justify-items:center!important;
+  align-items:center!important;
+  column-gap:2px!important;
+  row-gap:3px!important;
+  min-height:0!important;
+  white-space:normal!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows .cwa-lightning-symbol{
+  display:flex!important;
+  position:static!important;
+  width:18px!important;
+  height:23px!important;
+  flex:0 0 18px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  margin:0!important;
+  font-size:20px!important;
+  line-height:1!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows b{
+  display:block!important;
+  position:static!important;
+  grid-column:1 / -1!important;
+  grid-row:2!important;
+  justify-self:start!important;
+  margin:0!important;
+  padding:0!important;
+  font-size:11px!important;
+  line-height:1.35!important;
+  white-space:nowrap!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-section-title{
+  margin:7px 0 6px!important;
+}
+</style>
+
 </body></html>
