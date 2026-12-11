@@ -4424,6 +4424,7 @@ function updateMapMetricLegend(){
    '</div><div class="cwa-lightning-legend-foot">中央氣象署閃電符號規則｜顯示最近 30 分鐘</div>';
   return;
  }
+ temperatureLegendRoot.classList.remove('lightning-legend');
  if(mapMetric==='weather-alert'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend');
   temperatureLegendRoot.setAttribute('aria-label','天氣警特報圖例');
