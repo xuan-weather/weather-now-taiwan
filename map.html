@@ -4629,6 +4629,53 @@ function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
  return '<div class="cwa-alert-town-popup"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(placeName||'行政區')+'</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+statusLabel+'</span></div><div class="cwa-alert-popup-subtitle">'+(records.length?'中央氣象署目前發布的警特報':'目前沒有有效的中央氣象署警特報')+'</div>'+alertContent+
   '<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
 }
+
+function cwaAlertCountySummaryPopup(feature,records,affectedTowns=new Map()){
+ const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i))||'縣市';
+ const now=Date.now();
+ const countyTownships=Array.from(affectedTowns.values()).filter(item=>
+  normalizeAdminJoinName(featurePropertyByPattern(item.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i))===county
+ );
+ const validRecords=records.filter(record=>{
+  const end=Date.parse(record.expires||'');
+  return !Number.isFinite(end)||end>now;
+ });
+ const affectedNamesFor=record=>Array.from(new Set(countyTownships.filter(item=>item.records.includes(record)).map(item=>townshipFeatureName(item.feature)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+ const allAffected=new Set();
+ const townAlertCounts=new Map();
+ validRecords.forEach(record=>affectedNamesFor(record).forEach(name=>{
+  allAffected.add(name);townAlertCounts.set(name,(townAlertCounts.get(name)||0)+1);
+ }));
+ const overlapCount=Array.from(townAlertCounts.values()).filter(count=>count>1).length;
+ const active=validRecords.some(record=>{
+  const start=Date.parse(record.onset||record.effective||record.sent||'');
+  return !Number.isFinite(start)||start<=now;
+ });
+ const pending=validRecords.some(record=>{
+  const start=Date.parse(record.onset||record.effective||record.sent||'');
+  return Number.isFinite(start)&&start>now;
+ });
+ const status=active?'生效中':pending?'尚未生效':validRecords.length?'已解除':'無有效警報';
+ const statusClass=active?'':pending?' pending':' empty';
+ const cards=validRecords.map(record=>{
+  const isFog=record.kind==='denseFog',isWind=record.kind==='strongWind';
+  const label=isFog?'濃霧特報':isWind?'強風特報':(record.headline||record.event||'大雨特報');
+  const color=isFog?'#AAEE5D':isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
+  const level=isFog?'縣市範圍':isWind?(record.alertColor||'黃色'):({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]+'特報');
+  const impacted=affectedNamesFor(record);
+  const impactText=impacted.length?impacted.map(escapeMapHtml).join('、'):'依中央氣象署 CAP 官方公告範圍';
+  const detail=String(record.description||'').trim();
+  return '<section class="cwa-alert-county-item"><div class="cwa-alert-popup-heading"><span class="cwa-alert-popup-dot" style="background:'+color+'"></span><strong>'+escapeMapHtml(label)+'</strong><span class="cwa-alert-popup-level">'+escapeMapHtml(level)+'</span></div>'+
+   '<div class="cwa-alert-county-count">'+(impacted.length?'影響鄉鎮 '+impacted.length+' 區':'縣市層級警報')+'</div>'+
+   '<details class="cwa-alert-popup-impact"><summary>查看受影響鄉鎮'+(impacted.length?'（'+impacted.length+' 區）':'')+'</summary><p>'+impactText+'</p></details>'+
+   (detail?'<details class="cwa-alert-popup-description-wrap"><summary>展開完整警報說明</summary><p class="cwa-alert-popup-description">'+escapeMapHtml(detail)+'</p></details>':'')+
+   '<div class="cwa-alert-popup-times"><div><span>發布時間</span><strong>'+cwaAlertPopupTime(record.sent)+'</strong></div><div><span>生效時間</span><strong>'+cwaAlertPopupTime(record.onset||record.effective)+'</strong></div><div><span>預計解除</span><strong>'+cwaAlertPopupTime(record.expires)+'</strong></div></div></section>';
+ }).join('');
+ const summary='<div class="cwa-alert-county-stats"><div><span>有效警報種類</span><strong>'+validRecords.length+' 種</strong></div><div><span>受影響鄉鎮</span><strong>'+allAffected.size+' 區</strong></div><div><span>重疊警報鄉鎮</span><strong>'+overlapCount+' 區</strong></div></div>';
+ const content=cards||'<div class="cwa-alert-popup-empty">目前此縣市沒有有效警特報。</div>';
+ return '<div class="cwa-alert-town-popup cwa-alert-county-summary"><div class="cwa-alert-popup-title-row"><div class="cwa-alert-popup-title">'+escapeMapHtml(county)+'｜警特報總覽</div><span class="cwa-alert-popup-status'+statusClass+'"><i class="cwa-alert-popup-status-dot"></i>'+status+'</span></div><div class="cwa-alert-popup-subtitle">中央氣象署目前發布的有效警特報</div>'+summary+content+'<div class="cwa-alert-popup-source">資料來源：中央氣象署｜CAP 警特報</div></div>';
+}
+
 async function renderWeatherAlerts(){
  if(!map||mapMetric!=='weather-alert')return;
  const renderToken=++cwaAlertRenderToken;
@@ -4770,7 +4817,7 @@ async function renderWeatherAlerts(){
     style:{stroke:false,fill:true,color:'#000',weight:0,opacity:0,fillColor:'#000',fillOpacity:0.001},
     onEachFeature:(countyFeature,layer)=>{
      const popupOptions={pane:'popupPane',maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,className:'cwa-alert-town-leaflet-popup'};
-     const popupHtml=cwaAlertTownPopup(countyFeature,recordsForCounty,affectedTowns);
+     const popupHtml=cwaAlertCountySummaryPopup(countyFeature,recordsForCounty,affectedTowns);
      layer.bindPopup(popupHtml,popupOptions);
      layer.on('click',event=>{
       if(mapMetric!=='weather-alert'||!isCurrentAlertRender())return;
@@ -5317,5 +5364,18 @@ body:not(.light-mode) .cwa-alert-popup-remaining{border-color:#496173}
  .cwa-alert-popup-description,.cwa-alert-popup-impact p{font-size:9px}
  .cwa-alert-popup-times{font-size:9px}
 }
+
+.cwa-alert-county-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 7px}
+.cwa-alert-county-stats>div{min-width:0;padding:8px 6px;border-radius:9px;background:#f0f5f8;text-align:center}
+.cwa-alert-county-stats span{display:block;color:#718493;font-size:9px;line-height:1.4}
+.cwa-alert-county-stats strong{display:block;margin-top:3px;color:#24485d;font-size:15px;font-weight:800}
+.cwa-alert-county-item{padding:9px 0;border-top:1px solid #dce6ec}
+.cwa-alert-county-count{margin:5px 0;color:#16899a;font-size:10px;font-weight:750}
+.cwa-alert-county-summary .cwa-alert-popup-times{margin-top:6px}
+body:not(.light-mode) .cwa-alert-county-stats>div{background:#1c394b}
+body:not(.light-mode) .cwa-alert-county-stats span{color:#a8bac6}
+body:not(.light-mode) .cwa-alert-county-stats strong{color:#eaf4fa}
+body:not(.light-mode) .cwa-alert-county-item{border-color:rgba(168,187,203,.16)}
+@media(max-width:420px){.cwa-alert-county-stats span{font-size:8px}.cwa-alert-county-stats strong{font-size:13px}}
 </style>
 </body></html>
