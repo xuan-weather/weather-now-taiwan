@@ -66,7 +66,9 @@ jobs:
 
           root = ET.fromstring(kml_bytes)
           local = lambda tag: tag.rsplit("}", 1)[-1].lower()
+          print("KML root:", local(root.tag), "| top-level elements:", [local(node.tag) for node in list(root)[:12]])
           placemarks = [node for node in root.iter() if local(node.tag) == "placemark"]
+          print("KML placemark count:", len(placemarks), "| document preview:", ET.tostring(root, encoding="unicode")[:1200])
           events = []
           now = datetime.now(timezone.utc)
           cutoff = now - timedelta(minutes=90)
@@ -178,6 +180,14 @@ jobs:
           if git diff --cached --quiet; then
             echo "Lightning snapshot unchanged."
           else
-            git commit -m "chore: refresh CWA lightning observations"
-            git push
+            # 防止其他 GitHub Actions 同時提交 map.html 或其他資料時造成 non-fast-forward。
+            git fetch origin main
+            git reset --mixed origin/main
+            git add data/cwa-lightning.json
+            if git diff --cached --quiet; then
+              echo "Lightning snapshot already matches the latest main branch."
+            else
+              git commit -m "chore: refresh CWA lightning observations"
+              git push origin HEAD:main
+            fi
           fi
