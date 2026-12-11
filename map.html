@@ -4065,34 +4065,12 @@ function ensureTemperatureRankingControl(){
 }
 function showTemperatureRankingStation(row){
  if(!map||!row?.point)return;
- if(!map.getPane('temperatureRankPulsePane')){
-  map.createPane('temperatureRankPulsePane');
-  map.getPane('temperatureRankPulsePane').style.zIndex='680';
+ // 僅移動地圖至原測站位置，不新增任何呼吸燈、覆蓋圓點或閃爍文字。
+ if(window.temperatureRankPulseLayer){
+  window.temperatureRankPulseLayer.clearLayers();
+  if(map.hasLayer(window.temperatureRankPulseLayer))map.removeLayer(window.temperatureRankPulseLayer);
+  window.temperatureRankPulseLayer=null;
  }
- if(!window.temperatureRankPulseLayer){
-  window.temperatureRankPulseLayer=L.layerGroup().addTo(map);
- }
- const layer=window.temperatureRankPulseLayer;
- layer.clearLayers();
- const name=String(row.station?.StationName||row.station?.StationId||'測站');
- const cfg=mapMetricConfig.temperature;
- const valueText=cfg?.format?cfg.format(row.value):Number(row.value).toFixed(1)+'°C';
- const dotColor=mapMetricColor(row.value,'temperature')||'#16899a';
- const fontSize=10;
- const textWidth=Array.from(name).reduce((sum,ch)=>sum+(/[\\u0000-\\u00ff]/.test(ch)?fontSize*.62:fontSize),0);
- const valueWidth=Array.from(valueText).reduce((sum,ch)=>sum+(/[\\u0000-\\u00ff]/.test(ch)?fontSize*.68:fontSize*.9),0);
- const width=Math.max(54,Math.min(140,Math.ceil(Math.max(textWidth,valueWidth)+12)));
- const html='<span class="xuan-rank-selected-station-flash" style="--rank-station-color:'+dotColor+';width:'+width+'px">'+
-  '<i class="xuan-rank-selected-station-dot"></i>'+
-  '<span class="xuan-rank-selected-station-label"><b>'+escapeMapHtml(name)+'</b><strong>'+escapeMapHtml(valueText)+'</strong></span></span>';
- const icon=L.divIcon({
-  className:'xuan-temperature-rank-selected-station-icon',
-  html,
-  iconSize:[width,58],
-  iconAnchor:[width/2,13]
- });
- const marker=L.marker(row.point,{pane:'temperatureRankPulsePane',icon,interactive:false,keyboard:false,zIndexOffset:10000});
- marker.addTo(layer);
  map.setView(row.point,Math.max(12,map.getZoom()),{animate:true});
 }
 function updateTemperatureRankingPanel(){
