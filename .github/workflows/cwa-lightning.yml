@@ -162,8 +162,10 @@ jobs:
               "updatedAt": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
               "events": events,
           }
-          if not changed and previous:
-              payload["updatedAt"] = previous.get("updatedAt") or payload["updatedAt"]
+          if not previous or changed or not previous.get("updatedAt"):
+              payload["updatedAt"] = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
+          else:
+              payload["updatedAt"] = previous["updatedAt"]
           target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
           print(f"CWA lightning KMZ parsed: {len(placemarks)} placemarks, {len(events)} valid Taiwan-area events; changed={changed}")
           PY
