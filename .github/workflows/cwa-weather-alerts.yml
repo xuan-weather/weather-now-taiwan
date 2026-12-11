@@ -1,7 +1,8 @@
 name: Sync CWA weather alert CAP (cache-busted)
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # 避開整點與常見排程尖峰；仍維持每 5 分鐘抓取一次。
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
