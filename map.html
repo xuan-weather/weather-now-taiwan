@@ -3985,13 +3985,33 @@ function ensureTemperatureRankingControl(){
   L.DomEvent.on(temperatureRankingList,'click',event=>{
    const button=event.target.closest('[data-rank-index]');if(!button)return;
    const row=temperatureRankingRows[temperatureRankingMode]?.[Number(button.dataset.rankIndex)];if(!row)return;
-   map.setView(row.point,Math.max(11,map.getZoom()),{animate:true});
+   showTemperatureRankingStation(row);
   });
   return root;
  };
  control.addTo(map);
  if(!map.getPane('temperatureRankingPane')){map.createPane('temperatureRankingPane');map.getPane('temperatureRankingPane').style.zIndex='690';map.getPane('temperatureRankingPane').style.pointerEvents='none'}
  temperatureRankingLayer=L.layerGroup().addTo(map);map.getPane('temperatureRankingPane').style.pointerEvents='auto';updateTemperatureRankingPanel();
+}
+function showTemperatureRankingStation(row){
+ if(!map||!row?.point)return;
+ if(!map.getPane('temperatureRankPulsePane')){
+  map.createPane('temperatureRankPulsePane');
+  map.getPane('temperatureRankPulsePane').style.zIndex='710';
+ }
+ if(!window.temperatureRankPulseLayer){
+  window.temperatureRankPulseLayer=L.layerGroup().addTo(map);
+ }
+ const layer=window.temperatureRankPulseLayer;
+ layer.clearLayers();
+ const icon=L.divIcon({
+  className:'xuan-temperature-rank-pulse-icon',
+  html:'<span class="xuan-temperature-rank-pulse"><i></i><b></b></span>',
+  iconSize:[42,42],iconAnchor:[21,21]
+ });
+ const marker=L.marker(row.point,{pane:'temperatureRankPulsePane',icon,interactive:false,keyboard:false,zIndexOffset:10000});
+ marker.addTo(layer);
+ map.setView(row.point,Math.max(12,map.getZoom()),{animate:true});
 }
 function updateTemperatureRankingPanel(){
  if(!temperatureRankingPanel)return;
@@ -5469,6 +5489,31 @@ body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
  .continuous-aqi-legend-body{height:164px;gap:5px}
  .continuous-aqi-gradient{width:13px}
  .continuous-aqi-ticks{font-size:8px;min-width:25px}
+}
+
+/* 點選氣溫排行後，以持續呼吸光圈標示對應測站 */
+.xuan-temperature-rank-pulse-icon{background:transparent!important;border:0!important}
+.xuan-temperature-rank-pulse{position:relative;display:block;width:42px;height:42px}
+.xuan-temperature-rank-pulse:before,
+.xuan-temperature-rank-pulse:after{
+ content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;
+ border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%);
+ box-shadow:0 0 0 2px #e34b42,0 0 12px 4px rgba(255,75,60,.8);
+ animation:xuanRankPulse 1.35s ease-out infinite;
+}
+.xuan-temperature-rank-pulse:after{animation-delay:.675s}
+.xuan-temperature-rank-pulse i{
+ position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;
+ background:#ff5148;border:2px solid #fff;transform:translate(-50%,-50%);
+ box-shadow:0 1px 6px rgba(0,0,0,.55);z-index:2
+}
+.xuan-temperature-rank-pulse b{display:none}
+@keyframes xuanRankPulse{
+ 0%{width:12px;height:12px;opacity:.95}
+ 100%{width:40px;height:40px;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .xuan-temperature-rank-pulse:before,.xuan-temperature-rank-pulse:after{animation:none;opacity:.8;width:28px;height:28px}
 }
 
 /* 氣溫平地高低溫排名面板與地圖引線 */
