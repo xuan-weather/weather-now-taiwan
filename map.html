@@ -1903,6 +1903,50 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 }
 </style>
 
+
+<style id="xuan-temperature-rank-whole-station-flash">
+/* 排行選中時，讓原色測站圓點、測站名稱與數值一起閃爍，不再額外疊加紅色呼吸點 */
+.xuan-temperature-rank-selected-station-icon{background:transparent!important;border:0!important;pointer-events:none!important}
+.xuan-rank-selected-station-flash{
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ box-sizing:border-box;min-height:54px;overflow:visible;
+ animation:xuanRankWholeStationFlash 1.25s ease-in-out infinite;
+ transform-origin:50% 13px;
+}
+.xuan-rank-selected-station-dot{
+ display:block;flex:none;width:13px;height:13px;box-sizing:border-box;
+ border:2.5px solid #fff;border-radius:50%;
+ background:var(--rank-station-color,#16899a);
+ box-shadow:0 1px 5px rgba(0,0,0,.48);
+}
+.xuan-rank-selected-station-label{
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ gap:1px;margin-top:4px;max-width:100%;white-space:nowrap;
+ color:#183448;font-family:'Noto Sans TC',sans-serif;
+ -webkit-text-stroke:.2px rgba(255,255,255,.9);
+ text-shadow:0 1px 3px rgba(255,255,255,.98),1px 0 3px rgba(255,255,255,.9),-1px 0 3px rgba(255,255,255,.9),0 -1px 3px rgba(255,255,255,.9);
+}
+.xuan-rank-selected-station-label b{
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ font-size:10px;line-height:1.1;font-weight:800
+}
+.xuan-rank-selected-station-label strong{
+ font-family:'DM Sans','Noto Sans TC',sans-serif;
+ font-size:10px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums
+}
+body:not(.light-mode) .xuan-rank-selected-station-label{
+ color:#f1fbff;-webkit-text-stroke:0;
+ text-shadow:0 1px 3px rgba(0,0,0,.98),1px 0 3px rgba(0,0,0,.9),-1px 0 3px rgba(0,0,0,.9),0 -1px 3px rgba(0,0,0,.9)
+}
+@keyframes xuanRankWholeStationFlash{
+ 0%,100%{opacity:.48;filter:brightness(.92)}
+ 50%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 5px rgba(255,255,255,.55))}
+}
+@media(prefers-reduced-motion:reduce){
+ .xuan-rank-selected-station-flash{animation:none;opacity:1;filter:none}
+}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
@@ -4030,10 +4074,22 @@ function showTemperatureRankingStation(row){
  }
  const layer=window.temperatureRankPulseLayer;
  layer.clearLayers();
+ const name=String(row.station?.StationName||row.station?.StationId||'測站');
+ const cfg=mapMetricConfig.temperature;
+ const valueText=cfg?.format?cfg.format(row.value):Number(row.value).toFixed(1)+'°C';
+ const dotColor=mapMetricColor(row.value,'temperature')||'#16899a';
+ const fontSize=10;
+ const textWidth=Array.from(name).reduce((sum,ch)=>sum+(/[\\u0000-\\u00ff]/.test(ch)?fontSize*.62:fontSize),0);
+ const valueWidth=Array.from(valueText).reduce((sum,ch)=>sum+(/[\\u0000-\\u00ff]/.test(ch)?fontSize*.68:fontSize*.9),0);
+ const width=Math.max(54,Math.min(140,Math.ceil(Math.max(textWidth,valueWidth)+12)));
+ const html='<span class="xuan-rank-selected-station-flash" style="--rank-station-color:'+dotColor+';width:'+width+'px">'+
+  '<i class="xuan-rank-selected-station-dot"></i>'+
+  '<span class="xuan-rank-selected-station-label"><b>'+escapeMapHtml(name)+'</b><strong>'+escapeMapHtml(valueText)+'</strong></span></span>';
  const icon=L.divIcon({
-  className:'xuan-temperature-rank-pulse-icon',
-  html:'<span class="xuan-temperature-rank-pulse"><i></i><b></b></span>',
-  iconSize:[42,42],iconAnchor:[21,21]
+  className:'xuan-temperature-rank-selected-station-icon',
+  html,
+  iconSize:[width,58],
+  iconAnchor:[width/2,13]
  });
  const marker=L.marker(row.point,{pane:'temperatureRankPulsePane',icon,interactive:false,keyboard:false,zIndexOffset:10000});
  marker.addTo(layer);
