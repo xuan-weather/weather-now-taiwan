@@ -35,6 +35,7 @@ jobs:
           feeds = {
               "strongWind": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-006.cap",
               "heavyRain": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-003.cap",
+              "denseFog": "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-010.cap",
           }
           target = Path("data/cwa-weather-alert-caps.json")
           target.parent.mkdir(parents=True, exist_ok=True)
