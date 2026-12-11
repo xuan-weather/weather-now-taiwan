@@ -4875,12 +4875,14 @@ async function loadCwaAlertCaps(){
  const response=await fetch(endpoint+'?t='+Date.now(),{cache:'no-store'});
  if(!response.ok)throw Error('天氣警特報快取 HTTP '+response.status);
  const payload=await response.json();
- // 快取超過 30 分鐘代表無法確認氣象署最新狀態，不可繼續沿用舊警報填色。
+ // 快取時間只作為同步狀態提示，不可因輪詢延遲就清空仍在官方 expires 有效期內的警報。
+ // 每筆 CAP 仍由 parseCwaCap 檢查官方 expires；只有官方 Cancel 或有效期結束才移除。
  const cacheUpdatedAt=Date.parse(payload?.updatedAt||'');
  const cacheAgeMs=Date.now()-cacheUpdatedAt;
- if(!Number.isFinite(cacheUpdatedAt)||cacheAgeMs>30*60*1000||cacheAgeMs< -5*60*1000){
+ const cacheIsStale=!Number.isFinite(cacheUpdatedAt)||cacheAgeMs>30*60*1000||cacheAgeMs< -5*60*1000;
+ if(cacheIsStale){
   const ageMinutes=Number.isFinite(cacheAgeMs)?Math.round(cacheAgeMs/60000):'未知';
-  throw Error('警特報快取已過期（'+ageMinutes+' 分鐘），等待氣象署最新資料');
+  console.warn('[Xuan Weather] 警特報快取較舊（'+ageMinutes+' 分鐘）；仍顯示官方 expires 尚未到期且未收到 Cancel 的 CAP，等待下一次同步');
  }
  const feeds=payload?.feeds||{};
  const entries=[['strongWind','強風'],['heavyRain','大雨'],['denseFog','濃霧']];
