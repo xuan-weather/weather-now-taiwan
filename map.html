@@ -4496,7 +4496,7 @@ function updateCwaAlertLegendVisibility(){
      rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch '+level.cls+'" aria-hidden="true"></span><span>'+level.label+'</span></div>');
     }
    });
-   if(cwaAlertHasDoubleTown&&hasWind&&rainRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch double" aria-hidden="true"></span><span>雙重特報</span></div>');
+   if(cwaAlertHasDoubleTown)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch double" aria-hidden="true"></span><span>雙重警報（重疊區域）</span></div>');
    legend.innerHTML='<div class="cwa-alert-legend-title">天氣警特報圖例</div>'+rows.join('');
   }
  }
@@ -4743,15 +4743,16 @@ async function renderWeatherAlerts(){
    console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   if(!isCurrentAlertRender())return;
-  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>item.records.some(r=>r.kind==='strongWind')&&item.records.some(r=>r.kind==='heavyRain'));
+  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
    if(!isCurrentAlertRender())return;
-   const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind');
-   // 同一鄉鎮同時有強風與大雨時使用專屬紫色；點擊資訊卡仍列出兩種特報各自資訊。
+   const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind'),fogRecords=item.records.filter(r=>r.kind==='denseFog');
+   // 同一鄉鎮只要同時命中兩種以上不同特報，一律使用雙重警報橙色；資訊卡保留所有特報明細。
    let fillColor=null;
-   const fogRecords=item.records.filter(r=>r.kind==='denseFog');
-   if(fogRecords.length)fillColor='#AAEE5D';
+   const hasMultipleAlertKinds=new Set(item.records.map(r=>r.kind)).size>=2;
+   if(hasMultipleAlertKinds)fillColor='#F2A900';
+   else if(fogRecords.length)fillColor='#AAEE5D';
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
    else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
