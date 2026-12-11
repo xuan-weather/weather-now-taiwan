@@ -997,8 +997,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title,
 body:not(.light-mode) .leaflet-control-basemap .basemap-menu-title{color:#A8BBCB!important}
 body:not(.light-mode) .leaflet-control-basemap .metric-option,
 body:not(.light-mode) .leaflet-control-basemap .basemap-option{color:#F1F7FC!important}
-body:not(.light-mode) .leaflet-control-basemap .metric-option.active,
-body:not(.light-mode) .leaflet-control-basemap .basemap-option.active{
+body:not(.light-mode) .leaflet-control-basemap .metric-option.active,body:not(.light-mode) .leaflet-control-basemap .basemap-option.active{
   background:#16465E!important;border-color:#42C6D2!important;color:#F1F7FC!important;
 }
 body:not(.light-mode) .leaflet-popup-content-wrapper,
@@ -1997,8 +1996,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
   script.src=urls[index++];
   script.onload=()=>{if(window.L&&typeof window.L.map==='function')window.dispatchEvent(new Event('xuan-leaflet-ready'));else load()};
   script.onerror=load;
-  document.head.appendChild(script);
- };
+  document.head.appendChild(script); };
  load();
 })();
 </script>
@@ -2997,8 +2995,7 @@ function syncGeographicLabels(){
 }
 async function showTownshipBoundaries(mode='boundary'){const satellite=mode==='satellite';const applyStyles=()=>{if(worldBoundaryLayer)worldBoundaryLayer.setStyle(()=>({className:'world-country-boundary',color:satellite?'#ffffff':'#A8B8C8',weight:satellite?2.15:1.2,opacity:satellite?.82:1,fillColor:'#ffffff',fillOpacity:0,interactive:false}));if(townshipBoundaryLayer)townshipBoundaryLayer.setStyle(()=>({className:'township-boundary',color:satellite?'#d9dee3':'#d5dee5',weight:satellite?.75:.8,opacity:satellite?.9:1,fillColor:'#ffffff',fillOpacity:0}));if(countyBoundaryLayer)countyBoundaryLayer.setStyle(()=>({className:'county-boundary',color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:satellite?'none':'#ffffff',fillOpacity:satellite?0:1,interactive:false}));if(countyOutlineHaloLayer)countyOutlineHaloLayer.setStyle({color:'#eaf3f8',weight:satellite?2.4:6,opacity:1,fillOpacity:0,interactive:false});if(countyOutlineTopLayer)countyOutlineTopLayer.setStyle({color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillOpacity:0,interactive:false})};if(!satellite&&townshipBoundaryLayer&&countyBoundaryLayer&&worldBoundaryLayer){applyStyles();[worldBoundaryLayer,countyBoundaryLayer,townshipBoundaryLayer,countyOutlineHaloLayer,countyOutlineTopLayer].filter(Boolean).forEach(layer=>{if(!map.hasLayer(layer))layer.addTo(map)});countyOutlineHaloLayer?.bringToFront?.();countyOutlineTopLayer?.bringToFront?.();map.getContainer().classList.add('basemap-boundary');map.getContainer().classList.remove('basemap-satellite-labels');updateTownshipLabels();return}const trigger=document.querySelector('.leaflet-control-basemap .basemap-trigger');if(trigger){trigger.setAttribute('aria-busy','true');trigger.title='正在載入地圖設定…'}try{if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});if(!worldGeoJsonPromise)worldGeoJsonPromise=fetch('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson',{mode:'cors'}).then(r=>{if(!r.ok)throw Error('全球國界圖資 HTTP '+r.status);return r.json()});if(satellite){if(!countyGeoJsonPromise)countyGeoJsonPromise=fetch('https://geo.maderaojen.me/datasets/tw-counties/releases/v1/2026-08-07.1/data.geojson',{mode:'cors'}).then(r=>{if(!r.ok)throw Error('縣市界線圖資 HTTP '+r.status);return r.json()});const [townData,countyData,worldData]=await Promise.all([townshipGeoJsonPromise,countyGeoJsonPromise,worldGeoJsonPromise]);if(!map.getPane('worldBoundaryPane')){map.createPane('worldBoundaryPane');map.getPane('worldBoundaryPane').style.zIndex=340}if(!map.getPane('countyBoundaryPane')){map.createPane('countyBoundaryPane');map.getPane('countyBoundaryPane').style.zIndex=360}if(!map.getPane('adminBoundaryPane')){map.createPane('adminBoundaryPane');map.getPane('adminBoundaryPane').style.zIndex=370}if(!map.getPane('countyOutlinePane')){map.createPane('countyOutlinePane');map.getPane('countyOutlinePane').style.zIndex=380}if(!worldBoundaryLayer)worldBoundaryLayer=L.geoJSON(worldData,{pane:'worldBoundaryPane',filter:feature=>{const p=feature?.properties||{};const n=String(p.ADMIN||p.NAME||p.name||p.SOVEREIGNT||'').trim().toLowerCase();return n!=='taiwan'},style:()=>({className:'world-country-boundary',color:'#ffffff',weight:2.15,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})});if(!countyBoundaryLayer)countyBoundaryLayer=L.geoJSON(countyData,{pane:'countyBoundaryPane',style:()=>({className:'county-boundary',color:'#ffffff',weight:1.8,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})});if(!countyOutlineHaloLayer)countyOutlineHaloLayer=L.geoJSON(countyData,{pane:'countyOutlinePane',style:()=>({className:'county-outline-halo',color:'rgba(8,18,28,.55)',weight:2.4,opacity:.32,fillColor:'#ffffff',fillOpacity:0,interactive:false})});if(!countyOutlineTopLayer)countyOutlineTopLayer=L.geoJSON(countyData,{pane:'countyOutlinePane',style:()=>({color:'#ffffff',weight:1.8,opacity:.95,fillColor:'#ffffff',fillOpacity:0,interactive:false})});if(!townshipBoundaryLayer)townshipBoundaryLayer=L.geoJSON(townData,{pane:'adminBoundaryPane',style:()=>({className:'township-boundary',color:'#d5dce2',weight:.85,opacity:.92,fillColor:'#ffffff',fillOpacity:0})});worldBoundaryLayer.setStyle({color:'#ffffff',weight:2.15,opacity:0,fillOpacity:0});countyBoundaryLayer.setStyle({color:'#ffffff',weight:1.8,opacity:1,fillOpacity:0});countyOutlineHaloLayer.setStyle({color:'rgba(8,18,28,.55)',weight:2.4,opacity:.32,fillOpacity:0});countyOutlineTopLayer.setStyle({color:'#ffffff',weight:1.8,opacity:.95,fillOpacity:0});townshipBoundaryLayer.setStyle({color:'#d5dce2',weight:.85,opacity:.92,fillOpacity:0});[countyBoundaryLayer,townshipBoundaryLayer,countyOutlineHaloLayer,countyOutlineTopLayer].forEach(layer=>{if(!map.hasLayer(layer))layer.addTo(map)});countyOutlineHaloLayer.bringToFront();countyOutlineTopLayer.bringToFront();map.getContainer().classList.remove('basemap-boundary');map.getContainer().classList.add('basemap-satellite-labels');updateTownshipLabels();return}if(!countyGeoJsonPromise)countyGeoJsonPromise=fetch('https://geo.maderaojen.me/datasets/tw-counties/releases/v1/2026-08-07.1/data.geojson',{mode:'cors'}).then(r=>{if(!r.ok)throw Error('縣市界線圖資 HTTP '+r.status);return r.json()});const [townData,countyData,worldData]=await Promise.all([townshipGeoJsonPromise,countyGeoJsonPromise,worldGeoJsonPromise]);if(!map.getPane('worldBoundaryPane')){map.createPane('worldBoundaryPane');map.getPane('worldBoundaryPane').style.zIndex=340}if(!map.getPane('countyBoundaryPane')){map.createPane('countyBoundaryPane');map.getPane('countyBoundaryPane').style.zIndex=360}if(!map.getPane('adminBoundaryPane')){map.createPane('adminBoundaryPane');map.getPane('adminBoundaryPane').style.zIndex=370}if(!map.getPane('countyOutlinePane')){map.createPane('countyOutlinePane');map.getPane('countyOutlinePane').style.zIndex=380}worldBoundaryLayer=L.geoJSON(worldData,{pane:'worldBoundaryPane',filter:feature=>{const p=feature?.properties||{};const n=String(p.ADMIN||p.NAME||p.name||p.SOVEREIGNT||'').trim().toLowerCase();return n!=='taiwan'},style:()=>({className:'world-country-boundary',color:'#A8B8C8',weight:1.2,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})});worldBoundaryLayer.addTo(map);countyBoundaryLayer=L.geoJSON(countyData,{pane:'countyBoundaryPane',style:()=>({className:'county-boundary',color:'#52697a',weight:2,opacity:1,fillColor:'#ffffff',fillOpacity:1,interactive:false})});countyBoundaryLayer.addTo(map);countyOutlineHaloLayer=L.geoJSON(countyData,{pane:'countyOutlinePane',style:()=>({className:'county-outline-halo',color:'#eaf3f8',weight:6,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})});countyOutlineHaloLayer.addTo(map);countyOutlineTopLayer=L.geoJSON(countyData,{pane:'countyOutlinePane',style:()=>({color:'#52697a',weight:2,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})});countyOutlineTopLayer.addTo(map);townshipBoundaryLayer=L.geoJSON(townData,{pane:'adminBoundaryPane',style:()=>({className:'township-boundary',color:'#d5dee5',weight:.8,opacity:1,fillColor:'#ffffff',fillOpacity:0})});townshipBoundaryLayer.addTo(map);map.getContainer().classList.add('basemap-boundary');map.getContainer().classList.remove('basemap-satellite-labels');updateTownshipLabels()}catch(error){townshipGeoJsonPromise=null;countyGeoJsonPromise=null;worldGeoJsonPromise=null;console.warn('[Xuan Weather] 全球／行政區界線載入失敗',error);alert('全球或行政區界線圖資暫時無法載入，請稍後再試');throw error}}function updateBasemapMenu(){const root=document.querySelector('.leaflet-control-basemap');if(!root)return;const trigger=root.querySelector('.basemap-trigger');trigger.innerHTML='<svg class="basemap-settings-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="18" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/></svg>';trigger.setAttribute('aria-label','地圖設定，底圖：'+(activeBaseLayer==='行政區界線'?'純白鄉鎮地圖':activeBaseLayer));trigger.setAttribute('aria-busy','false');trigger.title='地圖設定';root.querySelectorAll('.basemap-option').forEach(b=>{const active=b.dataset.basemap===activeBaseLayer;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));const badge=b.querySelector('.basemap-current');if(badge)badge.textContent=active?'目前':''})}
 function setBasemap(name){
- if(!map||(!baseLayers[name]&&name!=='行政區界線'))return;
- Object.entries(baseLayers).forEach(([key,layer])=>{if(map.hasLayer(layer))map.removeLayer(layer)});
+ if(!map||(!baseLayers[name]&&name!=='行政區界線'))return; Object.entries(baseLayers).forEach(([key,layer])=>{if(map.hasLayer(layer))map.removeLayer(layer)});
  [townshipBoundaryLayer,countyBoundaryLayer,countyOutlineHaloLayer,countyOutlineTopLayer,worldBoundaryLayer,ncdrTownshipWmsLayer,ncdrCountyWmsLayer].forEach(layer=>{if(layer&&map.hasLayer(layer))map.removeLayer(layer)});
  clearTownshipLabels();
  map.getContainer().classList.remove('basemap-boundary','basemap-satellite-labels');
@@ -3997,8 +3994,7 @@ async function loadStationRainProbability(station,popup){
  valueNode.textContent='載入中';
  try{
   const key=String(station.StationId||[station.GeoInfo?.CountyName,station.GeoInfo?.TownName].join('-'));
-  let probability=stationRainProbabilityCache.get(key);
-  if(probability===undefined){
+  let probability=stationRainProbabilityCache.get(key);  if(probability===undefined){
    const groups=await loadCwaTownshipRainData();
    const county=normalizeCwaPlace(station.GeoInfo?.CountyName);
    const town=normalizeCwaPlace(station.GeoInfo?.TownName);
@@ -4431,6 +4427,8 @@ function updateStationNameLabels(){
 }
 let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0,cwaAlertLegendRecords=[],cwaAlertRenderToken=0,cwaAlertHasDoubleTown=false;
 let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true,cwaDenseFogAlertEnabled=true,cwaAlertAvailableKinds=new Set();
+// 各類 CAP 分開保留最後一次成功解析的結果；單一來源短暫失敗時，不把該類有效填色誤判為解除。
+let cwaAlertLastKnownRecordsByKind=new Map();
 const CWA_ALERT_CAP_URLS={
  strongWind:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-006.cap',
  heavyRain:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-003.cap',
@@ -4669,10 +4667,23 @@ async function loadCwaAlertCaps(){
  }));
  const records=[];
  results.forEach((result,index)=>{
-  if(result.status==='fulfilled')records.push(...result.value);
-  else console.warn('[Xuan Weather] '+entries[index][1]+' CAP 快取解析失敗',result.reason);
+  const [kind,label]=entries[index];
+  if(result.status==='fulfilled'){
+   // 包含官方 Cancel／解除回傳的空陣列：成功取得空陣列代表該類已解除，必須覆蓋舊資料。
+   cwaAlertLastKnownRecordsByKind.set(kind,result.value);
+   records.push(...result.value);
+  }else{
+   console.warn('[Xuan Weather] '+label+' CAP 快取解析失敗，暫時沿用該類最後一次成功資料',result.reason);
+   const lastKnown=cwaAlertLastKnownRecordsByKind.get(kind)||[];
+   // 備援資料仍須逐筆檢查 expires，已到期的警報絕不沿用。
+   const stillValid=lastKnown.filter(record=>{
+    const end=Date.parse(record.expires||'');
+    return !Number.isFinite(end)||end>Date.now();
+   });
+   records.push(...stillValid);
+  }
  });
- if(!results.some(x=>x.status==='fulfilled'))throw Error('強風／大雨 CAP 快取均無法讀取');
+ if(!results.some(x=>x.status==='fulfilled')&&!records.length)throw Error('強風／大雨／濃霧 CAP 暫時均無法讀取，且沒有可沿用的有效資料');
  // 同一類特報只採用氣象署 sent 時間最新的一版，避免舊範圍殘留。
  const latestSentByKind=new Map();
  records.forEach(record=>{
@@ -4982,8 +4993,7 @@ async function renderWeatherAlerts(){
     if(!affectedTowns.has(key))affectedTowns.set(key,{feature,records:[]});
     const item=affectedTowns.get(key);
     activeStrongWindRecords.forEach(record=>{if(!item.records.includes(record))item.records.push(record)});
-   });
-   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
+   });   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   if(!isCurrentAlertRender())return;
   cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.map(r=>r.kind)).size>=2);
@@ -5011,12 +5021,18 @@ async function renderWeatherAlerts(){
   if(dataTime)dataTime.textContent='資料來源：中央氣象署最新 CAP｜未匹配區域：'+(unmatchedAreas.length?unmatchedAreas.join('、'):'無');
  }catch(error){
   if(!isCurrentAlertRender())return;
-  console.warn('[Xuan Weather] 天氣警特報載入失敗，為避免顯示已解除或過期警報，清除舊填色',error);
-  // 無法確認最新官方狀態時採 fail-closed：不保留可能已解除的舊填色。
-  if(weatherAlertLayer)weatherAlertLayer.clearLayers();
-  cwaAlertLegendRecords=[];cwaAlertHasDoubleTown=false;weatherAlertTownCount=0;
-  updateCwaAlertLegendVisibility();updateMapToggleCount();
-  const status=$('map-status');if(status)status.textContent='目前無法確認氣象署最新警特報，已暫停舊警報填色：'+(error?.message||'資料來源錯誤');
+  console.warn('[Xuan Weather] 天氣警特報更新暫時失敗；保留最後一次成功確認的填色，等待下一次 CAP 更新',error);
+  // 短暫網路／快取／圖資錯誤不等於官方解除：保留上一筆已成功確認的圖層與圖例。
+  // 官方 Cancel、有效時間到期或新 CAP 成功載入時，仍會在正常流程中更新／清除對應填色。
+  const hasPreviousLayer=!!(weatherAlertLayer&&weatherAlertLayer.getLayers().length);
+  const status=$('map-status');
+  if(status)status.textContent=hasPreviousLayer
+   ?'警特報資料暫時更新失敗｜保留最近一次成功確認的有效填色，等待下次更新'
+   :'目前無法取得氣象署最新警特報資料：'+(error?.message||'資料來源錯誤');
+  const dataTime=$('map-data-time');
+  if(dataTime)dataTime.textContent=hasPreviousLayer
+   ?'目前顯示最近一次成功載入的 CAP 範圍；官方解除資訊將於資料恢復後同步'
+   :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
 function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
