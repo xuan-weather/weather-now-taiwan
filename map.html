@@ -1877,6 +1877,32 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 }
 </style>
 
+
+<style id="xuan-temperature-rank-pulse-style-a">
+/* A｜柔和脈衝式：不使用外框或準星，只讓測站中心柔和呼吸發光 */
+.xuan-temperature-rank-pulse{width:38px!important;height:38px!important}
+.xuan-temperature-rank-pulse:before{
+ width:18px!important;height:18px!important;
+ border:0!important;border-radius:50%!important;
+ background:radial-gradient(circle,rgba(255,91,79,.68) 0%,rgba(255,91,79,.32) 42%,rgba(255,91,79,0) 76%)!important;
+ box-shadow:0 0 13px 5px rgba(255,91,79,.25)!important;
+ animation:xuanRankSoftBreath 1.8s ease-in-out infinite!important;
+}
+.xuan-temperature-rank-pulse:after{display:none!important;animation:none!important}
+.xuan-temperature-rank-pulse i{
+ width:10px!important;height:10px!important;
+ background:#f45149!important;border:2px solid #fff!important;
+ box-shadow:0 0 5px 2px rgba(255,91,79,.55),0 1px 5px rgba(0,0,0,.45)!important;
+}
+@keyframes xuanRankSoftBreath{
+ 0%,100%{transform:translate(-50%,-50%) scale(.85);opacity:.48}
+ 50%{transform:translate(-50%,-50%) scale(2.05);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+ .xuan-temperature-rank-pulse:before{animation:none!important;transform:translate(-50%,-50%) scale(1.35)!important;opacity:.8!important}
+}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
