@@ -1803,6 +1803,80 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
  pointer-events:all!important;cursor:pointer!important;touch-action:manipulation!important;
 }
 </style>
+
+<style id="xuan-map-settings-compact-scroll">
+/* 地圖設定：縮小開關與項目留白，並讓長清單可在面板內垂直滑動 */
+.leaflet-control-basemap .basemap-menu{
+  box-sizing:border-box!important;
+  max-height:min(58vh,520px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(100,150,170,.55) transparent;
+}
+.leaflet-control-basemap .basemap-menu::-webkit-scrollbar{width:4px}
+.leaflet-control-basemap .basemap-menu::-webkit-scrollbar-thumb{
+  background:rgba(100,150,170,.5);border-radius:99px
+}
+.leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-continuous-aqi-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-continuous-rain-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-continuous-temp-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-daily-wind-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-daily-gust-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-recent-wind-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-recent-gust-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-live-wind-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-live-gust-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-town-beaufort-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-cwa-fog-alert-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-cwa-wind-alert-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-cwa-rain-alert-toggle{
+  box-sizing:border-box!important;
+  min-height:34px!important;
+  padding:7px 9px!important;
+  margin:3px 0 4px!important;
+  gap:8px!important;
+  font-size:10px!important;
+}
+.leaflet-control-basemap .basemap-menu .toggle-track{
+  box-sizing:border-box!important;
+  width:29px!important;
+  height:16px!important;
+  flex:0 0 29px!important;
+  border-radius:999px!important;
+}
+.leaflet-control-basemap .basemap-menu .toggle-track:after{
+  top:2.5px!important;
+  left:2.5px!important;
+  width:11px!important;
+  height:11px!important;
+}
+.leaflet-control-basemap .basemap-menu button[aria-pressed="true"] .toggle-track:after{
+  transform:translateX(13px)!important;
+}
+.leaflet-control-basemap .basemap-menu-title{
+  padding:7px 9px 6px!important;
+  margin-bottom:2px!important;
+}
+@media(max-width:700px){
+  .leaflet-control-basemap .basemap-menu{
+    max-height:min(56vh,500px)!important;
+    overscroll-behavior:contain;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .leaflet-control-basemap .basemap-menu .toggle-track,
+  .leaflet-control-basemap .basemap-menu .toggle-track:after{
+    transition:none!important;
+  }
+}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
