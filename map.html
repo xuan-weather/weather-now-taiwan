@@ -4419,7 +4419,7 @@ function cwaAlertAreaNameMatch(feature,area){
  const featureCountyCode=cwaAlertMapCountyCode(countyKey?props[countyKey]||'':'');
  const countyCodes=(area?.geocodes||[]).map(g=>{
   const code=String(g?.value||'').trim(),name=String(g?.valueName||'');
-  if(!/^\\d+$/.test(code))return '';
+  if(!/^\d+$/.test(code))return '';
   if(code.length>=8)return code.slice(0,5);
   if(code.length===7&&name==='Taiwan_Geocode_103'){
    const prefix=code.slice(0,2);
