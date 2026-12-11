@@ -5844,4 +5844,54 @@ body:not(.light-mode) .cwa-alert-county-stats strong{color:#eaf4fa}
 body:not(.light-mode) .cwa-alert-county-item{border-color:rgba(168,187,203,.16)}
 @media(max-width:420px){.cwa-alert-county-stats span{font-size:8px}.cwa-alert-county-stats strong{font-size:13px}}
 </style>
+
+<style id="xuan-lightning-legend-vertical-card-v2">
+/* 閃電圖例：窄版直式長方形，符號與資料色階說明分段排列。 */
+.temperature-legend-control.lightning-legend{
+  box-sizing:border-box!important;width:min(290px,calc(100vw - 28px))!important;
+  min-width:0!important;max-width:calc(100vw - 28px)!important;
+  padding:12px 13px!important;border-radius:18px!important;
+}
+.temperature-legend-control.lightning-legend .temperature-legend-title{
+  white-space:normal!important;line-height:1.35!important;margin:0 0 10px!important;
+}
+.temperature-legend-control.lightning-legend .temperature-legend-labels{
+  width:100%!important;max-width:100%!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows{
+  display:grid!important;grid-template-columns:1fr!important;gap:5px!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows>div{
+  display:flex!important;align-items:center!important;gap:5px!important;
+  min-height:27px!important;white-space:nowrap!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows b{
+  margin-left:5px!important;font-size:12px!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-caption{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:7px!important;margin:6px 0 9px!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-caption span{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  white-space:nowrap!important;font-size:12px!important;line-height:1.35!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-caption i{
+  width:15px!important;height:15px!important;flex:0 0 15px!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-bar{
+  height:12px!important;border-radius:4px!important;
+}
+.temperature-legend-control.lightning-legend .cwa-lightning-age-ticks{
+  font-size:11px!important;margin-top:5px!important;
+}
+@media(max-width:600px){
+  .temperature-legend-control.lightning-legend{
+    width:min(280px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;
+    padding:11px 12px!important;border-radius:16px!important;
+  }
+}
+</style>
+
 </body></html>
