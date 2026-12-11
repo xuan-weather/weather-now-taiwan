@@ -2580,7 +2580,7 @@ async function refreshLightningOverlay(force=false){
    marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');
    lightningLayer.addLayer(marker);
   });
-  if(valid.length){lightningLayer.addTo(map);lightningLayer.bringToFront()}
+  if(valid.length){lightningLayer.addTo(map)}
   else clearLightningOverlay();
   lightningEvents=valid;lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
