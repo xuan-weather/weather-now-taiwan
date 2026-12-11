@@ -1,8 +1,8 @@
 name: Sync CWA weather alert CAP (cache-busted)
 on:
   schedule:
-    # 避開整點與常見排程尖峰；仍維持每 5 分鐘抓取一次。
-    - cron: "2-59/5 * * * *"
+    # 每 5 分鐘輪詢官方 CAP；排程仍可能受 GitHub Actions 負載影響而延後。
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -50,6 +50,8 @@ jobs:
           result = dict(previous)
           successes = 0
           changed = False
+          failures = []
+          diagnostics = []
 
           def cap_sent(xml_text):
               if not xml_text:
@@ -66,14 +68,17 @@ jobs:
                       request = urllib.request.Request(
                           fresh_url,
                           headers={
-                              "User-Agent": "XuanWeather-CWACAP-Sync/1.2",
+                              "User-Agent": "XuanWeather-CWACAP-Sync/1.3",
                               "Accept": "application/xml,text/xml,*/*",
+                              "Accept-Encoding": "identity",
                               "Cache-Control": "no-cache, no-store, max-age=0",
                               "Pragma": "no-cache",
+                              "Expires": "0",
                           },
                       )
                       with urllib.request.urlopen(request, timeout=45) as response:
                           body = response.read().decode("utf-8-sig")
+                          http_meta = {"status": response.status, "last_modified": response.headers.get("Last-Modified", ""), "age": response.headers.get("Age", ""), "etag": response.headers.get("ETag", "")}
                       sent = cap_sent(body)
                       if not sent:
                           raise ValueError("CAP sent 欄位缺失")
@@ -84,7 +89,8 @@ jobs:
                           result[key] = body
                           changed = True
                       successes += 1
-                      print(f"{key}: latest CAP sent={sent}; fetched {len(body)} chars; changed={result.get(key) != previous.get(key)}")
+                      diagnostics.append((key, sent, len(body), http_meta))
+                      print(f"{key}: latest CAP sent={sent}; fetched {len(body)} chars; changed={result.get(key) != previous.get(key)}; http={http_meta}")
                       break
                   except Exception as exc:
                       last_error = exc
@@ -92,12 +98,22 @@ jobs:
                       if attempt < 4:
                           time.sleep(5 * attempt)
               else:
+                  failures.append((key, str(last_error)))
                   print(f"{key}: all retries failed: {last_error}; keeping last known good cache")
                   if key not in result:
                       print(f"{key}: no cached copy available")
 
-          if successes == 0 and not result:
-              raise SystemExit("Both CWA CAP feeds failed and no previous cache exists.")
+          summary = ["## CWA CAP 同步檢查", f"- 檢查時間（台灣）：{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(time.time() + 8 * 3600))}", f"- 成功來源：{successes}/{len(feeds)}"]
+          for key, sent, size, meta in diagnostics:
+              summary.append(f"- {key}: CAP sent={sent}；{size} chars；HTTP {meta['status']}；Last-Modified={meta['last_modified'] or '未提供'}；Age={meta['age'] or '未提供'}")
+          for key, error in failures:
+              summary.append(f"- **失敗 {key}:** {error}")
+          with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as report:
+              report.write("\\n".join(summary) + "\\n")
+
+          # 任一來源抓取失敗就明確標記工作流程失敗，保留最後一份成功快取。
+          if failures or successes != len(feeds):
+              raise SystemExit(f"CWA CAP sync incomplete: {successes}/{len(feeds)} feeds succeeded; {len(failures)} failed.")
 
           # Only publish a new cache timestamp/commit when CWA actually changes a CAP feed.
           # This prevents a five-minute schedule from creating an unnecessary commit every run.
@@ -110,6 +126,7 @@ jobs:
           print(f"CAP sync complete; successful fresh feeds: {successes}/{len(feeds)}; changed={changed}")
           PY
       - name: Commit updated CAP cache
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
