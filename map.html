@@ -3743,9 +3743,11 @@ function syncMapMetricToggleVisibility(){
   '.xuan-town-recent-gust-toggle':mapMetric==='gust',
   '.xuan-town-daily-gust-dots-toggle':mapMetric==='gust',
   '.xuan-town-beaufort-toggle':mapMetric==='wind'||mapMetric==='gust',
-  '.xuan-cwa-fog-alert-toggle':mapMetric==='weather-alert',
-  '.xuan-cwa-wind-alert-toggle':mapMetric==='weather-alert',
-  '.xuan-cwa-rain-alert-toggle':mapMetric==='weather-alert'
+  // 警特報開關除了符合目前觀測項目，還必須存在官方 CAP 的有效未解除紀錄。
+  // 避免此通用可見性同步程序把已解除／過期的特報開關重新顯示。
+  '.xuan-cwa-fog-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('denseFog'),
+  '.xuan-cwa-wind-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('strongWind'),
+  '.xuan-cwa-rain-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('heavyRain')
  };
  Object.entries(visibility).forEach(([selector,visible])=>{
   root.querySelectorAll(selector).forEach(button=>{
