@@ -1805,31 +1805,88 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 }
 </style>
 <style id="xuan-map-settings-preview-f">
-/* F 展開預覽式：維持白色面板，為每個既有圖層開關增加小型示意縮圖。 */
+/* F 款：白色圓角設定面板＋每個可用圖層項目的地圖縮圖預覽。 */
 .leaflet-control-basemap .basemap-menu{
- width:260px!important;max-width:min(260px,calc(100vw - 24px))!important;
- max-height:min(72vh,620px);overflow-y:auto;overscroll-behavior:contain;
- box-sizing:border-box;
+ width:min(356px,calc(100vw - 24px))!important;
+ max-width:calc(100vw - 24px)!important;
+ max-height:min(74vh,680px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;scrollbar-color:#b7cbd5 transparent;
+ box-sizing:border-box;padding:10px!important;gap:7px!important;
+ border:1px solid #D5E2E9!important;border-radius:18px!important;
+ background:rgba(255,255,255,.97)!important;color:#18364D!important;
+ box-shadow:0 12px 34px rgba(22,48,66,.22)!important;
 }
-@media(max-width:700px){
- .leaflet-control-basemap .basemap-menu{width:min(260px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important}
+.leaflet-control-basemap.open .basemap-menu{display:grid!important}
+.leaflet-control-basemap .basemap-menu .basemap-menu-title{
+ position:sticky;top:-10px;z-index:4;
+ margin:-10px -10px 3px!important;padding:13px 12px 10px!important;
+ border-bottom:1px solid #DCE7ED!important;
+ background:rgba(255,255,255,.98)!important;color:#18364D!important;
+ border-radius:17px 17px 0 0;
 }
-.leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle,
-.leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle,
-.leaflet-control-basemap .basemap-menu .xuan-continuous-temp-toggle{
- box-sizing:border-box;min-height:48px;gap:7px;padding:8px 9px;
+.leaflet-control-basemap .basemap-menu .basemap-menu-title small{color:#748B99!important}
+.leaflet-control-basemap .basemap-toggle-count{
+ background:#E8F7F8!important;border-color:#BDE5E8!important;color:#16899A!important;
+}
+.leaflet-control-basemap .basemap-menu button.xuan-town-temp-toggle,
+.leaflet-control-basemap .basemap-menu button.xuan-station-dots-toggle,
+.leaflet-control-basemap .basemap-menu button.xuan-continuous-temp-toggle,
+.leaflet-control-basemap .basemap-menu button.xuan-continuous-aqi-toggle{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:9px!important;width:100%!important;min-width:0!important;min-height:68px!important;
+ padding:9px 10px!important;margin:0!important;box-sizing:border-box!important;
+ border:1px solid #D6E3EA!important;border-radius:13px!important;
+ background:#F1F7FA!important;color:#18364D!important;
+ font:650 12px 'Noto Sans TC',sans-serif!important;text-align:left!important;
+}
+.leaflet-control-basemap .basemap-menu button.xuan-town-temp-toggle[hidden],
+.leaflet-control-basemap .basemap-menu button.xuan-station-dots-toggle[hidden],
+.leaflet-control-basemap .basemap-menu button.xuan-continuous-temp-toggle[hidden],
+.leaflet-control-basemap .basemap-menu button.xuan-continuous-aqi-toggle[hidden]{display:none!important}
+.leaflet-control-basemap .basemap-menu button.xuan-town-temp-toggle>span:first-child,
+.leaflet-control-basemap .basemap-menu button.xuan-station-dots-toggle>span:first-child,
+.leaflet-control-basemap .basemap-menu button.xuan-continuous-temp-toggle>span:first-child,
+.leaflet-control-basemap .basemap-menu button.xuan-continuous-aqi-toggle>span:first-child{
+ flex:1 1 auto;min-width:0;line-height:1.45;overflow-wrap:anywhere;
 }
 .leaflet-control-basemap .map-toggle-preview{
- display:inline-flex;align-items:center;justify-content:center;flex:0 0 46px;
- width:46px;height:28px;margin-left:auto;border:1px solid #D7E4EA;
- border-radius:6px;overflow:hidden;background:#EEF4F6;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 68px!important;width:68px!important;height:42px!important;
+ margin:0!important;border:1px solid #D0E0E7!important;border-radius:8px!important;
+ overflow:hidden!important;background:#EAF1F3!important;
 }
-.leaflet-control-basemap .map-toggle-preview svg{display:block;width:46px;height:28px}
-body.light-mode .leaflet-control-basemap .map-toggle-preview{border-color:#C9DCE5;background:#EDF4F6}
-body:not(.light-mode) .leaflet-control-basemap .map-toggle-preview{border-color:#456276;background:#1A3548}
+.leaflet-control-basemap .map-toggle-preview svg{display:block!important;width:68px!important;height:42px!important}
 .leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle .toggle-track,
 .leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle .toggle-track,
-.leaflet-control-basemap .basemap-menu .xuan-continuous-temp-toggle .toggle-track{flex:0 0 34px}
+.leaflet-control-basemap .basemap-menu .xuan-continuous-temp-toggle .toggle-track,
+.leaflet-control-basemap .basemap-menu .xuan-continuous-aqi-toggle .toggle-track{
+ display:block!important;position:relative!important;flex:0 0 36px!important;
+ width:36px!important;height:21px!important;border-radius:999px!important;
+ background:#A9BAC7!important;margin:0!important;
+}
+.leaflet-control-basemap .basemap-menu button[aria-pressed="true"] .toggle-track{background:#168F9D!important}
+.leaflet-control-basemap .basemap-menu .toggle-track:after{
+ content:""!important;position:absolute!important;top:3px!important;left:3px!important;
+ width:15px!important;height:15px!important;border-radius:50%!important;
+ background:#fff!important;transform:none!important;transition:transform .18s ease!important;
+}
+.leaflet-control-basemap .basemap-menu button[aria-pressed="true"] .toggle-track:after{transform:translateX(15px)!important}
+@media(max-width:700px){
+ .leaflet-control-basemap .basemap-menu{
+  width:min(356px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;
+  max-height:calc(100dvh - 118px)!important;
+ }
+ .leaflet-control-basemap .basemap-menu button.xuan-town-temp-toggle,
+ .leaflet-control-basemap .basemap-menu button.xuan-station-dots-toggle,
+ .leaflet-control-basemap .basemap-menu button.xuan-continuous-temp-toggle,
+ .leaflet-control-basemap .basemap-menu button.xuan-continuous-aqi-toggle{
+  min-height:64px!important;padding:8px 9px!important;gap:7px!important;font-size:11px!important;
+ }
+ .leaflet-control-basemap .map-toggle-preview{flex-basis:62px!important;width:62px!important;height:38px!important}
+ .leaflet-control-basemap .map-toggle-preview svg{width:62px!important;height:38px!important}
+}
 </style>
 </head>
 <body class="map-only">
@@ -4011,7 +4068,7 @@ function mapTogglePreviewSvg(type){
 }
 function updateMapTogglePreviews(){
  const root=document.querySelector('.leaflet-control-basemap .basemap-menu');if(!root)return;
- root.querySelectorAll('button.xuan-town-temp-toggle,button.xuan-station-dots-toggle,button.xuan-continuous-temp-toggle').forEach(button=>{
+ root.querySelectorAll('button.xuan-town-temp-toggle,button.xuan-station-dots-toggle,button.xuan-continuous-temp-toggle,button.xuan-continuous-aqi-toggle').forEach(button=>{
   if(button.querySelector('.map-toggle-preview'))return;
   const preview=document.createElement('span');preview.className='map-toggle-preview';preview.setAttribute('aria-hidden','true');
   preview.innerHTML=mapTogglePreviewSvg(mapTogglePreviewType(button));
