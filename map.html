@@ -3935,16 +3935,10 @@ function updateTemperatureRankingMapLabels(){
  const candidates=[...(temperatureHighLabelsVisible?temperatureRankingRows.high.slice(0,10).map((row,index)=>({...row,rank:index+1,type:'high'})):[]),...(temperatureLowLabelsVisible?temperatureRankingRows.low.slice(0,10).map((row,index)=>({...row,rank:index+1,type:'low'})):[])];
  const used=new Set();
  for(const item of candidates){
-  const id=String(item.station.StationId||item.station.StationName||'');if(used.has(id))continue;used.add(id);
-  const high=item.type==='high',kind=high?'高溫':'低溫',color=high?'#d94b43':'#247ec5';
-  const stationName=escapeMapHtml(item.station.StationName||item.station.StationId||'測站');
-  const county=escapeMapHtml([item.station.GeoInfo?.CountyName,item.station.GeoInfo?.TownName].filter(Boolean).join(' '));
-  const observed=escapeMapHtml(String(item.observationTime||'').replace('T',' ').slice(0,16));
-  const popup='<div class="xuan-temp-rank-popup '+item.type+'"><div class="xuan-temp-rank-popup-head">'+kind+' TOP '+item.rank+'</div><strong>'+stationName+'</strong>'+(county?'<small>'+county+'</small>':'')+'<div class="xuan-temp-rank-popup-value">'+item.value.toFixed(1)+'°C</div>'+(observed?'<small>觀測時間 '+observed+'</small>':'')+'</div>';
-  const marker=L.marker(item.point,{pane:'temperatureRankingPane',interactive:true,keyboard:true,title:kind+'第'+item.rank+'名：'+(item.station.StationName||'測站')+' '+item.value.toFixed(1)+'°C',icon:L.divIcon({className:'xuan-temp-rank-hit-target',html:'<span></span>',iconSize:[30,30],iconAnchor:[15,15]})});
-  marker.bindPopup(popup,{closeButton:true,autoPan:true,keepInView:true,maxWidth:190, className:'xuan-temp-rank-leaflet-popup'});
-  marker.on('click',event=>{if(event.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);marker.openPopup()});
-  marker.addTo(temperatureRankingLayer);
+  const id=String(item.station.StationId||item.station.StationName||'測站');if(used.has(id))continue;used.add(id);
+  const kind=item.type==='high'?'高溫':'低溫',name=escapeMapHtml(item.station.StationName||item.station.StationId||'測站');
+  const html='<span class="xuan-temp-rank-badge '+item.type+'" title="'+kind+'第'+item.rank+'名 '+name+'">'+item.rank+'</span>';
+  L.marker(item.point,{pane:'temperatureRankingPane',interactive:false,keyboard:false,icon:L.divIcon({className:'xuan-temp-rank-badge-wrap',html,iconSize:[19,19],iconAnchor:[-7,19]})}).addTo(temperatureRankingLayer);
  }
 }
 function toggleTemperatureRanking(){temperatureRankingVisible=!temperatureRankingVisible;updateTemperatureRankingToggles();updateTemperatureRankingPanel();if(temperatureRankingVisible)showMapToast('平地高低溫排名已開啟')}
@@ -5381,8 +5375,7 @@ body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
 .xuan-temp-rank-value.high{color:#d94b43}.xuan-temp-rank-value.low{color:#247ec5}
 .xuan-temp-rank-foot{padding-top:6px;color:#8495a1;font-size:8px}
 .xuan-temp-rank-empty{padding:14px 4px;text-align:center;color:#8293a0;font-size:10px}
-.xuan-temp-rank-hit-target{background:transparent;border:0;pointer-events:auto}.xuan-temp-rank-hit-target span{display:block;width:30px;height:30px;border:2px solid transparent;border-radius:50%;background:transparent}
-.xuan-temp-rank-leaflet-popup .leaflet-popup-content-wrapper{border-radius:12px;box-shadow:0 3px 14px rgba(24,48,65,.22)}.xuan-temp-rank-leaflet-popup .leaflet-popup-content{margin:10px 12px;min-width:110px}.xuan-temp-rank-popup{display:flex;flex-direction:column;gap:3px;color:#29485b;font-family:'Noto Sans TC',sans-serif}.xuan-temp-rank-popup-head{font-size:10px;font-weight:800;color:#d94b43}.xuan-temp-rank-popup.low .xuan-temp-rank-popup-head{color:#247ec5}.xuan-temp-rank-popup strong{font-size:13px}.xuan-temp-rank-popup small{font-size:9px;color:#718695}.xuan-temp-rank-popup-value{font-size:20px;font-weight:900;color:#d94b43;font-variant-numeric:tabular-nums}.xuan-temp-rank-popup.low .xuan-temp-rank-popup-value{color:#247ec5}
+.xuan-temp-rank-badge-wrap{background:transparent;border:0;pointer-events:none}.xuan-temp-rank-badge{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:19px;height:19px;border:2px solid #fff;border-radius:50%;background:#d94b43;color:#fff;box-shadow:0 1px 5px rgba(20,42,58,.38);font:800 10px 'DM Sans','Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}.xuan-temp-rank-badge.low{background:#247ec5}
 body:not(.light-mode) .xuan-temperature-ranking-panel{background:rgba(12,29,45,.96);border-color:rgba(112,166,190,.4);color:#e6f1f7}
 body:not(.light-mode) .xuan-temp-rank-row{color:#e6f1f7;border-color:rgba(180,210,225,.12)}
 body:not(.light-mode) .xuan-temp-rank-tabs button{background:#20394d;border-color:#34556b;color:#d8e8f2}
