@@ -4417,22 +4417,20 @@ function updateMapMetricLegend(){
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
   const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.style.background='none';gradient.innerHTML='';
-  labels.innerHTML='<div class="cwa-lightning-symbol-rows">'+
-   '<div><span class="cwa-lightning-symbol red">●</span><b>紅色雲間閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol yellow">●</span><b>黃色雲間閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol green">●</span><b>綠色雲間閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol blue">●</span><b>藍色雲間閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol red">＋</span><b>紅色對地閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol yellow">＋</span><b>黃色對地閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol green">＋</span><b>綠色對地閃電</b></div>'+
-   '<div><span class="cwa-lightning-symbol blue">＋</span><b>藍色對地閃電</b></div>'+
-   '</div><div class="cwa-lightning-age-title">閃電資料顏色說明</div>'+
+  labels.innerHTML='<div class="cwa-lightning-section-title">閃電符號說明</div>'+
+   '<div class="cwa-lightning-symbol-rows">'+
+   '<div><span class="cwa-lightning-symbol red">●</span><span class="cwa-lightning-symbol yellow">●</span><span class="cwa-lightning-symbol green">●</span><span class="cwa-lightning-symbol blue">●</span><b>雲間閃電</b></div>'+
+   '<div><span class="cwa-lightning-symbol red">＋</span><span class="cwa-lightning-symbol yellow">＋</span><span class="cwa-lightning-symbol green">＋</span><span class="cwa-lightning-symbol blue">＋</span><b>對地閃電</b></div>'+
+   '</div><div class="cwa-lightning-divider"></div>'+
+   '<div class="cwa-lightning-section-title">閃電資料顏色說明</div>'+
    '<div class="cwa-lightning-age-caption">'+
    '<span><i class="red"></i>紅色：0–5 分鐘</span>'+
    '<span><i class="yellow"></i>黃色：5–10 分鐘</span>'+
    '<span><i class="green"></i>綠色：10–30 分鐘</span>'+
    '<span><i class="blue"></i>藍色：30–60 分鐘</span>'+
-   '</div>';
+   '</div><div class="cwa-lightning-divider"></div>'+
+   '<div class="cwa-lightning-age-bar"><i></i><i></i><i></i><i></i></div>'+
+   '<div class="cwa-lightning-age-ticks"><span>0</span><span>5</span><span>10</span><span>30</span><span>60 分鐘</span></div>';
   return;
  }
  temperatureLegendRoot.classList.remove('lightning-legend');
@@ -5759,17 +5757,24 @@ body:not(.light-mode) .xuan-radar-info-close{background:#20394d;color:#dceaf2}
 .temperature-legend-control.lightning-legend .cwa-lightning-age-caption span{
  display:inline-block!important;position:static!important;transform:none!important;white-space:nowrap!important;
 }
-.cwa-lightning-symbol-rows{display:grid;grid-template-columns:1fr;gap:5px}
-.cwa-lightning-symbol-rows>div{display:flex!important;align-items:center;gap:9px;min-height:23px;white-space:nowrap}
-.cwa-lightning-symbol-rows b{font-size:11px;font-weight:600}
-.cwa-lightning-symbol{font-weight:900;font-size:20px;line-height:1;text-align:center;font-family:Arial,sans-serif;width:20px;flex:0 0 20px}
-.cwa-lightning-symbol.red{color:#cf2e20}.cwa-lightning-symbol.yellow{color:#e2ca00}.cwa-lightning-symbol.green{color:#21843a}.cwa-lightning-symbol.blue{color:#1761ad}
-.cwa-lightning-legend-foot{font-size:9px;opacity:.78;margin-top:7px;white-space:normal}
-.cwa-lightning-age-title{font-size:10px;font-weight:700;margin-top:10px}
-.cwa-lightning-age-caption{display:grid;grid-template-columns:1fr;gap:5px;font-size:10px;margin-top:6px}
-.cwa-lightning-age-caption span{display:flex;align-items:center;gap:8px}
-.cwa-lightning-age-caption i{display:inline-block;width:12px;height:12px;border-radius:3px;flex:0 0 12px}
+.cwa-lightning-section-title{font-size:11px;font-weight:800;margin:7px 0 6px;color:inherit}
+.cwa-lightning-symbol-rows{display:grid;gap:6px}
+.cwa-lightning-symbol-rows>div{display:flex!important;position:static!important;align-items:center;gap:6px;min-height:24px;white-space:nowrap}
+.cwa-lightning-symbol-rows b{font-size:11px;font-weight:700;margin-left:8px}
+.cwa-lightning-symbol{font-weight:900;font-size:20px;line-height:1;text-align:center;font-family:Arial,sans-serif;width:18px;flex:0 0 18px}
+.cwa-lightning-symbol.red{color:#cf2e20}.cwa-lightning-symbol.yellow{color:#f4df35}.cwa-lightning-symbol.green{color:#21843a}.cwa-lightning-symbol.blue{color:#1761ad}
+.cwa-lightning-divider{height:1px;background:rgba(90,115,135,.28);margin:8px 0}
+.cwa-lightning-age-caption{display:grid;grid-template-columns:1fr;gap:6px;font-size:11px;margin:5px 0 8px}
+.cwa-lightning-age-caption span{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.cwa-lightning-age-caption i{display:inline-block;width:14px;height:14px;border-radius:3px;flex:0 0 14px}
 .cwa-lightning-age-caption i.red{background:#cf2e20}.cwa-lightning-age-caption i.yellow{background:#f4df35}.cwa-lightning-age-caption i.green{background:#21843a}.cwa-lightning-age-caption i.blue{background:#1761ad}
+.cwa-lightning-age-bar{display:flex;width:100%;height:13px;margin-top:6px;overflow:hidden;border-radius:2px}
+.cwa-lightning-age-bar i:nth-child(1){flex:5;background:#cf2e20}
+.cwa-lightning-age-bar i:nth-child(2){flex:5;background:#f4df35}
+.cwa-lightning-age-bar i:nth-child(3){flex:20;background:#21843a}
+.cwa-lightning-age-bar i:nth-child(4){flex:30;background:#1761ad}
+.cwa-lightning-age-ticks{display:flex!important;justify-content:space-between;gap:4px;font-size:10px;margin-top:4px}
+.cwa-lightning-age-ticks span{display:inline-block!important;position:static!important;transform:none!important;white-space:nowrap!important}
 .xuan-lightning-marker-wrap{background:transparent!important;border:0!important}
 .xuan-lightning-marker{display:grid;place-items:center;width:22px;height:22px;background:transparent!important;border:0!important;font-family:Arial,sans-serif;font-weight:900;font-size:23px;line-height:1;text-shadow:0 1px 2px #fff,0 0 3px #fff}
 .xuan-lightning-marker.red{color:#cf2e20}.xuan-lightning-marker.yellow{color:#e6ce00}.xuan-lightning-marker.green{color:#21843a}.xuan-lightning-marker.blue{color:#1761ad}
