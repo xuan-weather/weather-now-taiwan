@@ -4650,6 +4650,13 @@ async function loadCwaAlertCaps(){
  const response=await fetch(endpoint+'?t='+Date.now(),{cache:'no-store'});
  if(!response.ok)throw Error('天氣警特報快取 HTTP '+response.status);
  const payload=await response.json();
+ // 快取超過 30 分鐘代表無法確認氣象署最新狀態，不可繼續沿用舊警報填色。
+ const cacheUpdatedAt=Date.parse(payload?.updatedAt||'');
+ const cacheAgeMs=Date.now()-cacheUpdatedAt;
+ if(!Number.isFinite(cacheUpdatedAt)||cacheAgeMs>30*60*1000||cacheAgeMs< -5*60*1000){
+  const ageMinutes=Number.isFinite(cacheAgeMs)?Math.round(cacheAgeMs/60000):'未知';
+  throw Error('警特報快取已過期（'+ageMinutes+' 分鐘），等待氣象署最新資料');
+ }
  const feeds=payload?.feeds||{};
  const entries=[['strongWind','強風'],['heavyRain','大雨'],['denseFog','濃霧']];
  const results=await Promise.allSettled(entries.map(async([kind,label])=>{
@@ -4995,8 +5002,12 @@ async function renderWeatherAlerts(){
   if(dataTime)dataTime.textContent='資料來源：中央氣象署最新 CAP｜未匹配區域：'+(unmatchedAreas.length?unmatchedAreas.join('、'):'無');
  }catch(error){
   if(!isCurrentAlertRender())return;
-  console.warn('[Xuan Weather] 天氣警特報載入失敗',error);
-  const status=$('map-status');if(status)status.textContent='天氣警特報更新失敗，保留上一筆有效圖層：'+(error?.message||'資料來源錯誤');
+  console.warn('[Xuan Weather] 天氣警特報載入失敗，為避免顯示已解除或過期警報，清除舊填色',error);
+  // 無法確認最新官方狀態時採 fail-closed：不保留可能已解除的舊填色。
+  if(weatherAlertLayer)weatherAlertLayer.clearLayers();
+  cwaAlertLegendRecords=[];cwaAlertHasDoubleTown=false;weatherAlertTownCount=0;
+  updateCwaAlertLegendVisibility();updateMapToggleCount();
+  const status=$('map-status');if(status)status.textContent='目前無法確認氣象署最新警特報，已暫停舊警報填色：'+(error?.message||'資料來源錯誤');
  }
 }
 function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
