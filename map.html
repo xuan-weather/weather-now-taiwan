@@ -4875,7 +4875,7 @@ async function loadCwaAlertCaps(){
  const response=await fetch(endpoint+'?t='+Date.now(),{cache:'no-store'});
  if(!response.ok)throw Error('天氣警特報快取 HTTP '+response.status);
  const payload=await response.json();
- // 快取時間只作為同步狀態提示，不可因輪詢延遲就清空仍在官方 expires 有效期內的警報。
+ // 快取時間只作為同步狀態提示，不可因輪詢延遲就清空仍在官方 expires 有效期內的警報。\n // CAP 來源每 5 分鐘同步；只以官方最新 CAP 的 Cancel 或 expires 判斷解除，不能用快取年齡清除填色。
  // 每筆 CAP 仍由 parseCwaCap 檢查官方 expires；只有官方 Cancel 或有效期結束才移除。
  const cacheUpdatedAt=Date.parse(payload?.updatedAt||'');
  const cacheAgeMs=Date.now()-cacheUpdatedAt;
