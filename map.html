@@ -4548,14 +4548,15 @@ function cwaAlertCountyMatch(feature,geocode){
 function updateCwaAlertToggleButtons(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const configs=[
-  ['.xuan-cwa-fog-alert-toggle',cwaDenseFogAlertEnabled,'濃霧特報'],
-  ['.xuan-cwa-wind-alert-toggle',cwaStrongWindAlertEnabled,'強風特報'],
-  ['.xuan-cwa-rain-alert-toggle',cwaHeavyRainAlertEnabled,'大雨特報']
+  ['.xuan-cwa-fog-alert-toggle','denseFog',cwaDenseFogAlertEnabled,'濃霧特報'],
+  ['.xuan-cwa-wind-alert-toggle','strongWind',cwaStrongWindAlertEnabled,'強風特報'],
+  ['.xuan-cwa-rain-alert-toggle','heavyRain',cwaHeavyRainAlertEnabled,'大雨特報']
  ];
- configs.forEach(([selector,enabled,label])=>{
+ configs.forEach(([selector,kind,enabled,label])=>{
   const button=root.querySelector(selector);if(!button)return;
-  const unavailableFog=selector==='.xuan-cwa-fog-alert-toggle'&&!cwaAlertAvailableKinds.has('denseFog');
-  button.hidden=mapMetric!=='weather-alert'||unavailableFog;
+  // 只有 CAP 仍有未解除且未過期的該類警報時，才顯示該類開關。
+  const unavailable=!cwaAlertAvailableKinds.has(kind);
+  button.hidden=mapMetric!=='weather-alert'||unavailable;
   button.style.setProperty('display',button.hidden?'none':'flex','important');
   button.setAttribute('aria-pressed',String(enabled));
   applyLayerToggleOutline(button,enabled);
@@ -4822,12 +4823,18 @@ async function renderWeatherAlerts(){
   if(!weatherAlertLoading)weatherAlertLoading=loadCwaAlertCaps().finally(()=>{weatherAlertLoading=null});
   const allRecords=await weatherAlertLoading;
   if(!isCurrentAlertRender())return;
-  const hadDenseFog=cwaAlertAvailableKinds.has('denseFog');
+  const previousAvailableKinds=new Set(cwaAlertAvailableKinds);
   cwaAlertAvailableKinds=new Set(allRecords.map(record=>record.kind));
-  const hasDenseFog=cwaAlertAvailableKinds.has('denseFog');
-  // 濃霧開關只在 CAP 有尚未解除的有效濃霧警報時出現；解除後隱藏，重新發布時預設開啟。
-  if(!hasDenseFog)cwaDenseFogAlertEnabled=true;
-  else if(!hadDenseFog)cwaDenseFogAlertEnabled=true;
+  // 各類開關完全依最新 CAP 的有效狀態同步：解除／過期立即關閉並隱藏；
+  // 官方之後重新發布時，才重新顯示並預設開啟。不同類別互不影響。
+  const syncAlertToggle=(kind,wasEnabled,setEnabled)=>{
+   const available=cwaAlertAvailableKinds.has(kind);
+   if(!available)setEnabled(false);
+   else if(!previousAvailableKinds.has(kind))setEnabled(true);
+  };
+  syncAlertToggle('denseFog',cwaDenseFogAlertEnabled,value=>{cwaDenseFogAlertEnabled=value});
+  syncAlertToggle('strongWind',cwaStrongWindAlertEnabled,value=>{cwaStrongWindAlertEnabled=value});
+  syncAlertToggle('heavyRain',cwaHeavyRainAlertEnabled,value=>{cwaHeavyRainAlertEnabled=value});
   updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
