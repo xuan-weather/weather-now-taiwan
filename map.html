@@ -3997,7 +3997,7 @@ function showTemperatureRankingStation(row){
  if(!map||!row?.point)return;
  if(!map.getPane('temperatureRankPulsePane')){
   map.createPane('temperatureRankPulsePane');
-  map.getPane('temperatureRankPulsePane').style.zIndex='710';
+  map.getPane('temperatureRankPulsePane').style.zIndex='680';
  }
  if(!window.temperatureRankPulseLayer){
   window.temperatureRankPulseLayer=L.layerGroup().addTo(map);
