@@ -2768,10 +2768,16 @@ async function refreshLightningOverlay(force=false){
   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
   const payload=await response.json(),rows=Array.isArray(payload?.events)?payload.events:[];
+  const now=Date.now();
   const valid=rows.map(item=>{
    const lat=Number(item?.lat),lon=Number(item?.lon);
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)return null;
-   return {lat,lon,time:String(item.time||''),type:String(item.type||'')};
+   const time=String(item.time||''),observed=time?new Date(time):null;
+   if(!observed||Number.isNaN(observed.getTime()))return null;
+   const ageMinutes=Math.max(0,(now-observed.getTime())/60000);
+   if(ageMinutes>30)return null;
+   const ageBand=ageMinutes<=3?'red':ageMinutes<=10?'green':'blue';
+   return {lat,lon,time,type:String(item.type||''),ageBand,ageMinutes};
   }).filter(Boolean);
   if(!lightningLayer)lightningLayer=L.layerGroup();
   lightningLayer.clearLayers();
@@ -2779,7 +2785,7 @@ async function refreshLightningOverlay(force=false){
    const ground=/ground|對地|落雷/i.test(item.type);
    const marker=L.marker([item.lat,item.lon],{
     pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',
-    icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+(ground?'ground':'cloud')+'">⚡</span>',iconSize:[24,24],iconAnchor:[12,12]})
+    icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+item.ageBand+'">'+(ground?'ϟ':'+')+'</span>',iconSize:[22,22],iconAnchor:[11,11]})
    });
    const observed=item.time?new Date(item.time):null;
    const timeText=observed&&!Number.isNaN(observed.getTime())?observed.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'時間未提供';
@@ -2790,7 +2796,7 @@ async function refreshLightningOverlay(force=false){
   else clearLightningOverlay();
   lightningEvents=valid;lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 閃電監測｜過去 1 小時｜資料 '+(payload.updatedAt||'更新時間未提供');
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 閃電監測｜最近 30 分鐘｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
@@ -4406,11 +4412,16 @@ function updateMapMetricLegend(){
  if(mapMetric==='lightning'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend');
   temperatureLegendRoot.setAttribute('aria-label','即時閃電監測圖例');
+  temperatureLegendRoot.classList.add('lightning-legend');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='⚡ 即時閃電監測';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
   const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.style.background='none';gradient.innerHTML='';
-  labels.innerHTML='<div style="font-size:11px;line-height:1.8;color:inherit">⚡ 雲對地閃電／雲間閃電<br>資料範圍：過去 1 小時</div>';
+  labels.innerHTML='<div class="cwa-lightning-legend-list">'+
+   '<div><b class="cwa-lightning-symbol red">ϟ</b><span>3 分鐘內雲對地</span><b class="cwa-lightning-symbol red">＋</b><span>3 分鐘內雲間</span></div>'+
+   '<div><b class="cwa-lightning-symbol green">ϟ</b><span>3–10 分鐘雲對地</span><b class="cwa-lightning-symbol green">＋</b><span>3–10 分鐘雲間</span></div>'+
+   '<div><b class="cwa-lightning-symbol blue">ϟ</b><span>10–30 分鐘雲對地</span><b class="cwa-lightning-symbol blue">＋</b><span>10–30 分鐘雲間</span></div>'+
+   '</div><div class="cwa-lightning-legend-foot">中央氣象署閃電符號規則｜顯示最近 30 分鐘</div>';
   return;
  }
  if(mapMetric==='weather-alert'){
@@ -5700,10 +5711,19 @@ body:not(.light-mode) .xuan-radar-info-head,body:not(.light-mode) .xuan-radar-in
 body:not(.light-mode) .xuan-radar-info-row b{color:#eaf4fa}
 body:not(.light-mode) .xuan-radar-info-close{background:#20394d;color:#dceaf2}
 
+.temperature-legend-control.lightning-legend{width:max-content!important;max-width:min(390px,calc(100vw - 28px))!important;padding:10px 12px!important}
+.temperature-legend-control.lightning-legend .temperature-legend-title{text-align:left!important;margin:0 0 8px!important}
+.temperature-legend-control.lightning-legend .temperature-legend-scale{display:block!important;height:auto!important}
+.temperature-legend-control.lightning-legend .temperature-legend-gradient{display:none!important}
+.temperature-legend-control.lightning-legend .temperature-legend-labels{display:block!important;position:static!important;width:auto!important;min-width:0!important;height:auto!important;font-size:11px!important;line-height:1.4!important;color:inherit!important}
+.cwa-lightning-legend-list{display:grid;gap:7px}
+.cwa-lightning-legend-list>div{display:grid;grid-template-columns:18px auto 18px auto;align-items:center;column-gap:6px;white-space:nowrap}
+.cwa-lightning-symbol{font-weight:900;font-size:21px;line-height:1;text-align:center;font-family:Arial,sans-serif}
+.cwa-lightning-symbol.red{color:#f12d20}.cwa-lightning-symbol.green{color:#12b83c}.cwa-lightning-symbol.blue{color:#1765ed}
+.cwa-lightning-legend-foot{font-size:9px;opacity:.78;margin-top:8px;white-space:normal}
 .xuan-lightning-marker-wrap{background:transparent!important;border:0!important}
-.xuan-lightning-marker{display:grid;place-items:center;width:24px;height:24px;border:1.5px solid rgba(255,255,255,.95);border-radius:50%;font-size:15px;line-height:1;box-shadow:0 1px 5px rgba(0,0,0,.55);text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.xuan-lightning-marker.ground{background:#e85b24;color:#fff}
-.xuan-lightning-marker.cloud{background:#7856d8;color:#fff}
+.xuan-lightning-marker{display:grid;place-items:center;width:22px;height:22px;background:transparent!important;border:0!important;font-family:Arial,sans-serif;font-weight:900;font-size:25px;line-height:1;text-shadow:0 1px 2px #fff,0 0 3px #fff}
+.xuan-lightning-marker.red{color:#f12d20}.xuan-lightning-marker.green{color:#12b83c}.xuan-lightning-marker.blue{color:#1765ed}
 .xuan-lightning-popup{font:11px 'Noto Sans TC',sans-serif;line-height:1.7;color:#29485b}
 .xuan-lightning-popup strong{display:block;font-size:13px;margin-bottom:3px}
 .xuan-lightning-popup small{display:block;color:#71869a;margin-top:4px}
