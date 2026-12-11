@@ -176,7 +176,18 @@ jobs:
           git add data/cwa-weather-alert-caps.json
           if git diff --cached --quiet; then
             echo "CAP cache unchanged."
-          else
-            git commit -m "chore: refresh CWA weather alert CAP cache"
-            git push
+            exit 0
           fi
+          git commit -m "chore: refresh CWA weather alert CAP cache"
+          # 其他同步工作流程也會更新 main；遇到並行 push 時先 rebase 再重試，不覆蓋其他資料。
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "CAP cache push succeeded."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; rebasing on latest main."
+            git fetch origin main
+            git rebase origin/main
+          done
+          echo "Unable to push CAP cache after three safe retries."
+          exit 1
