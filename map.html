@@ -4682,7 +4682,10 @@ async function renderWeatherAlerts(){
      const countyName=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
      const countyKey=Object.keys(props).find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k));
      const featureCountyCode=countyKey?String(props[countyKey]||'').trim():'';
-     const countyMatched=(countyCodes.length&&countyCodes.includes(featureCountyCode))||(!countyCodes.length&&countyName&&areaText.includes(countyName));
+     const countyNameMatched=!!countyName&&!!areaText&&(areaText===countyName||areaText.includes(countyName));
+     const countyCodeMatched=!!featureCountyCode&&countyCodes.includes(featureCountyCode);
+     // 官方 CAP 濃霧以縣市名稱發布；圖資 COUNTYCODE 可能採不同代碼格式，名稱精確命中也必須可成立。
+     const countyMatched=countyCodeMatched||countyNameMatched;
      if(!countyMatched)return;
      const town=String(props.TOWNCODE||props.TOWN_CODE||''),key=featureCountyCode+'|'+town+'|'+townshipFeatureName(feature);
      if(!affectedTowns.has(key))affectedTowns.set(key,{feature,records:[]});
@@ -4757,7 +4760,7 @@ async function renderWeatherAlerts(){
   weatherAlertTownCount=affectedTowns.size+affectedCounties.size;
   const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
   const latestSent=records.map(r=>r.sent||'').filter(Boolean).sort().at(-1)||records.map(r=>r.effective||'').filter(Boolean).sort().at(-1)||'未提供';
-  console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,changhuaMatched:matchedNames.filter(n=>['福興鄉','線西鄉','伸港鄉','鹿港鎮','芳苑鄉','大城鄉'].includes(n)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g)||cwaAlertAreaNameMatch(layer.feature,area))found=true});return found})).map(area=>({areaDesc:area.areaDesc,geocodes:area.geocodes}))});
+  console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,denseFogCountyNames:records.filter(r=>r.kind==='denseFog').flatMap(r=>r.areas.map(a=>a.areaDesc)),matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,changhuaMatched:matchedNames.filter(n=>['福興鄉','線西鄉','伸港鄉','鹿港鎮','芳苑鄉','大城鄉'].includes(n)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g)||cwaAlertAreaNameMatch(layer.feature,area))found=true});return found})).map(area=>({areaDesc:area.areaDesc,geocodes:area.geocodes}))});
   const status=$('map-status');
   if(status)status.textContent=weatherAlertTownCount?'氣象署最新 CAP｜更新 '+latestSent+'｜鄉鎮 '+affectedTowns.size+' 個、縣市 '+affectedCounties.size+' 個':'最新 CAP 尚無可對應的有效鄉鎮特報範圍';
   const dataTime=$('map-data-time');
