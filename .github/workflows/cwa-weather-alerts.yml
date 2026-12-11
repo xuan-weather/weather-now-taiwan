@@ -1,8 +1,8 @@
 name: Sync CWA weather alert CAP (cache-busted)
 on:
   schedule:
-    # 每 5 分鐘輪詢官方 CAP；排程仍可能受 GitHub Actions 負載影響而延後。
-    - cron: "*/5 * * * *"
+    # 每 5 分鐘輪詢官方 CAP，刻意避開整點與常見尖峰分鐘，降低 GitHub 排程延遲。
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -19,6 +19,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
