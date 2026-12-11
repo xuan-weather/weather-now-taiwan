@@ -4328,7 +4328,7 @@ function updateStationNameLabels(){
  }
 }
 let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0,cwaAlertLegendRecords=[],cwaAlertRenderToken=0,cwaAlertHasDoubleTown=false;
-let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true,cwaDenseFogAlertEnabled=true;
+let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true,cwaDenseFogAlertEnabled=true,cwaAlertAvailableKinds=new Set();
 const CWA_ALERT_CAP_URLS={
  strongWind:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-006.cap',
  heavyRain:'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Warning/W-C0033-003.cap',
@@ -4454,7 +4454,9 @@ function updateCwaAlertToggleButtons(){
  ];
  configs.forEach(([selector,enabled,label])=>{
   const button=root.querySelector(selector);if(!button)return;
-  button.hidden=mapMetric!=='weather-alert';
+  const unavailableFog=selector==='.xuan-cwa-fog-alert-toggle'&&!cwaAlertAvailableKinds.has('denseFog');
+  button.hidden=mapMetric!=='weather-alert'||unavailableFog;
+  button.style.setProperty('display',button.hidden?'none':'flex','important');
   button.setAttribute('aria-pressed',String(enabled));
   applyLayerToggleOutline(button,enabled);
   button.innerHTML='<span>'+label+'</span><span class="toggle-track" aria-hidden="true"></span>';
@@ -4703,9 +4705,16 @@ async function renderWeatherAlerts(){
   if(!weatherAlertLoading)weatherAlertLoading=loadCwaAlertCaps().finally(()=>{weatherAlertLoading=null});
   const allRecords=await weatherAlertLoading;
   if(!isCurrentAlertRender())return;
+  const hadDenseFog=cwaAlertAvailableKinds.has('denseFog');
+  cwaAlertAvailableKinds=new Set(allRecords.map(record=>record.kind));
+  const hasDenseFog=cwaAlertAvailableKinds.has('denseFog');
+  // 濃霧開關只在 CAP 有尚未解除的有效濃霧警報時出現；解除後隱藏，重新發布時預設開啟。
+  if(!hasDenseFog)cwaDenseFogAlertEnabled=true;
+  else if(!hadDenseFog)cwaDenseFogAlertEnabled=true;
+  updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
-  cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();
+  cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
   weatherAlertLayer.clearLayers();
   const affectedTowns=new Map(),affectedCounties=new Map(),unmatchedAreas=[];
