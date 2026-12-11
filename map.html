@@ -1804,7 +1804,37 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
  pointer-events:all!important;cursor:pointer!important;touch-action:manipulation!important;
 }
 </style>
-</head>
+<style id="xuan-map-toggle-style-a">
+/* A 款 iOS 圓角滑動開關：統一套用地圖設定面板內所有既有 toggle-track，不改動按鈕事件或狀態。 */
+.leaflet-control-basemap .basemap-menu .toggle-track{
+ display:block!important;position:relative!important;box-sizing:border-box!important;
+ flex:0 0 58px!important;width:58px!important;min-width:58px!important;
+ height:32px!important;min-height:32px!important;padding:0!important;margin:0 2px 0 10px!important;
+ border:0!important;border-radius:999px!important;
+ background:#A9BAC7!important;
+ transition:background-color .2s ease!important;
+}
+.leaflet-control-basemap .basemap-menu .toggle-track:after{
+ content:""!important;position:absolute!important;top:4px!important;left:4px!important;
+ width:24px!important;height:24px!important;min-width:24px!important;
+ border:0!important;border-radius:50%!important;background:#fff!important;
+ box-shadow:0 1px 3px rgba(20,45,60,.22)!important;
+ transform:translateX(0)!important;
+ transition:transform .2s cubic-bezier(.2,.8,.2,1)!important;
+}
+.leaflet-control-basemap .basemap-menu button[aria-pressed="true"] .toggle-track,
+.leaflet-control-basemap .basemap-menu [role="button"][aria-pressed="true"] .toggle-track{
+ background:#1599A7!important;
+}
+.leaflet-control-basemap .basemap-menu button[aria-pressed="true"] .toggle-track:after,
+.leaflet-control-basemap .basemap-menu [role="button"][aria-pressed="true"] .toggle-track:after{
+ transform:translateX(26px)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .leaflet-control-basemap .basemap-menu .toggle-track,
+ .leaflet-control-basemap .basemap-menu .toggle-track:after{transition:none!important}
+}
+</style></head>
 <body class="map-only">
 <div class="layout">
 <aside class="sidebar">
