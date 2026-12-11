@@ -1,8 +1,8 @@
 name: Sync CWA weather alert CAP (cache-busted)
 on:
   schedule:
-    # 每 5 分鐘輪詢官方 CAP，刻意避開整點與常見尖峰分鐘，降低 GitHub 排程延遲。
-    - cron: "2-59/5 * * * *"
+    # 每 5 分鐘輪詢官方 CAP；固定在每個 5 分鐘刻度執行，避免錯開分鐘造成同步延遲。
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
