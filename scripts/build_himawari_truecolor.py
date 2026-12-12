@@ -16,12 +16,14 @@ from satpy import Scene
 BUCKET="noaa-himawari9"
 PRODUCT="AHI-L1b-FLDK"
 CHANNELS=("01","02","03","04")
-EXPECTED_SEGMENTS=set(range(1,11))
+# Taiwan's 18–29N latitude band intersects full-disk segments 03 and 04.
+# Download only these north-to-south segments instead of the ~700 MB four-band full disk.
+EXPECTED_SEGMENTS={3,4}
 LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
 ZOOM_MIN, ZOOM_MAX=3,9
 WEST,SOUTH,EAST,NORTH=116.0,18.0,125.5,29.0
 OUT=Path(os.environ.get("SATELLITE_OUTPUT","build/satellite"))
-FILE_RE=re.compile(r"HS_H09_(\d{12})_B(01|02|03|04)_FLDK_R\d+_S(\d{3})\.DAT\.bz2$",re.I)
+FILE_RE=re.compile(r"HS_H09_(\d{12})_B(01|02|03|04)_FLDK_R\d+_S(\d{2})(\d{2})\.DAT\.bz2$",re.I)
 
 def candidate_slots(now):
     slot=now.replace(minute=(now.minute//10)*10,second=0,microsecond=0)
@@ -40,10 +42,11 @@ def list_complete_scene(fs):
         for key in keys:
             m=FILE_RE.fullmatch(key.rsplit("/",1)[-1])
             if not m or m.group(1)!=slot.strftime("%Y%m%d%H%M"): continue
-            channel,segment=m.group(2),int(m.group(3))
+            channel,segment,total_segments=m.group(2),int(m.group(3)),int(m.group(4))
+            if total_segments!=10 or segment not in EXPECTED_SEGMENTS: continue
             selected[channel].append(key); segments[channel].add(segment)
         if all(segments[c]==EXPECTED_SEGMENTS for c in CHANNELS):
-            print(f"Using complete Himawari-9 scene {slot.isoformat()} ({sum(map(len,selected.values()))} files)",flush=True)
+            print(f"Using Taiwan coverage segments 03-04 from Himawari-9 scene {slot.isoformat()} ({sum(map(len,selected.values()))} files)",flush=True)
             return slot,[key for c in CHANNELS for key in sorted(selected[c])]
         print(f"Scene {slot:%Y%m%d%H%M} incomplete: "+", ".join(f"B{c}:{len(segments[c])}" for c in CHANNELS),flush=True)
     raise RuntimeError(f"No complete B01-B04 full-disk scene in last {LOOKBACK_MINUTES} minutes")
