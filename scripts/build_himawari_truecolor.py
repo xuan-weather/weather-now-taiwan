@@ -20,7 +20,7 @@ CHANNELS=("01","02","03","04")
 # HSD segments are ordered north-to-south; fetch S01–S06 to cover the requested latitude band.
 EXPECTED_SEGMENTS={1,2,3,4,5,6}
 LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
-ZOOM_MIN, ZOOM_MAX=2,7
+ZOOM_MIN, ZOOM_MAX=2,6
 WEST,SOUTH,EAST,NORTH=80.0,0.0,160.0,60.0
 OUT=Path(os.environ.get("SATELLITE_OUTPUT","build/satellite"))
 FILE_RE=re.compile(r"HS_H09_(\d{8})_(\d{4})_B(01|02|03|04)_FLDK_R\d+_S(\d{2})(\d{2})\.DAT\.bz2$",re.I)
@@ -78,32 +78,67 @@ def tile_bounds(z,x,y):
     return mercator_xy(west,south)+mercator_xy(east,north)
 
 def render_tiles(geotiff,timestamp,out_dir):
-    root=out_dir/"tiles"/str(timestamp); root.mkdir(parents=True,exist_ok=True); total=0
+    """Warp once per zoom into a regional mosaic, then cut 256px tiles.
+
+    Avoids reprojecting the complete source image separately for every XYZ tile,
+    which made the earlier Taiwan-only implementation scale poorly for East Asia.
+    """
+    root=out_dir/"tiles"/str(timestamp)
+    root.mkdir(parents=True,exist_ok=True)
+    total=0
     with rasterio.open(geotiff) as src:
-        if src.crs is None or src.count<3: raise RuntimeError("GeoTIFF must contain georeferenced RGB bands")
+        if src.crs is None or src.count<3:
+            raise RuntimeError("GeoTIFF must contain georeferenced RGB bands")
         rgb=src.read([1,2,3],out_dtype="float32")
         finite=np.all(np.isfinite(rgb),axis=0)
-        if not finite.any(): raise RuntimeError("No valid pixels in true-colour image")
+        if not finite.any():
+            raise RuntimeError("No valid pixels in true-colour image")
         scale=255.0 if float(np.nanpercentile(rgb,99.9))<=1.5 else 1.0
         rgb=np.clip(np.nan_to_num(rgb,nan=0.0)*scale,0,255).astype(np.uint8)
         alpha_src=(finite & (np.max(rgb,axis=0)>0)).astype(np.uint8)*255
+
         for z in range(ZOOM_MIN,ZOOM_MAX+1):
-            for x in range(tile_x(WEST,z),tile_x(EAST,z)+1):
-                for y in range(tile_y(NORTH,z),tile_y(SOUTH,z)+1):
-                    bounds=tile_bounds(z,x,y); dst_transform=from_bounds(*bounds,256,256)
-                    rgba=np.zeros((4,256,256),dtype=np.uint8)
-                    for band in range(3):
-                        reproject(source=rgb[band],destination=rgba[band],src_transform=src.transform,src_crs=src.crs,
-                                  dst_transform=dst_transform,dst_crs="EPSG:3857",resampling=Resampling.bilinear,
-                                  src_nodata=0,dst_nodata=0)
-                    reproject(source=alpha_src,destination=rgba[3],src_transform=src.transform,src_crs=src.crs,
-                              dst_transform=dst_transform,dst_crs="EPSG:3857",resampling=Resampling.nearest,
-                              src_nodata=0,dst_nodata=0)
-                    if not np.any(rgba[3]): continue
-                    target=root/str(z)/str(x)/f"{y}.webp"; target.parent.mkdir(parents=True,exist_ok=True)
-                    Image.fromarray(np.moveaxis(rgba,0,2),mode="RGBA").save(target,format="WEBP",quality=90,method=4)
+            min_x,max_x=tile_x(WEST,z),tile_x(EAST,z)
+            min_y,max_y=tile_y(NORTH,z),tile_y(SOUTH,z)
+            first=tile_bounds(z,min_x,min_y)
+            last=tile_bounds(z,max_x,max_y)
+            mosaic_bounds=(first[0],last[1],last[2],first[3])
+            width=(max_x-min_x+1)*256
+            height=(max_y-min_y+1)*256
+            dst_transform=from_bounds(*mosaic_bounds,width,height)
+            mosaic=np.zeros((4,height,width),dtype=np.uint8)
+            for band in range(3):
+                reproject(
+                    source=rgb[band],destination=mosaic[band],
+                    src_transform=src.transform,src_crs=src.crs,
+                    dst_transform=dst_transform,dst_crs="EPSG:3857",
+                    resampling=Resampling.bilinear,src_nodata=0,dst_nodata=0,
+                    num_threads=2,
+                )
+            reproject(
+                source=alpha_src,destination=mosaic[3],
+                src_transform=src.transform,src_crs=src.crs,
+                dst_transform=dst_transform,dst_crs="EPSG:3857",
+                resampling=Resampling.nearest,src_nodata=0,dst_nodata=0,
+                num_threads=2,
+            )
+            for x in range(min_x,max_x+1):
+                left=(x-min_x)*256
+                for y in range(min_y,max_y+1):
+                    top=(y-min_y)*256
+                    tile=mosaic[:,top:top+256,left:left+256]
+                    if not np.any(tile[3]):
+                        continue
+                    target=root/str(z)/str(x)/f"{y}.webp"
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    Image.fromarray(np.moveaxis(tile,0,2),mode="RGBA").save(
+                        target,format="WEBP",quality=90,method=4
+                    )
                     total+=1
-    if total<5: raise RuntimeError(f"Only {total} non-empty tiles generated; refusing to publish")
+            print(f"Zoom {z}: wrote mosaic {width}x{height}",flush=True)
+            del mosaic
+    if total<5:
+        raise RuntimeError(f"Only {total} non-empty tiles generated; refusing to publish")
     return total
 
 def main():
@@ -117,7 +152,7 @@ def main():
         scene.load(["true_color"])
         print("Satpy true_color composite loaded",flush=True)
         xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
-        area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(4096,5461))
+        area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(2048,2731))
         regional=scene.resample(area,resampler="nearest")
         geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
         regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
