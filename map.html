@@ -5143,11 +5143,12 @@ function drawCwaAlertDownloadCard(records){
  const colorOf=item=>{const recs=item.records||[];if(new Set(recs.map(r=>r.kind)).size>1)return'#AA00AA';if(!recs.length)return'#ffffff';const r=recs[0];return r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);};
  const drawSet=(items,bounds,box)=>{
   const {minLon,maxLon,minLat,maxLat}=bounds,inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
-  const scale=Math.min(inner.w/(maxLon-minLon),inner.h/(maxLat-minLat)),drawW=(maxLon-minLon)*scale,drawH=(maxLat-minLat)*scale;
+  const midLat=(minLat+maxLat)/2,xFactor=Math.cos(midLat*Math.PI/180);
+  const scale=Math.min(inner.w/((maxLon-minLon)*xFactor),inner.h/(maxLat-minLat)),drawW=(maxLon-minLon)*xFactor*scale,drawH=(maxLat-minLat)*scale;
   const ox=inner.x+(inner.w-drawW)/2,oy=inner.y+(inner.h-drawH)/2;
   ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
   items.forEach(item=>{
-   ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{if(!ring.length)return;ctx.moveTo(ox+(ring[0][0]-minLon)*scale,oy+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(ox+(ring[k][0]-minLon)*scale,oy+(maxLat-ring[k][1])*scale);ctx.closePath();}));
+   ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{if(!ring.length)return;ctx.moveTo(ox+(ring[0][0]-minLon)*xFactor*scale,oy+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(ox+(ring[k][0]-minLon)*xFactor*scale,oy+(maxLat-ring[k][1])*scale);ctx.closePath();}));
    ctx.fillStyle=colorOf(item);ctx.strokeStyle='#9fb2bf';ctx.lineWidth=1.2;ctx.fill('evenodd');ctx.stroke();
   });
   ctx.restore();
@@ -5159,22 +5160,23 @@ function drawCwaAlertDownloadCard(records){
    else if(b.minLon>=119.5&&b.maxLon<=120.5&&b.minLat>=25.5&&b.maxLat<=26.6)matsu.push(item);
    else if(b.minLon>=119.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.5)taiwan.push(item);
   });
-  const insetY=mapY+76,insetW=190,insetH=190;
   const boundsForSet=items=>{
    const all=items.map(getBounds).filter(b=>Number.isFinite(b.minLon));
    if(!all.length)return null;
    const raw={minLon:Math.min(...all.map(b=>b.minLon)),maxLon:Math.max(...all.map(b=>b.maxLon)),minLat:Math.min(...all.map(b=>b.minLat)),maxLat:Math.max(...all.map(b=>b.maxLat))};
-   const lonPad=Math.max((raw.maxLon-raw.minLon)*0.18,0.025),latPad=Math.max((raw.maxLat-raw.minLat)*0.18,0.025);
+   const lonPad=Math.max((raw.maxLon-raw.minLon)*0.07,0.012),latPad=Math.max((raw.maxLat-raw.minLat)*0.07,0.012);
    return{minLon:raw.minLon-lonPad,maxLon:raw.maxLon+lonPad,minLat:raw.minLat-latPad,maxLat:raw.maxLat+latPad};
   };
-  [['金門縣',kinmen,boundsForSet(kinmen)],['連江縣',matsu,boundsForSet(matsu)]].forEach((entry,i)=>{
-   const x=mapX+20+i*(insetW+16);
-   ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,insetY,insetW,insetH,13);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#174d70';ctx.font='bold 22px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],x+insetW/2,insetY+28);ctx.textAlign='left';
-   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:x+10,y:insetY+44,w:insetW-20,h:insetH-54});
-   else{ctx.fillStyle='#8496a2';ctx.font='17px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',x+insetW/2,insetY+118);ctx.textAlign='left';}
+  const insetX=mapX+18,insetW=158,insetH=150,insetGap=18;
+  [['連江縣',matsu,boundsForSet(matsu)],['金門縣',kinmen,boundsForSet(kinmen)]].forEach((entry,i)=>{
+   const y=insetY=mapY+78+i*(insetH+insetGap);
+   ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+27);ctx.textAlign='left';
+   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+7,y:y+35,w:insetW-14,h:insetH-42});
+   else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+95);ctx.textAlign='left';}
   });
-  drawSet(taiwan,{minLon:119.25,maxLon:122.15,minLat:21.65,maxLat:25.55},{x:mapX+22,y:mapY+292,w:mapW-44,h:mapBottom-mapY-314});
+  const taiwanBounds=boundsForSet(taiwan);
+  if(taiwanBounds)drawSet(taiwan,taiwanBounds,{x:mapX+190,y:mapY+72,w:mapW-210,h:mapBottom-mapY-92});
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
