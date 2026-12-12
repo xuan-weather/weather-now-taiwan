@@ -3292,7 +3292,7 @@ function updateTemperatureTimelineControl(){
  if(temperatureTimelineTime)temperatureTimelineTime.textContent=formatRadarTimelineTime(temperatureHistoryCurrent?times[times.length-1]:temperatureHistorySelectedTime);
  const ticks=temperatureTimelineControl.querySelector('.temperature-timeline-ticks');
  if(ticks)ticks.innerHTML=times.map((time,i)=>'<span class="radar-timeline-tick'+(i===selected?' active':'')+'"></span>').join('');
- if(temperatureTimelineStatus)temperatureTimelineStatus.textContent=(temperaturePlaybackPlaying?'動畫播放中｜':'')+(temperatureHistoryCurrent?'目前最新氣溫':'歷史氣溫回放')+'｜'+times.length+' 個實際觀測時點';
+ if(temperatureTimelineStatus)temperatureTimelineStatus.textContent=(temperaturePlaybackPlaying?'動畫播放中｜':'')+(temperatureHistoryCurrent?'目前最新氣溫':'歷史回放')+'｜'+times.length+' 個實際觀測時點';
  const current=temperatureTimelineControl.querySelector('.temperature-timeline-current');
  if(current){current.classList.toggle('active',temperatureHistoryCurrent);current.disabled=temperatureHistoryCurrent}
  const start=temperatureTimelineControl.querySelector('.temperature-timeline-start');
