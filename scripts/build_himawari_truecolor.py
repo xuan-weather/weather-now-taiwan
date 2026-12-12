@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build Xuan Weather-owned Himawari-9 true-colour XYZ tiles from NOAA public HSD."""
 from __future__ import annotations
-import concurrent.futures, json, math, os, re, shutil, sys, tempfile
+import concurrent.futures, json, math, os, re, shutil, sys, tempfile, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import numpy as np
@@ -18,8 +18,6 @@ from scipy.ndimage import median_filter, convolve
 BUCKET="noaa-himawari9"
 PRODUCT="AHI-L1b-FLDK"
 CHANNELS=("01","02","03","04")
-# East Asia (0–60N) spans the northern-to-central full-disk strips.
-# HSD segments are ordered north-to-south; fetch S01–S06 to cover the requested latitude band.
 EXPECTED_SEGMENTS={1,2,3,4,5,6}
 LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
 ZOOM_MIN, ZOOM_MAX=2,7
@@ -80,11 +78,7 @@ def tile_bounds(z,x,y):
     return mercator_xy(west,south)+mercator_xy(east,north)
 
 def render_tiles(geotiff,timestamp,out_dir):
-    """Warp once per zoom into a regional mosaic, then cut 256px tiles.
-
-    Avoids reprojecting the complete source image separately for every XYZ tile,
-    which made the earlier Taiwan-only implementation scale poorly for East Asia.
-    """
+    """Warp once per zoom into a regional mosaic, then cut 256px tiles."""
     root=out_dir/"tiles"/str(timestamp)
     root.mkdir(parents=True,exist_ok=True)
     total=0
@@ -95,38 +89,25 @@ def render_tiles(geotiff,timestamp,out_dir):
         finite=np.all(np.isfinite(rgb),axis=0)
         if not finite.any():
             raise RuntimeError("No valid pixels in true-colour image")
-
-        # Satpy/GeoTIFF can contain finite fill or saturated out-of-range values.
-        # Do not turn those invalid samples into opaque white pixels.
         p999=float(np.nanpercentile(rgb[:,finite],99.9))
         normalized=p999<=1.5
         valid_max=1.5 if normalized else 255.0
         plausible=finite & np.all((rgb>=0.0)&(rgb<=valid_max),axis=0)
         if int(plausible.sum())<1000:
             raise RuntimeError("Too few physically plausible RGB pixels after fill-value masking")
-
         scale=255.0 if normalized else 1.0
         rgb=np.clip(np.nan_to_num(rgb,nan=0.0,posinf=0.0,neginf=0.0)*scale,0,255).astype(np.uint8)
-
-        # Remove isolated bright fill/noise pixels (the white pin-dot pattern
-        # visible over dark ocean) while retaining connected cloud structures.
         luminance=(0.2126*rgb[0].astype(np.float32)
                    +0.7152*rgb[1].astype(np.float32)
                    +0.0722*rgb[2].astype(np.float32))
         local_median=median_filter(luminance,size=3,mode="nearest")
-        threshold=76.0
-        bright_outlier=(luminance>local_median+threshold)&(luminance>190.0)&(local_median<95.0)
+        bright_outlier=(luminance>local_median+76.0)&(luminance>190.0)&(local_median<95.0)
         neighbor_count=convolve(bright_outlier.astype(np.uint8),np.ones((3,3),dtype=np.uint8),mode="constant",cval=0)
         isolated_speckles=bright_outlier&(neighbor_count<=2)
         valid_mask=plausible&~isolated_speckles
         rgb[:,~valid_mask]=0
         alpha_src=(valid_mask & (np.max(rgb,axis=0)>0)).astype(np.uint8)*255
-        print(
-            f"RGB mask: {int(plausible.sum())} plausible pixels; "
-            f"removed {int(isolated_speckles.sum())} isolated bright speckles",
-            flush=True,
-        )
-
+        print(f"RGB mask: {int(plausible.sum())} plausible pixels; removed {int(isolated_speckles.sum())} isolated bright speckles",flush=True)
         for z in range(ZOOM_MIN,ZOOM_MAX+1):
             min_x,max_x=tile_x(WEST,z),tile_x(EAST,z)
             min_y,max_y=tile_y(NORTH,z),tile_y(SOUTH,z)
@@ -138,37 +119,27 @@ def render_tiles(geotiff,timestamp,out_dir):
             dst_transform=from_bounds(*mosaic_bounds,width,height)
             mosaic=np.zeros((4,height,width),dtype=np.uint8)
             for band in range(3):
-                reproject(
-                    source=rgb[band],destination=mosaic[band],
+                reproject(source=rgb[band],destination=mosaic[band],
                     src_transform=src.transform,src_crs=src.crs,
                     dst_transform=dst_transform,dst_crs="EPSG:3857",
-                    resampling=Resampling.bilinear,src_nodata=0,dst_nodata=0,
-                    num_threads=2,
-                )
-            reproject(
-                source=alpha_src,destination=mosaic[3],
+                    resampling=Resampling.bilinear,src_nodata=0,dst_nodata=0,num_threads=2)
+            reproject(source=alpha_src,destination=mosaic[3],
                 src_transform=src.transform,src_crs=src.crs,
                 dst_transform=dst_transform,dst_crs="EPSG:3857",
-                resampling=Resampling.nearest,src_nodata=0,dst_nodata=0,
-                num_threads=2,
-            )
+                resampling=Resampling.nearest,src_nodata=0,dst_nodata=0,num_threads=2)
             for x in range(min_x,max_x+1):
                 left=(x-min_x)*256
                 for y in range(min_y,max_y+1):
                     top=(y-min_y)*256
                     tile=mosaic[:,top:top+256,left:left+256]
-                    if not np.any(tile[3]):
-                        continue
+                    if not np.any(tile[3]): continue
                     target=root/str(z)/str(x)/f"{y}.webp"
                     target.parent.mkdir(parents=True,exist_ok=True)
-                    Image.fromarray(np.moveaxis(tile,0,2),mode="RGBA").save(
-                        target,format="WEBP",quality=95,method=4
-                    )
+                    Image.fromarray(np.moveaxis(tile,0,2),mode="RGBA").save(target,format="WEBP",quality=95,method=4)
                     total+=1
             print(f"Zoom {z}: wrote mosaic {width}x{height}",flush=True)
             del mosaic
-    if total<5:
-        raise RuntimeError(f"Only {total} non-empty tiles generated; refusing to publish")
+    if total<5: raise RuntimeError(f"Only {total} non-empty tiles generated; refusing to publish")
     return total
 
 def main():
@@ -178,9 +149,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="xuan-himawari-") as tmp:
         files=download_files(fs,keys,Path(tmp)/"hsd")
         print(f"Downloaded {len(files)} raw HSD segment files",flush=True)
-        # Synchronous Dask execution avoids spawning a large worker pool on
-        # GitHub-hosted runners while Satpy resamples the East Asia composite.
-        with dask.config.set(scheduler="synchronous"):
+        scheduler=os.environ.get("DASK_SCHEDULER","threads")
+        workers=max(1,int(os.environ.get("DASK_NUM_WORKERS","2")))
+        print(f"Dask scheduler: {scheduler} (workers={workers})",flush=True)
+        # Use a bounded thread pool: the previous synchronous scheduler left
+        # the hosted runner doing the expensive bilinear resampling on one core.
+        with dask.config.set(scheduler=scheduler,num_workers=workers):
             scene=Scene(filenames=[str(p) for p in files],reader="ahi_hsd")
             print("Loading Satpy true_color composite",flush=True)
             scene.load(["true_color"])
@@ -189,51 +163,44 @@ def main():
             full_width,full_height=4096,5461
             geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
             full_transform=from_bounds(xmin,ymin,xmax,ymax,full_width,full_height)
-            # Process four horizontal strips sequentially. Each Satpy resampling
-            # task is only ~4096x1365 instead of one 4096x5461 task, reducing
-            # peak runner memory while preserving the exact full-resolution grid.
             strip_edges=[0,1365,2730,4095,5461]
             print("Resampling East Asia composite in 4 sequential strips (4096x5461 total)",flush=True)
-            with rasterio.open(
-                geotiff,"w",driver="GTiff",width=full_width,height=full_height,
+            with rasterio.open(geotiff,"w",driver="GTiff",width=full_width,height=full_height,
                 count=3,dtype="float32",crs="EPSG:3857",transform=full_transform,
                 tiled=True,blockxsize=256,blockysize=256,compress="deflate",
-                predictor=3,bigtiff="IF_SAFER",
-            ) as dst:
+                predictor=3,bigtiff="IF_SAFER") as dst:
                 for strip_index,(row_start,row_end) in enumerate(zip(strip_edges[:-1],strip_edges[1:]),start=1):
+                    strip_started=time.monotonic()
                     strip_height=row_end-row_start
                     strip_ymax=ymax-row_start*(ymax-ymin)/full_height
                     strip_ymin=ymax-row_end*(ymax-ymin)/full_height
-                    area=create_area_def(
-                        f"xuan_east_asia_webmercator_strip_{strip_index}",
-                        "EPSG:3857",
-                        area_extent=(xmin,strip_ymin,xmax,strip_ymax),
-                        shape=(strip_height,full_width),
-                    )
-                    print(
-                        f"Resampling strip {strip_index}/4: rows {row_start}-{row_end} "
-                        f"({full_width}x{strip_height})",
-                        flush=True,
-                    )
+                    area=create_area_def(f"xuan_east_asia_webmercator_strip_{strip_index}","EPSG:3857",
+                        area_extent=(xmin,strip_ymin,xmax,strip_ymax),shape=(strip_height,full_width))
+                    print(f"Resampling strip {strip_index}/4: rows {row_start}-{row_end} ({full_width}x{strip_height})",flush=True)
                     regional=scene.resample(area,resampler="bilinear")
                     part=Path(tmp)/f"east-asia-strip-{strip_index}.tif"
                     regional.save_dataset("true_color",filename=str(part),writer="geotiff")
                     with rasterio.open(part) as src_part:
                         if src_part.count<3 or src_part.width!=full_width or src_part.height!=strip_height:
                             raise RuntimeError(f"Invalid resampled strip {strip_index}: {src_part.width}x{src_part.height}")
-                        dst.write(
-                            src_part.read([1,2,3],out_dtype="float32"),
-                            indexes=[1,2,3],
-                            window=rasterio.windows.Window(0,row_start,full_width,strip_height),
-                        )
+                        strip_data=src_part.read([1,2,3],out_dtype="float32")
+                        invalid=~np.isfinite(strip_data)
+                        invalid_count=int(invalid.sum())
+                        if invalid_count:
+                            strip_data[invalid]=0.0
+                        dst.write(strip_data,indexes=[1,2,3],
+                            window=rasterio.windows.Window(0,row_start,full_width,strip_height))
+                        print(f"Strip {strip_index} valid-value cleanup: {invalid_count} non-finite channel values",flush=True)
                     part.unlink(missing_ok=True)
                     del regional
-                    print(f"Completed East Asia strip {strip_index}/4",flush=True)
+                    print(f"Completed East Asia strip {strip_index}/4 in {(time.monotonic()-strip_started)/60:.1f} min",flush=True)
             print(f"Completed full East Asia GeoTIFF: {full_width}x{full_height}",flush=True)
-        if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid East Asia GeoTIFF")
+        if not geotiff.exists() or geotiff.stat().st_size<100_000:
+            raise RuntimeError("Satpy did not produce valid East Asia GeoTIFF")
         if OUT.exists(): shutil.rmtree(OUT)
         OUT.mkdir(parents=True,exist_ok=True)
-        timestamp=int(slot.timestamp()); tile_count=render_tiles(geotiff,timestamp,OUT)
+        timestamp=int(slot.timestamp())
+        tile_count=render_tiles(geotiff,timestamp,OUT)
     local=slot.astimezone(timezone(timedelta(hours=8)))
     manifest={"success":True,"product":"Himawari-9 AHI True Color RGB",
       "source":"JMA Himawari Standard Data via NOAA Open Data (noaa-himawari9)",
@@ -248,4 +215,5 @@ def main():
 if __name__=="__main__":
     try: main()
     except Exception as exc:
-        print(f"FATAL: {exc}",file=sys.stderr,flush=True); raise
+        print(f"FATAL: {exc}",file=sys.stderr,flush=True)
+        raise
