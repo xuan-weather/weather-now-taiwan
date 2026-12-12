@@ -195,7 +195,7 @@ def main():
         geotiff=OUT/"himawari9-east-asia-truecolor.tif"
         transform=from_bounds(xmin,ymin,xmax,ymax,full_width,full_height)
         with rasterio.open(geotiff,"w",driver="GTiff",width=full_width,height=full_height,
-            count=3,dtype="float32",crs="EPSG:3857",transform=transform,
+            count=3,dtype="float32",nodata=float("nan"),crs="EPSG:3857",transform=transform,
             tiled=True,blockxsize=256,blockysize=256,compress="deflate",predictor=3,bigtiff="IF_SAFER") as dst:
             for i in range(1,5):
                 src_path=OUT/"strips"/f"strip-{i}.tif"
