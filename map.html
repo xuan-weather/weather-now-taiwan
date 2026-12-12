@@ -5316,16 +5316,21 @@ function positionMapObservationTimeControl(){
  const root=document.getElementById('map-observation-time-control');
  const legend=document.querySelector('.temperature-legend-control');
  if(!root||!legend)return;
- const rect=legend.getBoundingClientRect();
- root.style.left=Math.max(8,rect.left)+'px';
- root.style.top=Math.min(rect.bottom+8,Math.max(8,window.innerHeight-root.offsetHeight-8))+'px';
+ const legendRect=legend.getBoundingClientRect();
+ const mapRect=map&&map.getContainer()?map.getContainer().getBoundingClientRect():{top:0};
+ // 放在左側色階圖例的右上方，對齊地圖上緣，避開圖例下方的測站分布區。
+ const left=Math.max(8,legendRect.right+10);
+ root.style.left=left+'px';
+ root.style.top=Math.max(8,mapRect.top+12)+'px';
+ // 手機窄螢幕先以收合寬度呈現；展開時仍保留完整資料欄位。
+ root.style.maxWidth=Math.max(112,Math.min(180,window.innerWidth-left-12))+'px';
 }
 function addMapObservationTimeControl(){
  if(!map||!map.getContainer()||document.getElementById('map-observation-time-control'))return;
  const root=document.createElement('section');
- root.id='map-observation-time-control';root.className='map-observation-time-control';
+ root.id='map-observation-time-control';root.className='map-observation-time-control collapsed';
  root.setAttribute('aria-label','氣溫測站觀測與網站資料更新時間');
- root.innerHTML='<button type="button" class="map-observation-time-head" aria-expanded="true" aria-controls="map-observation-time-rows">'+
+ root.innerHTML='<button type="button" class="map-observation-time-head" aria-expanded="false" aria-controls="map-observation-time-rows">'+
   '<span class="map-observation-time-toggle" aria-hidden="true">◷</span><span class="map-observation-time-title">資料時間</span><span class="map-observation-time-chevron" aria-hidden="true">▾</span></button>'+
   '<div class="map-observation-time-rows" id="map-observation-time-rows">'+
   '<div class="map-observation-time-row"><span>10分鐘觀測</span><strong data-time-kind="ten-minute">--</strong></div>'+
