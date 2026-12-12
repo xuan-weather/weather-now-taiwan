@@ -5,6 +5,7 @@ import concurrent.futures, json, math, os, re, shutil, sys, tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import numpy as np
+import dask
 import s3fs, rasterio
 from PIL import Image
 from pyresample import create_area_def
@@ -177,14 +178,20 @@ def main():
     with tempfile.TemporaryDirectory(prefix="xuan-himawari-") as tmp:
         files=download_files(fs,keys,Path(tmp)/"hsd")
         print(f"Downloaded {len(files)} raw HSD segment files",flush=True)
-        scene=Scene(filenames=[str(p) for p in files],reader="ahi_hsd")
-        scene.load(["true_color"])
-        print("Satpy true_color composite loaded",flush=True)
-        xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
-        area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(4096,5461))
-        regional=scene.resample(area,resampler="bilinear")
-        geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
-        regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
+        # Synchronous Dask execution avoids spawning a large worker pool on
+        # GitHub-hosted runners while Satpy resamples the East Asia composite.
+        with dask.config.set(scheduler="synchronous"):
+            scene=Scene(filenames=[str(p) for p in files],reader="ahi_hsd")
+            print("Loading Satpy true_color composite",flush=True)
+            scene.load(["true_color"])
+            print("Satpy true_color composite loaded; preparing East Asia resampling",flush=True)
+            xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
+            area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(4096,5461))
+            print("Resampling East Asia composite to 4096x5461",flush=True)
+            regional=scene.resample(area,resampler="bilinear")
+            geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
+            print("Writing East Asia GeoTIFF",flush=True)
+            regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
         if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid East Asia GeoTIFF")
         if OUT.exists(): shutil.rmtree(OUT)
         OUT.mkdir(parents=True,exist_ok=True)
