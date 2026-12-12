@@ -5326,12 +5326,17 @@ function showTemperatureOverviewIntro(){
  const formatTime=date=>date?date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'時間未提供';
  const place=station=>[station?.GeoInfo?.CountyName,station?.GeoInfo?.TownName].filter(Boolean).join(' ')||'位置資料未提供';
  const stationName=station=>station?.StationName||station?.StationId||'測站名稱未提供';
+ const flatlandRows=rows.filter(row=>{
+  const altitude=Number(row.station?.GeoInfo?.StationAltitude);
+  return Number.isFinite(altitude)&&altitude<=TEMPERATURE_FLATLAND_MAX_ALTITUDE;
+ });
+ const lowestFlatland=flatlandRows.length?flatlandRows.reduce((best,row)=>row.value<best.value?row:best):null;
  const gustRows=cwaStations.map(station=>{
   const value=overviewValidNumber(station?.WeatherElement?.GustInfo?.PeakGustSpeed??station?.WeatherElement?.PeakGustSpeed,0,150);
   return Number.isFinite(value)?{station,value}:null;
  }).filter(Boolean);
  const rainRows=cwaStations.map(station=>{
-  const value=cwaRainfallValueForMode(station,'1hour');
+  const value=cwaRainfallValueForMode(station,'now');
   return Number.isFinite(value)?{station,value}:null;
  }).filter(Boolean);
  const maximumGust=gustRows.length?gustRows.reduce((best,row)=>row.value>best.value?row:best):null;
@@ -5351,8 +5356,9 @@ function showTemperatureOverviewIntro(){
   '<div class="temperature-overview-body">'+
    '<div class="temperature-overview-grid">'+
     '<article class="temperature-overview-stat"><small>目前全台平均氣溫</small><strong>'+(average===null?'--':average.toFixed(1))+' °C</strong><span>'+(rows.length?'依 '+rows.length.toLocaleString('zh-TW')+' 個有效測站計算':'目前沒有有效氣溫資料')+'</span></article>'+
+    '<article class="temperature-overview-stat"><small>🔥 全台最高溫</small><strong>'+(highest?highest.value.toFixed(1)+' °C':'-- °C')+'</strong><span>'+(highest?escapeMapHtml(stationName(highest.station))+'<br>'+escapeMapHtml(place(highest.station)):'目前沒有有效觀測值')+'</span></article>'+
    '</div>'+
-   '<div class="temperature-overview-extremes">'+extreme('全台最高溫','🔥',highest,'°C')+extreme('全台最低溫','❄️',lowest,'°C')+extreme('全台最大陣風','💨',maximumGust,'m/s')+extreme('全台最大雨量（1小時）','🌧️',maximumRain,'mm')+'</div>'+
+   '<div class="temperature-overview-extremes">'+extreme('全台平地最低溫','❄️',lowestFlatland,'°C')+extreme('全台最低溫','🌨️',lowest,'°C')+extreme('全台最大陣風','💨',maximumGust,'m/s')+extreme('今日最大雨量','🌧️',maximumRain,'mm')+'</div>'+
    '<div class="temperature-overview-meta"><div><b>最新觀測時間：</b>'+formatTime(latestObservation)+'</div><div><b>整點測站觀測時間：</b>'+formatTime(hourlyObservation)+'</div><div><b>網站資料同步時間：</b>'+formatTime(cwaStationsSyncedAt?new Date(cwaStationsSyncedAt):null)+'</div><div><b>資料來源：</b>中央氣象署即時測站觀測資料</div></div>'+
   '</div>'+
   '<footer class="temperature-overview-footer"><button type="button" class="temperature-overview-btn" data-temperature-overview-close>關閉</button><button type="button" class="temperature-overview-btn primary" data-temperature-overview-enter>進入地圖</button></footer>';
