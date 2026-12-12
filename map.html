@@ -271,7 +271,7 @@ body.map-mode .mobile-nav{z-index:900}
 .rain-legend-scale-toggle[hidden]{display:none!important}
 .rain-legend-scale-toggle button{flex:1;min-width:0;padding:3px 7px;border:1px solid rgba(120,160,180,.45);border-radius:7px;background:rgba(120,160,180,.12);color:inherit;font:600 9px/1.35 'Noto Sans TC',sans-serif;cursor:pointer}
 .rain-legend-scale-toggle button.active,.rain-legend-scale-toggle button[aria-pressed="true"]{background:#168b98;border-color:#168b98;color:#fff}
-.temperature-legend-control:has(.rain-legend-scale-toggle:not([hidden])){width:max-content;min-width:104px;max-width:calc(100vw - 28px)}
+.temperature-legend-control.rain-10min-legend{width:max-content;min-width:104px;max-width:calc(100vw - 28px);box-sizing:border-box}.temperature-legend-control:has(.rain-legend-scale-toggle:not([hidden])){width:max-content;min-width:104px;max-width:calc(100vw - 28px)}
 .temperature-legend-control:has(.rain-legend-scale-toggle:not([hidden])) .temperature-legend-title{text-align:left}
 
 @media(max-height:700px){.temperature-legend-control{padding:6px}.temperature-legend-scale{height:220px;gap:7px}.temperature-legend-gradient{width:14px}.temperature-legend-labels{font-size:8px}}
@@ -4394,7 +4394,7 @@ metricCategories.forEach(group=>{
   L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);if(key==='rain'){if(mapMetric!=='rain'){rainAccumulationMode='now';selectMapMetric('rain')}const rainPeriods=options.querySelector('.rain-period-options');if(rainPeriods)rainPeriods.classList.toggle('expanded');root.classList.add('metric-open');metricTrigger.setAttribute('aria-expanded','true');return}selectMapMetric(key);root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')});
   if(key==='rain'){
    const periods=L.DomUtil.create('div','rain-period-options',options);
-   [['10minutes','10分鐘累積雨量'],['1hour','1小時累積雨量'],['3hours','3小時累積雨量'],['6hours','6小時累積雨量'],['12hours','12小時累積雨量'],['24hours','24小時累積雨量'],['2days','2日累積雨量'],['3days','3日累積雨量']].forEach(([mode,label])=>{
+   [['10minutes','10分鐘雨量'],['1hour','1小時累積雨量'],['3hours','3小時累積雨量'],['6hours','6小時累積雨量'],['12hours','12小時累積雨量'],['24hours','24小時累積雨量'],['2days','2日累積雨量'],['3days','3日累積雨量']].forEach(([mode,label])=>{
     const periodButton=L.DomUtil.create('button','rain-period-option',periods);periodButton.type='button';periodButton.dataset.rainPeriod=mode;
     periodButton.innerHTML='<span>'+label+'</span><span class="rain-period-current">目前</span>';
     L.DomEvent.on(periodButton,'click',e=>{L.DomEvent.stop(e);selectRainAccumulationMode(mode);root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')});
@@ -4668,6 +4668,7 @@ function cwaAqiLevel(value){const n=Number(value);return CWA_AQI_LEVELS.find(lev
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
  temperatureLegendRoot.classList.toggle('satellite-legend',mapMetric==='satellite');
+ temperatureLegendRoot.classList.toggle('rain-10min-legend',mapMetric==='rain'&&rainAccumulationMode==='10minutes');
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='satellite'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
