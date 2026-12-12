@@ -3645,13 +3645,29 @@ function applyLayerToggleOutline(button,enabled){
  button.style.setProperty('border-color','#D6E4EC','important');
  button.style.setProperty('box-shadow','none','important');
 }
+function updateMapSettingPreviewButton(button,label,description,kind,enabled){
+ if(!button)return;
+ button.setAttribute('aria-pressed',String(!!enabled));
+ button.dataset.previewKind=kind;
+ button.classList.add('map-setting-preview-card');
+ button.innerHTML=
+  '<span class="map-setting-preview-thumb preview-'+kind+'" aria-hidden="true"><i></i></span>'+
+  '<span class="map-setting-preview-copy"><strong>'+label+'</strong><small>'+description+'</small></span>'+
+  '<span class="map-setting-choice" aria-hidden="true">'+
+   '<span class="'+(enabled?'selected':'')+'">顯示</span>'+
+   '<span class="'+(!enabled?'selected':'')+'">隱藏</span>'+
+  '</span>';
+ button.title=(enabled?'目前顯示：':'目前隱藏：')+label+'；點擊切換';
+ button.setAttribute('aria-label',label+'，目前'+(enabled?'顯示':'隱藏')+'，點擊切換');
+}
+
 function updateTownshipTemperatureToggle(){
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-town-temp-fill-toggle');
  if(!button)return;
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(townshipTemperatureEnabled));
  applyLayerToggleOutline(button,townshipTemperatureEnabled);
- button.innerHTML='<span>鄉鎮氣溫填色</span><span class="toggle-track" aria-hidden="true"></span>';
+ updateMapSettingPreviewButton(button,'鄉鎮氣溫填色','依各鄉鎮觀測值顯示色階','town-fill',townshipTemperatureEnabled);
  button.title=townshipTemperatureEnabled?'隱藏鄉鎮氣溫填色':'顯示鄉鎮氣溫填色';
  updateContinuousTemperatureToggle();
 }
@@ -3669,8 +3685,8 @@ function toggleTownshipTemperature(){
  else loadCwaStations();
 }
 
-function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);button.innerHTML='<span>測站圓點</span><span class="toggle-track" aria-hidden="true"></span>';button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
-function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);button.innerHTML='<span>主要測站</span><span class="toggle-track" aria-hidden="true"></span>';button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
+function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);updateMapSettingPreviewButton(button,'測站圓點','顯示各測站即時觀測位置','station-dots',stationDotsVisible);button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
+function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);updateMapSettingPreviewButton(button,'主要測站','只顯示中央氣象署主要測站','main-stations',mainStationsVisible);button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
 function toggleMainStations(){mainStationsVisible=!mainStationsVisible;updateMainStationsToggle();showMapToast('主要測站已'+(mainStationsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function toggleStationDots(){stationDotsVisible=!stationDotsVisible;updateStationDotsToggle();showMapToast('測站圓點已'+(stationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function updateRainStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-rain-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(rainStationDotsVisible));applyLayerToggleOutline(button,rainStationDotsVisible);button.innerHTML='<span>測站圓點</span><span class="toggle-track" aria-hidden="true"></span>';button.title=rainStationDotsVisible?'隱藏雨量測站圓點':'顯示雨量測站圓點'}
@@ -3723,7 +3739,7 @@ function updateContinuousTemperatureToggle(){
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(continuousTemperatureEnabled));
  applyLayerToggleOutline(button,continuousTemperatureEnabled);
- button.innerHTML='<span>氣溫連續分佈圖</span><span class="toggle-track" aria-hidden="true"></span>';
+ updateMapSettingPreviewButton(button,'氣溫連續分佈圖','以連續色階呈現氣溫分布','continuous-temp',continuousTemperatureEnabled);
  button.title=continuousTemperatureEnabled?'關閉氣溫連續分佈圖':'顯示氣溫連續分佈圖';
 }
 function continuousTemperatureRgb(value){
@@ -3916,7 +3932,7 @@ function updateMapToggleCount(){
  const root=document.querySelector('.leaflet-control-basemap .basemap-menu');
  const count=root?.querySelector('.basemap-toggle-count');
  if(!root||!count)return;
- const toggles=[...root.querySelectorAll('button .toggle-track')].map(track=>track.closest('button')).filter(button=>button&&!button.hidden&&getComputedStyle(button).display!=='none');
+ const toggles=[...root.querySelectorAll('button')].filter(button=>(button.querySelector('.toggle-track,.map-setting-choice'))&&!button.hidden&&getComputedStyle(button).display!=='none');
  const enabled=toggles.filter(button=>button.getAttribute('aria-pressed')==='true').length;
  count.textContent='已開啟 '+enabled+' / '+toggles.length;
  count.setAttribute('aria-label','目前開啟 '+enabled+' 個，共 '+toggles.length+' 個開關');
@@ -4099,7 +4115,8 @@ function updateTemperatureRankingToggles(){
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
-  button.innerHTML='<span>'+label+'</span><span class="toggle-track" aria-hidden="true"></span>';
+  const meta=button===panel?['平地山區氣溫排行','查看平地與山區測站氣溫排名','ranking']:button===highLabels?['標示高溫前 10 名','在地圖標示目前高溫前 10 名','high-top10']:['標示低溫前 10 名','在地圖標示目前低溫前 10 名','low-top10'];
+  updateMapSettingPreviewButton(button,meta[0],meta[1],meta[2],active);
  });
 }
 function ensureTemperatureRankingControl(){
@@ -6210,6 +6227,132 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 }
 @media(max-width:390px){
  .leaflet-control-basemap .metric-menu-title-hint-pill{font-size:8px!important;padding:4px 5px!important}
+}
+</style>
+
+
+<style id="xuan-map-setting-preview-cards-v1">
+/* 氣溫地圖設定：卡片預覽＋顯示／隱藏狀態，原按鈕事件與圖層狀態完全沿用。 */
+.leaflet-control-basemap .basemap-menu{
+ width:min(410px,calc(100vw - 24px))!important;
+ max-width:calc(100vw - 24px)!important;
+ max-height:min(76vh,720px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ padding:10px!important;gap:7px!important;
+}
+.leaflet-control-basemap .basemap-menu .map-setting-preview-card{
+ display:flex!important;align-items:center!important;gap:10px!important;
+ width:100%!important;min-width:0!important;min-height:68px!important;
+ box-sizing:border-box!important;padding:8px 9px!important;margin:0!important;
+ border:1px solid #d5e2eb!important;border-radius:13px!important;
+ background:#f4f8fb!important;color:#18364d!important;
+ text-align:left!important;cursor:pointer!important;
+ box-shadow:0 1px 2px rgba(20,55,75,.05)!important;
+}
+.leaflet-control-basemap .basemap-menu .map-setting-preview-card[aria-pressed="true"]{
+ border-color:#9acfd6!important;background:#edf8f8!important;
+}
+.leaflet-control-basemap .map-setting-preview-thumb{
+ position:relative!important;display:block!important;flex:0 0 48px!important;
+ width:48px!important;height:48px!important;overflow:hidden!important;
+ border-radius:9px!important;background:#dceaf0!important;
+ box-shadow:inset 0 0 0 1px rgba(35,85,110,.12)!important;
+}
+.leaflet-control-basemap .map-setting-preview-thumb:before,
+.leaflet-control-basemap .map-setting-preview-thumb:after,
+.leaflet-control-basemap .map-setting-preview-thumb i{
+ content:""!important;position:absolute!important;display:block!important;
+}
+.leaflet-control-basemap .preview-town-fill{
+ background:linear-gradient(135deg,#e7f5b7 0 27%,#a6d879 27% 49%,#f6d95d 49% 70%,#ed8060 70% 100%)!important;
+}
+.leaflet-control-basemap .preview-town-fill:before{
+ inset:0!important;background:repeating-linear-gradient(62deg,transparent 0 14px,rgba(255,255,255,.95) 14px 16px),repeating-linear-gradient(-28deg,transparent 0 17px,rgba(255,255,255,.9) 17px 19px)!important;
+}
+.leaflet-control-basemap .preview-station-dots,
+.leaflet-control-basemap .preview-main-stations{
+ background-color:#173e50!important;
+ background-image:radial-gradient(circle at 20% 25%,#8bdc78 0 4px,#fff 4.5px 6px,transparent 6.5px),radial-gradient(circle at 68% 22%,#7fd86f 0 4px,#fff 4.5px 6px,transparent 6.5px),radial-gradient(circle at 42% 65%,#9be17c 0 4px,#fff 4.5px 6px,transparent 6.5px),radial-gradient(circle at 82% 78%,#6fcf8a 0 4px,#fff 4.5px 6px,transparent 6.5px)!important;
+}
+.leaflet-control-basemap .preview-main-stations:before{
+ inset:0!important;background:linear-gradient(130deg,transparent 47%,rgba(255,255,255,.7) 48% 50%,transparent 51%),linear-gradient(35deg,transparent 46%,rgba(255,255,255,.55) 47% 49%,transparent 50%)!important;
+}
+.leaflet-control-basemap .preview-ranking{
+ background:linear-gradient(160deg,#8bd0e8 0 44%,#438b65 45% 100%)!important;
+}
+.leaflet-control-basemap .preview-ranking:before{
+ left:2px!important;bottom:0!important;width:100%!important;height:70%!important;
+ background:#58a978!important;clip-path:polygon(0 100%,35% 20%,53% 63%,72% 0,100% 100%)!important;
+}
+.leaflet-control-basemap .preview-high-top10,
+.leaflet-control-basemap .preview-low-top10{
+ background:linear-gradient(145deg,#fff2e8,#ffe0d1)!important;
+}
+.leaflet-control-basemap .preview-high-top10:before,
+.leaflet-control-basemap .preview-low-top10:before{
+ left:18px!important;top:7px!important;width:11px!important;height:27px!important;
+ border:3px solid #ef7658!important;border-radius:9px!important;
+}
+.leaflet-control-basemap .preview-high-top10:after,
+.leaflet-control-basemap .preview-low-top10:after{
+ left:17px!important;bottom:5px!important;width:17px!important;height:17px!important;
+ border-radius:50%!important;background:#ef7658!important;border:2px solid #fff!important;
+}
+.leaflet-control-basemap .preview-low-top10{background:linear-gradient(145deg,#eaf6ff,#cce7f8)!important}
+.leaflet-control-basemap .preview-low-top10:before{border-color:#398ed1!important}
+.leaflet-control-basemap .preview-low-top10:after{background:#398ed1!important}
+.leaflet-control-basemap .preview-continuous-temp{
+ background:linear-gradient(135deg,#1d5cbd 0%,#31b8d2 25%,#8fd66c 48%,#ffe05a 68%,#f28c38 83%,#d94046 100%)!important;
+}
+.leaflet-control-basemap .preview-continuous-temp:before{
+ inset:0!important;background:repeating-linear-gradient(145deg,transparent 0 12px,rgba(255,255,255,.28) 12px 14px)!important;
+}
+.leaflet-control-basemap .map-setting-preview-copy{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ justify-content:center!important;gap:3px!important;min-width:0!important;
+}
+.leaflet-control-basemap .map-setting-preview-copy strong{
+ display:block!important;color:#18364d!important;font:700 12px 'Noto Sans TC',sans-serif!important;
+ line-height:1.35!important;white-space:normal!important;
+}
+.leaflet-control-basemap .map-setting-preview-copy small{
+ display:block!important;color:#71879a!important;font:400 9px 'Noto Sans TC',sans-serif!important;
+ line-height:1.35!important;white-space:normal!important;
+}
+.leaflet-control-basemap .map-setting-choice{
+ display:flex!important;flex:0 0 auto!important;align-items:center!important;
+ gap:2px!important;padding:3px!important;border:1px solid #b9cbd7!important;
+ border-radius:999px!important;background:#e9f0f5!important;
+}
+.leaflet-control-basemap .map-setting-choice>span{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:43px!important;padding:6px 5px!important;border-radius:999px!important;
+ color:#60778a!important;font:600 9px 'Noto Sans TC',sans-serif!important;
+ white-space:nowrap!important;
+}
+.leaflet-control-basemap .map-setting-choice>span.selected{
+ color:#fff!important;background:#138f9b!important;
+ box-shadow:0 1px 3px rgba(0,80,95,.2)!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .basemap-menu .map-setting-preview-card{
+ background:rgba(19,48,67,.94)!important;border-color:rgba(139,188,211,.28)!important;color:#e5f2fa!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .basemap-menu .map-setting-preview-card[aria-pressed="true"]{
+ background:rgba(22,76,91,.96)!important;border-color:rgba(75,195,201,.6)!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .map-setting-preview-copy strong{color:#e5f2fa!important}
+body:not(.light-mode) .leaflet-control-basemap .map-setting-preview-copy small{color:#a8bfce!important}
+body:not(.light-mode) .leaflet-control-basemap .map-setting-choice{background:#263f52!important;border-color:#547184!important}
+body:not(.light-mode) .leaflet-control-basemap .map-setting-choice>span{color:#b9cbd7!important}
+body:not(.light-mode) .leaflet-control-basemap .map-setting-choice>span.selected{background:#138f9b!important;color:#fff!important}
+@media(max-width:420px){
+ .leaflet-control-basemap .basemap-menu{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;padding:8px!important}
+ .leaflet-control-basemap .basemap-menu .map-setting-preview-card{gap:7px!important;min-height:62px!important;padding:7px!important}
+ .leaflet-control-basemap .map-setting-preview-thumb{flex-basis:42px!important;width:42px!important;height:42px!important}
+ .leaflet-control-basemap .map-setting-preview-copy strong{font-size:10px!important}
+ .leaflet-control-basemap .map-setting-preview-copy small{font-size:8px!important}
+ .leaflet-control-basemap .map-setting-choice>span{min-width:35px!important;padding:5px 4px!important;font-size:8px!important}
 }
 </style>
 
