@@ -4158,7 +4158,10 @@ const tempRankingHighToggle=L.DomUtil.create('button','xuan-station-dots-toggle 
 const tempRankingLowToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-low-toggle',basemapMenu);tempRankingLowToggle.type='button';tempRankingLowToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureLowLabels()});
 const dailyWindDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-town-daily-wind-dots-toggle',basemapMenu);dailyWindDotsToggle.type='button';dailyWindDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWindStationDots('wind')});
 const dailyGustDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-town-daily-gust-dots-toggle',basemapMenu);dailyGustDotsToggle.type='button';dailyGustDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWindStationDots('gust')});
-const continuousRainToggle=L.DomUtil.create('button','xuan-continuous-temp-toggle xuan-continuous-rain-toggle',basemapMenu);continuousRainToggle.type='button';continuousRainToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousRain()});const rainStationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-rain-station-dots-toggle',basemapMenu);rainStationDotsToggle.type='button';rainStationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleRainStationDots()});const continuousTempToggle=L.DomUtil.create('button','xuan-continuous-temp-toggle',basemapMenu);continuousTempToggle.type='button';continuousTempToggle.innerHTML='<span>氣溫連續分佈圖</span><span class="toggle-track" aria-hidden="true"></span>';continuousTempToggle.setAttribute('aria-pressed',String(continuousTemperatureEnabled));continuousTempToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousTemperature()});const layerMenu=L.DomUtil.create('div','basemap-layer-menu',root);const layerMenuTitle=L.DomUtil.create('div','basemap-menu-title',layerMenu);layerMenuTitle.innerHTML='地圖圖層<small>選擇資料圖層</small>';[['標準地圖','目前道路與地名底圖'],['行政區界線','純白鄉鎮地圖'],['衛星影像','衛星空照影像']].forEach(([name])=>{const b=L.DomUtil.create('button','basemap-option',layerMenu);b.type='button';b.dataset.basemap=name;b.innerHTML='<span class="basemap-option-label">'+(name==='行政區界線'?'純白鄉鎮地圖':name)+'</span><span class="basemap-current"></span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);setBasemap(name);root.classList.remove('layer-open');layers.setAttribute('aria-expanded','false')})});const metricGroup=L.DomUtil.create('div','metric-control-group',root);const layers=L.DomUtil.create('button','layers-trigger',metricGroup);layers.type='button';layers.innerHTML='<svg class="basemap-layers-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';layers.setAttribute('aria-label','圖層選擇');layers.title='選擇地圖圖層';layers.setAttribute('aria-expanded','false');const metricTrigger=L.DomUtil.create('button','metric-trigger',metricGroup);metricTrigger.type='button';metricTrigger.setAttribute('aria-expanded','false');const metricMenu=L.DomUtil.create('div','metric-menu',root);const metricTitle=L.DomUtil.create('div','metric-menu-title',metricMenu);metricTitle.textContent='選擇地圖觀測項目';
+const continuousRainToggle=L.DomUtil.create('button','xuan-continuous-temp-toggle xuan-continuous-rain-toggle',basemapMenu);continuousRainToggle.type='button';continuousRainToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousRain()});const rainStationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-rain-station-dots-toggle',basemapMenu);rainStationDotsToggle.type='button';rainStationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleRainStationDots()});const continuousTempToggle=L.DomUtil.create('button','xuan-continuous-temp-toggle',basemapMenu);continuousTempToggle.type='button';continuousTempToggle.innerHTML='<span>氣溫連續分佈圖</span><span class="toggle-track" aria-hidden="true"></span>';continuousTempToggle.setAttribute('aria-pressed',String(continuousTemperatureEnabled));continuousTempToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousTemperature()});const layerMenu=L.DomUtil.create('div','basemap-layer-menu',root);const layerMenuTitle=L.DomUtil.create('div','basemap-menu-title',layerMenu);layerMenuTitle.innerHTML='地圖圖層<small>選擇資料圖層</small>';[['標準地圖','目前道路與地名底圖'],['行政區界線','純白鄉鎮地圖'],['衛星影像','衛星空照影像']].forEach(([name])=>{const b=L.DomUtil.create('button','basemap-option',layerMenu);b.type='button';b.dataset.basemap=name;b.innerHTML='<span class="basemap-option-label">'+(name==='行政區界線'?'純白鄉鎮地圖':name)+'</span><span class="basemap-current"></span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);setBasemap(name);root.classList.remove('layer-open');layers.setAttribute('aria-expanded','false')})});const metricGroup=L.DomUtil.create('div','metric-control-group',root);const layers=L.DomUtil.create('button','layers-trigger',metricGroup);layers.type='button';layers.innerHTML='<svg class="basemap-layers-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';layers.setAttribute('aria-label','圖層選擇');layers.title='選擇地圖圖層';layers.setAttribute('aria-expanded','false');const metricTrigger=L.DomUtil.create('button','metric-trigger',metricGroup);metricTrigger.type='button';metricTrigger.setAttribute('aria-expanded','false');const metricMenu=L.DomUtil.create('div','metric-menu',root);const metricTitle=L.DomUtil.create('div','metric-menu-title metric-menu-title-hint',metricMenu);
+const metricTitleText=L.DomUtil.create('span','metric-menu-title-text',metricTitle);metricTitleText.textContent='選擇地圖觀測項目';
+const metricTitleHint=L.DomUtil.create('span','metric-menu-title-hint-pill',metricTitle);
+metricTitleHint.innerHTML='<span aria-hidden="true">ⓘ</span> 點擊分類展開';
 const metricCategories=[
  {id:'alerts',label:'⚠️ 天氣警特報',items:[['weather-alert','天氣警特報']]},
  {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
@@ -6182,6 +6185,31 @@ body:not(.light-mode) .leaflet-control-basemap .metric-category.has-active>.metr
 }
 @media(max-width:700px){
  .leaflet-control-basemap .metric-menu{width:min(205px,calc(100vw - 24px))!important;max-height:65vh!important}
+}
+</style>
+
+
+<style id="xuan-metric-menu-expand-hint-v1">
+/* 標題旁清楚提示分類可展開，不改變分類與觀測項目的功能。 */
+.leaflet-control-basemap .metric-menu-title.metric-menu-title-hint{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:6px!important;flex-wrap:nowrap!important;padding:7px 9px!important;
+}
+.leaflet-control-basemap .metric-menu-title-text{
+ flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;
+}
+.leaflet-control-basemap .metric-menu-title-hint-pill{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:3px!important;flex:0 0 auto!important;white-space:nowrap!important;
+ padding:4px 7px!important;border-radius:999px!important;
+ background:#e3f3f8!important;color:#176b88!important;
+ font:700 9px 'Noto Sans TC',sans-serif!important;line-height:1.3!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
+ background:rgba(41,125,151,.24)!important;color:#9be2ef!important;
+}
+@media(max-width:390px){
+ .leaflet-control-basemap .metric-menu-title-hint-pill{font-size:8px!important;padding:4px 5px!important}
 }
 </style>
 
