@@ -5149,7 +5149,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
   const inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
   const scale=Math.min(inner.w/(p1.x-p0.x),inner.h/(p1.y-p0.y))*(Number(options.scaleFactor)||1);
   const drawW=(p1.x-p0.x)*scale,drawH=(p1.y-p0.y)*scale;
-  const ox=inner.x+(inner.w-drawW)/2,oy=inner.y+(inner.h-drawH)/2;
+  const ox=inner.x+(inner.w-drawW)/2+(Number(options.offsetX)||0),oy=inner.y+(inner.h-drawH)/2+(Number(options.offsetY)||0);
   ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
   items.forEach(item=>{
    ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{
@@ -5183,7 +5183,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
    const y=mapY+78+i*(insetH+insetGap);
    ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
    ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+29);ctx.textAlign='left';
-   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+6,y:y+36,w:insetW-12,h:insetH-44},{scaleFactor:1.24});
+   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+6,y:y+36,w:insetW-12,h:insetH-44},{scaleFactor:i===0?1.55:1.62,offsetX:i===1?-8:0,offsetY:i===1?-2:0});
    else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+105);ctx.textAlign='left';}
   });
   // 本島與澎湖分開取界線，避免外島範圍把台灣本島縮小。
