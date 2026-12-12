@@ -5147,7 +5147,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
  const drawSet=(items,bounds,box,options={})=>{
   const p0=project(bounds.minLon,bounds.minLat),p1=project(bounds.maxLon,bounds.maxLat);
   const inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
-  const scale=Math.min(inner.w/(p1.x-p0.x),inner.h/(p1.y-p0.y));
+  const scale=Math.min(inner.w/(p1.x-p0.x),inner.h/(p1.y-p0.y))*(Number(options.scaleFactor)||1);
   const drawW=(p1.x-p0.x)*scale,drawH=(p1.y-p0.y)*scale;
   const ox=inner.x+(inner.w-drawW)/2,oy=inner.y+(inner.h-drawH)/2;
   ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
@@ -5178,23 +5178,23 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
    const lonPad=Math.max((raw.maxLon-raw.minLon)*0.07,0.012),latPad=Math.max((raw.maxLat-raw.minLat)*0.07,0.012);
    return{minLon:raw.minLon-lonPad,maxLon:raw.maxLon+lonPad,minLat:raw.minLat-latPad,maxLat:raw.maxLat+latPad};
   };
-  const insetX=mapX+14,insetW=190,insetH=190,insetGap=18;
+  const insetX=mapX+14,insetW=230,insetH=220,insetGap=18;
   [['連江縣',matsu,boundsForSet(matsu)],['金門縣',kinmen,boundsForSet(kinmen)]].forEach((entry,i)=>{
    const y=mapY+78+i*(insetH+insetGap);
    ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
    ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+29);ctx.textAlign='left';
-   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+6,y:y+36,w:insetW-12,h:insetH-44});
+   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+6,y:y+36,w:insetW-12,h:insetH-44},{scaleFactor:1.24});
    else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+105);ctx.textAlign='left';}
   });
   // 本島與澎湖分開取界線，避免外島範圍把台灣本島縮小。
   const mainland=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=120.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.6;});
   const penghu=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});
-  const mainBox={x:mapX+218,y:mapY+66,w:mapW-234,h:mapBottom-mapY-82};
+  const mainBox={x:mapX+260,y:mapY+66,w:mapW-276,h:mapBottom-mapY-82};
   const mainlandBounds=boundsForSet(mainland);
   if(mainlandBounds) {
    // 使用完整本島鄉鎮外框，不再向內縮裁切；舊的固定 pad 會切掉雲林沿海角落等邊緣行政區。
    const mainBounds=mainlandBounds;
-   drawSet(mainland,mainBounds,mainBox);
+   drawSet(mainland,mainBounds,mainBox,{scaleFactor:1.05});
    // 縣市圖徵可能同時包含離島，不能用「整個 bounds 必須完全落在本島」篩選，
    // 改用與本島視窗相交的判斷，再由 drawSet 的 canvas clip 裁切畫面。
    // 將縣市 MultiPolygon 拆成各個島嶼部件，只保留與本島視窗相交的部件，
@@ -5211,7 +5211,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
     if(!kept.length)return null;
     return {type:'Feature',properties:feature.properties||{},geometry:kept.length===1?{type:'Polygon',coordinates:kept[0]}:{type:'MultiPolygon',coordinates:kept}};
    }).filter(Boolean);
-   if(countyMain.length)drawSet(countyMain.map(feature=>({feature,records:[]})),mainBounds,mainBox,{fill:false,stroke:'#647b8a',lineWidth:3.4});
+   if(countyMain.length)drawSet(countyMain.map(feature=>({feature,records:[]})),mainBounds,mainBox,{fill:false,stroke:'#647b8a',lineWidth:3.4,scaleFactor:1.05});
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
   const penghuBounds=boundsForSet(penghu);
