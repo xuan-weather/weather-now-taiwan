@@ -4566,8 +4566,8 @@ function cwaPopup(station){
 }
 const rainDistributionStops=[[0,'#BDBDBD'],[1,'#B4F9FB'],[2,'#5FCEF5'],[6,'#48A0F2'],[10,'#3372F5'],[15,'#4FA035'],[20,'#73F555'],[30,'#FEFE60'],[40,'#F9D450'],[50,'#F0A942'],[70,'#E74127'],[90,'#C63520'],[110,'#9C2716'],[130,'#9E2C9E'],[150,'#CB3BCC'],[200,'#EA49F4'],[300,'#F6CBF8']];
 const RAIN_LARGE_TICKS=[0,10,20,60,100,150,200,300,400,500,600,700,800,900,1000,1200,1500];
-function rainDistributionActiveStops(){return rainAccumulationMode!=='now'&&rainLegendIntervalMode==='large'?rainDistributionStops.map(([v,c],i)=>[RAIN_LARGE_TICKS[i],c]):rainDistributionStops}
-function rainDistributionScaleMax(){return rainAccumulationMode!=='now'&&rainLegendIntervalMode==='large'?1500:300}
+function rainDistributionActiveStops(){return rainAccumulationMode!=='now'&&rainAccumulationMode!=='10minutes'&&rainLegendIntervalMode==='large'?rainDistributionStops.map(([v,c],i)=>[RAIN_LARGE_TICKS[i],c]):rainDistributionStops}
+function rainDistributionScaleMax(){return rainAccumulationMode!=='now'&&rainAccumulationMode!=='10minutes'&&rainLegendIntervalMode==='large'?1500:300}
 function rainDistributionPosition(value){const n=Math.max(0,Number(value)||0),stops=rainDistributionActiveStops();if(n>=stops[stops.length-1][0])return 1;for(let i=1;i<stops.length;i++){const [v1]=stops[i-1],[v2]=stops[i];if(n<=v2)return ((i-1)+(n-v1)/(v2-v1))/(stops.length-1)}return 1}
 function rainDistributionColor(value){const n=Number(value),stops=rainDistributionActiveStops();if(!Number.isFinite(n)||n<=0)return '#BDBDBD';if(n>stops[stops.length-1][0])return '#F6CBF8';for(let i=1;i<stops.length;i++){const [v1,c1]=stops[i-1],[v2,c2]=stops[i];if(n<=v2){const t=(n-v1)/(v2-v1),a=[1,3,5].map(k=>parseInt(c1.slice(k,k+2),16)),b=[1,3,5].map(k=>parseInt(c2.slice(k,k+2),16));return '#'+a.map((x,j)=>Math.round(x+(b[j]-x)*t).toString(16).padStart(2,'0')).join('').toUpperCase()}}return '#F6CBF8'}
 function rainDistributionGradient(){return 'linear-gradient(to top,'+rainDistributionStops.map(([v,c],i)=>c+' '+(i/16*100).toFixed(3)+'%').join(',')+')'}
@@ -4715,7 +4715,7 @@ function updateMapMetricLegend(){
  const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
  title.textContent=mapMetric==='radar'?'dBZ':(mapMetric==='rain'?rainAccumulationModeLabel()+'（mm）':(isWind?(mapMetric==='wind'?'風速（m/s）':'陣風（m/s）'):cfg.label));
  const rainScaleToggle=temperatureLegendRoot.querySelector('.rain-legend-scale-toggle');
- if(rainScaleToggle){rainScaleToggle.hidden=mapMetric!=='rain'||rainAccumulationMode==='now';rainScaleToggle.querySelectorAll('button[data-rain-scale]').forEach(button=>{const active=button.dataset.rainScale===rainLegendIntervalMode;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active)})}
+ if(rainScaleToggle){rainScaleToggle.hidden=mapMetric!=='rain'||rainAccumulationMode==='now'||rainAccumulationMode==='10minutes';rainScaleToggle.querySelectorAll('button[data-rain-scale]').forEach(button=>{const active=button.dataset.rainScale===rainLegendIntervalMode;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active)})}
  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
  const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
  labels.classList.toggle('rain-legend-labels',mapMetric==='rain');
