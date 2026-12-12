@@ -5192,10 +5192,15 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
   const mainBox={x:mapX+184,y:mapY+66,w:mapW-202,h:mapBottom-mapY-82};
   const mainlandBounds=boundsForSet(mainland);
   if(mainlandBounds) {
-   const padLon=0.035,padLat=0.06;
-   const mainBounds={minLon:mainlandBounds.minLon+padLon,maxLon:mainlandBounds.maxLon-padLon,minLat:mainlandBounds.minLat+padLat,maxLat:mainlandBounds.maxLat-padLat};
+   // 使用完整本島鄉鎮外框，不再向內縮裁切；舊的固定 pad 會切掉雲林沿海角落等邊緣行政區。
+   const mainBounds=mainlandBounds;
    drawSet(mainland,mainBounds,mainBox);
-   const countyMain=countyFeatures.filter(item=>{const b=getBounds({feature:item});return b.minLon>=120.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.6;});
+   // 縣市圖徵可能同時包含離島，不能用「整個 bounds 必須完全落在本島」篩選，
+   // 改用與本島視窗相交的判斷，再由 drawSet 的 canvas clip 裁切畫面。
+   const countyMain=countyFeatures.filter(feature=>{
+    const b=getBounds({feature});
+    return Number.isFinite(b.minLon)&&b.maxLon>=mainBounds.minLon&&b.minLon<=mainBounds.maxLon&&b.maxLat>=mainBounds.minLat&&b.minLat<=mainBounds.maxLat;
+   });
    if(countyMain.length)drawSet(countyMain.map(feature=>({feature,records:[]})),mainBounds,mainBox,{fill:false,stroke:'#647b8a',lineWidth:3.4});
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
