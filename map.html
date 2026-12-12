@@ -3712,7 +3712,7 @@ async function drawContinuousRainCanvas(geojson,token){
   const fillGeometry=geometry=>{if(!geometry)return;if(geometry.type==='Polygon')fillRing(geometry.coordinates?.[0]);else if(geometry.type==='MultiPolygon')geometry.coordinates.forEach(poly=>fillRing(poly?.[0]));else if(geometry.type==='GeometryCollection')geometry.geometries.forEach(fillGeometry)};
   ctx.fillStyle='#fff';(geojson.features||[]).forEach(feature=>fillGeometry(feature.geometry));continuousTemperatureMaskPixels=ctx.getImageData(0,0,width,height).data;continuousTemperatureMaskKey=maskKey;
  }
- const latest=cwaStations.map(station=>station.ObsTime?.DateTime||'').sort().at(-1)||'',sampleKey=samples.map(item=>[item.lat.toFixed(4),item.lon.toFixed(4),item.value.toFixed(2)].join(',')).join(';'),dataKey=rainAccumulationMode+'|'+latest+'|'+selectedArea.type+'|'+selectedArea.name+'|'+maskKey+'|'+sampleKey;
+ const latest=cwaStations.map(station=>station.ObsTime?.DateTime||'').sort().at(-1)||'',sampleKey=samples.map(item=>[item.lat.toFixed(4),item.lon.toFixed(4),item.value.toFixed(2)].join(',')).join(';'),dataKey=rainAccumulationMode+'|'+rainLegendIntervalMode+'|'+rainDistributionScaleMax()+'|'+latest+'|'+selectedArea.type+'|'+selectedArea.name+'|'+maskKey+'|'+sampleKey;
  if(!continuousRainImageUrl||continuousRainDataKey!==dataKey){
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d'),image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width,neighbors=8,power=2,maxDistanceKm=180;
   for(let y0=0;y0<height;y0+=4){
