@@ -1,0 +1,58 @@
+name: Build Xuan Weather Himawari True Color Tiles
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/himawari-truecolor.yml"
+      - "scripts/build_himawari_truecolor.py"
+      - "requirements-satellite.txt"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xuan-himawari-truecolor
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-satellite.txt
+
+      - name: Install satellite processing libraries
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-satellite.txt
+
+      - name: Download official NOAA Himawari-9 HSD and build Taiwan RGB tiles
+        env:
+          SATELLITE_OUTPUT: build/satellite
+          LOOKBACK_MINUTES: "180"
+        run: python scripts/build_himawari_truecolor.py
+
+      - name: Publish latest tiles to repository-owned satellite-tiles branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd build/satellite
+          git init --initial-branch=satellite-tiles
+          git add .
+          git commit -m "Publish latest Himawari-9 true-color tiles"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin satellite-tiles
