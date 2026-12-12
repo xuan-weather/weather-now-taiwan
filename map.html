@@ -5115,7 +5115,7 @@ function addCwaAlertLegendControl(){
  cwaAlertLegendControl=control;
  updateCwaAlertLegendVisibility();
 }
-let cwaAlertDownloadControl=null;
+let cwaAlertDownloadControl=null,cwaAlertDownloadMapFeatures=[];
 function cwaAlertDownloadControlVisibility(){const el=cwaAlertDownloadControl?.getContainer?.();if(el)el.style.display=mapMetric==='weather-alert'?'block':'none';}
 function getCwaAlertDownloadText(record){
  const label=record.kind==='denseFog'?'濃霧特報':record.kind==='strongWind'?'強風特報':(record.headline||record.event||'大雨特報');
@@ -5125,7 +5125,7 @@ function getCwaAlertDownloadText(record){
 function drawCwaAlertDownloadCard(records){
  const active=Array.isArray(records)?records:[],width=1080,pad=64,cardW=width-pad*2;
  const legend=[['#FFEA00','強風特報','可能出現 8 級以上強陣風'],['#258de8','大雨特報','可能有局部大雨'],['#FF8C00','豪雨特報','可能有局部豪雨'],['#E60000','大豪雨特報','可能有局部大豪雨'],['#800080','超大豪雨特報','可能有局部超大豪雨'],['#AA00AA','雙重特報','同一鄉鎮同時發布兩種以上特報']];
- const height=580+active.reduce((n,r)=>n+270+Math.ceil(String(r.description||'依中央氣象署公告範圍為準').length/34)*38,0);
+ const height=1060+active.reduce((n,r)=>n+270+Math.ceil(String(r.description||'依中央氣象署公告範圍為準').length/34)*38,0);
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#eaf3f8';ctx.fillRect(0,0,width,height);
  ctx.fillStyle='#fff';ctx.strokeStyle='#d5e3ec';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,width-48,height-48,30);ctx.fill();ctx.stroke();
@@ -5133,6 +5133,28 @@ function drawCwaAlertDownloadCard(records){
  ctx.fillStyle='#60798b';ctx.font='26px "Noto Sans TC",sans-serif';ctx.fillText('中央氣象署發布｜Xuan Weather 台灣氣象監測',pad,151);
  ctx.font='21px "Noto Sans TC",sans-serif';ctx.fillText('圖卡產生時間：'+new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}),pad,195);
  let y=235;
+ // 在圖卡上方繪製目前警特報鄉鎮分布縮圖，使用實際行政區 GeoJSON 與 CAP 配對結果。
+ const mapX=pad,mapY=y,mapW=cardW,mapH=430;
+ ctx.fillStyle='#edf5f9';ctx.strokeStyle='#d7e5ed';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(mapX,mapY,mapW,mapH,18);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#24445b';ctx.font='bold 24px "Noto Sans TC",sans-serif';ctx.fillText('台灣警特報分布',mapX+22,mapY+38);
+ const features=cwaAlertDownloadMapFeatures||[],coords=[];
+ const collectCoords=value=>{if(!Array.isArray(value))return;if(value.length>=2&&typeof value[0]==='number'&&typeof value[1]==='number'){coords.push([value[0],value[1]]);return;}value.forEach(collectCoords);};
+ features.forEach(item=>collectCoords(item.feature?.geometry?.coordinates));
+ if(coords.length){
+  const minLon=Math.min(...coords.map(p=>p[0])),maxLon=Math.max(...coords.map(p=>p[0])),minLat=Math.min(...coords.map(p=>p[1])),maxLat=Math.max(...coords.map(p=>p[1]));
+  const mapPad=36,drawW=mapW-mapPad*2,drawH=mapH-82,scale=Math.min(drawW/(maxLon-minLon||1),drawH/(maxLat-minLat||1)),offsetX=mapX+(mapW-(maxLon-minLon)*scale)/2,offsetY=mapY+62+(drawH-(maxLat-minLat)*scale)/2;
+  const drawRing=ring=>{if(!Array.isArray(ring)||!ring.length)return;ctx.moveTo(offsetX+(ring[0][0]-minLon)*scale,offsetY+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(offsetX+(ring[k][0]-minLon)*scale,offsetY+(maxLat-ring[k][1])*scale);ctx.closePath();};
+  features.forEach(item=>{
+   const geometry=item.feature?.geometry;if(!geometry)return;const polys=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
+   ctx.beginPath();polys.forEach(poly=>poly.forEach(drawRing));
+   const recs=item.records||[];let fill='#ffffff';
+   if(recs.length>1)fill='#F2A900';else if(recs.length){const r=recs[0];fill=r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);}
+   ctx.fillStyle=fill;ctx.strokeStyle='#c4d3dd';ctx.lineWidth=1.15;ctx.fill('evenodd');ctx.stroke();
+  });
+ }else{
+  ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
+ }
+ y+=mapH+24;
  const drawWrap=(text,x,yy,maxW,lineH,maxLines=8)=>{ctx.fillStyle='#294b63';ctx.font='23px "Noto Sans TC",sans-serif';let line='',count=0;for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,yy);yy+=lineH;count++;line=ch;if(count>=maxLines)break;}else line+=ch;}if(line&&count<maxLines){ctx.fillText(line,x,yy);yy+=lineH;}return yy;};
  if(!active.length){ctx.fillStyle='#294b63';ctx.font='bold 30px "Noto Sans TC",sans-serif';ctx.fillText('目前沒有有效的中央氣象署警特報',pad,y+40);y+=100;}
  active.forEach(r=>{
@@ -5555,6 +5577,14 @@ async function renderWeatherAlerts(){
    });   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   if(!isCurrentAlertRender())return;
+  cwaAlertDownloadMapFeatures=[];
+  townSource.eachLayer(layer=>{
+   const feature=layer.feature,p=feature?.properties||{};
+   const countyKey=Object.keys(p).find(k=>/^(COUNTYCODE|COUNTY_CODE)$/i.test(k)),townKey=Object.keys(p).find(k=>/^(TOWNCODE|TOWN_CODE)$/i.test(k));
+   const countyCode=countyKey?String(p[countyKey]||''):'',townCode=townKey?String(p[townKey]||''):'';
+   const key=countyCode+'|'+townCode+'|'+townshipFeatureName(feature),matched=affectedTowns.get(key);
+   cwaAlertDownloadMapFeatures.push({feature,records:matched?.records||[]});
+  });
   cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
