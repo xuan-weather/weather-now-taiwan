@@ -5169,7 +5169,7 @@ function drawCwaAlertDownloadCard(records){
   };
   const insetX=mapX+18,insetW=158,insetH=150,insetGap=18;
   [['連江縣',matsu,boundsForSet(matsu)],['金門縣',kinmen,boundsForSet(kinmen)]].forEach((entry,i)=>{
-   const y=insetY=mapY+78+i*(insetH+insetGap);
+   const y=mapY+78+i*(insetH+insetGap);
    ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
    ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+27);ctx.textAlign='left';
    if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+7,y:y+35,w:insetW-14,h:insetH-42});
