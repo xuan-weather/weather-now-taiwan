@@ -2000,7 +2000,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 </style>
 
 <style id="xuan-temperature-observation-time-style">
-.map-observation-time-control{position:fixed;z-index:1002;left:10px;top:320px;width:220px;max-width:calc(100vw - 28px);padding:9px 11px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}
+.map-observation-time-control{position:absolute!important;z-index:1002;top:0!important;left:auto!important;right:calc(100% + 10px)!important;width:220px;max-width:calc(100vw - 28px);padding:9px 11px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums;box-sizing:border-box}
 .map-observation-time-control[hidden]{display:none!important}
 .map-observation-time-head{display:flex;align-items:center;gap:7px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left}
 .map-observation-time-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:7px;background:rgba(8,126,145,.10);color:#087e91;font-size:14px}
@@ -2009,7 +2009,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .map-observation-time-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;font-size:10px;line-height:1.35;white-space:nowrap}
 .map-observation-time-row span{color:#62798a;flex:none}
 .map-observation-time-row strong{font-size:10px;font-weight:700;color:#18364d;text-align:right}
-@media(max-width:700px){.map-observation-time-control{width:220px;max-width:calc(100vw - 28px);padding:9px 10px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}}
+@media(max-width:700px){.map-observation-time-control{width:190px;max-width:calc(100vw - 245px);min-width:150px;padding:8px 9px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}}
 </style>
 </head>
 <body class="map-only">
@@ -5310,20 +5310,20 @@ async function renderWeatherAlerts(){
 }
 function positionMapObservationTimeControl(){
  const root=document.getElementById('map-observation-time-control');
- const legend=document.querySelector('.temperature-legend-control');
- if(!root||!legend)return;
- const legendRect=legend.getBoundingClientRect();
- const mapRect=map&&map.getContainer()?map.getContainer().getBoundingClientRect():{top:0};
- // 固定完整展開，放在右上控制列下方並保留 16px 間距，避免貼近或遮住「全台」與設定按鈕。
- const left=Math.max(8,legendRect.right+12);
  const toolbar=document.querySelector('.leaflet-control-basemap');
- const toolbarRect=toolbar?toolbar.getBoundingClientRect():null;
- const expandedTop=toolbarRect&&toolbarRect.height?toolbarRect.bottom+16:mapRect.top+170;
- root.style.left=left+'px';
- root.style.setProperty('top',Math.max(8,expandedTop)+'px','important');
- root.style.setProperty('width','220px','important');
+ if(!root||!toolbar)return;
+ const mapRect=map&&map.getContainer()?map.getContainer().getBoundingClientRect():{left:0};
+ const toolbarRect=toolbar.getBoundingClientRect();
+ // 卡片固定在「全台」縣市按鈕左側，與右上控制列頂端對齊，不占用控制列按鈕空間。
+ const available=Math.max(150,toolbarRect.left-mapRect.left-12);
+ const width=Math.min(220,available);
+ root.style.setProperty('position','absolute','important');
+ root.style.setProperty('top','0px','important');
+ root.style.setProperty('left','auto','important');
+ root.style.setProperty('right','calc(100% + 10px)','important');
+ root.style.setProperty('width',width+'px','important');
  root.style.setProperty('min-width','0px','important');
- root.style.setProperty('max-width',Math.max(160,window.innerWidth-left-16)+'px','important');
+ root.style.setProperty('max-width',width+'px','important');
  root.style.setProperty('box-sizing','border-box','important');
 }
 function addMapObservationTimeControl(){
@@ -5336,7 +5336,9 @@ function addMapObservationTimeControl(){
   '<div class="map-observation-time-row"><span>10分鐘觀測</span><strong data-time-kind="ten-minute">--</strong></div>'+
   '<div class="map-observation-time-row"><span>整點觀測</span><strong data-time-kind="hourly">--</strong></div>'+
   '<div class="map-observation-time-row"><span>網站更新</span><strong data-time-kind="website">--</strong></div></div>';
- map.getContainer().appendChild(root);
+ const toolbar=document.querySelector('.leaflet-control-basemap');
+ if(toolbar)toolbar.insertBefore(root,toolbar.firstChild);
+ else map.getContainer().appendChild(root);
  updateMapObservationTimeControl(cwaStations,cwaWebsiteUpdatedAt);
  requestAnimationFrame(positionMapObservationTimeControl);
  window.addEventListener('resize',positionMapObservationTimeControl,{passive:true});
