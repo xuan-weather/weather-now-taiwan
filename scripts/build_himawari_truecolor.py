@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Build Xuan Weather-owned Himawari-9 true-colour XYZ tiles from NOAA public HSD."""
+from __future__ import annotations
+import concurrent.futures, json, math, os, re, shutil, sys, tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import numpy as np
+import s3fs, rasterio
+from PIL import Image
+from pyresample import create_area_def
+from rasterio.enums import Resampling
+from rasterio.transform import from_bounds
+from rasterio.warp import reproject
+from satpy import Scene
+
+BUCKET="noaa-himawari9"
+PRODUCT="AHI-L1b-FLDK"
+CHANNELS=("01","02","03","04")
+EXPECTED_SEGMENTS=set(range(1,11))
+LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
+ZOOM_MIN, ZOOM_MAX=3,9
+WEST,SOUTH,EAST,NORTH=116.0,18.0,125.5,29.0
+OUT=Path(os.environ.get("SATELLITE_OUTPUT","build/satellite"))
+FILE_RE=re.compile(r"HS_H09_(\d{12})_B(01|02|03|04)_FLDK_R\d+_S(\d{3})\.DAT\.bz2$",re.I)
+
+def candidate_slots(now):
+    slot=now.replace(minute=(now.minute//10)*10,second=0,microsecond=0)
+    for offset in range(10,LOOKBACK_MINUTES+1,10):
+        yield slot-timedelta(minutes=offset)
+
+def list_complete_scene(fs):
+    for slot in candidate_slots(datetime.now(timezone.utc)):
+        prefix=f"{BUCKET}/{PRODUCT}/{slot:%Y/%m/%d/%H%M}/"
+        try: keys=fs.ls(prefix)
+        except FileNotFoundError: continue
+        except Exception as exc:
+            print(f"S3 listing failed for {prefix}: {exc}",flush=True); continue
+        selected={c:[] for c in CHANNELS}
+        segments={c:set() for c in CHANNELS}
+        for key in keys:
+            m=FILE_RE.fullmatch(key.rsplit("/",1)[-1])
+            if not m or m.group(1)!=slot.strftime("%Y%m%d%H%M"): continue
+            channel,segment=m.group(2),int(m.group(3))
+            selected[channel].append(key); segments[channel].add(segment)
+        if all(segments[c]==EXPECTED_SEGMENTS for c in CHANNELS):
+            print(f"Using complete Himawari-9 scene {slot.isoformat()} ({sum(map(len,selected.values()))} files)",flush=True)
+            return slot,[key for c in CHANNELS for key in sorted(selected[c])]
+        print(f"Scene {slot:%Y%m%d%H%M} incomplete: "+", ".join(f"B{c}:{len(segments[c])}" for c in CHANNELS),flush=True)
+    raise RuntimeError(f"No complete B01-B04 full-disk scene in last {LOOKBACK_MINUTES} minutes")
+
+def download_files(fs,keys,folder):
+    folder.mkdir(parents=True,exist_ok=True)
+    def one(key):
+        target=folder/key.rsplit("/",1)[-1]
+        fs.get(key,str(target))
+        if not target.exists() or target.stat().st_size<1024: raise RuntimeError(f"Bad segment: {target.name}")
+        return target
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: return list(pool.map(one,keys))
+
+def mercator_xy(lon,lat):
+    radius=6378137.0
+    lat=max(-85.05112878,min(85.05112878,lat))
+    return radius*math.radians(lon),radius*math.log(math.tan(math.pi/4+math.radians(lat)/2))
+
+def tile_x(lon,z): return int(math.floor((lon+180)/360*(2**z)))
+def tile_y(lat,z):
+    lat=math.radians(max(-85.05112878,min(85.05112878,lat)))
+    return int(math.floor((1-math.asinh(math.tan(lat))/math.pi)/2*(2**z)))
+
+def tile_bounds(z,x,y):
+    n=2**z
+    west=x/n*360-180; east=(x+1)/n*360-180
+    north=math.degrees(math.atan(math.sinh(math.pi*(1-2*y/n))))
+    south=math.degrees(math.atan(math.sinh(math.pi*(1-2*(y+1)/n))))
+    return mercator_xy(west,south)+mercator_xy(east,north)
+
+def render_tiles(geotiff,timestamp,out_dir):
+    root=out_dir/"tiles"/str(timestamp); root.mkdir(parents=True,exist_ok=True); total=0
+    with rasterio.open(geotiff) as src:
+        if src.crs is None or src.count<3: raise RuntimeError("GeoTIFF must contain georeferenced RGB bands")
+        rgb=src.read([1,2,3],out_dtype="float32")
+        finite=np.all(np.isfinite(rgb),axis=0)
+        if not finite.any(): raise RuntimeError("No valid pixels in true-colour image")
+        scale=255.0 if float(np.nanpercentile(rgb,99.9))<=1.5 else 1.0
+        rgb=np.clip(np.nan_to_num(rgb,nan=0.0)*scale,0,255).astype(np.uint8)
+        alpha_src=(finite & (np.max(rgb,axis=0)>0)).astype(np.uint8)*255
+        for z in range(ZOOM_MIN,ZOOM_MAX+1):
+            for x in range(tile_x(WEST,z),tile_x(EAST,z)+1):
+                for y in range(tile_y(NORTH,z),tile_y(SOUTH,z)+1):
+                    bounds=tile_bounds(z,x,y); dst_transform=from_bounds(*bounds,256,256)
+                    rgba=np.zeros((4,256,256),dtype=np.uint8)
+                    for band in range(3):
+                        reproject(source=rgb[band],destination=rgba[band],src_transform=src.transform,src_crs=src.crs,
+                                  dst_transform=dst_transform,dst_crs="EPSG:3857",resampling=Resampling.bilinear,
+                                  src_nodata=0,dst_nodata=0)
+                    reproject(source=alpha_src,destination=rgba[3],src_transform=src.transform,src_crs=src.crs,
+                              dst_transform=dst_transform,dst_crs="EPSG:3857",resampling=Resampling.nearest,
+                              src_nodata=0,dst_nodata=0)
+                    if not np.any(rgba[3]): continue
+                    target=root/str(z)/str(x)/f"{y}.webp"; target.parent.mkdir(parents=True,exist_ok=True)
+                    Image.fromarray(np.moveaxis(rgba,0,2),mode="RGBA").save(target,format="WEBP",quality=90,method=4)
+                    total+=1
+    if total<5: raise RuntimeError(f"Only {total} non-empty tiles generated; refusing to publish")
+    return total
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    fs=s3fs.S3FileSystem(anon=True,client_kwargs={"region_name":"us-east-1"})
+    slot,keys=list_complete_scene(fs)
+    with tempfile.TemporaryDirectory(prefix="xuan-himawari-") as tmp:
+        files=download_files(fs,keys,Path(tmp)/"hsd")
+        print(f"Downloaded {len(files)} raw HSD segment files",flush=True)
+        scene=Scene(filenames=[str(p) for p in files],reader="ahi_hsd")
+        scene.load(["true_color"])
+        print("Satpy true_color composite loaded",flush=True)
+        xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
+        area=create_area_def("xuan_taiwan_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(5120,4096))
+        regional=scene.resample(area,resampler="nearest")
+        geotiff=Path(tmp)/"himawari9-taiwan-truecolor.tif"
+        regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
+        if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid Taiwan GeoTIFF")
+        if OUT.exists(): shutil.rmtree(OUT)
+        OUT.mkdir(parents=True,exist_ok=True)
+        timestamp=int(slot.timestamp()); tile_count=render_tiles(geotiff,timestamp,OUT)
+    local=slot.astimezone(timezone(timedelta(hours=8)))
+    manifest={"success":True,"product":"Himawari-9 AHI True Color RGB",
+      "source":"JMA Himawari Standard Data via NOAA Open Data (noaa-himawari9)",
+      "processing":"Xuan Weather Satpy RGB composite and XYZ WebP tile generation",
+      "timestamp":timestamp,"observedAt":local.isoformat(timespec="minutes"),
+      "updatedAt":datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+      "tileTemplate":f"tiles/{timestamp}/{{z}}/{{x}}/{{y}}.webp","minZoom":ZOOM_MIN,"maxZoom":ZOOM_MAX,
+      "tileCount":tile_count,"coverage":{"west":WEST,"south":SOUTH,"east":EAST,"north":NORTH}}
+    (OUT/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+    print(json.dumps(manifest,ensure_ascii=False),flush=True)
+
+if __name__=="__main__":
+    try: main()
+    except Exception as exc:
+        print(f"FATAL: {exc}",file=sys.stderr,flush=True); raise
