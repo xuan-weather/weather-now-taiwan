@@ -23,7 +23,7 @@ LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
 ZOOM_MIN, ZOOM_MAX=3,9
 WEST,SOUTH,EAST,NORTH=116.0,18.0,125.5,29.0
 OUT=Path(os.environ.get("SATELLITE_OUTPUT","build/satellite"))
-FILE_RE=re.compile(r"HS_H09_(\d{12})_B(01|02|03|04)_FLDK_R\d+_S(\d{2})(\d{2})\.DAT\.bz2$",re.I)
+FILE_RE=re.compile(r"HS_H09_(\d{8})_(\d{4})_B(01|02|03|04)_FLDK_R\d+_S(\d{2})(\d{2})\.DAT\.bz2$",re.I)
 
 def candidate_slots(now):
     slot=now.replace(minute=(now.minute//10)*10,second=0,microsecond=0)
@@ -41,8 +41,8 @@ def list_complete_scene(fs):
         segments={c:set() for c in CHANNELS}
         for key in keys:
             m=FILE_RE.fullmatch(key.rsplit("/",1)[-1])
-            if not m or m.group(1)!=slot.strftime("%Y%m%d%H%M"): continue
-            channel,segment,total_segments=m.group(2),int(m.group(3)),int(m.group(4))
+            if not m or m.group(1)+m.group(2)!=slot.strftime("%Y%m%d%H%M"): continue
+            channel,segment,total_segments=m.group(3),int(m.group(5)),int(m.group(6))
             if total_segments!=10 or segment not in EXPECTED_SEGMENTS: continue
             selected[channel].append(key); segments[channel].add(segment)
         if all(segments[c]==EXPECTED_SEGMENTS for c in CHANNELS):
