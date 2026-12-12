@@ -5178,34 +5178,48 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
    const lonPad=Math.max((raw.maxLon-raw.minLon)*padRatio,0.0015),latPad=Math.max((raw.maxLat-raw.minLat)*padRatio,0.0015);
    return{minLon:raw.minLon-lonPad,maxLon:raw.maxLon+lonPad,minLat:raw.minLat-latPad,maxLat:raw.maxLat+latPad};
   };
-  const insetX=mapX+12,insetW=270,insetH=230,insetGap=18;
+  const insetX=mapX+12,insetW=300,insetGap=18;
+  const featurePolygons=feature=>{
+   const g=feature?.geometry;if(!g)return[];
+   return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+  };
+  const polygonBounds=poly=>{
+   const pts=poly.flat(1);if(!pts.length)return null;
+   const xs=pts.map(pt=>pt[0]),ys=pts.map(pt=>pt[1]);
+   return{minLon:Math.min(...xs),maxLon:Math.max(...xs),minLat:Math.min(...ys),maxLat:Math.max(...ys)};
+  };
   const drawIslandCountyOutline=(region,bounds,box)=>{
    if(!bounds)return;
-   const countyParts=countyFeatures.filter(feature=>{
-    const b=getBounds({feature});
-    return Number.isFinite(b.minLon)&&b.maxLon>=region.minLon&&b.minLon<=region.maxLon&&b.maxLat>=region.minLat&&b.minLat<=region.maxLat;
+   const outlineFeatures=[];
+   countyFeatures.forEach(feature=>{
+    const kept=featurePolygons(feature).filter(poly=>{
+     const b=polygonBounds(poly);
+     return b&&b.maxLon>=region.minLon&&b.minLon<=region.maxLon&&b.maxLat>=region.minLat&&b.minLat<=region.maxLat;
+    });
+    if(kept.length)outlineFeatures.push({feature:{type:'Feature',properties:feature.properties||{},geometry:kept.length===1?{type:'Polygon',coordinates:kept[0]}:{type:'MultiPolygon',coordinates:kept}},records:[]});
    });
-   if(countyParts.length)drawSet(countyParts.map(feature=>({feature,records:[]})),bounds,box,{fill:false,stroke:'#647b8a',lineWidth:3.2});
+   if(outlineFeatures.length)drawSet(outlineFeatures,bounds,box,{fill:false,stroke:'#17212b',lineWidth:4.8});
   };
-  const islandRegions=[
-   {label:'連江縣',items:matsu,region:{minLon:119.5,maxLon:120.5,minLat:25.5,maxLat:26.6}},
-   {label:'金門縣',items:kinmen,region:{minLon:117.8,maxLon:119.0,minLat:23.8,maxLat:25.0}}
-  ];
-  islandRegions.forEach((entry,i)=>{
-   const bounds=boundsForSet(entry.items,0.025),y=mapY+78+i*(insetH+insetGap);
-   ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry.label,insetX+insetW/2,y+29);ctx.textAlign='left';
-   const islandBox={x:insetX+8,y:y+38,w:insetW-16,h:insetH-48};
-   if(entry.items.length&&bounds){
-    // Tight geographic bounds + larger adaptive inset area: fill as much of the square as possible without cropping.
-    drawSet(entry.items,bounds,islandBox);
-    drawIslandCountyOutline(entry.region,bounds,islandBox);
-   }else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+115);ctx.textAlign='left';}
-  });
+  const drawIslandCard=(label,items,region,y,cardH)=>{
+   const card={x:insetX,y,w:insetW,h:cardH};
+   ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(card.x,card.y,card.w,card.h,14);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#174d70';ctx.font='bold 22px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(label,card.x+card.w/2,card.y+31);ctx.textAlign='left';
+   const bounds=boundsForSet(items,0.055),box={x:card.x+8,y:card.y+42,w:card.w-16,h:card.h-50};
+   if(items.length&&bounds){
+    // Render township shapes at native geometry detail; fit the complete island group into its own card.
+    drawSet(items,bounds,box,{stroke:'#b8c4cd',lineWidth:1.7});
+    drawIslandCountyOutline(region,bounds,box);
+   }else{ctx.fillStyle='#8496a2';ctx.font='17px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',card.x+card.w/2,card.y+card.h/2);ctx.textAlign='left';}
+  };
+  const matsuRegion={minLon:119.5,maxLon:120.5,minLat:25.5,maxLat:26.6};
+  const kinmenRegion={minLon:117.8,maxLon:119.0,minLat:23.8,maxLat:25.0};
+  const penghuRegion={minLon:118.8,maxLon:120.0,minLat:22.5,maxLat:24.2};
+  drawIslandCard('連江縣',matsu,matsuRegion,mapY+78,300);
+  drawIslandCard('金門縣',kinmen,kinmenRegion,mapY+396,260);
   // 本島與澎湖分開取界線，避免外島範圍把台灣本島縮小。
   const mainland=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=120.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.6;});
   const penghu=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});
-  const mainBox={x:mapX+300,y:mapY+66,w:mapW-316,h:mapBottom-mapY-82};
+  const mainBox={x:mapX+330,y:mapY+66,w:mapW-346,h:mapBottom-mapY-82};
   const mainlandBounds=boundsForSet(mainland);
   if(mainlandBounds) {
    // 使用完整本島鄉鎮外框，不再向內縮裁切；舊的固定 pad 會切掉雲林沿海角落等邊緣行政區。
@@ -5230,10 +5244,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
    if(countyMain.length)drawSet(countyMain.map(feature=>({feature,records:[]})),mainBounds,mainBox,{fill:false,stroke:'#647b8a',lineWidth:3.4,scaleFactor:1.05});
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
-  const penghuBounds=boundsForSet(penghu,0.025);
-  const penghuBox={x:mapX+82,y:mapY+mainBox.h*0.47,w:205,h:260};
-  if(penghuBounds)drawSet(penghu,penghuBounds,penghuBox);
-  if(penghuBounds)drawIslandCountyOutline({minLon:118.8,maxLon:120.0,minLat:22.5,maxLat:24.2},penghuBounds,penghuBox);
+  drawIslandCard('澎湖縣',penghu,penghuRegion,mapY+674,320);
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
