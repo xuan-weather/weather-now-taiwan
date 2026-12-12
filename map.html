@@ -5126,76 +5126,64 @@ function drawCwaAlertDownloadCard(records){
  const active=Array.isArray(records)?records:[],width=1600,pad=56,cardW=width-pad*2;
  const descOf=r=>String(r.description||'依中央氣象署公告範圍為準');
  const areasOf=r=>(r.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
- const measureCtx=document.createElement('canvas').getContext('2d');
- const bodyFont='23px "Noto Sans TC",sans-serif';
+ const measureCtx=document.createElement('canvas').getContext('2d'),bodyFont='23px "Noto Sans TC",sans-serif';
  const wrapLines=(ctx,text,maxWidth,font)=>{ctx.font=font;let lines=1,line='';for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxWidth&&line){lines++;line=ch;}else line+=ch;}return lines;};
  const leftW=500,gap=38,rightX=pad+leftW+gap,rightW=cardW-leftW-gap;
  const detailHeight=active.reduce((sum,r)=>{const d=wrapLines(measureCtx,descOf(r),rightW-52,bodyFont),a=areasOf(r)?wrapLines(measureCtx,'公告範圍：'+areasOf(r),rightW-52,bodyFont):0;return sum+230+(d+a)*36+34;},0);
- const mapH=760,contentH=Math.max(mapH,detailHeight,active.length?0:170);
- const headerH=210,footerH=90,height=pad+headerH+contentH+footerH+pad;
+ const mapH=760,contentH=Math.max(mapH,detailHeight,active.length?0:170),footerH=90,height=pad+contentH+footerH+pad;
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#eaf3f8';ctx.fillRect(0,0,width,height);
  ctx.fillStyle='#fff';ctx.strokeStyle='#cfe0eb';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,width-48,height-48,30);ctx.fill();ctx.stroke();
- ctx.fillStyle='#173e59';ctx.font='bold 50px "Noto Sans TC",sans-serif';ctx.fillText('⚠ 天氣警特報',pad,100);
- ctx.fillStyle='#60798b';ctx.font='26px "Noto Sans TC",sans-serif';ctx.fillText('中央氣象署發布｜Xuan Weather 台灣氣象監測',pad,148);
- ctx.font='21px "Noto Sans TC",sans-serif';ctx.fillText('圖卡產生時間：'+new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}),pad,190);
- const top=pad+headerH,mapX=pad,mapY=top+8,mapW=leftW,mapBottom=top+contentH-8;
+ const top=pad+8,mapX=pad,mapY=top,mapW=leftW,mapBottom=top+contentH-8;
  ctx.fillStyle='#edf5f9';ctx.strokeStyle='#d7e5ed';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(mapX,mapY,mapW,mapBottom-mapY,18);ctx.fill();ctx.stroke();
  ctx.fillStyle='#24445b';ctx.font='bold 25px "Noto Sans TC",sans-serif';ctx.fillText('台灣警特報分布',mapX+24,mapY+44);
  const features=cwaAlertDownloadMapFeatures||[];
- if(features.length){
-  const minLon=119.25,maxLon=122.15,minLat=21.65,maxLat=25.55;
-  const inner={x:mapX+30,y:mapY+72,w:mapW-60,h:mapBottom-mapY-100};
-  const scale=Math.min(inner.w/(maxLon-minLon),inner.h/(maxLat-minLat));
-  const drawW=(maxLon-minLon)*scale,drawH=(maxLat-minLat)*scale;
+ const getPolys=item=>{const g=item.feature?.geometry;if(!g)return[];return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];};
+ const getBounds=item=>{let minLon=Infinity,maxLon=-Infinity,minLat=Infinity,maxLat=-Infinity;getPolys(item).forEach(poly=>poly.forEach(ring=>ring.forEach(pt=>{minLon=Math.min(minLon,pt[0]);maxLon=Math.max(maxLon,pt[0]);minLat=Math.min(minLat,pt[1]);maxLat=Math.max(maxLat,pt[1]);})));return{minLon,maxLon,minLat,maxLat};};
+ const colorOf=item=>{const recs=item.records||[];if(new Set(recs.map(r=>r.kind)).size>1)return'#AA00AA';if(!recs.length)return'#ffffff';const r=recs[0];return r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);};
+ const drawSet=(items,bounds,box)=>{
+  const {minLon,maxLon,minLat,maxLat}=bounds,inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
+  const scale=Math.min(inner.w/(maxLon-minLon),inner.h/(maxLat-minLat)),drawW=(maxLon-minLon)*scale,drawH=(maxLat-minLat)*scale;
   const ox=inner.x+(inner.w-drawW)/2,oy=inner.y+(inner.h-drawH)/2;
-  ctx.save();ctx.beginPath();ctx.rect(mapX+8,mapY+58,mapW-16,mapBottom-mapY-66);ctx.clip();
-  const drawRing=ring=>{if(!Array.isArray(ring)||ring.length<3)return;ctx.moveTo(ox+(ring[0][0]-minLon)*scale,oy+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(ox+(ring[k][0]-minLon)*scale,oy+(maxLat-ring[k][1])*scale);ctx.closePath();};
-  features.forEach(item=>{
-   const geometry=item.feature?.geometry;if(!geometry)return;
-   const polys=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
-   ctx.beginPath();polys.forEach(poly=>poly.forEach(drawRing));
-   const recs=item.records||[];let fill='#ffffff';
-   if(new Set(recs.map(r=>r.kind)).size>1)fill='#AA00AA';
-   else if(recs.length){const r=recs[0];fill=r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);}
-   ctx.fillStyle=fill;ctx.strokeStyle='#9fb2bf';ctx.lineWidth=1.2;ctx.fill('evenodd');ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
+  items.forEach(item=>{
+   ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{if(!ring.length)return;ctx.moveTo(ox+(ring[0][0]-minLon)*scale,oy+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(ox+(ring[k][0]-minLon)*scale,oy+(maxLat-ring[k][1])*scale);ctx.closePath();}));
+   ctx.fillStyle=colorOf(item);ctx.strokeStyle='#9fb2bf';ctx.lineWidth=1.2;ctx.fill('evenodd');ctx.stroke();
   });
   ctx.restore();
+ };
+ if(features.length){
+  const kinmen=[],matsu=[],taiwan=[];
+  features.forEach(item=>{const b=getBounds(item);if(!Number.isFinite(b.minLon))return;
+   if(b.minLon>=117.8&&b.maxLon<=119.0&&b.minLat>=23.8&&b.maxLat<=25.0)kinmen.push(item);
+   else if(b.minLon>=119.5&&b.maxLon<=120.5&&b.minLat>=25.5&&b.maxLat<=26.6)matsu.push(item);
+   else if(b.minLon>=119.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.5)taiwan.push(item);
+  });
+  const insetY=mapY+82,insetW=142,insetH=166;
+  [['金門縣',kinmen,{minLon:117.8,maxLon:119.0,minLat:23.8,maxLat:25.0}],['連江縣',matsu,{minLon:119.5,maxLon:120.5,minLat:25.5,maxLat:26.6}]].forEach((entry,i)=>{
+   const x=mapX+18+i*(insetW+12);
+   ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,insetY,insetW,insetH,13);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],x+insetW/2,insetY+28);ctx.textAlign='left';
+   if(entry[1].length)drawSet(entry[1],entry[2],{x:x+8,y:insetY+40,w:insetW-16,h:insetH-50});
+   else{ctx.fillStyle='#8496a2';ctx.font='15px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',x+insetW/2,insetY+100);ctx.textAlign='left';}
+  });
+  drawSet(taiwan,{minLon:119.25,maxLon:122.15,minLat:21.65,maxLat:25.55},{x:mapX+184,y:mapY+72,w:mapW-196,h:mapBottom-mapY-88});
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
- // 單一連續版面：左側地圖、右側警報內容；不再繪製警特報圖例或多張分離卡片。
- const dividerX=pad+leftW+gap/2;
- ctx.strokeStyle='#a9c0cf';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(dividerX,top+8);ctx.lineTo(dividerX,mapBottom);ctx.stroke();
+ const dividerX=pad+leftW+gap/2;ctx.strokeStyle='#a9c0cf';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(dividerX,top);ctx.lineTo(dividerX,mapBottom);ctx.stroke();
  const drawWrap=(text,x,yy,maxW,lineH,font=bodyFont,color='#294b63',maxLines=300)=>{ctx.fillStyle=color;ctx.font=font;let line='',count=0;for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,yy);yy+=lineH;line=ch;if(++count>=maxLines)return yy;}else line+=ch;}if(line){ctx.fillText(line,x,yy);yy+=lineH;}return yy;};
- let y=top+10;
- ctx.fillStyle='#075b8e';ctx.beginPath();ctx.roundRect(rightX,y,rightW,62,16);ctx.fill();
- ctx.fillStyle='#fff';ctx.font='bold 30px "Noto Sans TC",sans-serif';ctx.fillText('目前發布的警特報',rightX+28,y+42);
- y+=88;
- if(!active.length){
-  ctx.fillStyle='#294b63';ctx.font='bold 27px "Noto Sans TC",sans-serif';ctx.fillText('目前沒有有效的中央氣象署警特報',rightX+8,y+48);
- }else active.forEach((r,index)=>{
+ let y=top+2;ctx.fillStyle='#075b8e';ctx.beginPath();ctx.roundRect(rightX,y,rightW,62,16);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 30px "Noto Sans TC",sans-serif';ctx.fillText('目前發布的警特報',rightX+28,y+42);y+=88;
+ if(!active.length){ctx.fillStyle='#294b63';ctx.font='bold 27px "Noto Sans TC",sans-serif';ctx.fillText('目前沒有有效的中央氣象署警特報',rightX+8,y+48);}
+ else active.forEach(r=>{
   const label=r.kind==='denseFog'?'濃霧特報':r.kind==='strongWind'?'強風特報':(r.headline||r.event||'大雨特報');
   const color=r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);
   ctx.fillStyle='#edf5f9';ctx.strokeStyle='#cfe0eb';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(rightX,y,rightW,68,15);ctx.fill();ctx.stroke();
   ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(rightX+24,y+15,38,38,9);ctx.fill();ctx.strokeStyle='#9aabb7';ctx.stroke();
-  ctx.fillStyle='#173e59';ctx.font='bold 31px "Noto Sans TC",sans-serif';ctx.fillText(label,rightX+82,y+46);
-  y+=100;
-  ctx.fillStyle='#60798b';ctx.font='21px "Noto Sans TC",sans-serif';
-  ctx.fillText('發布時間：'+cwaAlertPopupTime(r.sent||r.effective||''),rightX+24,y);
-  ctx.fillText('生效時間：'+cwaAlertPopupTime(r.onset||r.effective||''),rightX+330,y);
-  ctx.fillText('預計解除：'+cwaAlertPopupTime(r.expires||''),rightX+640,y);
-  y+=48;
-  ctx.fillStyle='#d9edf7';ctx.beginPath();ctx.roundRect(rightX+16,y,rightW-32,42,10);ctx.fill();
-  ctx.fillStyle='#174d70';ctx.font='bold 23px "Noto Sans TC",sans-serif';ctx.fillText('警特報說明',rightX+32,y+29);
-  y+=62;
-  y=drawWrap(descOf(r),rightX+26,y,rightW-52,36);
-  if(areasOf(r)){
-   y+=8;ctx.fillStyle='#d9edf7';ctx.beginPath();ctx.roundRect(rightX+16,y,rightW-32,42,10);ctx.fill();
-   ctx.fillStyle='#174d70';ctx.font='bold 23px "Noto Sans TC",sans-serif';ctx.fillText('公告範圍',rightX+32,y+29);
-   y+=62;y=drawWrap(areasOf(r),rightX+26,y,rightW-52,36);
-  }
-  y+=30;
+  ctx.fillStyle='#173e59';ctx.font='bold 31px "Noto Sans TC",sans-serif';ctx.fillText(label,rightX+82,y+46);y+=100;
+  ctx.fillStyle='#60798b';ctx.font='21px "Noto Sans TC",sans-serif';ctx.fillText('發布時間：'+cwaAlertPopupTime(r.sent||r.effective||''),rightX+24,y);ctx.fillText('生效時間：'+cwaAlertPopupTime(r.onset||r.effective||''),rightX+330,y);ctx.fillText('預計解除：'+cwaAlertPopupTime(r.expires||''),rightX+640,y);y+=48;
+  ctx.fillStyle='#d9edf7';ctx.beginPath();ctx.roundRect(rightX+16,y,rightW-32,42,10);ctx.fill();ctx.fillStyle='#174d70';ctx.font='bold 23px "Noto Sans TC",sans-serif';ctx.fillText('警特報說明',rightX+32,y+29);y+=62;y=drawWrap(descOf(r),rightX+26,y,rightW-52,36);
+  if(areasOf(r)){y+=8;ctx.fillStyle='#d9edf7';ctx.beginPath();ctx.roundRect(rightX+16,y,rightW-32,42,10);ctx.fill();ctx.fillStyle='#174d70';ctx.font='bold 23px "Noto Sans TC",sans-serif';ctx.fillText('公告範圍',rightX+32,y+29);y+=62;y=drawWrap(areasOf(r),rightX+26,y,rightW-52,36);}y+=30;
  });
  ctx.fillStyle='#8496a2';ctx.font='18px "Noto Sans TC",sans-serif';ctx.fillText('資料來源：中央氣象署 CAP｜實際警報範圍與時間以官方最新公告為準',pad,height-62);
  return canvas;
