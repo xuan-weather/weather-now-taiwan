@@ -5328,7 +5328,9 @@ function updateMapObservationTimeControl(stations=cwaStations,websiteUpdatedAt=c
  visibleStations.forEach(station=>{
   const raw=station?.ObsTime?.DateTime;if(!raw)return;
   const date=new Date(raw);if(Number.isNaN(date.getTime()))return;
-  if(date.getMinutes()===0){if(!hourlyLatest||date>hourlyLatest)hourlyLatest=date;}
+  const minuteMatch=String(raw).match(/T\\d{2}:(\\d{2})/);
+  const observationMinute=minuteMatch?Number(minuteMatch[1]):date.getMinutes();
+  if(observationMinute===0){if(!hourlyLatest||date>hourlyLatest)hourlyLatest=date;}
   else if(!tenMinuteLatest||date>tenMinuteLatest)tenMinuteLatest=date;
  });
  const display=date=>date?formatCwaMapTime(date.toISOString()):'尚無資料';
