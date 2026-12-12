@@ -3689,9 +3689,9 @@ function updateStationDotsToggle(){const root=document.querySelector('.leaflet-c
 function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);setMapToggleCopy(button,'主要測站','只顯示中央氣象署主要氣象測站');button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
 function toggleMainStations(){mainStationsVisible=!mainStationsVisible;updateMainStationsToggle();showMapToast('主要測站已'+(mainStationsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function toggleStationDots(){stationDotsVisible=!stationDotsVisible;updateStationDotsToggle();showMapToast('測站圓點已'+(stationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
-function updateRainStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-rain-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(rainStationDotsVisible));applyLayerToggleOutline(button,rainStationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示測站位置與雨量數值');button.title=rainStationDotsVisible?'隱藏雨量測站圓點':'顯示雨量測站圓點'}
+function updateRainStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-rain-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(rainStationDotsVisible));applyLayerToggleOutline(button,rainStationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示氣象測站位置與即時雨量資訊');button.title=rainStationDotsVisible?'隱藏雨量測站圓點':'顯示雨量測站圓點'}
 function toggleRainStationDots(){rainStationDotsVisible=!rainStationDotsVisible;updateRainStationDotsToggle();showMapToast('雨量測站圓點已'+(rainStationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
-function updateContinuousRainToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-continuous-rain-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(continuousRainEnabled));applyLayerToggleOutline(button,continuousRainEnabled);setMapToggleCopy(button,rainAccumulationModeLabel()+'連續分佈圖','依測站雨量呈現區域分布');button.title=(continuousRainEnabled?'關閉':'顯示')+rainAccumulationModeLabel()+'連續分佈圖'}
+function updateContinuousRainToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-continuous-rain-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(continuousRainEnabled));applyLayerToggleOutline(button,continuousRainEnabled);setMapToggleCopy(button,rainAccumulationModeLabel()+'連續分佈圖','依測站資料內插呈現區域雨量漸層');button.title=(continuousRainEnabled?'關閉':'顯示')+rainAccumulationModeLabel()+'連續分佈圖'}
 function continuousRainRgb(value){const color=rainDistributionColor(value)||'#BDBDBD';return [1,3,5].map(k=>parseInt(color.slice(k,k+2),16))}
 async function drawContinuousRainCanvas(geojson,token){
  if(token!==continuousRainRenderToken||!continuousRainEnabled||mapMetric!=='rain')return;
@@ -4187,7 +4187,7 @@ function updateRainfallRankingToggles(){
  button.hidden=mapMetric!=='rain';
  button.setAttribute('aria-pressed',String(rainfallRankingVisible));
  applyLayerToggleOutline(button,rainfallRankingVisible);
- setMapToggleCopy(button,'雨量排行','顯示累積雨量最高測站 TOP 10');
+ setMapToggleCopy(button,'雨量排行','顯示累積雨量最高的前十個測站');
  button.title=rainfallRankingVisible?'關閉雨量排行':'顯示雨量排行';
 }
 function ensureRainfallRankingControl(){
