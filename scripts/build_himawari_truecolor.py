@@ -96,11 +96,15 @@ def render_tiles(geotiff,timestamp,out_dir):
         if int(plausible.sum())<1000:
             raise RuntimeError("Too few physically plausible RGB pixels")
         scale=255.0 if normalized else 1.0
-        # Keep black RGB pixels valid. Only non-finite/out-of-range source samples are transparent.
-        valid_mask=plausible
-        rgb=np.clip(np.nan_to_num(rgb,nan=0.0,posinf=0.0,neginf=0.0)*scale,0,255).astype(np.uint8)
+        # True HSD coverage can be very dark near night, but an exact all-channel
+        # zero is the Satpy fill/background value, not a valid observation.
+        # Keep every non-zero dark pixel; make only all-zero/invalid samples transparent.
+        signal_mask=np.any(rgb>1e-6,axis=0)
+        valid_mask=plausible & signal_mask
+        rgb=np.clip(np.nan_to_num(rgb,nan=0.0,posinf=0.0,neginf=0.0)*scale,0,255).astype(np.float32)
+        rgb[:,~valid_mask]=np.nan
         alpha_src=valid_mask.astype(np.uint8)*255
-        print(f"RGB validity mask: {int(valid_mask.sum())} valid pixels; black pixels retained",flush=True)
+        print(f"RGB validity mask: {int(valid_mask.sum())} valid pixels; excluded {int((plausible & ~signal_mask).sum())} all-zero fill pixels",flush=True)
         for z in range(ZOOM_MIN,ZOOM_MAX+1):
             min_x,max_x=tile_x(WEST,z),tile_x(EAST,z)
             min_y,max_y=tile_y(NORTH,z),tile_y(SOUTH,z)
@@ -115,7 +119,7 @@ def render_tiles(geotiff,timestamp,out_dir):
                 reproject(source=rgb[band],destination=mosaic[band],
                     src_transform=src.transform,src_crs=src.crs,
                     dst_transform=dst_transform,dst_crs="EPSG:3857",
-                    resampling=Resampling.bilinear,src_nodata=None,dst_nodata=0,num_threads=2)
+                    resampling=Resampling.bilinear,src_nodata=np.nan,dst_nodata=0,num_threads=2)
             reproject(source=alpha_src,destination=mosaic[3],
                 src_transform=src.transform,src_crs=src.crs,
                 dst_transform=dst_transform,dst_crs="EPSG:3857",
