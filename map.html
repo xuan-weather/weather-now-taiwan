@@ -261,7 +261,8 @@ body.map-mode .mobile-nav{z-index:900}
 .map-key{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .map-key i{width:8px;height:8px;border-radius:50%;background:#45bdd4;box-shadow:0 0 9px #45bdd488}
 .map-key i.radar-key{background:#8be6c2;margin-left:7px}
-.temperature-legend-control{position:fixed;z-index:1000;left:10px;top:10px;transform:none;width:76px;max-width:24vw;padding:9px 8px;border:1px solid rgba(160,205,225,.4);border-radius:11px;background:rgba(7,17,29,.93);box-shadow:0 5px 20px #0008;backdrop-filter:blur(10px);color:#edf5fc;font-family:'Noto Sans TC',sans-serif}
+.temperature-legend-control{position:fixed;z-index:1000;left:10px;top:10px;transform:none;width:76px;max-width:24vw;padding:9px 8px;
+.temperature-legend-control.satellite-legend{width:178px;max-width:calc(100vw - 28px);padding:10px 12px;}border:1px solid rgba(160,205,225,.4);border-radius:11px;background:rgba(7,17,29,.93);box-shadow:0 5px 20px #0008;backdrop-filter:blur(10px);color:#edf5fc;font-family:'Noto Sans TC',sans-serif}
 .temperature-legend-title{font-size:11px;font-weight:700;letter-spacing:0;line-height:1.4;margin-bottom:8px;text-align:center;white-space:nowrap}
 .temperature-legend-scale{display:flex;align-items:stretch;justify-content:center;gap:8px;height:260px}
 .temperature-legend-gradient{width:17px;flex:none;display:block;border:0;border-radius:5px;outline:0;box-shadow:none;overflow:hidden;background:linear-gradient(to top,#1B7A90 0.00%,#3B93A7 5.00%,#5CA9BD 10.00%,#77BFCE 15.00%,#95D4E3 20.00%,#B3E9F7 25.00%,#1D9953 30.00%,#3FA95E 35.00%,#62BA6A 40.00%,#85C976 45.00%,#A7D984 50.00%,#CCE68D 55.00%,#ECEBAF 60.00%,#F5D473 65.00%,#EFB14C 70.00%,#E98C27 75.00%,#F34F45 80.00%,#A90A34 85.00%,#9963B1 90.00%,#6F3389 95.00%,#6F3389 100.00%)}
@@ -4666,6 +4667,7 @@ function cwaAqiColor(value){const n=Number(value);if(!Number.isFinite(n)||n<0)re
 function cwaAqiLevel(value){const n=Number(value);return CWA_AQI_LEVELS.find(level=>n>=level.min&&n<=level.max)?.name||(n>=0?'危害':'資料暫缺')}
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
+ temperatureLegendRoot.classList.toggle('satellite-legend',mapMetric==='satellite');
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='satellite'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
