@@ -16,12 +16,12 @@ from satpy import Scene
 BUCKET="noaa-himawari9"
 PRODUCT="AHI-L1b-FLDK"
 CHANNELS=("01","02","03","04")
-# Taiwan's 18–29N latitude band intersects full-disk segments 03 and 04.
-# Download only these north-to-south segments instead of the ~700 MB four-band full disk.
-EXPECTED_SEGMENTS={3,4}
+# East Asia (0–60N) spans the northern-to-central full-disk strips.
+# HSD segments are ordered north-to-south; fetch S01–S06 to cover the requested latitude band.
+EXPECTED_SEGMENTS={1,2,3,4,5,6}
 LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
-ZOOM_MIN, ZOOM_MAX=3,9
-WEST,SOUTH,EAST,NORTH=116.0,18.0,125.5,29.0
+ZOOM_MIN, ZOOM_MAX=2,7
+WEST,SOUTH,EAST,NORTH=80.0,0.0,160.0,60.0
 OUT=Path(os.environ.get("SATELLITE_OUTPUT","build/satellite"))
 FILE_RE=re.compile(r"HS_H09_(\d{8})_(\d{4})_B(01|02|03|04)_FLDK_R\d+_S(\d{2})(\d{2})\.DAT\.bz2$",re.I)
 
@@ -46,10 +46,10 @@ def list_complete_scene(fs):
             if total_segments!=10 or segment not in EXPECTED_SEGMENTS: continue
             selected[channel].append(key); segments[channel].add(segment)
         if all(segments[c]==EXPECTED_SEGMENTS for c in CHANNELS):
-            print(f"Using Taiwan coverage segments 03-04 from Himawari-9 scene {slot.isoformat()} ({sum(map(len,selected.values()))} files)",flush=True)
+            print(f"Using East Asia coverage segments 01-06 from Himawari-9 scene {slot.isoformat()} ({sum(map(len,selected.values()))} files)",flush=True)
             return slot,[key for c in CHANNELS for key in sorted(selected[c])]
         print(f"Scene {slot:%Y%m%d%H%M} incomplete: "+", ".join(f"B{c}:{len(segments[c])}" for c in CHANNELS),flush=True)
-    raise RuntimeError(f"No complete B01-B04 full-disk scene in last {LOOKBACK_MINUTES} minutes")
+    raise RuntimeError(f"No complete East Asia B01-B04 scene in last {LOOKBACK_MINUTES} minutes")
 
 def download_files(fs,keys,folder):
     folder.mkdir(parents=True,exist_ok=True)
@@ -117,11 +117,11 @@ def main():
         scene.load(["true_color"])
         print("Satpy true_color composite loaded",flush=True)
         xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
-        area=create_area_def("xuan_taiwan_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(5120,4096))
+        area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(4096,5461))
         regional=scene.resample(area,resampler="nearest")
-        geotiff=Path(tmp)/"himawari9-taiwan-truecolor.tif"
+        geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
         regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
-        if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid Taiwan GeoTIFF")
+        if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid East Asia GeoTIFF")
         if OUT.exists(): shutil.rmtree(OUT)
         OUT.mkdir(parents=True,exist_ok=True)
         timestamp=int(slot.timestamp()); tile_count=render_tiles(geotiff,timestamp,OUT)
@@ -132,7 +132,7 @@ def main():
       "timestamp":timestamp,"observedAt":local.isoformat(timespec="minutes"),
       "updatedAt":datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
       "tileTemplate":f"tiles/{timestamp}/{{z}}/{{x}}/{{y}}.webp","minZoom":ZOOM_MIN,"maxZoom":ZOOM_MAX,
-      "tileCount":tile_count,"coverage":{"west":WEST,"south":SOUTH,"east":EAST,"north":NORTH}}
+      "tileCount":tile_count,"coverage":{"west":WEST,"south":SOUTH,"east":EAST,"north":NORTH},"region":"East Asia"}
     (OUT/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False),flush=True)
 
