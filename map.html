@@ -5215,8 +5215,8 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
   const penghuBounds=boundsForSet(penghu);
-  if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:124,h:198});
-  if(penghuBounds){const countyPenghu=countyFeatures.filter(feature=>{const b=getBounds({feature});return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});if(countyPenghu.length)drawSet(countyPenghu.map(feature=>({feature,records:[]})),penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:124,h:198},{fill:false,stroke:'#647b8a',lineWidth:2.2});}
+  if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:124,h:198},{scaleFactor:1.5});
+  if(penghuBounds){const countyPenghu=countyFeatures.filter(feature=>{const b=getBounds({feature});return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});if(countyPenghu.length)drawSet(countyPenghu.map(feature=>({feature,records:[]})),penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:124,h:198},{fill:false,stroke:'#647b8a',lineWidth:2.2,scaleFactor:1.5});}
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
