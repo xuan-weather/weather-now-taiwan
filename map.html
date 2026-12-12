@@ -2050,7 +2050,26 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .cwa-alert-intro-btn.primary{border-color:#1685b5;background:#1685b5;color:#fff;min-width:190px}
 .cwa-alert-intro-btn:active{transform:scale(.98)}
 @media(max-width:600px){.cwa-alert-intro-overlay{padding:10px}.cwa-alert-intro-dialog{max-height:91dvh;border-radius:23px}.cwa-alert-intro-head{padding:21px 19px 12px}.cwa-alert-intro-body{padding:16px 19px 8px}.cwa-alert-intro-item h3{font-size:19px}.cwa-alert-intro-time,.cwa-alert-intro-description,.cwa-alert-intro-areas{font-size:14px}.cwa-alert-intro-footer{padding:13px 18px 19px}.cwa-alert-intro-btn{min-height:52px;padding:10px 17px;font-size:15px}.cwa-alert-intro-btn.primary{min-width:155px}}
-</style><style id="temperature-overview-intro-style">
+
+/* Temperature overview: compact two-column cards on mobile */
+@media(max-width:540px){
+ .temperature-overview-overlay{padding:12px}
+ .temperature-overview-dialog{width:min(100%,560px);max-height:84dvh;border-radius:20px}
+ .temperature-overview-head{padding:14px 15px 11px;gap:7px}
+ .temperature-overview-head h2{font-size:17px;line-height:1.25}
+ .temperature-overview-body{padding:11px 13px 9px}
+ .temperature-overview-grid,.temperature-overview-extremes{gap:8px}
+ .temperature-overview-extremes{margin-top:9px}
+ .temperature-overview-stat,.temperature-overview-extreme{min-height:0;padding:9px 10px;border-radius:13px}
+ .temperature-overview-stat small,.temperature-overview-extreme small{font-size:10px;line-height:1.35}
+ .temperature-overview-stat strong{font-size:23px;margin:5px 0 2px;line-height:1.15}
+ .temperature-overview-extreme strong{font-size:19px;margin:4px 0;line-height:1.2}
+ .temperature-overview-stat span,.temperature-overview-extreme span{font-size:10px;line-height:1.4}
+ .temperature-overview-meta{margin-top:10px;padding:9px 10px;font-size:10px;line-height:1.65}
+ .temperature-overview-footer{padding:10px 13px 13px;gap:8px}
+ .temperature-overview-btn{min-height:42px;padding:8px 14px;font-size:13px;border-radius:12px}
+ .temperature-overview-btn.primary{min-width:118px}
+}</style><style id="temperature-overview-intro-style">
 .temperature-overview-overlay{position:fixed;inset:0;z-index:12001;display:grid;place-items:center;padding:16px;background:rgba(5,18,31,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .temperature-overview-dialog{width:min(100%,680px);max-height:min(90dvh,820px);overflow:auto;background:#fff;color:#263f58;border-radius:25px;box-shadow:0 24px 90px rgba(0,0,0,.32)}
 .temperature-overview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 15px;border-bottom:1px solid #e6edf4}
