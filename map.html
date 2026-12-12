@@ -2075,6 +2075,15 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .temperature-overview-btn:active{transform:scale(.98)}
 @media(max-width:540px){.temperature-overview-overlay{padding:10px}.temperature-overview-dialog{max-height:91dvh;border-radius:21px}.temperature-overview-head{padding:18px 17px 13px}.temperature-overview-body{padding:14px 16px 10px}.temperature-overview-stat{padding:11px}.temperature-overview-extreme{padding:11px}.temperature-overview-footer{padding:12px 16px 17px}.temperature-overview-btn{min-height:46px;padding:9px 16px;font-size:14px}.temperature-overview-btn.primary{min-width:130px}}
 </style>
+
+<style id="xuan-rainfall-popup-period-highlight-v1">
+/* 雨量彈窗：醒目標示目前地圖所選的累積區間。 */
+.cwa-popup-hero.cwa-popup-rain-hero>div:first-child>strong{color:#54c8e8!important}
+.cwa-popup-metric.rain-selected{border-color:rgba(84,200,232,.72)!important;background:rgba(43,151,190,.16)!important;box-shadow:inset 3px 0 0 #54c8e8}
+.cwa-popup-metric>strong.rain-selected{color:#54c8e8!important}
+body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;border-color:#65b9d2!important}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
