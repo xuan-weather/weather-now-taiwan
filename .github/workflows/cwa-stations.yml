@@ -1048,7 +1048,7 @@ jobs:
             cp /tmp/cwa-wind-township-audit.json data/cwa-wind-township-audit.json
             cp /tmp/cwa-wind-10min-gust-history.json data/cwa-wind-10min-gust-history.json
             cp /tmp/cwa-temperature-history.json data/cwa-temperature-history.json
-            git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json
+            git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json data/cwa-temperature-history.json
 
             if git diff --cached --quiet; then
               echo "CWA station data already up to date on remote main"
