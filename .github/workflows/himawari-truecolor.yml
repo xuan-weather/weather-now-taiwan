@@ -1,4 +1,4 @@
-name: Build Xuan Weather Himawari True Color Tiles
+name: Build Xuan Weather East Asia Himawari True Color Tiles
 
 on:
   schedule:
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout source repository
         uses: actions/checkout@v4
@@ -38,11 +38,16 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-satellite.txt
 
-      - name: Download official NOAA Himawari-9 HSD and build Taiwan RGB tiles
+      - name: Download NOAA Himawari-9 HSD and build East Asia RGB tiles
         env:
           SATELLITE_OUTPUT: build/satellite
           LOOKBACK_MINUTES: "180"
-        run: python scripts/build_himawari_truecolor.py
+          DASK_SCHEDULER: synchronous
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+          GDAL_NUM_THREADS: "2"
+        run: python -u scripts/build_himawari_truecolor.py
 
       - name: Publish latest tiles to repository-owned satellite-tiles branch
         env:
