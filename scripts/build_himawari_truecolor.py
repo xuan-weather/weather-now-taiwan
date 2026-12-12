@@ -12,6 +12,7 @@ from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
 from rasterio.warp import reproject
 from satpy import Scene
+from scipy.ndimage import median_filter, convolve
 
 BUCKET="noaa-himawari9"
 PRODUCT="AHI-L1b-FLDK"
@@ -93,9 +94,37 @@ def render_tiles(geotiff,timestamp,out_dir):
         finite=np.all(np.isfinite(rgb),axis=0)
         if not finite.any():
             raise RuntimeError("No valid pixels in true-colour image")
-        scale=255.0 if float(np.nanpercentile(rgb,99.9))<=1.5 else 1.0
-        rgb=np.clip(np.nan_to_num(rgb,nan=0.0)*scale,0,255).astype(np.uint8)
-        alpha_src=(finite & (np.max(rgb,axis=0)>0)).astype(np.uint8)*255
+
+        # Satpy/GeoTIFF can contain finite fill or saturated out-of-range values.
+        # Do not turn those invalid samples into opaque white pixels.
+        p999=float(np.nanpercentile(rgb[finite],99.9))
+        normalized=p999<=1.5
+        valid_max=1.5 if normalized else 255.0
+        plausible=finite & np.all((rgb>=0.0)&(rgb<=valid_max),axis=0)
+        if int(plausible.sum())<1000:
+            raise RuntimeError("Too few physically plausible RGB pixels after fill-value masking")
+
+        scale=255.0 if normalized else 1.0
+        rgb=np.clip(np.nan_to_num(rgb,nan=0.0,posinf=0.0,neginf=0.0)*scale,0,255).astype(np.uint8)
+
+        # Remove isolated bright fill/noise pixels (the white pin-dot pattern
+        # visible over dark ocean) while retaining connected cloud structures.
+        luminance=(0.2126*rgb[0].astype(np.float32)
+                   +0.7152*rgb[1].astype(np.float32)
+                   +0.0722*rgb[2].astype(np.float32))
+        local_median=median_filter(luminance,size=3,mode="nearest")
+        threshold=76.0
+        bright_outlier=(luminance>local_median+threshold)&(luminance>190.0)&(local_median<95.0)
+        neighbor_count=convolve(bright_outlier.astype(np.uint8),np.ones((3,3),dtype=np.uint8),mode="constant",cval=0)
+        isolated_speckles=bright_outlier&(neighbor_count<=2)
+        valid_mask=plausible&~isolated_speckles
+        rgb[:,~valid_mask]=0
+        alpha_src=(valid_mask & (np.max(rgb,axis=0)>0)).astype(np.uint8)*255
+        print(
+            f"RGB mask: {int(plausible.sum())} plausible pixels; "
+            f"removed {int(isolated_speckles.sum())} isolated bright speckles",
+            flush=True,
+        )
 
         for z in range(ZOOM_MIN,ZOOM_MAX+1):
             min_x,max_x=tile_x(WEST,z),tile_x(EAST,z)
