@@ -5203,7 +5203,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
     const geometry=feature.geometry;if(!geometry)return null;
     const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
     const kept=polygons.filter(poly=>{
-     const pts=poly.flat(2);if(!pts.length)return false;
+     const pts=poly.flat(1);if(!pts.length)return false;
      const xs=pts.map(pt=>pt[0]),ys=pts.map(pt=>pt[1]);
      const b={minLon:Math.min(...xs),maxLon:Math.max(...xs),minLat:Math.min(...ys),maxLat:Math.max(...ys)};
      return b.maxLon>=mainBounds.minLon&&b.minLon<=mainBounds.maxLon&&b.maxLat>=mainBounds.minLat&&b.minLat<=mainBounds.maxLat;
