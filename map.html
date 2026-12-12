@@ -2672,19 +2672,9 @@ async function startAutomaticSync(){
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[];
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
-let satelliteCloudLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0,satelliteCloudCurrentTime=null,satelliteCloudTileHostIndex=0;
-const CWA_SATELLITE_API_HOSTS=[
- 'https://api.core-tnn1.exptech.dev',
- 'https://api.core-tyo1.exptech.dev'
-];
-const CWA_SATELLITE_TILE_HOSTS=[
- 'https://static.core-tnn1.exptech.dev',
- 'https://static.core-tyo1.exptech.dev'
-];
-const CWA_SATELLITE_CHANNEL='truecolor';
-const CWA_SATELLITE_STYLE='normal';
-const CWA_SATELLITE_LIST_PATH='/api/v2/tiles/satellite/truecolor/list';
-const CWA_SATELLITE_TILE_PATH='/api/v2/tiles/satellite/truecolor/normal/{time}/{z}/{x}/{y}.webp';
+let satelliteCloudLayer=null,satelliteCloudPendingLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0,satelliteCloudCurrentTime=null;
+const XUAN_SATELLITE_MANIFEST_URL='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/latest.json';
+const XUAN_SATELLITE_TILE_BASE_URL='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/';
 let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null,radarHistoryHours=1,radarPlaybackTimer=null,radarPlaybackPlaying=false,radarPlaybackDelay=1400;
 const CWA_RADAR_TIMES_URLS=[
  'https://api.core.exptech.dev/api/v2/tiles/radar/list',
@@ -2806,67 +2796,57 @@ function decodeSatelliteTimes(values){
  for(let i=1;i<values.length;i++)times.push(times[i-1]+Number(values[i]));
  return times.filter(Number.isFinite);
 }
-async function fetchLatestSatelliteScene(){
- let lastError=null;
- for(let i=0;i<CWA_SATELLITE_API_HOSTS.length;i++){
-  try{
-   const response=await fetch(CWA_SATELLITE_API_HOSTS[i]+CWA_SATELLITE_LIST_PATH,{cache:'no-store'});
-   if(!response.ok)throw Error('HTTP '+response.status);
-   const times=decodeSatelliteTimes(await response.json());
-   if(!times.length)throw Error('衛星雲圖目前沒有可用影像時間');
-   return {time:times[times.length-1],hostIndex:i};
-  }catch(error){
-   lastError=error;
-   console.warn('[Xuan Weather] 衛星雲圖時間清單節點失敗',CWA_SATELLITE_API_HOSTS[i],error);
-  }
+async async function fetchLatestSatelliteScene(){
+ const response=await fetch(XUAN_SATELLITE_MANIFEST_URL+'?v='+Date.now(),{cache:'no-store'});
+ if(!response.ok)throw Error('自製衛星雲圖清單 HTTP '+response.status);
+ const manifest=await response.json();
+ const timestamp=Number(manifest?.timestamp);
+ if(manifest?.success!==true||!Number.isFinite(timestamp)||timestamp<=0||!Number(manifest?.tileCount)){
+  throw Error('自製衛星雲圖尚未產生有效圖磚，請等待首次資料處理完成');
  }
- throw lastError||Error('所有衛星雲圖時間清單節點均無法連線');
+ return manifest;
 }
-function satelliteTileUrl(host,time){
- return host+CWA_SATELLITE_TILE_PATH.replace('{time}',String(time));
+function satelliteTileUrl(timestamp){
+ return XUAN_SATELLITE_TILE_BASE_URL+'tiles/'+String(timestamp)+'/{z}/{x}/{y}.webp';
 }
-function createSatelliteCloudTileLayer(timestamp,hostIndex){
- const layer=L.tileLayer(satelliteTileUrl(CWA_SATELLITE_TILE_HOSTS[hostIndex],timestamp),{
-  minZoom:0,maxNativeZoom:11,maxZoom:19,opacity:.88,pane:'satelliteCloudPane',
-  noWrap:true,crossOrigin:'anonymous',updateWhenIdle:false,updateWhenZooming:false,
-  keepBuffer:4,attribution:'資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）'
+function createSatelliteCloudTileLayer(manifest){
+ const timestamp=Number(manifest.timestamp);
+ const layer=L.tileLayer(satelliteTileUrl(timestamp),{
+  minZoom:Number(manifest.minZoom)||3,maxNativeZoom:Number(manifest.maxZoom)||9,maxZoom:19,
+  opacity:.9,pane:'satelliteCloudPane',noWrap:true,crossOrigin:'anonymous',
+  bounds:[[18,116],[29,125.5]],updateWhenIdle:false,updateWhenZooming:false,keepBuffer:4,
+  attribution:'Himawari-9 AHI 原始觀測（JMA／NOAA Open Data）；True Color RGB 由 Xuan Weather 自行處理'
  });
  let loadedTiles=0,failedTiles=0;
  layer.on('tileload',()=>{loadedTiles++});
  layer.on('tileerror',()=>{failedTiles++});
  layer.once('load',()=>{
   if(layer!==satelliteCloudLayer&&layer!==satelliteCloudPendingLayer)return;
-  if(loadedTiles<1&&failedTiles>0){
-   if(hostIndex<CWA_SATELLITE_TILE_HOSTS.length-1){
-    if(map.hasLayer(layer))map.removeLayer(layer);
-    satelliteCloudPendingLayer=null;
-    startSatelliteCloudLayerSwap(timestamp,hostIndex+1);
-    return;
-   }
+  if(loadedTiles<1){
+   if(map.hasLayer(layer))map.removeLayer(layer);
+   if(satelliteCloudPendingLayer===layer)satelliteCloudPendingLayer=null;
    const status=document.getElementById('map-status');
-   if(status&&mapMetric==='satellite')status.textContent='衛星雲圖圖磚暫時無法載入，將自動重試';
+   if(status&&mapMetric==='satellite')status.textContent='自製真實色衛星圖磚尚未載入成功（成功 '+loadedTiles+'／失敗 '+failedTiles+'），稍後自動重試';
    return;
   }
   const previous=satelliteCloudLayer;
   satelliteCloudLayer=layer;satelliteCloudPendingLayer=null;
   if(previous&&previous!==layer&&map.hasLayer(previous))map.removeLayer(previous);
-  satelliteCloudCurrentTime=timestamp;satelliteCloudTileHostIndex=hostIndex;
-  satelliteCloudLastRefresh=Date.now();
-  layer.setOpacity(.88);layer.bringToFront();
-  const observedAt=formatRadarTimelineTime(timestamp);
+  satelliteCloudCurrentTime=timestamp;satelliteCloudLastRefresh=Date.now();
+  layer.setOpacity(.9);layer.bringToFront();
+  const observedAt=manifest.observedAt||formatRadarTimelineTime(timestamp);
   const status=document.getElementById('map-status');
-  if(status&&mapMetric==='satellite')status.textContent='Himawari-9 True Color 真實色衛星雲圖｜圖磚已載入｜觀測時間 '+observedAt;
+  if(status&&mapMetric==='satellite')status.textContent='Xuan Weather 自製 Himawari-9 True Color 真實色衛星雲圖｜觀測時間 '+observedAt;
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio｜True Color RGB（頻道 1、2、3）｜白天可見｜觀測時間 '+observedAt;
+  if(dataTime)dataTime.textContent='原始資料：日本氣象廳 Himawari-9 AHI／NOAA Open Data｜RGB 真實色影像與 XYZ 圖磚由 Xuan Weather 自行處理｜觀測時間 '+observedAt;
  });
  return layer;
 }
-let satelliteCloudPendingLayer=null;
-function startSatelliteCloudLayerSwap(timestamp,hostIndex){
- if(!map||!timestamp)return;
+function startSatelliteCloudLayerSwap(manifest){
+ if(!map||!manifest?.timestamp)return;
  if(satelliteCloudPendingLayer&&map.hasLayer(satelliteCloudPendingLayer))map.removeLayer(satelliteCloudPendingLayer);
  const previous=satelliteCloudLayer;
- const candidate=createSatelliteCloudTileLayer(timestamp,hostIndex);
+ const candidate=createSatelliteCloudTileLayer(manifest);
  satelliteCloudPendingLayer=candidate;
  candidate.addTo(map);
  if(previous&&map.hasLayer(previous))previous.bringToFront();
@@ -2874,25 +2854,24 @@ function startSatelliteCloudLayerSwap(timestamp,hostIndex){
 async function refreshSatelliteCloudLayer(force=false){
  if(!map||mapMetric!=='satellite'){clearSatelliteCloudLayer();return false}
  if(satelliteCloudLoading)return satelliteCloudLoading;
- if(!force&&satelliteCloudLayer&&satelliteCloudCurrentTime&&satelliteCloudLastRefresh&&Date.now()-satelliteCloudLastRefresh<9*60*1000){
+ if(!force&&satelliteCloudLayer&&satelliteCloudCurrentTime&&satelliteCloudLastRefresh&&Date.now()-satelliteCloudLastRefresh<4*60*1000){
   if(!map.hasLayer(satelliteCloudLayer))satelliteCloudLayer.addTo(map);
   return true;
  }
  satelliteCloudLoading=(async()=>{
   const status=document.getElementById('map-status');
-  if(status)status.textContent='正在取得最新 Himawari-9 衛星雲圖圖磚…';
-  const scene=await fetchLatestSatelliteScene();
-  const previous=satelliteCloudLayer;
-  const candidate=createSatelliteCloudTileLayer(scene.time,scene.hostIndex);
-  satelliteCloudPendingLayer=candidate;
-  candidate.addTo(map);
-  // 新圖磚開始載入後保留上一景，等新圖磚確實載入再移除，避免地圖閃白。
-  if(previous&&map.hasLayer(previous))previous.bringToFront();
+  if(status)status.textContent='正在取得 Xuan Weather 自製真實色衛星雲圖…';
+  const manifest=await fetchLatestSatelliteScene();
+  if(Number(manifest.timestamp)===satelliteCloudCurrentTime&&satelliteCloudLayer&&map.hasLayer(satelliteCloudLayer)){
+   satelliteCloudLastRefresh=Date.now();
+   return true;
+  }
+  startSatelliteCloudLayerSwap(manifest);
   return true;
  })().catch(error=>{
-  console.warn('[Xuan Weather] 衛星雲圖圖磚載入失敗',error);
+  console.warn('[Xuan Weather] 自製真實色衛星雲圖載入失敗',error);
   const status=document.getElementById('map-status');
-  if(status&&mapMetric==='satellite')status.textContent='衛星雲圖暫時無法取得：'+(error?.message||'未知錯誤')+'，將自動重試';
+  if(status&&mapMetric==='satellite')status.textContent='自製衛星雲圖暫時無法取得：'+(error?.message||'未知錯誤')+'；保留上一張影像並自動重試';
   return false;
  }).finally(()=>{satelliteCloudLoading=null});
  return satelliteCloudLoading;
