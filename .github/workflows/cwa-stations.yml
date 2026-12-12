@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/cwa-stations.yml'
       - 'index.html'
+      - 'map.html'
   workflow_dispatch:
   # Re-run history backfill after repository CWA_API_KEY secret setup.
   schedule:
@@ -899,11 +900,133 @@ jobs:
           print("Townships with combined coverage:", len(combined))
           PY
 
+      - name: Append six-hour CWA temperature history
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          from zoneinfo import ZoneInfo
+
+          INVALID = {"", "X", "-99", "-98", "--", "-"}
+          def read_stations(path):
+              data = json.loads(Path(path).read_text(encoding="utf-8"))
+              candidates = [
+                  data.get("records", {}).get("Station") if isinstance(data.get("records"), dict) else None,
+                  data.get("cwaopendata", {}).get("dataset", {}).get("Station") if isinstance(data.get("cwaopendata"), dict) and isinstance(data.get("cwaopendata", {}).get("dataset"), dict) else None,
+                  data.get("cwaopendata", {}).get("Station") if isinstance(data.get("cwaopendata"), dict) else None,
+                  data.get("dataset", {}).get("Station") if isinstance(data.get("dataset"), dict) else None,
+              ]
+              return next((rows for rows in candidates if isinstance(rows, list)), [])
+
+          def parse_time(station):
+              raw = station.get("ObsTime", {})
+              raw = raw.get("DateTime", "") if isinstance(raw, dict) else raw
+              try:
+                  dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+                  if dt.tzinfo is None:
+                      dt = dt.replace(tzinfo=ZoneInfo("Asia/Taipei"))
+                  return dt.astimezone(timezone.utc)
+              except (TypeError, ValueError):
+                  return None
+
+          def number(value):
+              raw = str(value if value is not None else "").strip()
+              if raw.upper() in INVALID:
+                  return None
+              try:
+                  n = float(raw)
+                  return n if -50 <= n <= 60 else None
+              except (TypeError, ValueError):
+                  return None
+
+          def coords(station):
+              geo = station.get("GeoInfo", {}) if isinstance(station.get("GeoInfo"), dict) else {}
+              values = geo.get("Coordinates", [])
+              if not isinstance(values, list):
+                  return None
+              values = sorted(values, key=lambda x: 0 if str(x.get("CoordinateName", "")).upper() == "WGS84" else 1)
+              for item in values:
+                  try:
+                      lat, lon = float(item.get("StationLatitude")), float(item.get("StationLongitude"))
+                      if 5 <= lat <= 35 and 110 <= lon <= 130:
+                          return [round(lat, 5), round(lon, 5)]
+                  except (TypeError, ValueError):
+                      pass
+              return None
+
+          now = datetime.now(timezone.utc)
+          cutoff = now - timedelta(hours=6, minutes=20)
+          path = Path("data/cwa-temperature-history.json")
+          try:
+              history = json.loads(path.read_text(encoding="utf-8"))
+          except (FileNotFoundError, json.JSONDecodeError):
+              history = {}
+          by_time = {}
+          for frame in history.get("frames", []) if isinstance(history.get("frames"), list) else []:
+              stamp = str(frame.get("time") or "")
+              try:
+                  dt = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+              except ValueError:
+                  continue
+              if dt >= cutoff:
+                  by_time[stamp] = {str(row.get("id")): row for row in frame.get("stations", []) if row.get("id")}
+
+          # The ten-minute feed is preferred when the same station/time is present;
+          # the hourly feed fills stations that do not report every ten minutes.
+          sources = [
+              ("O-A0001-001", read_stations("/tmp/cwa-hourly.json")),
+              ("O-A0003-001", read_stations("/tmp/cwa-10min.json")),
+          ]
+          inserted = 0
+          for source_name, rows in sources:
+              for station in rows:
+                  if not isinstance(station, dict):
+                      continue
+                  station_id = str(station.get("StationId") or station.get("StationID") or "").strip()
+                  stamp = parse_time(station)
+                  value = number(station.get("WeatherElement", {}).get("AirTemperature"))
+                  point = coords(station)
+                  if not station_id or not stamp or stamp < cutoff or value is None or point is None:
+                      continue
+                  key = stamp.isoformat(timespec="seconds").replace("+00:00", "Z")
+                  bucket = by_time.setdefault(key, {})
+                  previous = bucket.get(station_id)
+                  row = {
+                      "id": station_id,
+                      "name": str(station.get("StationName") or station_id),
+                      "county": str(station.get("GeoInfo", {}).get("CountyName") or ""),
+                      "town": str(station.get("GeoInfo", {}).get("TownName") or ""),
+                      "lat": point[0], "lon": point[1],
+                      "temperature": round(value, 1),
+                      "source": source_name,
+                  }
+                  if previous is None or source_name == "O-A0003-001":
+                      bucket[station_id] = row
+                      inserted += 1
+
+          frames = []
+          for stamp, stations in by_time.items():
+              if stations:
+                  frames.append({"time": stamp, "stations": sorted(stations.values(), key=lambda x: x["id"])})
+          frames.sort(key=lambda x: x["time"])
+          output = {
+              "success": True,
+              "updatedAt": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
+              "rangeHours": 6,
+              "intervalMinutes": 10,
+              "source": ["CWA O-A0003-001", "CWA O-A0001-001"],
+              "frames": frames,
+          }
+          path.write_text(json.dumps(output, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+          print(f"Temperature history: {len(frames)} observation times, {sum(len(x['stations']) for x in frames)} station records; added/replaced {inserted}")
+          PY
+
       - name: Commit updated station data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json
+          git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json data/cwa-temperature-history.json
           if git diff --cached --quiet; then
             echo "CWA station and township audit data unchanged"
             exit 0
@@ -913,6 +1036,7 @@ jobs:
           cp data/cwa-wind-daily-max.json /tmp/cwa-wind-daily-max.json
           cp data/cwa-wind-township-audit.json /tmp/cwa-wind-township-audit.json
           cp data/cwa-wind-10min-gust-history.json /tmp/cwa-wind-10min-gust-history.json
+          cp data/cwa-temperature-history.json /tmp/cwa-temperature-history.json
 
           # Another workflow or manual update may advance main between checkout and push.
           # Rebase by rebuilding the data-only commit on top of the latest remote main.
@@ -923,6 +1047,7 @@ jobs:
             cp /tmp/cwa-wind-daily-max.json data/cwa-wind-daily-max.json
             cp /tmp/cwa-wind-township-audit.json data/cwa-wind-township-audit.json
             cp /tmp/cwa-wind-10min-gust-history.json data/cwa-wind-10min-gust-history.json
+            cp /tmp/cwa-temperature-history.json data/cwa-temperature-history.json
             git add data/cwa-stations.json data/cwa-wind-daily-max.json data/cwa-wind-township-audit.json data/cwa-wind-10min-gust-history.json
 
             if git diff --cached --quiet; then
