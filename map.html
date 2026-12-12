@@ -5123,14 +5123,14 @@ function getCwaAlertDownloadText(record){
  return label+'\n發布時間：'+cwaAlertPopupTime(record.sent||record.effective||'')+'\n生效時間：'+cwaAlertPopupTime(record.onset||record.effective||'')+'\n預計解除：'+cwaAlertPopupTime(record.expires||'')+'\n警特報說明：'+String(record.description||'依中央氣象署公告範圍為準')+(areas?'\n公告範圍：'+areas:'');
 }
 function drawCwaAlertDownloadCard(records,mapImage=null){
- const active=Array.isArray(records)?records:[],width=1600,pad=56,cardW=width-pad*2;
+ const active=Array.isArray(records)?records:[],width=1800,pad=56,cardW=width-pad*2;
  const descOf=r=>String(r.description||'依中央氣象署公告範圍為準');
  const areasOf=r=>(r.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
  const measureCtx=document.createElement('canvas').getContext('2d'),bodyFont='23px "Noto Sans TC",sans-serif';
  const wrapLines=(ctx,text,maxWidth,font)=>{ctx.font=font;let lines=1,line='';for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxWidth&&line){lines++;line=ch;}else line+=ch;}return lines;};
- const leftW=660,gap=38,rightX=pad+leftW+gap,rightW=cardW-leftW-gap;
+ const leftW=760,gap=38,rightX=pad+leftW+gap,rightW=cardW-leftW-gap;
  const detailHeight=active.reduce((sum,r)=>{const d=wrapLines(measureCtx,descOf(r),rightW-52,bodyFont),a=areasOf(r)?wrapLines(measureCtx,'公告範圍：'+areasOf(r),rightW-52,bodyFont):0;return sum+230+(d+a)*36+34;},0);
- const mapH=1000,contentH=Math.max(mapH,detailHeight,active.length?0:170),footerH=90,height=pad+contentH+footerH+pad;
+ const mapH=1300,contentH=Math.max(mapH,detailHeight,active.length?0:170),footerH=90,height=pad+contentH+footerH+pad;
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#eaf3f8';ctx.fillRect(0,0,width,height);
  ctx.fillStyle='#fff';ctx.strokeStyle='#cfe0eb';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,width-48,height-48,30);ctx.fill();ctx.stroke();
