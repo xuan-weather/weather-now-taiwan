@@ -21,7 +21,7 @@ CHANNELS=("01","02","03","04")
 # HSD segments are ordered north-to-south; fetch S01–S06 to cover the requested latitude band.
 EXPECTED_SEGMENTS={1,2,3,4,5,6}
 LOOKBACK_MINUTES=int(os.environ.get("LOOKBACK_MINUTES","180"))
-ZOOM_MIN, ZOOM_MAX=2,6
+ZOOM_MIN, ZOOM_MAX=2,7
 WEST,SOUTH,EAST,NORTH=80.0,0.0,160.0,60.0
 OUT=Path(os.environ.get("SATELLITE_OUTPUT","build/satellite"))
 FILE_RE=re.compile(r"HS_H09_(\d{8})_(\d{4})_B(01|02|03|04)_FLDK_R\d+_S(\d{2})(\d{2})\.DAT\.bz2$",re.I)
@@ -161,7 +161,7 @@ def render_tiles(geotiff,timestamp,out_dir):
                     target=root/str(z)/str(x)/f"{y}.webp"
                     target.parent.mkdir(parents=True,exist_ok=True)
                     Image.fromarray(np.moveaxis(tile,0,2),mode="RGBA").save(
-                        target,format="WEBP",quality=90,method=4
+                        target,format="WEBP",quality=95,method=4
                     )
                     total+=1
             print(f"Zoom {z}: wrote mosaic {width}x{height}",flush=True)
@@ -181,8 +181,8 @@ def main():
         scene.load(["true_color"])
         print("Satpy true_color composite loaded",flush=True)
         xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
-        area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(2048,2731))
-        regional=scene.resample(area,resampler="nearest")
+        area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(4096,5461))
+        regional=scene.resample(area,resampler="bilinear")
         geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
         regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
         if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid East Asia GeoTIFF")
