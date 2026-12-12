@@ -2000,7 +2000,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 </style>
 
 <style id="xuan-temperature-observation-time-style">
-.map-observation-time-control{position:absolute!important;z-index:1002;top:0!important;left:auto!important;right:calc(100% + 10px)!important;width:220px;max-width:calc(100vw - 28px);padding:9px 11px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.map-observation-time-control{position:relative!important;z-index:1002;top:0!important;left:auto!important;right:auto!important;flex:0 1 220px;width:220px;margin:0 10px 0 0!important;max-width:calc(100vw - 28px);padding:9px 11px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums;box-sizing:border-box}
 .map-observation-time-control[hidden]{display:none!important}
 .map-observation-time-head{display:flex;align-items:center;gap:7px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left}
 .map-observation-time-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:7px;background:rgba(8,126,145,.10);color:#087e91;font-size:14px}
@@ -2009,7 +2009,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .map-observation-time-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;font-size:10px;line-height:1.35;white-space:nowrap}
 .map-observation-time-row span{color:#62798a;flex:none}
 .map-observation-time-row strong{font-size:10px;font-weight:700;color:#18364d;text-align:right}
-@media(max-width:700px){.map-observation-time-control{width:190px;max-width:calc(100vw - 245px);min-width:150px;padding:8px 9px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}}
+@media(max-width:700px){.map-observation-time-control{width:clamp(130px,42vw,190px);max-width:clamp(130px,42vw,190px);min-width:0;padding:8px 9px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}}
 </style>
 </head>
 <body class="map-only">
@@ -5317,14 +5317,20 @@ function positionMapObservationTimeControl(){
  // 卡片固定在「全台」縣市按鈕左側，與右上控制列頂端對齊，不占用控制列按鈕空間。
  const available=Math.max(150,toolbarRect.left-mapRect.left-12);
  const width=Math.min(220,available);
- root.style.setProperty('position','absolute','important');
+ // 使用控制列本身的 flex 排版，作為第一個項目自然位於「全台」左側；
+ // 不使用 absolute，避免 right:100% 將卡片推到地圖可視範圍之外。
+ root.style.setProperty('position','relative','important');
  root.style.setProperty('top','0px','important');
  root.style.setProperty('left','auto','important');
- root.style.setProperty('right','calc(100% + 10px)','important');
+ root.style.setProperty('right','auto','important');
+ root.style.setProperty('flex','0 1 '+width+'px','important');
  root.style.setProperty('width',width+'px','important');
  root.style.setProperty('min-width','0px','important');
  root.style.setProperty('max-width',width+'px','important');
+ root.style.setProperty('margin','0 10px 0 0','important');
+ root.style.setProperty('align-self','flex-start','important');
  root.style.setProperty('box-sizing','border-box','important');
+ root.style.setProperty('display','block','important');
 }
 function addMapObservationTimeControl(){
  if(!map||!map.getContainer()||document.getElementById('map-observation-time-control'))return;
