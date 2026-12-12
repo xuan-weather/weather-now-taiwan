@@ -2013,14 +2013,14 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 </style>
 
 <style id="xuan-map-settings-width-v2">
-/* 地圖設定卡片加寬一級，手機版保留右側邊界 */
+/* 地圖設定卡片再微幅加寬，避免說明文字只剩單一字換行 */
 .leaflet-control-basemap .basemap-menu{
-  width:210px!important;
-  max-width:min(210px,calc(100vw - 24px))!important;
+  width:226px!important;
+  max-width:min(226px,calc(100vw - 24px))!important;
 }
 @media(max-width:700px){
   .leaflet-control-basemap .basemap-menu{
-    width:198px!important;
+    width:214px!important;
     max-width:calc(100vw - 24px)!important;
   }
 }
