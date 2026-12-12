@@ -5160,8 +5160,13 @@ async function createCwaAlertDownloadMapImage(){
   if(!svg)throw Error('無法擷取 Leaflet 行政區 SVG 圖層');
   const clone=svg.cloneNode(true);
   clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  // 保留 Leaflet Renderer 原本的 viewBox（通常含負的圖層座標原點）；
+  // 強制改成 0,0 會讓整個台灣偏移到角落並縮成一小塊。
+  const originalViewBox=svg.getAttribute('viewBox');
+  if(!originalViewBox)throw Error('Leaflet SVG 缺少原始 viewBox，無法正確定位地圖');
   clone.setAttribute('width','1100');clone.setAttribute('height','1050');
-  clone.setAttribute('viewBox','0 0 1100 1050');
+  clone.setAttribute('viewBox',originalViewBox);
+  clone.setAttribute('preserveAspectRatio','xMidYMid meet');
   clone.style.background='#ffffff';
   const markup=new XMLSerializer().serializeToString(clone);
   const blob=new Blob([markup],{type:'image/svg+xml;charset=utf-8'});
