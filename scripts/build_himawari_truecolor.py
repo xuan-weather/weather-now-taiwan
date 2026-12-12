@@ -78,7 +78,7 @@ def tile_bounds(z,x,y):
     return mercator_xy(west,south)+mercator_xy(east,north)
 
 def render_tiles(geotiff,timestamp,out_dir):
-    """Warp once per zoom into a regional mosaic, then cut 256px tiles."""
+    """Warp the true-colour RGB and its validity mask without treating black pixels as nodata."""
     root=out_dir/"tiles"/str(timestamp)
     root.mkdir(parents=True,exist_ok=True)
     total=0
@@ -94,20 +94,13 @@ def render_tiles(geotiff,timestamp,out_dir):
         valid_max=1.5 if normalized else 255.0
         plausible=finite & np.all((rgb>=0.0)&(rgb<=valid_max),axis=0)
         if int(plausible.sum())<1000:
-            raise RuntimeError("Too few physically plausible RGB pixels after fill-value masking")
+            raise RuntimeError("Too few physically plausible RGB pixels")
         scale=255.0 if normalized else 1.0
+        # Keep black RGB pixels valid. Only non-finite/out-of-range source samples are transparent.
+        valid_mask=plausible
         rgb=np.clip(np.nan_to_num(rgb,nan=0.0,posinf=0.0,neginf=0.0)*scale,0,255).astype(np.uint8)
-        luminance=(0.2126*rgb[0].astype(np.float32)
-                   +0.7152*rgb[1].astype(np.float32)
-                   +0.0722*rgb[2].astype(np.float32))
-        local_median=median_filter(luminance,size=3,mode="nearest")
-        bright_outlier=(luminance>local_median+76.0)&(luminance>190.0)&(local_median<95.0)
-        neighbor_count=convolve(bright_outlier.astype(np.uint8),np.ones((3,3),dtype=np.uint8),mode="constant",cval=0)
-        isolated_speckles=bright_outlier&(neighbor_count<=2)
-        valid_mask=plausible&~isolated_speckles
-        rgb[:,~valid_mask]=0
-        alpha_src=(valid_mask & (np.max(rgb,axis=0)>0)).astype(np.uint8)*255
-        print(f"RGB mask: {int(plausible.sum())} plausible pixels; removed {int(isolated_speckles.sum())} isolated bright speckles",flush=True)
+        alpha_src=valid_mask.astype(np.uint8)*255
+        print(f"RGB validity mask: {int(valid_mask.sum())} valid pixels; black pixels retained",flush=True)
         for z in range(ZOOM_MIN,ZOOM_MAX+1):
             min_x,max_x=tile_x(WEST,z),tile_x(EAST,z)
             min_y,max_y=tile_y(NORTH,z),tile_y(SOUTH,z)
@@ -122,7 +115,7 @@ def render_tiles(geotiff,timestamp,out_dir):
                 reproject(source=rgb[band],destination=mosaic[band],
                     src_transform=src.transform,src_crs=src.crs,
                     dst_transform=dst_transform,dst_crs="EPSG:3857",
-                    resampling=Resampling.bilinear,src_nodata=0,dst_nodata=0,num_threads=2)
+                    resampling=Resampling.bilinear,src_nodata=None,dst_nodata=0,num_threads=2)
             reproject(source=alpha_src,destination=mosaic[3],
                 src_transform=src.transform,src_crs=src.crs,
                 dst_transform=dst_transform,dst_crs="EPSG:3857",
