@@ -5127,8 +5127,9 @@ function drawCwaAlertDownloadCard(records){
  const legend=[['#FFEA00','強風特報','可能出現 8 級以上強陣風'],['#258de8','大雨特報','可能有局部大雨'],['#FF8C00','豪雨特報','可能有局部豪雨'],['#E60000','大豪雨特報','可能有局部大豪雨'],['#800080','超大豪雨特報','可能有局部超大豪雨'],['#AA00AA','雙重特報','同一鄉鎮同時發布兩種以上特報']];
  const descOf=r=>String(r.description||'依中央氣象署公告範圍為準');
  const areasOf=r=>(r.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
+ const measureCtx=document.createElement('canvas').getContext('2d');
  const wrapLines=(ctx,text,maxWidth,font)=>{ctx.font=font;let lines=1,line='';for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxWidth&&line){lines++;line=ch;}else line+=ch;}return lines;};
- const bodyHeight=active.reduce((sum,r)=>{const d=wrapLines(null,descOf(r),cardW-56,'23px "Noto Sans TC",sans-serif'),a=areasOf(r)?wrapLines(null,'公告範圍：'+areasOf(r),cardW-56,'23px "Noto Sans TC",sans-serif'):0;return sum+250+(d+a)*36+22;},0);
+ const bodyHeight=active.reduce((sum,r)=>{const d=wrapLines(measureCtx,descOf(r),cardW-56,'23px "Noto Sans TC",sans-serif'),a=areasOf(r)?wrapLines(measureCtx,'公告範圍：'+areasOf(r),cardW-56,'23px "Noto Sans TC",sans-serif'):0;return sum+250+(d+a)*36+22;},0);
  const mapH=430,legendH=6*43+80,emptyH=active.length?0:100;
  const height=24+220+mapH+24+bodyHeight+emptyH+legendH+100;
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
