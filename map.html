@@ -5318,11 +5318,14 @@ function positionMapObservationTimeControl(){
  if(!root||!legend)return;
  const legendRect=legend.getBoundingClientRect();
  const mapRect=map&&map.getContainer()?map.getContainer().getBoundingClientRect():{top:0};
- // 放在左側色階圖例的右上方，對齊地圖上緣，避開圖例下方的測站分布區。
+ // 收合時放在左側圖例右上方；展開時往下移到上方控制列下緣，
+ // 避免遮住「全台」縣市選單與右側地圖設定按鈕。
  const left=Math.max(8,legendRect.right+10);
+ const expanded=!root.classList.contains('collapsed');
  root.style.left=left+'px';
- root.style.top=Math.max(8,mapRect.top+12)+'px';
- // 手機窄螢幕先以收合寬度呈現；展開時仍保留完整資料欄位。
+ root.style.top=Math.max(8,mapRect.top+(expanded?62:12))+'px';
+ // 固定緊湊寬度，避免資料列撐開卡片侵入上方控制按鈕。
+ root.style.width='180px';
  root.style.maxWidth=Math.max(112,Math.min(180,window.innerWidth-left-12))+'px';
 }
 function addMapObservationTimeControl(){
@@ -5340,7 +5343,7 @@ function addMapObservationTimeControl(){
  toggle.addEventListener('click',()=>{
   const collapsed=root.classList.toggle('collapsed');
   toggle.setAttribute('aria-expanded',String(!collapsed));
-  positionMapObservationTimeControl();
+  requestAnimationFrame(positionMapObservationTimeControl);
  });
  map.getContainer().appendChild(root);
  updateMapObservationTimeControl(cwaStations,cwaWebsiteUpdatedAt);
