@@ -5192,6 +5192,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
  ctx.fillStyle='#edf5f9';ctx.strokeStyle='#d7e5ed';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(mapX,mapY,mapW,mapBottom-mapY,18);ctx.fill();ctx.stroke();
  ctx.fillStyle='#24445b';ctx.font='bold 25px "Noto Sans TC",sans-serif';ctx.fillText('台灣警特報分布',mapX+24,mapY+44);
  const features=cwaAlertDownloadMapFeatures||[];
+ const countyFeatures=cwaAlertDownloadCountyFeatures||[];
  const getPolys=item=>{const g=item.feature?.geometry;if(!g)return[];return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];};
  const getBounds=item=>{let minLon=Infinity,maxLon=-Infinity,minLat=Infinity,maxLat=-Infinity;getPolys(item).forEach(poly=>poly.forEach(ring=>ring.forEach(pt=>{minLon=Math.min(minLon,pt[0]);maxLon=Math.max(maxLon,pt[0]);minLat=Math.min(minLat,pt[1]);maxLat=Math.max(maxLat,pt[1]);})));return{minLon,maxLon,minLat,maxLat};};
  const colorOf=item=>{const recs=item.records||[];if(new Set(recs.map(r=>r.kind)).size>1)return'#AA00AA';if(!recs.length)return'#ffffff';const r=recs[0];return r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);};
