@@ -5122,7 +5122,61 @@ function getCwaAlertDownloadText(record){
  const areas=(record.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
  return label+'\n發布時間：'+cwaAlertPopupTime(record.sent||record.effective||'')+'\n生效時間：'+cwaAlertPopupTime(record.onset||record.effective||'')+'\n預計解除：'+cwaAlertPopupTime(record.expires||'')+'\n警特報說明：'+String(record.description||'依中央氣象署公告範圍為準')+(areas?'\n公告範圍：'+areas:'');
 }
-function drawCwaAlertDownloadCard(records){
+async function createCwaAlertDownloadMapImage(){
+ const host=document.createElement('div');
+ host.setAttribute('aria-hidden','true');
+ host.style.cssText='position:fixed;left:-12000px;top:0;width:1100px;height:1050px;background:#fff;overflow:hidden;pointer-events:none';
+ document.body.appendChild(host);
+ let exportMap=null;
+ try{
+  exportMap=L.map(host,{zoomControl:false,attributionControl:false,preferCanvas:false,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false});
+  const townItems=Array.isArray(cwaAlertDownloadMapFeatures)?cwaAlertDownloadMapFeatures:[];
+  const countyItems=Array.isArray(cwaAlertDownloadCountyFeatures)?cwaAlertDownloadCountyFeatures:[];
+  const townFeatures=townItems.map(item=>item.feature).filter(Boolean);
+  const countyFeatures=countyItems.filter(Boolean);
+  const allBounds=L.latLngBounds([]);
+  const addBounds=features=>features.forEach(feature=>{
+   try{const layer=L.geoJSON(feature);const b=layer.getBounds();if(b.isValid())allBounds.extend(b)}catch(_){}
+  });
+  addBounds(townFeatures);addBounds(countyFeatures);
+  if(!allBounds.isValid())throw Error('警特報行政區圖資尚未準備完成');
+  const colorFor=item=>{
+   const kinds=new Set((item.records||[]).map(record=>record.kind));
+   if(kinds.size>=2)return '#F2A900';
+   if(kinds.has('denseFog'))return '#AAEE5D';
+   if(kinds.has('strongWind'))return cwaAlertOutlineColor((item.records||[]).filter(r=>r.kind==='strongWind').sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0]);
+   const rain=(item.records||[]).filter(r=>r.kind==='heavyRain').sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];
+   return rain?cwaRainAlertColor(rain):null;
+  };
+  const countyLayer=L.geoJSON(countyFeatures,{style:()=>({color:'#52697a',weight:2,opacity:1,fillColor:'#ffffff',fillOpacity:1,interactive:false})}).addTo(exportMap);
+  const alertFeatures=townItems.filter(item=>colorFor(item)).map(item=>({type:'Feature',geometry:item.feature.geometry,properties:{__alertColor:colorFor(item)}}));
+  L.geoJSON(alertFeatures,{style:feature=>({stroke:false,fill:true,color:feature.properties.__alertColor,weight:0,opacity:0,fillColor:feature.properties.__alertColor,fillOpacity:.55,fillRule:'evenodd',interactive:false})}).addTo(exportMap);
+  L.geoJSON(townFeatures,{style:()=>({color:'#d5dee5',weight:.85,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})}).addTo(exportMap);
+  L.geoJSON(countyFeatures,{style:()=>({color:'#52697a',weight:2,opacity:1,fillColor:'#ffffff',fillOpacity:0,interactive:false})}).addTo(exportMap);
+  exportMap.fitBounds(allBounds.pad(.035),{animate:false});
+  exportMap.invalidateSize({pan:false});
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const svg=host.querySelector('.leaflet-overlay-pane svg');
+  if(!svg)throw Error('無法擷取 Leaflet 行政區 SVG 圖層');
+  const clone=svg.cloneNode(true);
+  clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  clone.setAttribute('width','1100');clone.setAttribute('height','1050');
+  clone.setAttribute('viewBox','0 0 1100 1050');
+  clone.style.background='#ffffff';
+  const markup=new XMLSerializer().serializeToString(clone);
+  const blob=new Blob([markup],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  try{
+   const image=new Image();
+   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url});
+   return image;
+  }finally{URL.revokeObjectURL(url)}
+ }finally{
+  if(exportMap)exportMap.remove();
+  host.remove();
+ }
+}
+function drawCwaAlertDownloadCard(records,mapImage=null){
  const active=Array.isArray(records)?records:[],width=1600,pad=56,cardW=width-pad*2;
  const descOf=r=>String(r.description||'依中央氣象署公告範圍為準');
  const areasOf=r=>(r.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
@@ -5204,6 +5258,11 @@ function drawCwaAlertDownloadCard(records){
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
+ if(mapImage){
+  // 圖卡地圖直接由 Leaflet SVG 行政區圖層輸出，沿用網站目前的鄉鎮／縣市幾何與警報填色。
+  ctx.save();ctx.fillStyle='#ffffff';ctx.fillRect(mapX+8,mapY+58,mapW-16,mapBottom-mapY-66);
+  ctx.drawImage(mapImage,mapX+8,mapY+58,mapW-16,mapBottom-mapY-66);ctx.restore();
+ }
  const dividerX=pad+leftW+gap/2;ctx.strokeStyle='#a9c0cf';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(dividerX,top);ctx.lineTo(dividerX,mapBottom);ctx.stroke();
  const drawWrap=(text,x,yy,maxW,lineH,font=bodyFont,color='#294b63',maxLines=300)=>{ctx.fillStyle=color;ctx.font=font;let line='',count=0;for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxW&&line){ctx.fillText(line,x,yy);yy+=lineH;line=ch;if(++count>=maxLines)return yy;}else line+=ch;}if(line){ctx.fillText(line,x,yy);yy+=lineH;}return yy;};
  let y=top+2;ctx.fillStyle='#075b8e';ctx.beginPath();ctx.roundRect(rightX,y,rightW,62,16);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 30px "Noto Sans TC",sans-serif';ctx.fillText('目前發布的警特報',rightX+28,y+42);y+=88;
@@ -5230,7 +5289,7 @@ function openCwaAlertDownloadCard(){
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;padding-top:12px';
  const close=document.createElement('button');close.type='button';close.textContent='關閉';close.style.cssText='border:1px solid #c9d8e2;background:#f4f8fb;color:#24445b;border-radius:10px;padding:11px 18px;font-weight:700';close.onclick=()=>overlay.remove();
  const download=document.createElement('button');download.type='button';download.textContent='⬇ 下載圖卡';download.style.cssText='border:0;background:#087eae;color:#fff;border-radius:10px;padding:11px 18px;font-weight:700';
- download.onclick=()=>{try{const canvas=drawCwaAlertDownloadCard(records),link=document.createElement('a');link.download='Xuan-Weather-天氣警特報-'+new Date().toISOString().slice(0,10)+'.png';link.href=canvas.toDataURL('image/png');link.click();}catch(error){console.error('[Xuan Weather] 警特報圖卡產生失敗',error);alert('圖卡產生失敗，請稍後再試。');}};
+ download.onclick=async()=>{download.disabled=true;download.textContent='正在產生圖卡…';try{const mapImage=await createCwaAlertDownloadMapImage();const canvas=drawCwaAlertDownloadCard(records,mapImage),link=document.createElement('a');link.download='Xuan-Weather-天氣警特報-'+new Date().toISOString().slice(0,10)+'.png';link.href=canvas.toDataURL('image/png');link.click();}catch(error){console.error('[Xuan Weather] 警特報圖卡產生失敗',error);alert('圖卡產生失敗：'+(error?.message||'請稍後再試。'));}finally{download.disabled=false;download.textContent='⬇ 下載圖卡';}};
  actions.append(close,download);panel.append(title,info,actions);overlay.append(panel);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 function addCwaAlertDownloadControl(){
