@@ -42,7 +42,7 @@ def list_complete_scene(fs):
         for key in keys:
             m=FILE_RE.fullmatch(key.rsplit("/",1)[-1])
             if not m or m.group(1)+m.group(2)!=slot.strftime("%Y%m%d%H%M"): continue
-            channel,segment,total_segments=m.group(3),int(m.group(5)),int(m.group(6))
+            channel,segment,total_segments=m.group(3),int(m.group(4)),int(m.group(5))
             if total_segments!=10 or segment not in EXPECTED_SEGMENTS: continue
             selected[channel].append(key); segments[channel].add(segment)
         if all(segments[c]==EXPECTED_SEGMENTS for c in CHANNELS):
