@@ -227,7 +227,7 @@ jobs:
           )
           merged["source"] = candidate.get("source") or current.get("source") or "中央氣象署 CAP"
           target.write_text(
-              json.dumps(merged, ensure_ascii=False, separators=(",", ":")) + "\\n",
+              json.dumps(merged, ensure_ascii=False, separators=(",", ":")) + "\n",
               encoding="utf-8"
           )
           PY
