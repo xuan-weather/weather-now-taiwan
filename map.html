@@ -5414,7 +5414,7 @@ async function renderWeatherAlerts(){
   updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
-  if(cwaAlertIntroPending)showCwaAlertIntro(records);
+  if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
   cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
   weatherAlertLayer.clearLayers();
