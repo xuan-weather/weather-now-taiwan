@@ -5128,7 +5128,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
  const areasOf=r=>(r.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
  const measureCtx=document.createElement('canvas').getContext('2d'),bodyFont='23px "Noto Sans TC",sans-serif';
  const wrapLines=(ctx,text,maxWidth,font)=>{ctx.font=font;let lines=1,line='';for(const ch of String(text||'')){if(ctx.measureText(line+ch).width>maxWidth&&line){lines++;line=ch;}else line+=ch;}return lines;};
- const leftW=760,gap=38,rightX=pad+leftW+gap,rightW=cardW-leftW-gap;
+ const leftW=860,gap=38,rightX=pad+leftW+gap,rightW=cardW-leftW-gap;
  const detailHeight=active.reduce((sum,r)=>{const d=wrapLines(measureCtx,descOf(r),rightW-52,bodyFont),a=areasOf(r)?wrapLines(measureCtx,'公告範圍：'+areasOf(r),rightW-52,bodyFont):0;return sum+230+(d+a)*36+34;},0);
  const mapH=1300,contentH=Math.max(mapH,detailHeight,active.length?0:170),footerH=90,height=pad+contentH+footerH+pad;
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -5178,18 +5178,18 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
    const lonPad=Math.max((raw.maxLon-raw.minLon)*0.07,0.012),latPad=Math.max((raw.maxLat-raw.minLat)*0.07,0.012);
    return{minLon:raw.minLon-lonPad,maxLon:raw.maxLon+lonPad,minLat:raw.minLat-latPad,maxLat:raw.maxLat+latPad};
   };
-  const insetX=mapX+18,insetW=158,insetH=150,insetGap=18;
+  const insetX=mapX+14,insetW=170,insetH=170,insetGap=18;
   [['連江縣',matsu,boundsForSet(matsu)],['金門縣',kinmen,boundsForSet(kinmen)]].forEach((entry,i)=>{
    const y=mapY+78+i*(insetH+insetGap);
    ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+27);ctx.textAlign='left';
-   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+7,y:y+35,w:insetW-14,h:insetH-42});
-   else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+95);ctx.textAlign='left';}
+   ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+29);ctx.textAlign='left';
+   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+6,y:y+36,w:insetW-12,h:insetH-44});
+   else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+105);ctx.textAlign='left';}
   });
   // 本島與澎湖分開取界線，避免外島範圍把台灣本島縮小。
   const mainland=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=120.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.6;});
   const penghu=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});
-  const mainBox={x:mapX+184,y:mapY+66,w:mapW-202,h:mapBottom-mapY-82};
+  const mainBox={x:mapX+174,y:mapY+66,w:mapW-190,h:mapBottom-mapY-82};
   const mainlandBounds=boundsForSet(mainland);
   if(mainlandBounds) {
    // 使用完整本島鄉鎮外框，不再向內縮裁切；舊的固定 pad 會切掉雲林沿海角落等邊緣行政區。
@@ -5205,7 +5205,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
   const penghuBounds=boundsForSet(penghu);
-  if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190});
+  if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+112,y:mapY+mainBox.h*0.48,w:132,h:210});
   if(penghuBounds){const countyPenghu=countyFeatures.filter(feature=>{const b=getBounds({feature});return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});if(countyPenghu.length)drawSet(countyPenghu.map(feature=>({feature,records:[]})),penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190},{fill:false,stroke:'#647b8a',lineWidth:2.2});}
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
