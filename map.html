@@ -2000,17 +2000,20 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 </style>
 
 <style id="xuan-temperature-observation-time-style">
-.map-observation-time-control{position:absolute;z-index:1001;top:10px;left:94px;width:min(150px,calc(100% - 300px));min-width:105px;padding:7px 8px;border:1px solid rgba(160,205,225,.48);border-radius:10px;background:rgba(7,17,29,.94);box-shadow:0 5px 18px rgba(0,0,0,.28);backdrop-filter:blur(9px);color:#edf5fc;font-family:'Noto Sans TC',sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
+.map-observation-time-control{position:fixed;z-index:1002;left:10px;top:320px;width:180px;max-width:calc(100vw - 28px);padding:8px 10px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}
 .map-observation-time-control[hidden]{display:none!important}
-.map-observation-time-title{font-size:9px;font-weight:800;line-height:1.35;margin-bottom:4px;white-space:nowrap;color:#67d8e8}
-.map-observation-time-row{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 0;font-size:8px;line-height:1.35;white-space:nowrap}
-.map-observation-time-row span{color:#b8c9d8;flex:none}
-.map-observation-time-row strong{font-size:8px;font-weight:700;color:#f2f7fb;text-align:right}
-body.light-mode .map-observation-time-control{background:rgba(255,255,255,.97);border-color:#cbdce6;color:#18364d;box-shadow:0 5px 16px rgba(35,67,91,.14)}
-body.light-mode .map-observation-time-title{color:#087e91}
-body.light-mode .map-observation-time-row span{color:#62798a}
-body.light-mode .map-observation-time-row strong{color:#18364d}
-@media(max-width:700px){.map-observation-time-control{top:10px;left:94px;width:min(150px,calc(100% - 300px));min-width:105px;padding:6px 7px}.map-observation-time-title{font-size:8px}.map-observation-time-row,.map-observation-time-row strong{font-size:8px}}
+.map-observation-time-head{display:flex;align-items:center;gap:7px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.map-observation-time-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:7px;background:rgba(8,126,145,.10);color:#087e91;font-size:14px}
+.map-observation-time-title{font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;color:#087e91}
+.map-observation-time-chevron{margin-left:auto;color:#718596;font-size:11px;transition:transform .18s ease}
+.map-observation-time-control.collapsed{width:max-content;min-width:112px;padding:7px 9px}
+.map-observation-time-control.collapsed .map-observation-time-chevron{transform:rotate(-90deg)}
+.map-observation-time-rows{margin-top:5px;padding-top:4px;border-top:1px solid rgba(130,157,174,.22)}
+.map-observation-time-control.collapsed .map-observation-time-rows{display:none}
+.map-observation-time-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;font-size:10px;line-height:1.35;white-space:nowrap}
+.map-observation-time-row span{color:#62798a;flex:none}
+.map-observation-time-row strong{font-size:10px;font-weight:700;color:#18364d;text-align:right}
+@media(max-width:700px){.map-observation-time-control{width:180px;padding:7px 9px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}.map-observation-time-control.collapsed{width:max-content;min-width:108px}}
 </style>
 </head>
 <body class="map-only">
@@ -5309,16 +5312,41 @@ async function renderWeatherAlerts(){
    :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
+function positionMapObservationTimeControl(){
+ const root=document.getElementById('map-observation-time-control');
+ const legend=document.querySelector('.temperature-legend-control');
+ if(!root||!legend)return;
+ const rect=legend.getBoundingClientRect();
+ root.style.left=Math.max(8,rect.left)+'px';
+ root.style.top=Math.min(rect.bottom+8,Math.max(8,window.innerHeight-root.offsetHeight-8))+'px';
+}
 function addMapObservationTimeControl(){
  if(!map||!map.getContainer()||document.getElementById('map-observation-time-control'))return;
- const root=document.createElement('div');
+ const root=document.createElement('section');
  root.id='map-observation-time-control';root.className='map-observation-time-control';
  root.setAttribute('aria-label','氣溫測站觀測與網站資料更新時間');
- root.innerHTML='<div class="map-observation-time-title">資料時間</div>'+
+ root.innerHTML='<button type="button" class="map-observation-time-head" aria-expanded="true" aria-controls="map-observation-time-rows">'+
+  '<span class="map-observation-time-toggle" aria-hidden="true">◷</span><span class="map-observation-time-title">資料時間</span><span class="map-observation-time-chevron" aria-hidden="true">▾</span></button>'+
+  '<div class="map-observation-time-rows" id="map-observation-time-rows">'+
   '<div class="map-observation-time-row"><span>10分鐘觀測</span><strong data-time-kind="ten-minute">--</strong></div>'+
   '<div class="map-observation-time-row"><span>整點觀測</span><strong data-time-kind="hourly">--</strong></div>'+
-  '<div class="map-observation-time-row"><span>網站更新</span><strong data-time-kind="website">--</strong></div>';
- map.getContainer().appendChild(root);updateMapObservationTimeControl(cwaStations,cwaWebsiteUpdatedAt);
+  '<div class="map-observation-time-row"><span>網站更新</span><strong data-time-kind="website">--</strong></div></div>';
+ const toggle=root.querySelector('.map-observation-time-head');
+ toggle.addEventListener('click',()=>{
+  const collapsed=root.classList.toggle('collapsed');
+  toggle.setAttribute('aria-expanded',String(!collapsed));
+  positionMapObservationTimeControl();
+ });
+ map.getContainer().appendChild(root);
+ updateMapObservationTimeControl(cwaStations,cwaWebsiteUpdatedAt);
+ requestAnimationFrame(positionMapObservationTimeControl);
+ window.addEventListener('resize',positionMapObservationTimeControl,{passive:true});
+ if(window.ResizeObserver){
+  const observer=new ResizeObserver(positionMapObservationTimeControl);
+  const legend=document.querySelector('.temperature-legend-control');
+  if(legend)observer.observe(legend);
+  root._legendResizeObserver=observer;
+ }
 }
 function updateMapObservationTimeControl(stations=cwaStations,websiteUpdatedAt=cwaWebsiteUpdatedAt){
  const root=document.getElementById('map-observation-time-control');if(!root)return;
@@ -5338,6 +5366,7 @@ function updateMapObservationTimeControl(stations=cwaStations,websiteUpdatedAt=c
  if(ten)ten.textContent=display(tenMinuteLatest);
  if(hour)hour.textContent=display(hourlyLatest);
  if(website)website.textContent=display(websiteUpdatedAt?new Date(websiteUpdatedAt):null);
+ positionMapObservationTimeControl();
 }
 function renderCwaStations(stations){if(!map)return;if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
