@@ -3364,6 +3364,7 @@ async function loadTemperatureHistory(force=false){
  if(!force&&temperatureHistoryFrames.length)return true;
  temperatureHistoryLoading=(async()=>{
   try{
+   const previousCurrent=temperatureHistoryCurrent,previousSelected=temperatureHistorySelectedTime;
    const response=await fetch('./data/cwa-temperature-history.json?ts='+Date.now(),{cache:'no-store'});
    if(!response.ok)throw Error('歷史氣溫資料 HTTP '+response.status);
    const payload=await response.json();
@@ -3371,8 +3372,13 @@ async function loadTemperatureHistory(force=false){
    temperatureHistoryFrames=frames.filter(frame=>frame&&frame.time&&Array.isArray(frame.stations)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
    temperatureHistoryAvailableTimes=temperatureHistoryFrames.map(frame=>Date.parse(frame.time)).filter(Number.isFinite);
    temperatureHistoryAvailableTimes=[...new Set(temperatureHistoryAvailableTimes)].sort((a,b)=>a-b);
-   temperatureHistoryCurrent=true;temperatureHistorySelectedTime=null;
+   temperatureHistoryCurrent=previousCurrent;temperatureHistorySelectedTime=previousCurrent?null:previousSelected;
    setTemperatureHistoryRange(temperatureHistoryRangeHours);
+   if(!temperatureHistoryCurrent&&temperatureHistoryWindowTimes.length&&!temperatureHistoryWindowTimes.includes(temperatureHistorySelectedTime)){
+    const eligible=temperatureHistoryWindowTimes.filter(time=>time<=Number(temperatureHistorySelectedTime));
+    temperatureHistorySelectedTime=eligible.length?eligible[eligible.length-1]:temperatureHistoryWindowTimes[0];
+    applyTemperatureHistoryFrame(temperatureHistorySelectedTime);
+   }
    updateTemperatureTimelineControl();
    return temperatureHistoryFrames.length>0;
   }catch(error){
@@ -6212,7 +6218,7 @@ setInterval(async()=>{
  if((mapMetric==='wind'&&realtimeTownWindEnabled)||(mapMetric==='gust'&&realtimeTownGustEnabled)){try{await loadCwaStations();await refreshTownshipRealtimeWindLayer()}catch(error){console.warn('[Xuan Weather] 五分鐘更新即時鄉鎮風場失敗',error)}}
 },5*60*1000);
 setInterval(()=>{if(document.visibilityState==='visible'){loadAll();if(document.querySelector('#page-radar.active'))loadCwaStations()}},15*60*1000);
-setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))loadCwaStations()},5*60*1000);
+setInterval(()=>{if(document.visibilityState==='visible'&&document.querySelector('#page-radar.active')){loadCwaStations();if(mapMetric==='temperature')loadTemperatureHistory(true)}},5*60*1000);
 </script>
 
 <script>
