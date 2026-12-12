@@ -2000,20 +2000,20 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 </style>
 
 <style id="xuan-temperature-observation-time-style">
-.map-observation-time-control{position:fixed;z-index:1002;left:10px;top:320px;width:180px;max-width:calc(100vw - 28px);padding:8px 10px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}
+.map-observation-time-control{position:fixed;z-index:1002;left:10px;top:320px;width:128px;max-width:calc(100vw - 28px);padding:8px 10px;border:1px solid rgba(160,205,225,.55);border-radius:11px;background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(35,67,91,.16);backdrop-filter:blur(10px);color:#18364d;font-family:'Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}
 .map-observation-time-control[hidden]{display:none!important}
 .map-observation-time-head{display:flex;align-items:center;gap:7px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .map-observation-time-toggle{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:7px;background:rgba(8,126,145,.10);color:#087e91;font-size:14px}
 .map-observation-time-title{font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;color:#087e91}
 .map-observation-time-chevron{margin-left:auto;color:#718596;font-size:11px;transition:transform .18s ease}
-.map-observation-time-control.collapsed{width:180px!important;min-width:0!important;max-width:180px!important;padding:7px 9px!important;box-sizing:border-box!important}
+.map-observation-time-control.collapsed{width:128px!important;min-width:0!important;max-width:128px!important;padding:7px 9px!important;box-sizing:border-box!important}
 .map-observation-time-control.collapsed .map-observation-time-chevron{transform:rotate(-90deg)}
 .map-observation-time-rows{margin-top:5px;padding-top:4px;border-top:1px solid rgba(130,157,174,.22)}
 .map-observation-time-control.collapsed .map-observation-time-rows{display:none}
 .map-observation-time-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;font-size:10px;line-height:1.35;white-space:nowrap}
 .map-observation-time-row span{color:#62798a;flex:none}
 .map-observation-time-row strong{font-size:10px;font-weight:700;color:#18364d;text-align:right}
-@media(max-width:700px){.map-observation-time-control{width:180px;padding:7px 9px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}.map-observation-time-control.collapsed{width:180px!important;min-width:0!important;max-width:180px!important}}
+@media(max-width:700px){.map-observation-time-control{width:128px;padding:7px 9px}.map-observation-time-row,.map-observation-time-row strong{font-size:9px}.map-observation-time-control.collapsed{width:128px!important;min-width:0!important;max-width:128px!important}}
 </style>
 </head>
 <body class="map-only">
@@ -5330,8 +5330,9 @@ function positionMapObservationTimeControl(){
  root.style.left=left+'px';
  root.style.setProperty('top',Math.max(8,expanded?expandedTop:mapRect.top+12)+'px','important');
  // 固定緊湊寬度，避免資料列撐開卡片侵入上方控制按鈕。
- root.style.setProperty('width','180px','important');
- root.style.setProperty('max-width',Math.max(160,Math.min(180,window.innerWidth-left-12))+'px','important');
+ root.style.setProperty('width','128px','important');
+ root.style.setProperty('min-width','0px','important');
+ root.style.setProperty('max-width',Math.max(112,Math.min(128,window.innerWidth-left-12))+'px','important');
  root.style.setProperty('box-sizing','border-box','important');
 }
 function addMapObservationTimeControl(){
