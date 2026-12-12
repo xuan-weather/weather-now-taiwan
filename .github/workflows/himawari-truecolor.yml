@@ -2,7 +2,7 @@ name: Build Xuan Weather East Asia Himawari True Color Tiles
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Checkout source repository
         uses: actions/checkout@v4
@@ -39,10 +39,12 @@ jobs:
           python -m pip install -r requirements-satellite.txt
 
       - name: Download NOAA Himawari-9 HSD and build East Asia RGB tiles
+        timeout-minutes: 80
         env:
           SATELLITE_OUTPUT: build/satellite
           LOOKBACK_MINUTES: "180"
-          DASK_SCHEDULER: synchronous
+          DASK_SCHEDULER: threads
+          DASK_NUM_WORKERS: "2"
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           NUMEXPR_NUM_THREADS: "1"
