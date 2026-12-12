@@ -5122,7 +5122,7 @@ function getCwaAlertDownloadText(record){
  const areas=(record.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
  return label+'\n發布時間：'+cwaAlertPopupTime(record.sent||record.effective||'')+'\n生效時間：'+cwaAlertPopupTime(record.onset||record.effective||'')+'\n預計解除：'+cwaAlertPopupTime(record.expires||'')+'\n警特報說明：'+String(record.description||'依中央氣象署公告範圍為準')+(areas?'\n公告範圍：'+areas:'');
 }
-function drawCwaAlertDownloadCard(records){
+async function drawCwaAlertDownloadCard(records){
  const active=Array.isArray(records)?records:[],width=1600,pad=56,cardW=width-pad*2;
  const descOf=r=>String(r.description||'依中央氣象署公告範圍為準');
  const areasOf=r=>(r.areas||[]).map(a=>a.areaDesc).filter(Boolean).join('、');
@@ -5140,7 +5140,22 @@ function drawCwaAlertDownloadCard(records){
  const features=cwaAlertDownloadMapFeatures||[];
  const getPolys=item=>{const g=item.feature?.geometry;if(!g)return[];return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];};
  const getBounds=item=>{let minLon=Infinity,maxLon=-Infinity,minLat=Infinity,maxLat=-Infinity;getPolys(item).forEach(poly=>poly.forEach(ring=>ring.forEach(pt=>{minLon=Math.min(minLon,pt[0]);maxLon=Math.max(maxLon,pt[0]);minLat=Math.min(minLat,pt[1]);maxLat=Math.max(maxLat,pt[1]);})));return{minLon,maxLon,minLat,maxLat};};
- const colorOf=item=>{const recs=item.records||[];if(new Set(recs.map(r=>r.kind)).size>1)return'#AA00AA';if(!recs.length)return'#ffffff';const r=recs[0];return r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);};
+ const colorOf=item=>{const recs=item.records||[];if(new Set(recs.map(r=>r.kind)).size>1)return'#AA00AA';if(!recs.length)return'rgba(255,255,255,.025)';const r=recs[0];return r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);};
+ const mercatorY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85,Math.min(85,lat))*Math.PI/360));
+ const drawSatelliteBackdrop=async(bounds,box,zoom=8)=>{
+  if(!bounds)return;
+  const n=2**zoom,px=lon=>(lon+180)/360*n*256,py=lat=>(1-mercatorY(lat)/Math.PI)/2*n*256;
+  const x0=px(bounds.minLon),x1=px(bounds.maxLon),y0=py(bounds.maxLat),y1=py(bounds.minLat);
+  const minX=Math.floor(x0/256),maxX=Math.floor((x1-1)/256),minY=Math.floor(y0/256),maxY=Math.floor((y1-1)/256);
+  ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
+  ctx.fillStyle='#173d4c';ctx.fillRect(box.x,box.y,box.w,box.h);
+  const jobs=[];
+  for(let tx=minX;tx<=maxX;tx++)for(let ty=minY;ty<=maxY;ty++){
+   const url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+zoom+'/'+ty+'/'+tx;
+   jobs.push(new Promise(resolve=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const x=box.x+(tx*256-x0)/(x1-x0)*box.w,y=box.y+(ty*256-y0)/(y1-y0)*box.h,w=256/(x1-x0)*box.w,h=256/(y1-y0)*box.h;ctx.drawImage(img,x,y,w,h);resolve(true);};img.onerror=()=>resolve(false);img.src=url;}));
+  }
+  await Promise.all(jobs);ctx.restore();
+ };
  const drawSet=(items,bounds,box)=>{
   const {minLon,maxLon,minLat,maxLat}=bounds,inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
   const midLat=(minLat+maxLat)/2,xFactor=Math.cos(midLat*Math.PI/180);
@@ -5149,7 +5164,7 @@ function drawCwaAlertDownloadCard(records){
   ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
   items.forEach(item=>{
    ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{if(!ring.length)return;ctx.moveTo(ox+(ring[0][0]-minLon)*xFactor*scale,oy+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(ox+(ring[k][0]-minLon)*xFactor*scale,oy+(maxLat-ring[k][1])*scale);ctx.closePath();}));
-   ctx.fillStyle=colorOf(item);ctx.strokeStyle='#9fb2bf';ctx.lineWidth=1.2;ctx.fill('evenodd');ctx.stroke();
+   ctx.fillStyle=colorOf(item);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;ctx.fill('evenodd');ctx.stroke();
   });
   ctx.restore();
  };
@@ -5172,7 +5187,7 @@ function drawCwaAlertDownloadCard(records){
    const y=mapY+78+i*(insetH+insetGap);
    ctx.fillStyle='#fff';ctx.strokeStyle='#c5d8e4';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(insetX,y,insetW,insetH,13);ctx.fill();ctx.stroke();
    ctx.fillStyle='#174d70';ctx.font='bold 20px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(entry[0],insetX+insetW/2,y+27);ctx.textAlign='left';
-   if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+7,y:y+35,w:insetW-14,h:insetH-42});
+   if(entry[1].length&&entry[2]){const insetBox={x:insetX+7,y:y+35,w:insetW-14,h:insetH-42};await drawSatelliteBackdrop(entry[2],insetBox,9);drawSet(entry[1],entry[2],insetBox);}
    else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+95);ctx.textAlign='left';}
   });
   // 本島與澎湖分開取界線，避免外島範圍把台灣本島縮小。
@@ -5182,11 +5197,13 @@ function drawCwaAlertDownloadCard(records){
   const mainlandBounds=boundsForSet(mainland);
   if(mainlandBounds) {
    const padLon=0.035,padLat=0.06;
-   drawSet(mainland,{minLon:mainlandBounds.minLon+padLon,maxLon:mainlandBounds.maxLon-padLon,minLat:mainlandBounds.minLat+padLat,maxLat:mainlandBounds.maxLat-padLat},mainBox);
+   const mainBounds={minLon:mainlandBounds.minLon+padLon,maxLon:mainlandBounds.maxLon-padLon,minLat:mainlandBounds.minLat+padLat,maxLat:mainlandBounds.maxLat-padLat};
+   await drawSatelliteBackdrop(mainBounds,mainBox,8);
+   drawSet(mainland,mainBounds,mainBox);
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
   const penghuBounds=boundsForSet(penghu);
-  if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190});
+  if(penghuBounds){const penghuBox={x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190};await drawSatelliteBackdrop(penghuBounds,penghuBox,10);drawSet(penghu,penghuBounds,penghuBox);}
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
@@ -5216,7 +5233,7 @@ function openCwaAlertDownloadCard(){
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;background:#fff;padding-top:12px';
  const close=document.createElement('button');close.type='button';close.textContent='關閉';close.style.cssText='border:1px solid #c9d8e2;background:#f4f8fb;color:#24445b;border-radius:10px;padding:11px 18px;font-weight:700';close.onclick=()=>overlay.remove();
  const download=document.createElement('button');download.type='button';download.textContent='⬇ 下載圖卡';download.style.cssText='border:0;background:#087eae;color:#fff;border-radius:10px;padding:11px 18px;font-weight:700';
- download.onclick=()=>{try{const canvas=drawCwaAlertDownloadCard(records),link=document.createElement('a');link.download='Xuan-Weather-天氣警特報-'+new Date().toISOString().slice(0,10)+'.png';link.href=canvas.toDataURL('image/png');link.click();}catch(error){console.error('[Xuan Weather] 警特報圖卡產生失敗',error);alert('圖卡產生失敗，請稍後再試。');}};
+ download.onclick=async()=>{try{download.disabled=true;download.textContent='正在製作圖卡…';const canvas=await drawCwaAlertDownloadCard(records),link=document.createElement('a');link.download='Xuan-Weather-天氣警特報-'+new Date().toISOString().slice(0,10)+'.png';link.href=canvas.toDataURL('image/png');link.click();}catch(error){console.error('[Xuan Weather] 警特報圖卡產生失敗',error);alert('圖卡產生失敗，請稍後再試。');}finally{download.disabled=false;download.textContent='⬇ 下載圖卡';}};
  actions.append(close,download);panel.append(title,info,actions);overlay.append(panel);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);
 }
 function addCwaAlertDownloadControl(){
