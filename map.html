@@ -3199,18 +3199,29 @@ let turfDissolvePromise=null;
 function ensureTurfDissolve(){
  if(window.turf&&typeof window.turf.dissolve==='function')return Promise.resolve(window.turf);
  if(!turfDissolvePromise)turfDissolvePromise=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js';
-  script.async=true;
-  script.onload=()=>window.turf&&typeof window.turf.dissolve==='function'?resolve(window.turf):reject(new Error('Turf dissolve 未載入'));
-  script.onerror=()=>reject(new Error('Turf 行政區合併程式載入失敗'));
-  document.head.appendChild(script);
+  const urls=['https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js','https://unpkg.com/@turf/turf@7.2.0/turf.min.js'];
+  const loadAt=index=>{
+   if(index>=urls.length){reject(new Error('Turf 行政區合併程式載入失敗'));return;}
+   const script=document.createElement('script');script.src=urls[index];script.async=true;
+   script.onload=()=>window.turf&&typeof window.turf.dissolve==='function'?resolve(window.turf):(script.remove(),loadAt(index+1));
+   script.onerror=()=>{script.remove();loadAt(index+1)};
+   document.head.appendChild(script);
+  };
+  loadAt(0);
  });
  return turfDissolvePromise;
 }
 async function deriveCountyGeoJsonFromTownships(townData){
  const turfLib=await ensureTurfDissolve();
- const dissolved=turfLib.dissolve(townData,{propertyName:'COUNTYCODE'});
+ // Turf dissolve 接受 Polygon；先把原始資料中的 MultiPolygon 鄉鎮拆成 Polygon，保留所有離島部件。
+ const polygonFeatures=[];
+ (townData.features||[]).forEach(feature=>{
+  const geometry=feature.geometry,properties=feature.properties||{};
+  if(!geometry)return;
+  if(geometry.type==='Polygon')polygonFeatures.push({...feature,properties});
+  else if(geometry.type==='MultiPolygon')geometry.coordinates.forEach(coordinates=>polygonFeatures.push({type:'Feature',properties,geometry:{type:'Polygon',coordinates}}));
+ });
+ const dissolved=turfLib.dissolve({type:'FeatureCollection',features:polygonFeatures},{propertyName:'COUNTYCODE'});
  const firstByCounty=new Map();
  (townData.features||[]).forEach(feature=>{
   const props=feature.properties||{},code=String(props.COUNTYCODE||'').trim();
