@@ -5115,7 +5115,7 @@ function addCwaAlertLegendControl(){
  cwaAlertLegendControl=control;
  updateCwaAlertLegendVisibility();
 }
-let cwaAlertDownloadControl=null,cwaAlertDownloadMapFeatures=[];
+let cwaAlertDownloadControl=null,cwaAlertDownloadMapFeatures=[],cwaAlertDownloadCountyFeatures=[];
 function cwaAlertDownloadControlVisibility(){const el=cwaAlertDownloadControl?.getContainer?.();if(el)el.style.display=mapMetric==='weather-alert'?'block':'none';}
 function getCwaAlertDownloadText(record){
  const label=record.kind==='denseFog'?'濃霧特報':record.kind==='strongWind'?'強風特報':(record.headline||record.event||'大雨特報');
@@ -5141,15 +5141,25 @@ function drawCwaAlertDownloadCard(records){
  const getPolys=item=>{const g=item.feature?.geometry;if(!g)return[];return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];};
  const getBounds=item=>{let minLon=Infinity,maxLon=-Infinity,minLat=Infinity,maxLat=-Infinity;getPolys(item).forEach(poly=>poly.forEach(ring=>ring.forEach(pt=>{minLon=Math.min(minLon,pt[0]);maxLon=Math.max(maxLon,pt[0]);minLat=Math.min(minLat,pt[1]);maxLat=Math.max(maxLat,pt[1]);})));return{minLon,maxLon,minLat,maxLat};};
  const colorOf=item=>{const recs=item.records||[];if(new Set(recs.map(r=>r.kind)).size>1)return'#AA00AA';if(!recs.length)return'#ffffff';const r=recs[0];return r.kind==='denseFog'?'#AAEE5D':r.kind==='strongWind'?cwaAlertOutlineColor(r):cwaRainAlertColor(r);};
- const drawSet=(items,bounds,box)=>{
-  const {minLon,maxLon,minLat,maxLat}=bounds,inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
-  const midLat=(minLat+maxLat)/2,xFactor=Math.cos(midLat*Math.PI/180);
-  const scale=Math.min(inner.w/((maxLon-minLon)*xFactor),inner.h/(maxLat-minLat)),drawW=(maxLon-minLon)*xFactor*scale,drawH=(maxLat-minLat)*scale;
+ const mercator=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/360));
+ const project=(lon,lat)=>({x:lon*Math.PI/180,y:mercator(lat)});
+ const drawSet=(items,bounds,box,options={})=>{
+  const p0=project(bounds.minLon,bounds.minLat),p1=project(bounds.maxLon,bounds.maxLat);
+  const inner={x:box.x+8,y:box.y+8,w:box.w-16,h:box.h-16};
+  const scale=Math.min(inner.w/(p1.x-p0.x),inner.h/(p1.y-p0.y));
+  const drawW=(p1.x-p0.x)*scale,drawH=(p1.y-p0.y)*scale;
   const ox=inner.x+(inner.w-drawW)/2,oy=inner.y+(inner.h-drawH)/2;
   ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip();
   items.forEach(item=>{
-   ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{if(!ring.length)return;ctx.moveTo(ox+(ring[0][0]-minLon)*xFactor*scale,oy+(maxLat-ring[0][1])*scale);for(let k=1;k<ring.length;k++)ctx.lineTo(ox+(ring[k][0]-minLon)*xFactor*scale,oy+(maxLat-ring[k][1])*scale);ctx.closePath();}));
-   ctx.fillStyle=colorOf(item);ctx.strokeStyle='#9fb2bf';ctx.lineWidth=1.2;ctx.fill('evenodd');ctx.stroke();
+   ctx.beginPath();getPolys(item).forEach(poly=>poly.forEach(ring=>{
+    if(!ring.length)return;
+    const first=project(ring[0][0],ring[0][1]);
+    ctx.moveTo(ox+(first.x-p0.x)*scale,oy+(p1.y-first.y)*scale);
+    for(let k=1;k<ring.length;k++){const pt=project(ring[k][0],ring[k][1]);ctx.lineTo(ox+(pt.x-p0.x)*scale,oy+(p1.y-pt.y)*scale);}
+    ctx.closePath();
+   }));
+   if(options.fill!==false){ctx.fillStyle=options.fillColor||colorOf(item);ctx.fill('evenodd');}
+   ctx.strokeStyle=options.stroke||'#cbd7df';ctx.lineWidth=options.lineWidth||1.2;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
   });
   ctx.restore();
  };
@@ -5184,10 +5194,13 @@ function drawCwaAlertDownloadCard(records){
    const padLon=0.035,padLat=0.06;
    const mainBounds={minLon:mainlandBounds.minLon+padLon,maxLon:mainlandBounds.maxLon-padLon,minLat:mainlandBounds.minLat+padLat,maxLat:mainlandBounds.maxLat-padLat};
    drawSet(mainland,mainBounds,mainBox);
+   const countyMain=countyFeatures.filter(item=>{const b=getBounds({feature:item});return b.minLon>=120.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.6;});
+   if(countyMain.length)drawSet(countyMain.map(feature=>({feature,records:[]})),mainBounds,mainBox,{fill:false,stroke:'#647b8a',lineWidth:3.4});
   }
   // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
   const penghuBounds=boundsForSet(penghu);
   if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190});
+  if(penghuBounds){const countyPenghu=countyFeatures.filter(feature=>{const b=getBounds({feature});return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});if(countyPenghu.length)drawSet(countyPenghu.map(feature=>({feature,records:[]})),penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190},{fill:false,stroke:'#647b8a',lineWidth:2.2});}
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
@@ -5609,6 +5622,8 @@ async function renderWeatherAlerts(){
   const alertRecordsByFeature=new Map(Array.from(affectedTowns.values()).map(item=>[item.feature,item.records]));
   cwaAlertDownloadMapFeatures=[];
   townSource.eachLayer(layer=>{const feature=layer.feature;cwaAlertDownloadMapFeatures.push({feature,records:alertRecordsByFeature.get(feature)||[]});});
+  cwaAlertDownloadCountyFeatures=[];
+  countySource.eachLayer(layer=>{if(layer.feature)cwaAlertDownloadCountyFeatures.push(layer.feature);});
   cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
