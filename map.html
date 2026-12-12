@@ -3653,7 +3653,7 @@ function updateTownshipTemperatureToggle(){
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(townshipTemperatureEnabled));
  applyLayerToggleOutline(button,townshipTemperatureEnabled);
- setMapToggleCopy(button,'鄉鎮氣溫填色','以色彩呈現各鄉鎮目前的氣溫分布');
+ setMapToggleCopy(button,'鄉鎮氣溫填色','顯示鄉鎮氣溫色彩');
  button.title=townshipTemperatureEnabled?'隱藏鄉鎮氣溫填色':'顯示鄉鎮氣溫填色';
  updateContinuousTemperatureToggle();
 }
@@ -3671,8 +3671,8 @@ function toggleTownshipTemperature(){
  else loadCwaStations();
 }
 
-function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示氣象測站位置與即時觀測資訊');button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
-function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);setMapToggleCopy(button,'主要測站','只顯示中央氣象署主要氣象測站');button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
+function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示即時測站位置');button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
+function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);setMapToggleCopy(button,'主要測站','只顯示主要測站');button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
 function toggleMainStations(){mainStationsVisible=!mainStationsVisible;updateMainStationsToggle();showMapToast('主要測站已'+(mainStationsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function toggleStationDots(){stationDotsVisible=!stationDotsVisible;updateStationDotsToggle();showMapToast('測站圓點已'+(stationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function updateRainStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-rain-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(rainStationDotsVisible));applyLayerToggleOutline(button,rainStationDotsVisible);button.innerHTML='<span>測站圓點</span><span class="toggle-track" aria-hidden="true"></span>';button.title=rainStationDotsVisible?'隱藏雨量測站圓點':'顯示雨量測站圓點'}
@@ -3725,7 +3725,7 @@ function updateContinuousTemperatureToggle(){
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(continuousTemperatureEnabled));
  applyLayerToggleOutline(button,continuousTemperatureEnabled);
- setMapToggleCopy(button,'氣溫連續分佈圖','依測站資料內插呈現區域氣溫漸層');
+ setMapToggleCopy(button,'氣溫連續分佈圖','顯示氣溫漸層分布');
  button.title=continuousTemperatureEnabled?'關閉氣溫連續分佈圖':'顯示氣溫連續分佈圖';
 }
 function continuousTemperatureRgb(value){
@@ -4100,7 +4100,7 @@ function updateTemperatureRankingToggles(){
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
-  const description=button===panel?'開啟平地與山區測站氣溫排行面板':button===highLabels?'在地圖標示目前氣溫最高的 10 個測站':'在地圖標示目前氣溫最低的 10 個測站';setMapToggleCopy(button,label,description);
+  const description=button===panel?'查看平地、山區氣溫排行':button===highLabels?'標示高溫測站位置':'標示低溫測站位置';setMapToggleCopy(button,label,description);
  });
 }
 function ensureTemperatureRankingControl(){
@@ -6233,7 +6233,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
  display:block!important;margin:0!important;padding:0!important;
  font-family:'Noto Sans TC',sans-serif!important;font-size:9px!important;
  font-weight:400!important;line-height:1.35!important;letter-spacing:0!important;
- color:#7f96a8!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ color:#7f96a8!important;white-space:nowrap!important;overflow-wrap:normal!important;
 }
 body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{color:#74899a!important}
 @media(max-width:700px){
