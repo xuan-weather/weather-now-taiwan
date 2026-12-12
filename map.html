@@ -2797,6 +2797,8 @@ function clearLightningOverlay(){
 }
 function clearSatelliteCloudLayer(){
  if(satelliteCloudLayer&&map&&map.hasLayer(satelliteCloudLayer))map.removeLayer(satelliteCloudLayer);
+ if(satelliteCloudPendingLayer&&map&&map.hasLayer(satelliteCloudPendingLayer))map.removeLayer(satelliteCloudPendingLayer);
+ satelliteCloudPendingLayer=null;
 }
 function decodeSatelliteTimes(values){
  if(!Array.isArray(values)||!values.length)return [];
@@ -2845,7 +2847,9 @@ function createSatelliteCloudTileLayer(timestamp,hostIndex){
    if(status&&mapMetric==='satellite')status.textContent='衛星雲圖圖磚暫時無法載入，將自動重試';
    return;
   }
+  const previous=satelliteCloudLayer;
   satelliteCloudLayer=layer;satelliteCloudPendingLayer=null;
+  if(previous&&previous!==layer&&map.hasLayer(previous))map.removeLayer(previous);
   satelliteCloudCurrentTime=timestamp;satelliteCloudTileHostIndex=hostIndex;
   satelliteCloudLastRefresh=Date.now();
   layer.setOpacity(.88);layer.bringToFront();
@@ -4691,7 +4695,7 @@ function updateMapMetricLegend(){
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
   const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.style.background='none';gradient.innerHTML='';
-  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">中央氣象署紅外線彩色衛星雲圖｜約每 10 分鐘更新</div>';
+  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">Himawari-9 紅外線衛星圖磚｜每 10 分鐘更新</div>';
   return;
  }
  if(mapMetric==='lightning'){
@@ -5682,7 +5686,7 @@ async function selectMapMetric(metric){
  }
  if(metric==='satellite'){
   // 衛星雲圖是疊加影像，不是衛星空照底圖；先切回標準街道底圖。
-  if(activeBaseLayer!=='標準地圖')setBasemap('標準地圖');
+  if(activeBaseLayer!=='標準地圖'){setBasemap('標準地圖');showTownshipBoundaries('boundary').catch(error=>console.warn('[Xuan Weather] 標準底圖行政區界線載入失敗',error));}
   townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
   if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
   if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
