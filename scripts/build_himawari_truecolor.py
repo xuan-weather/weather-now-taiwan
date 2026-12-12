@@ -227,7 +227,7 @@ def main():
           "updatedAt":datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
           "tileTemplate":f"tiles/{timestamp}/{{z}}/{{x}}/{{y}}.webp","minZoom":ZOOM_MIN,"maxZoom":ZOOM_MAX,
           "tileCount":tile_count,"coverage":{"west":WEST,"south":SOUTH,"east":EAST,"north":NORTH},"region":"East Asia"}
-        (OUT/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8")
+        (OUT/"latest.json").write_text(json.dumps(manifest,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
         print(json.dumps(manifest,ensure_ascii=False),flush=True)
         return
 
