@@ -2050,7 +2050,42 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .cwa-alert-intro-btn.primary{border-color:#1685b5;background:#1685b5;color:#fff;min-width:190px}
 .cwa-alert-intro-btn:active{transform:scale(.98)}
 @media(max-width:600px){.cwa-alert-intro-overlay{padding:10px}.cwa-alert-intro-dialog{max-height:91dvh;border-radius:23px}.cwa-alert-intro-head{padding:21px 19px 12px}.cwa-alert-intro-body{padding:16px 19px 8px}.cwa-alert-intro-item h3{font-size:19px}.cwa-alert-intro-time,.cwa-alert-intro-description,.cwa-alert-intro-areas{font-size:14px}.cwa-alert-intro-footer{padding:13px 18px 19px}.cwa-alert-intro-btn{min-height:52px;padding:10px 17px;font-size:15px}.cwa-alert-intro-btn.primary{min-width:155px}}
-</style></head>
+</style><style id="xuan-live-weather-alert-attention-v1">
+/* 只有中央氣象署 CAP 存在有效特報時，才讓觀測分類中的「天氣警特報」醒目呼吸提示。 */
+.leaflet-control-basemap .metric-category.has-live-alert{
+ border:1.5px solid #ef4444!important;
+ background:linear-gradient(110deg,rgba(255,244,244,.98),rgba(255,255,255,.96))!important;
+ box-shadow:0 0 0 2px rgba(239,68,68,.13),0 0 16px rgba(239,68,68,.26)!important;
+ animation:xuan-alert-card-breathe 2.2s ease-in-out infinite!important;
+}
+.leaflet-control-basemap .metric-category.has-live-alert>.metric-category-trigger{
+ color:#b91c1c!important;
+ background:rgba(255,232,232,.88)!important;
+ font-weight:900!important;
+}
+.leaflet-control-basemap .metric-category.has-live-alert .metric-category-chevron{color:#b91c1c!important}
+.leaflet-control-basemap .metric-category.has-live-alert>.metric-category-trigger:after{
+ content:'有發布';display:inline-flex;align-items:center;justify-content:center;
+ margin-left:auto;margin-right:8px;padding:2px 7px;border-radius:999px;
+ color:#fff;background:#dc2626;font:800 10px/1.5 'Noto Sans TC',sans-serif;
+ box-shadow:0 0 8px rgba(220,38,38,.35);
+}
+@keyframes xuan-alert-card-breathe{
+ 0%,100%{box-shadow:0 0 0 2px rgba(239,68,68,.10),0 0 9px rgba(239,68,68,.16)}
+ 50%{box-shadow:0 0 0 5px rgba(239,68,68,.20),0 0 22px rgba(239,68,68,.38)}
+}
+@media(prefers-reduced-motion:reduce){
+ .leaflet-control-basemap .metric-category.has-live-alert{animation:none!important}
+}
+body:not(.light-mode) .leaflet-control-basemap .metric-category.has-live-alert{
+ background:linear-gradient(110deg,rgba(83,22,31,.92),rgba(34,28,42,.96))!important;
+ border-color:#ff626c!important;
+}
+body:not(.light-mode) .leaflet-control-basemap .metric-category.has-live-alert>.metric-category-trigger{
+ color:#ffb5b8!important;background:rgba(125,30,43,.38)!important;
+}
+</style>
+</head>
 <body class="map-only">
 <div class="layout">
 <aside class="sidebar">
@@ -4403,6 +4438,17 @@ const metricCategories=[
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]}
 ];
 const metricCategoryFor=key=>metricCategories.find(group=>group.items.some(item=>item[0]===key));
+function updateAlertCategoryAttention(){
+ const section=document.querySelector('.leaflet-control-basemap .metric-category[data-category="alerts"]');
+ if(!section)return;
+ const active=cwaAlertAvailableKinds instanceof Set&&cwaAlertAvailableKinds.size>0;
+ section.classList.toggle('has-live-alert',active);
+ const heading=section.querySelector('.metric-category-trigger');
+ if(heading){
+  heading.setAttribute('data-alert-status',active?'active':'clear');
+  heading.setAttribute('aria-label',active?'目前有有效天氣警特報，點擊查看':'目前沒有有效天氣警特報');
+ }
+}
 metricCategories.forEach(group=>{
  const section=L.DomUtil.create('section','metric-category',metricMenu);
  section.dataset.category=group.id;
@@ -5401,6 +5447,7 @@ async function renderWeatherAlerts(){
   if(!isCurrentAlertRender())return;
   const previousAvailableKinds=new Set(cwaAlertAvailableKinds);
   cwaAlertAvailableKinds=new Set(allRecords.map(record=>record.kind));
+  updateAlertCategoryAttention();
   // 各類開關完全依最新 CAP 的有效狀態同步：解除／過期立即關閉並隱藏；
   // 官方之後重新發布時，才重新顯示並預設開啟。不同類別互不影響。
   const syncAlertToggle=(kind,wasEnabled,setEnabled)=>{
