@@ -3612,9 +3612,11 @@ function townshipTemperatureStyle(feature,temperatureByTown){
 }
 async function refreshTownshipTemperatureLayer(){
  if(!map||!cwaStations.length)return;
+ // 歷史回放時，鄉鎮填色與連續分佈也必須使用同一個歷史時間點的測站樣本。
+ const displayStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):cwaStations;
  // 有測站鄉鎮：沿用原始測站平均後四捨五入；此既有邏輯保持不變。
  const temperatureStatsByTown=new Map(),interpolationSamples=[];
- cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
+ displayStations.filter(stationMatchesSelectedArea).forEach(station=>{
   const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
   if(!county||!town)return;
   const value=cwaTemperatureValue(station.WeatherElement?.AirTemperature);
@@ -4452,7 +4454,8 @@ let temperatureRankingRows={high:[],low:[],mountainLow:[]};
 let rainfallRankingPanel=null,rainfallRankingList=null,rainfallRankingVisible=false,rainfallRankingRows=[];
 let rainAccumulationMode='now',rainLegendIntervalMode='large';
 function getTemperatureRankingRows(){
- const observedRows=(cwaStations||[]).map(station=>{
+ const rankingStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):(cwaStations||[]);
+ const observedRows=rankingStations.map(station=>{
   const altitude=Number(station?.GeoInfo?.StationAltitude),point=cwaCoordinate(station);
   const value=cwaTemperatureValue(station?.WeatherElement?.AirTemperature);
   const observationTime=station?.ObsTime?.DateTime||'';
@@ -4805,7 +4808,7 @@ function cwaPopup(station){
  const w=station.WeatherElement||{},obs=station.ObsTime?.DateTime||'時間未提供';
  const obsDate=new Date(obs);
  const obsDisplay=Number.isNaN(obsDate.getTime())?String(obs).replace('T',' ').replace(/(?:Z|[+-]\\d{2}:?\\d{2})$/,''):(()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(obsDate);const v=Object.fromEntries(parts.map(part=>[part.type,part.value]));return v.year+'/'+v.month+'/'+v.day+' '+v.hour+':'+v.minute+':'+v.second})();
- const name=station.StationName||'未命名測站',id=station.StationId||'--',county=station.GeoInfo?.CountyName||'',town=station.GeoInfo?.TownName||'',airTempRaw=cwaText(w.AirTemperature,''),airTemp=airTempRaw!==''&&Number.isFinite(Number(airTempRaw))?Number(airTempRaw).toFixed(1):airTempRaw,feelsValue=cwaFeelsTemperature(w),heroIsFeels=mapMetric==='feels',rainPopup=mapMetric==='rain',selectedRainValue=cwaRainfallPeriodValue(station),heroTemp=rainPopup?(Number.isFinite(selectedRainValue)?selectedRainValue.toFixed(1):'--'):(heroIsFeels?(Number.isFinite(feelsValue)?feelsValue.toFixed(1):'--'):airTemp),heroLabel=rainPopup?rainAccumulationModeLabel():(heroIsFeels?'目前體感溫度':'目前氣溫'),heroUnit=rainPopup?'mm':'°C',weather=escapeMapHtml(w.Weather||'觀測資料');
+ const name=station.StationName||'未命名測站',id=station.StationId||'--',county=station.GeoInfo?.CountyName||'',town=station.GeoInfo?.TownName||'',airTempRaw=cwaText(w.AirTemperature,''),airTemp=airTempRaw!==''&&Number.isFinite(Number(airTempRaw))?Number(airTempRaw).toFixed(1):airTempRaw,feelsValue=cwaFeelsTemperature(w),heroIsFeels=mapMetric==='feels',rainPopup=mapMetric==='rain',selectedRainValue=cwaRainfallPeriodValue(station),heroTemp=rainPopup?(Number.isFinite(selectedRainValue)?selectedRainValue.toFixed(1):'--'):(heroIsFeels?(Number.isFinite(feelsValue)?feelsValue.toFixed(1):'--'):airTemp),heroLabel=rainPopup?rainAccumulationModeLabel():(heroIsFeels?'目前體感溫度':(mapMetric==='temperature'&&!temperatureHistoryCurrent?'歷史氣溫':'目前氣溫')),heroUnit=rainPopup?'mm':'°C',weather=escapeMapHtml(w.Weather||'觀測資料');
  const coords=cwaCoordinate(station),elevation=station.GeoInfo?.StationAltitude??station.GeoInfo?.Altitude;
  const rainModes=[['now','日雨量'],['10minutes','10分鐘雨量'],['1hour','1小時累積雨量'],['3hours','3小時累積雨量'],['6hours','6小時累積雨量'],['12hours','12小時累積雨量'],['24hours','24小時累積雨量'],['2days','2日累積雨量'],['3days','3日累積雨量']];
  const rainRows=rainModes.map(([mode,label])=>{const value=cwaRainfallValueForMode(station,mode);return [label,Number.isFinite(value)?value.toFixed(1)+' mm':'尚無資料',mode===rainAccumulationMode?'rain rain-selected':'rain']});
@@ -5142,6 +5145,7 @@ function stationLabelValueColor(value){return mapMetricColor(value,mapMetric)||'
 function updateStationNameLabels(){
  if(!map||!stationLabelLayer)return;
  stationLabelLayer.clearLayers();
+ const labelStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):cwaStations;
  if(!shouldShowCurrentMetricStationDots())return;
  const zoom=map.getZoom();
  if(zoom<11)return;
@@ -5150,7 +5154,7 @@ function updateStationNameLabels(){
  // 測站標籤固定使用相同高度；地圖放大時不再縮小字級或標籤尺寸。
  const height=40;
  const occupied=[];
- const candidates=cwaStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
+ const candidates=labelStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point))
   .map(item=>({...item,anchor:map.latLngToContainerPoint(item.point)}));
  // 固定使用地理座標排序，拖曳地圖不會改變標籤優先順序。
