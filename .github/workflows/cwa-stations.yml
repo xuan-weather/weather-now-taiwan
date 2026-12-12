@@ -241,7 +241,9 @@ jobs:
                   if valid_temp(station) and (
                       previous is None or timestamp_key(station) > timestamp_key(previous)
                   ):
-                      selected[station_id] = dict(station)
+                      selected_record = dict(station)
+                      selected_record["_observationSource"] = source_name
+                      selected[station_id] = selected_record
 
           # Also retain every geolocated station with a valid daily-rain value,
           # even when its temperature is missing. This prevents rain-only stations
