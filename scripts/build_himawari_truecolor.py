@@ -179,7 +179,6 @@ def main():
                 if dst.count<3 or (dst.width,dst.height)!=(full_width,b-a):
                     raise RuntimeError(f"Invalid strip dimensions: {dst.width}x{dst.height}")
                 data=dst.read([1,2,3],out_dtype="float32")
-                data[~np.isfinite(data)]=0.0
                 dst.write(data,indexes=[1,2,3])
             if target.stat().st_size<100_000:
                 raise RuntimeError(f"Strip {strip_index} file too small")
@@ -207,7 +206,6 @@ def main():
                     if (src.width,src.height)!=(full_width,b-a) or src.count<3:
                         raise RuntimeError(f"Invalid saved strip {i}")
                     data=src.read([1,2,3],out_dtype="float32")
-                    data[~np.isfinite(data)]=0.0
                     dst.write(data,indexes=[1,2,3],window=rasterio.windows.Window(0,a,full_width,b-a))
                 print(f"Merged saved strip {i}/4",flush=True)
         timestamp=int(meta["timestamp"])
