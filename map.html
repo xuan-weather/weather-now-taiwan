@@ -5321,6 +5321,7 @@ function showTemperatureOverviewIntro(){
  const highest=rows.length?rows.reduce((best,row)=>row.value>best.value?row:best):null;
  const lowest=rows.length?rows.reduce((best,row)=>row.value<best.value?row:best):null;
  const latestObservation=cwaStations.map(station=>station?.ObsTime?.DateTime).filter(Boolean).map(value=>new Date(value)).filter(date=>Number.isFinite(date.getTime())).sort((a,b)=>b-a)[0]||null;
+ const hourlyObservation=cwaStations.filter(station=>station?._observationSource==='O-A0001-001'&&Number.isFinite(cwaTemperatureValue(station?.WeatherElement?.AirTemperature))).map(station=>station?.ObsTime?.DateTime).filter(Boolean).map(value=>new Date(value)).filter(date=>Number.isFinite(date.getTime())).sort((a,b)=>b-a)[0]||null;
  const formatTime=date=>date?date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'時間未提供';
  const place=station=>[station?.GeoInfo?.CountyName,station?.GeoInfo?.TownName].filter(Boolean).join(' ')||'位置資料未提供';
  const stationName=station=>station?.StationName||station?.StationId||'測站名稱未提供';
@@ -5342,7 +5343,7 @@ function showTemperatureOverviewIntro(){
     '<article class="temperature-overview-stat"><small>目前有效測站</small><strong>'+rows.length.toLocaleString('zh-TW')+' 站</strong><span>全台中央氣象署氣象站有效氣溫筆數</span></article>'+
    '</div>'+
    '<div class="temperature-overview-extremes">'+extreme('全台最高溫','🔥',highest)+extreme('全台最低溫','❄️',lowest)+'</div>'+
-   '<div class="temperature-overview-meta"><div><b>最新觀測時間：</b>'+formatTime(latestObservation)+'</div><div><b>網站資料同步時間：</b>'+formatTime(cwaStationsSyncedAt?new Date(cwaStationsSyncedAt):null)+'</div><div><b>資料來源：</b>中央氣象署即時測站觀測資料</div><div>各測站觀測時間依氣象署實際發布時間，不強制統一更新頻率。</div></div>'+
+   '<div class="temperature-overview-meta"><div><b>最新觀測時間：</b>'+formatTime(latestObservation)+'</div><div><b>整點測站觀測時間：</b>'+formatTime(hourlyObservation)+'</div><div><b>網站資料同步時間：</b>'+formatTime(cwaStationsSyncedAt?new Date(cwaStationsSyncedAt):null)+'</div><div><b>資料來源：</b>中央氣象署即時測站觀測資料</div></div>'+
   '</div>'+
   '<footer class="temperature-overview-footer"><button type="button" class="temperature-overview-btn" data-temperature-overview-close>關閉</button><button type="button" class="temperature-overview-btn primary" data-temperature-overview-enter>進入地圖</button></footer>';
  overlay.appendChild(dialog);document.body.appendChild(overlay);
