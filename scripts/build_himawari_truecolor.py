@@ -186,12 +186,50 @@ def main():
             scene.load(["true_color"])
             print("Satpy true_color composite loaded; preparing East Asia resampling",flush=True)
             xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
-            area=create_area_def("xuan_east_asia_webmercator","EPSG:3857",area_extent=(xmin,ymin,xmax,ymax),shape=(4096,5461))
-            print("Resampling East Asia composite to 4096x5461",flush=True)
-            regional=scene.resample(area,resampler="bilinear")
+            full_width,full_height=4096,5461
             geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
-            print("Writing East Asia GeoTIFF",flush=True)
-            regional.save_dataset("true_color",filename=str(geotiff),writer="geotiff")
+            full_transform=from_bounds(xmin,ymin,xmax,ymax,full_width,full_height)
+            # Process four horizontal strips sequentially. Each Satpy resampling
+            # task is only ~4096x1365 instead of one 4096x5461 task, reducing
+            # peak runner memory while preserving the exact full-resolution grid.
+            strip_edges=[0,1365,2730,4095,5461]
+            print("Resampling East Asia composite in 4 sequential strips (4096x5461 total)",flush=True)
+            with rasterio.open(
+                geotiff,"w",driver="GTiff",width=full_width,height=full_height,
+                count=3,dtype="float32",crs="EPSG:3857",transform=full_transform,
+                tiled=True,blockxsize=256,blockysize=256,compress="deflate",
+                predictor=3,bigtiff="IF_SAFER",
+            ) as dst:
+                for strip_index,(row_start,row_end) in enumerate(zip(strip_edges[:-1],strip_edges[1:]),start=1):
+                    strip_height=row_end-row_start
+                    strip_ymax=ymax-row_start*(ymax-ymin)/full_height
+                    strip_ymin=ymax-row_end*(ymax-ymin)/full_height
+                    area=create_area_def(
+                        f"xuan_east_asia_webmercator_strip_{strip_index}",
+                        "EPSG:3857",
+                        area_extent=(xmin,strip_ymin,xmax,strip_ymax),
+                        shape=(strip_height,full_width),
+                    )
+                    print(
+                        f"Resampling strip {strip_index}/4: rows {row_start}-{row_end} "
+                        f"({full_width}x{strip_height})",
+                        flush=True,
+                    )
+                    regional=scene.resample(area,resampler="bilinear")
+                    part=Path(tmp)/f"east-asia-strip-{strip_index}.tif"
+                    regional.save_dataset("true_color",filename=str(part),writer="geotiff")
+                    with rasterio.open(part) as src_part:
+                        if src_part.count<3 or src_part.width!=full_width or src_part.height!=strip_height:
+                            raise RuntimeError(f"Invalid resampled strip {strip_index}: {src_part.width}x{src_part.height}")
+                        dst.write(
+                            src_part.read([1,2,3],out_dtype="float32"),
+                            indexes=[1,2,3],
+                            window=rasterio.windows.Window(0,row_start,full_width,strip_height),
+                        )
+                    part.unlink(missing_ok=True)
+                    del regional
+                    print(f"Completed East Asia strip {strip_index}/4",flush=True)
+            print(f"Completed full East Asia GeoTIFF: {full_width}x{full_height}",flush=True)
         if not geotiff.exists() or geotiff.stat().st_size<100_000: raise RuntimeError("Satpy did not produce valid East Asia GeoTIFF")
         if OUT.exists(): shutil.rmtree(OUT)
         OUT.mkdir(parents=True,exist_ok=True)
