@@ -2681,10 +2681,10 @@ const CWA_SATELLITE_TILE_HOSTS=[
  'https://static.core-tnn1.exptech.dev',
  'https://static.core-tyo1.exptech.dev'
 ];
-const CWA_SATELLITE_CHANNEL='13';
-const CWA_SATELLITE_STYLE='jma';
-const CWA_SATELLITE_LIST_PATH='/api/v2/tiles/satellite/13/list';
-const CWA_SATELLITE_TILE_PATH='/api/v2/tiles/satellite/13/jma/{time}/{z}/{x}/{y}.webp';
+const CWA_SATELLITE_CHANNEL='truecolor';
+const CWA_SATELLITE_STYLE='normal';
+const CWA_SATELLITE_LIST_PATH='/api/v2/tiles/satellite/truecolor/list';
+const CWA_SATELLITE_TILE_PATH='/api/v2/tiles/satellite/truecolor/normal/{time}/{z}/{x}/{y}.webp';
 let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null,radarHistoryHours=1,radarPlaybackTimer=null,radarPlaybackPlaying=false,radarPlaybackDelay=1400;
 const CWA_RADAR_TIMES_URLS=[
  'https://api.core.exptech.dev/api/v2/tiles/radar/list',
@@ -2855,9 +2855,9 @@ function createSatelliteCloudTileLayer(timestamp,hostIndex){
   layer.setOpacity(.88);layer.bringToFront();
   const observedAt=formatRadarTimelineTime(timestamp);
   const status=document.getElementById('map-status');
-  if(status&&mapMetric==='satellite')status.textContent='Himawari-9 紅外線彩色衛星雲圖｜圖磚已載入｜觀測時間 '+observedAt;
+  if(status&&mapMetric==='satellite')status.textContent='Himawari-9 True Color 真實色衛星雲圖｜圖磚已載入｜觀測時間 '+observedAt;
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio｜頻道 13 JMA｜觀測時間 '+observedAt;
+  if(dataTime)dataTime.textContent='資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio｜True Color RGB（頻道 1、2、3）｜白天可見｜觀測時間 '+observedAt;
  });
  return layer;
 }
@@ -4695,7 +4695,7 @@ function updateMapMetricLegend(){
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
   const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.style.background='none';gradient.innerHTML='';
-  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">Himawari-9 紅外線衛星圖磚｜每 10 分鐘更新</div>';
+  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">Himawari-9 True Color 真實色彩圖磚｜RGB 頻道 1、2、3｜每 10 分鐘更新（夜間透明）</div>';
   return;
  }
  if(mapMetric==='lightning'){
