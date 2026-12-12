@@ -5198,7 +5198,7 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
     });
     if(kept.length)outlineFeatures.push({feature:{type:'Feature',properties:feature.properties||{},geometry:kept.length===1?{type:'Polygon',coordinates:kept[0]}:{type:'MultiPolygon',coordinates:kept}},records:[]});
    });
-   if(outlineFeatures.length)drawSet(outlineFeatures,bounds,box,{fill:false,stroke:'#17212b',lineWidth:4.8});
+   if(outlineFeatures.length)drawSet(outlineFeatures,bounds,box,{fill:false,stroke:'#24313c',lineWidth:2.6});
   };
   const drawIslandCard=(label,items,region,y,cardH)=>{
    const card={x:insetX,y,w:insetW,h:cardH};
@@ -5206,9 +5206,10 @@ function drawCwaAlertDownloadCard(records,mapImage=null){
    ctx.fillStyle='#174d70';ctx.font='bold 22px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(label,card.x+card.w/2,card.y+31);ctx.textAlign='left';
    const bounds=boundsForSet(items,0.055),box={x:card.x+8,y:card.y+42,w:card.w-16,h:card.h-50};
    if(items.length&&bounds){
-    // Render township shapes at native geometry detail; fit the complete island group into its own card.
-    drawSet(items,bounds,box,{stroke:'#b8c4cd',lineWidth:1.7});
+    // Draw county perimeter first, then township borders above it so internal divisions remain visible.
+    // Do not refill the town polygons: their white fill would erase the county perimeter beneath them.
     drawIslandCountyOutline(region,bounds,box);
+    drawSet(items,bounds,box,{fill:false,stroke:'#c3cdd5',lineWidth:1.15});
    }else{ctx.fillStyle='#8496a2';ctx.font='17px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',card.x+card.w/2,card.y+card.h/2);ctx.textAlign='left';}
   };
   const matsuRegion={minLon:119.5,maxLon:120.5,minLat:25.5,maxLat:26.6};
