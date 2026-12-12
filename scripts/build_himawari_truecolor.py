@@ -160,11 +160,11 @@ def main():
             scene.load(["true_color"])
             print("Satpy true_color composite loaded; preparing East Asia resampling",flush=True)
             xmin,ymin=mercator_xy(WEST,SOUTH); xmax,ymax=mercator_xy(EAST,NORTH)
-            full_width,full_height=8192,10922
+            full_width,full_height=4096,5461
             geotiff=Path(tmp)/"himawari9-east-asia-truecolor.tif"
             full_transform=from_bounds(xmin,ymin,xmax,ymax,full_width,full_height)
-            strip_edges=[0,2731,5461,8192,10922]
-            print("Resampling East Asia composite in 4 sequential strips (8192x10922 total)",flush=True)
+            strip_edges=[0,1365,2730,4095,5461]
+            print("Resampling East Asia composite in 4 sequential strips (4096x5461 total)",flush=True)
             with rasterio.open(geotiff,"w",driver="GTiff",width=full_width,height=full_height,
                 count=3,dtype="float32",crs="EPSG:3857",transform=full_transform,
                 tiled=True,blockxsize=256,blockysize=256,compress="deflate",
