@@ -5318,12 +5318,17 @@ function positionMapObservationTimeControl(){
  if(!root||!legend)return;
  const legendRect=legend.getBoundingClientRect();
  const mapRect=map&&map.getContainer()?map.getContainer().getBoundingClientRect():{top:0};
- // 收合時放在左側圖例右上方；展開時往下移到上方控制列下緣，
- // 避免遮住「全台」縣市選單與右側地圖設定按鈕。
+ // 收合時維持圖例右上方；展開時直接量測右上角整組控制按鈕的底部，
+ // 將卡片放在控制列下方，不能再用固定 62px 猜測，避免蓋住「全台」與設定按鈕。
  const left=Math.max(8,legendRect.right+10);
  const expanded=!root.classList.contains('collapsed');
+ const toolbar=document.querySelector('.leaflet-control-basemap');
+ const toolbarRect=toolbar?toolbar.getBoundingClientRect():null;
+ const expandedTop=toolbarRect&&toolbarRect.height
+  ?toolbarRect.bottom+12
+  :mapRect.top+170;
  root.style.left=left+'px';
- root.style.top=Math.max(8,mapRect.top+(expanded?62:12))+'px';
+ root.style.setProperty('top',Math.max(8,expanded?expandedTop:mapRect.top+12)+'px','important');
  // 固定緊湊寬度，避免資料列撐開卡片侵入上方控制按鈕。
  root.style.width='180px';
  root.style.maxWidth=Math.max(112,Math.min(180,window.innerWidth-left-12))+'px';
