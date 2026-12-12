@@ -2796,7 +2796,7 @@ function decodeSatelliteTimes(values){
  for(let i=1;i<values.length;i++)times.push(times[i-1]+Number(values[i]));
  return times.filter(Number.isFinite);
 }
-async async function fetchLatestSatelliteScene(){
+async function fetchLatestSatelliteScene(){
  const response=await fetch(XUAN_SATELLITE_MANIFEST_URL+'?v='+Date.now(),{cache:'no-store'});
  if(!response.ok)throw Error('自製衛星雲圖清單 HTTP '+response.status);
  const manifest=await response.json();
@@ -4669,12 +4669,12 @@ function updateMapMetricLegend(){
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='satellite'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
-  temperatureLegendRoot.setAttribute('aria-label','中央氣象署衛星雲圖資訊');
+  temperatureLegendRoot.setAttribute('aria-label','自製真實色衛星雲圖資訊');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='🛰️ 衛星雲圖';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
   const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.style.background='none';gradient.innerHTML='';
-  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">Himawari-9 True Color 真實色彩圖磚｜RGB 頻道 1、2、3｜每 10 分鐘更新（夜間透明）</div>';
+  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">Himawari-9 True Color 真實色彩圖磚｜每 10 分鐘更新（夜間透明）</div>';
   return;
  }
  if(mapMetric==='lightning'){
