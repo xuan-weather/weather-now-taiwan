@@ -5290,7 +5290,7 @@ function showCwaAlertIntro(records){
  dialog.className='cwa-alert-intro-dialog';
  dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','cwa-alert-intro-title');
  const list=Array.isArray(records)?records:[];
- const status=list.length?'目前有效警特報 '+list.length+' 件':'目前無有效警特報';
+ const status=records===null?'資料暫時無法取得':list.length?'目前有效警特報 '+list.length+' 件':'目前無有效警特報';
  const items=list.map(record=>{
   const isFog=record.kind==='denseFog',isWind=record.kind==='strongWind';
   const label=isFog?'濃霧特報':isWind?'強風特報':(record.headline||record.event||'大雨特報');
@@ -5440,8 +5440,7 @@ async function renderWeatherAlerts(){
  if(!map.getContainer().classList.contains('weather-alert-mode'))return;
  if(!map.hasLayer(weatherAlertLayer))weatherAlertLayer.addTo(map);
  try{
-  await showTownshipBoundaries(activeBaseLayer==='衛星影像'?'satellite':'boundary');
-  if(!isCurrentAlertRender())return;
+  // 先取得中央氣象署 CAP 並顯示資訊卡；行政區圖資載入失敗不可被誤報成 CAP 資料失敗。
   if(!weatherAlertLoading)weatherAlertLoading=loadCwaAlertCaps().finally(()=>{weatherAlertLoading=null});
   const allRecords=await weatherAlertLoading;
   if(!isCurrentAlertRender())return;
@@ -5459,9 +5458,11 @@ async function renderWeatherAlerts(){
   syncAlertToggle('strongWind',cwaStrongWindAlertEnabled,value=>{cwaStrongWindAlertEnabled=value});
   syncAlertToggle('heavyRain',cwaHeavyRainAlertEnabled,value=>{cwaHeavyRainAlertEnabled=value});
   updateCwaAlertToggleButtons();
+  if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
+  await showTownshipBoundaries(activeBaseLayer==='衛星影像'?'satellite':'boundary');
+  if(!isCurrentAlertRender())return;
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
-  if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
   cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
   weatherAlertLayer.clearLayers();
