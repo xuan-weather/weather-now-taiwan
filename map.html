@@ -2672,9 +2672,19 @@ async function startAutomaticSync(){
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[];
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
-let satelliteCloudLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0;
-const CWA_SATELLITE_IMAGE_URL='https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-B0028-003.jpg';
-const CWA_SATELLITE_IMAGE_BOUNDS=[[19.100625745,115.976888855],[28.29937425,126.02300114]];
+let satelliteCloudLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0,satelliteCloudCurrentTime=null,satelliteCloudTileHostIndex=0;
+const CWA_SATELLITE_API_HOSTS=[
+ 'https://api.core-tnn1.exptech.dev',
+ 'https://api.core-tyo1.exptech.dev'
+];
+const CWA_SATELLITE_TILE_HOSTS=[
+ 'https://static.core-tnn1.exptech.dev',
+ 'https://static.core-tyo1.exptech.dev'
+];
+const CWA_SATELLITE_CHANNEL='13';
+const CWA_SATELLITE_STYLE='jma';
+const CWA_SATELLITE_LIST_PATH='/api/v2/tiles/satellite/13/list';
+const CWA_SATELLITE_TILE_PATH='/api/v2/tiles/satellite/13/jma/{time}/{z}/{x}/{y}.webp';
 let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null,radarHistoryHours=1,radarPlaybackTimer=null,radarPlaybackPlaying=false,radarPlaybackDelay=1400;
 const CWA_RADAR_TIMES_URLS=[
  'https://api.core.exptech.dev/api/v2/tiles/radar/list',
@@ -2788,53 +2798,101 @@ function clearLightningOverlay(){
 function clearSatelliteCloudLayer(){
  if(satelliteCloudLayer&&map&&map.hasLayer(satelliteCloudLayer))map.removeLayer(satelliteCloudLayer);
 }
+function decodeSatelliteTimes(values){
+ if(!Array.isArray(values)||!values.length)return [];
+ const times=[Number(values[0])];
+ for(let i=1;i<values.length;i++)times.push(times[i-1]+Number(values[i]));
+ return times.filter(Number.isFinite);
+}
+async function fetchLatestSatelliteScene(){
+ let lastError=null;
+ for(let i=0;i<CWA_SATELLITE_API_HOSTS.length;i++){
+  try{
+   const response=await fetch(CWA_SATELLITE_API_HOSTS[i]+CWA_SATELLITE_LIST_PATH,{cache:'no-store'});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const times=decodeSatelliteTimes(await response.json());
+   if(!times.length)throw Error('衛星雲圖目前沒有可用影像時間');
+   return {time:times[times.length-1],hostIndex:i};
+  }catch(error){
+   lastError=error;
+   console.warn('[Xuan Weather] 衛星雲圖時間清單節點失敗',CWA_SATELLITE_API_HOSTS[i],error);
+  }
+ }
+ throw lastError||Error('所有衛星雲圖時間清單節點均無法連線');
+}
+function satelliteTileUrl(host,time){
+ return host+CWA_SATELLITE_TILE_PATH.replace('{time}',String(time));
+}
+function createSatelliteCloudTileLayer(timestamp,hostIndex){
+ const layer=L.tileLayer(satelliteTileUrl(CWA_SATELLITE_TILE_HOSTS[hostIndex],timestamp),{
+  minZoom:0,maxNativeZoom:11,maxZoom:19,opacity:.88,pane:'satelliteCloudPane',
+  noWrap:true,crossOrigin:'anonymous',updateWhenIdle:false,updateWhenZooming:false,
+  keepBuffer:4,attribution:'資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio（exptech.dev）'
+ });
+ let loadedTiles=0,failedTiles=0;
+ layer.on('tileload',()=>{loadedTiles++});
+ layer.on('tileerror',()=>{failedTiles++});
+ layer.once('load',()=>{
+  if(layer!==satelliteCloudLayer&&layer!==satelliteCloudPendingLayer)return;
+  if(loadedTiles<1&&failedTiles>0){
+   if(hostIndex<CWA_SATELLITE_TILE_HOSTS.length-1){
+    if(map.hasLayer(layer))map.removeLayer(layer);
+    satelliteCloudPendingLayer=null;
+    startSatelliteCloudLayerSwap(timestamp,hostIndex+1);
+    return;
+   }
+   const status=document.getElementById('map-status');
+   if(status&&mapMetric==='satellite')status.textContent='衛星雲圖圖磚暫時無法載入，將自動重試';
+   return;
+  }
+  satelliteCloudLayer=layer;satelliteCloudPendingLayer=null;
+  satelliteCloudCurrentTime=timestamp;satelliteCloudTileHostIndex=hostIndex;
+  satelliteCloudLastRefresh=Date.now();
+  layer.setOpacity(.88);layer.bringToFront();
+  const observedAt=formatRadarTimelineTime(timestamp);
+  const status=document.getElementById('map-status');
+  if(status&&mapMetric==='satellite')status.textContent='Himawari-9 紅外線彩色衛星雲圖｜圖磚已載入｜觀測時間 '+observedAt;
+  const dataTime=document.getElementById('map-data-time');
+  if(dataTime)dataTime.textContent='資料來源：日本氣象廳 Himawari-9（經 NOAA Open Data）、ExpTech Studio｜頻道 13 JMA｜觀測時間 '+observedAt;
+ });
+ return layer;
+}
+let satelliteCloudPendingLayer=null;
+function startSatelliteCloudLayerSwap(timestamp,hostIndex){
+ if(!map||!timestamp)return;
+ if(satelliteCloudPendingLayer&&map.hasLayer(satelliteCloudPendingLayer))map.removeLayer(satelliteCloudPendingLayer);
+ const previous=satelliteCloudLayer;
+ const candidate=createSatelliteCloudTileLayer(timestamp,hostIndex);
+ satelliteCloudPendingLayer=candidate;
+ candidate.addTo(map);
+ if(previous&&map.hasLayer(previous))previous.bringToFront();
+}
 async function refreshSatelliteCloudLayer(force=false){
  if(!map||mapMetric!=='satellite'){clearSatelliteCloudLayer();return false}
  if(satelliteCloudLoading)return satelliteCloudLoading;
- if(!force&&satelliteCloudLayer&&satelliteCloudLastRefresh&&Date.now()-satelliteCloudLastRefresh<9*60*1000){
+ if(!force&&satelliteCloudLayer&&satelliteCloudCurrentTime&&satelliteCloudLastRefresh&&Date.now()-satelliteCloudLastRefresh<9*60*1000){
   if(!map.hasLayer(satelliteCloudLayer))satelliteCloudLayer.addTo(map);
   return true;
  }
  satelliteCloudLoading=(async()=>{
+  const status=document.getElementById('map-status');
+  if(status)status.textContent='正在取得最新 Himawari-9 衛星雲圖圖磚…';
+  const scene=await fetchLatestSatelliteScene();
   const previous=satelliteCloudLayer;
-  const imageUrl=CWA_SATELLITE_IMAGE_URL+'?t='+Date.now();
-  const candidate=L.imageOverlay(imageUrl,CWA_SATELLITE_IMAGE_BOUNDS,{
-   opacity:.92,interactive:false,pane:'satelliteCloudPane',
-   alt:'中央氣象署台灣紅外線彩色衛星雲圖'
-  });
-  let settled=false;
-  candidate.once('load',()=>{
-   settled=true;
-   if(mapMetric!=='satellite'){if(map.hasLayer(candidate))map.removeLayer(candidate);return}
-   satelliteCloudLayer=candidate;satelliteCloudLastRefresh=Date.now();
-   if(previous&&previous!==candidate&&map.hasLayer(previous))map.removeLayer(previous);
-   candidate.bringToFront();
-   const status=document.getElementById('map-status');
-   if(status)status.textContent='中央氣象署衛星雲圖｜紅外線彩色｜影像已更新';
-   const dataTime=document.getElementById('map-data-time');
-   if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-B0028-003｜紅外線彩色衛星雲圖｜約每 10 分鐘更新';
-  });
-  candidate.once('error',()=>{
-   if(map.hasLayer(candidate))map.removeLayer(candidate);
-   const status=document.getElementById('map-status');
-   if(status&&mapMetric==='satellite')status.textContent='中央氣象署衛星雲圖暫時無法載入，將自動重試';
-  });
+  const candidate=createSatelliteCloudTileLayer(scene.time,scene.hostIndex);
+  satelliteCloudPendingLayer=candidate;
   candidate.addTo(map);
-  await new Promise(resolve=>setTimeout(resolve,1200));
-  if(!settled&&mapMetric==='satellite'&&statusElementExists()){
-   const status=document.getElementById('map-status');
-   if(status)status.textContent='正在載入中央氣象署衛星雲圖…';
-  }
+  // 新圖磚開始載入後保留上一景，等新圖磚確實載入再移除，避免地圖閃白。
+  if(previous&&map.hasLayer(previous))previous.bringToFront();
   return true;
  })().catch(error=>{
-  console.warn('[Xuan Weather] 衛星雲圖載入失敗',error);
+  console.warn('[Xuan Weather] 衛星雲圖圖磚載入失敗',error);
   const status=document.getElementById('map-status');
-  if(status&&mapMetric==='satellite')status.textContent='衛星雲圖載入失敗，請稍後重試';
+  if(status&&mapMetric==='satellite')status.textContent='衛星雲圖暫時無法取得：'+(error?.message||'未知錯誤')+'，將自動重試';
   return false;
  }).finally(()=>{satelliteCloudLoading=null});
  return satelliteCloudLoading;
 }
-function statusElementExists(){return !!document.getElementById('map-status')}
 async function refreshLightningOverlay(force=false){
  if(!map||(mapMetric!=='radar'&&mapMetric!=='lightning')||(mapMetric==='radar'&&!lightningEnabled)){clearLightningOverlay();return false}
  if(lightningLoading)return lightningLoading;
