@@ -182,16 +182,67 @@ jobs:
             echo "CAP cache unchanged."
             exit 0
           fi
-          git commit -m "chore: refresh CWA weather alert CAP cache"
-          # 其他同步工作流程也會更新 main；遇到並行 push 時先 rebase 再重試，不覆蓋其他資料。
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
-              echo "CAP cache push succeeded."
+          # Preserve the freshly fetched CAP snapshot outside Git before retrying.
+          cp data/cwa-weather-alert-caps.json /tmp/cwa-cap-candidate.json
+          # Other scheduled workflows may update the same JSON file at the same time.
+          # Never rebase competing whole-file JSON commits; merge feed-by-feed against latest main.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            python - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          candidate = json.loads(Path("/tmp/cwa-cap-candidate.json").read_text(encoding="utf-8"))
+          target = Path("data/cwa-weather-alert-caps.json")
+          try:
+              current = json.loads(target.read_text(encoding="utf-8"))
+          except Exception:
+              current = {"feeds": {}}
+
+          def sent(xml_text):
+              if not xml_text:
+                  return ""
+              try:
+                  root = ET.fromstring(xml_text)
+                  return (root.findtext("{urn:oasis:names:tc:emergency:cap:1.2}sent") or "").strip()
+              except Exception:
+                  return ""
+
+          merged = dict(current)
+          merged_feeds = dict(current.get("feeds", {}))
+          for key, candidate_xml in candidate.get("feeds", {}).items():
+              current_xml = merged_feeds.get(key, "")
+              # Keep whichever valid CAP has the newer official sent timestamp.
+              if sent(candidate_xml) and sent(candidate_xml) >= sent(current_xml):
+                  merged_feeds[key] = candidate_xml
+              elif not current_xml and candidate_xml:
+                  merged_feeds[key] = candidate_xml
+
+          merged["feeds"] = merged_feeds
+          merged["updatedAt"] = max(
+              str(current.get("updatedAt", "")),
+              str(candidate.get("updatedAt", ""))
+          )
+          merged["source"] = candidate.get("source") or current.get("source") or "中央氣象署 CAP"
+          target.write_text(
+              json.dumps(merged, ensure_ascii=False, separators=(",", ":")) + "\\n",
+              encoding="utf-8"
+          )
+          PY
+            git add data/cwa-weather-alert-caps.json
+            if git diff --cached --quiet; then
+              echo "CAP cache already matches latest main."
               exit 0
             fi
-            echo "Push attempt $attempt failed; rebasing on latest main."
-            git fetch origin main
-            git rebase origin/main
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore: refresh CWA weather alert CAP cache"
+            if git push origin HEAD:main; then
+              echo "CAP cache push succeeded on attempt $attempt."
+              exit 0
+            fi
+            echo "Push attempt $attempt raced with another main update; retrying with feed-level merge."
+            sleep 2
           done
-          echo "Unable to push CAP cache after three safe retries."
+          echo "Unable to publish CAP cache after five merge-safe retries."
           exit 1
