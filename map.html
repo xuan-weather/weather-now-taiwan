@@ -2812,7 +2812,7 @@ function satelliteTileUrl(timestamp){
 function createSatelliteCloudTileLayer(manifest){
  const timestamp=Number(manifest.timestamp);
  const layer=L.tileLayer(satelliteTileUrl(timestamp),{
-  minZoom:Number(manifest.minZoom)||2,maxNativeZoom:Number(manifest.maxZoom)||7,maxZoom:19,
+  minZoom:Number(manifest.minZoom)||2,maxNativeZoom:Number(manifest.maxZoom)||8,maxZoom:19,
   opacity:.9,pane:'satelliteCloudPane',noWrap:true,crossOrigin:'anonymous',
   bounds:[[0,80],[60,160]],updateWhenIdle:false,updateWhenZooming:false,keepBuffer:4,
   attribution:'Himawari-9 AHI 原始觀測（JMA／NOAA Open Data）；True Color RGB 由 Xuan Weather 自行處理'
