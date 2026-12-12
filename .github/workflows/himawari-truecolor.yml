@@ -44,7 +44,7 @@ jobs:
           SATELLITE_OUTPUT: build/satellite
           LOOKBACK_MINUTES: "180"
           DASK_SCHEDULER: threads
-          DASK_NUM_WORKERS: "2"
+          DASK_NUM_WORKERS: "1"
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           NUMEXPR_NUM_THREADS: "1"
