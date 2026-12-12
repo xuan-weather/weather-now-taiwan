@@ -997,8 +997,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title,
 body:not(.light-mode) .leaflet-control-basemap .basemap-menu-title{color:#A8BBCB!important}
 body:not(.light-mode) .leaflet-control-basemap .metric-option,
 body:not(.light-mode) .leaflet-control-basemap .basemap-option{color:#F1F7FC!important}
-body:not(.light-mode) .leaflet-control-basemap .metric-option.active,body:not(.light-mode) .leaflet-control-basemap .basemap-option.active{
-  background:#16465E!important;border-color:#42C6D2!important;color:#F1F7FC!important;
+body:not(.light-mode) .leaflet-control-basemap .metric-option.active,body:not(.light-mode) .leaflet-control-basemap .basemap-option.active{  background:#16465E!important;border-color:#42C6D2!important;color:#F1F7FC!important;
 }
 body:not(.light-mode) .leaflet-popup-content-wrapper,
 body:not(.light-mode) .leaflet-popup-tip{
@@ -1997,8 +1996,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
   .leaflet-control-basemap .basemap-menu .toggle-track,
   .leaflet-control-basemap .basemap-menu .toggle-track:after{
     transition:none!important;
-  }
-}
+  }}
 </style>
 
 </head>
@@ -2997,8 +2995,7 @@ function showRadarClickInfo(latlng){
   '<header class="xuan-radar-info-head"><span>◉　雷達回波資訊</span><button type="button" class="xuan-radar-info-close" aria-label="關閉">×</button></header>'+
   '<div class="xuan-radar-info-main">'+valueHtml+levelHtml+'</div>'+
   '<div class="xuan-radar-info-row"><span>降雨提示</span><b>'+advice+'</b></div>'+
-  '<div class="xuan-radar-info-row"><span>點擊位置</span><b>地圖選取位置</b></div>'+
-  '<div class="xuan-radar-info-row"><span>經緯度</span><b>'+lat+'°N, '+lng+'°E</b></div>'+
+  '<div class="xuan-radar-info-row"><span>點擊位置</span><b>地圖選取位置</b></div>'+  '<div class="xuan-radar-info-row"><span>經緯度</span><b>'+lat+'°N, '+lng+'°E</b></div>'+
   '<div class="xuan-radar-info-row"><span>雷達時間</span><b>'+time+'</b></div>'+
   '<footer>中央氣象署雷達整合回波｜反射率單位 dBZ</footer></section>';
  L.popup({className:'xuan-radar-info-popup',closeButton:false,autoPan:true,keepInView:true,maxWidth:250,minWidth:220})
@@ -3645,13 +3642,18 @@ function applyLayerToggleOutline(button,enabled){
  button.style.setProperty('border-color','#D6E4EC','important');
  button.style.setProperty('box-shadow','none','important');
 }
+function setMapToggleCopy(button,label,description){
+ if(!button)return;
+ button.innerHTML='<span class="xuan-toggle-copy"><span class="xuan-toggle-label">'+label+'</span><small class="xuan-toggle-description">'+description+'</small></span><span class="toggle-track" aria-hidden="true"></span>';
+}
+
 function updateTownshipTemperatureToggle(){
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-town-temp-fill-toggle');
  if(!button)return;
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(townshipTemperatureEnabled));
  applyLayerToggleOutline(button,townshipTemperatureEnabled);
- button.innerHTML='<span>鄉鎮氣溫填色</span><span class="toggle-track" aria-hidden="true"></span>';
+ setMapToggleCopy(button,'鄉鎮氣溫填色','以色彩呈現各鄉鎮目前的氣溫分布');
  button.title=townshipTemperatureEnabled?'隱藏鄉鎮氣溫填色':'顯示鄉鎮氣溫填色';
  updateContinuousTemperatureToggle();
 }
@@ -3669,8 +3671,8 @@ function toggleTownshipTemperature(){
  else loadCwaStations();
 }
 
-function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);button.innerHTML='<span>測站圓點</span><span class="toggle-track" aria-hidden="true"></span>';button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
-function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);button.innerHTML='<span>主要測站</span><span class="toggle-track" aria-hidden="true"></span>';button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
+function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示氣象測站位置與即時觀測資訊');button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
+function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);setMapToggleCopy(button,'主要測站','只顯示中央氣象署主要氣象測站');button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
 function toggleMainStations(){mainStationsVisible=!mainStationsVisible;updateMainStationsToggle();showMapToast('主要測站已'+(mainStationsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function toggleStationDots(){stationDotsVisible=!stationDotsVisible;updateStationDotsToggle();showMapToast('測站圓點已'+(stationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function updateRainStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-rain-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(rainStationDotsVisible));applyLayerToggleOutline(button,rainStationDotsVisible);button.innerHTML='<span>測站圓點</span><span class="toggle-track" aria-hidden="true"></span>';button.title=rainStationDotsVisible?'隱藏雨量測站圓點':'顯示雨量測站圓點'}
@@ -3723,7 +3725,7 @@ function updateContinuousTemperatureToggle(){
  button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(continuousTemperatureEnabled));
  applyLayerToggleOutline(button,continuousTemperatureEnabled);
- button.innerHTML='<span>氣溫連續分佈圖</span><span class="toggle-track" aria-hidden="true"></span>';
+ setMapToggleCopy(button,'氣溫連續分佈圖','依測站資料內插呈現區域氣溫漸層');
  button.title=continuousTemperatureEnabled?'關閉氣溫連續分佈圖':'顯示氣溫連續分佈圖';
 }
 function continuousTemperatureRgb(value){
@@ -3997,8 +3999,7 @@ function continuousAqiRgb(value){
 async function drawContinuousAqiLayer(geojson,token){
  if(token!==continuousAqiRenderToken||!continuousAqiEnabled||mapMetric!=='aqi')return;
  const records=stationAqiRecords.map(record=>{
-  const lat=Number(cwaAirField(record,'latitude','Latitude')),lon=Number(cwaAirField(record,'longitude','Longitude'));
-  const value=cwaMapNumber(cwaAirField(record,'aqi','AQI'),0,500);
+  const lat=Number(cwaAirField(record,'latitude','Latitude')),lon=Number(cwaAirField(record,'longitude','Longitude'));  const value=cwaMapNumber(cwaAirField(record,'aqi','AQI'),0,500);
   const county=String(cwaAirField(record,'county','County')||'');
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(value))return null;
   if(selectedArea.type==='city'&&county!==selectedArea.name&&county.replace('台','臺')!==selectedArea.name&&county.replace('臺','台')!==selectedArea.name)return null;
@@ -4099,7 +4100,7 @@ function updateTemperatureRankingToggles(){
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
-  button.innerHTML='<span>'+label+'</span><span class="toggle-track" aria-hidden="true"></span>';
+  const description=button===panel?'開啟平地與山區測站氣溫排行面板':button===highLabels?'在地圖標示目前氣溫最高的 10 個測站':'在地圖標示目前氣溫最低的 10 個測站';setMapToggleCopy(button,label,description);
  });
 }
 function ensureTemperatureRankingControl(){
@@ -4997,8 +4998,7 @@ function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
   const start=Date.parse(record.onset||record.effective||record.sent||'');
   const end=Date.parse(record.expires||'');
   return Number.isFinite(start)&&start>now&&(!Number.isFinite(end)||end>now);
- });
- const statusLabel=!records.length?'無有效警報':hasActiveAlert?'生效中':hasPendingAlert?'尚未生效':'已解除';
+ }); const statusLabel=!records.length?'無有效警報':hasActiveAlert?'生效中':hasPendingAlert?'尚未生效':'已解除';
  const statusClass=!records.length?' empty':hasActiveAlert?'':hasPendingAlert?' pending':' empty';
  const countyTownships=Array.from(affectedTowns.values()).filter(item=>{
   const itemCounty=normalizeAdminJoinName(featurePropertyByPattern(item.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
@@ -5997,8 +5997,7 @@ body:not(.light-mode) .cwa-alert-county-item{border-color:rgba(168,187,203,.16)}
 }
 .temperature-legend-control.lightning-legend .cwa-lightning-symbol-rows>div{
   display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  justify-items:center!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;  justify-items:center!important;
   align-items:center!important;
   column-gap:2px!important;
   row-gap:3px!important;
@@ -6210,6 +6209,36 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 }
 @media(max-width:390px){
  .leaflet-control-basemap .metric-menu-title-hint-pill{font-size:8px!important;padding:4px 5px!important}
+}
+</style>
+
+
+<style id="xuan-map-toggle-helper-text">
+/* 地圖設定開關：主標題下方顯示簡短用途說明，不影響原有點擊區與開關狀態。 */
+.leaflet-control-basemap .basemap-menu .xuan-town-temp-fill-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle:not(.xuan-rain-station-dots-toggle):not(.xuan-town-daily-wind-dots-toggle):not(.xuan-town-daily-gust-dots-toggle),
+.leaflet-control-basemap .basemap-menu .xuan-continuous-temp-toggle:not(.xuan-continuous-rain-toggle){
+ min-height:58px!important;padding-top:8px!important;padding-bottom:8px!important;
+}
+.leaflet-control-basemap .basemap-menu .xuan-toggle-copy{
+ display:flex!important;flex:1 1 auto!important;min-width:0!important;
+ flex-direction:column!important;align-items:flex-start!important;
+ justify-content:center!important;gap:3px!important;text-align:left!important;
+}
+.leaflet-control-basemap .basemap-menu .xuan-toggle-label{
+ display:block!important;font-size:12px!important;font-weight:700!important;
+ line-height:1.35!important;color:inherit!important;white-space:normal!important;
+}
+.leaflet-control-basemap .basemap-menu .xuan-toggle-description{
+ display:block!important;margin:0!important;padding:0!important;
+ font-family:'Noto Sans TC',sans-serif!important;font-size:9px!important;
+ font-weight:400!important;line-height:1.35!important;letter-spacing:0!important;
+ color:#7f96a8!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{color:#74899a!important}
+@media(max-width:700px){
+ .leaflet-control-basemap .basemap-menu .xuan-toggle-label{font-size:11px!important}
+ .leaflet-control-basemap .basemap-menu .xuan-toggle-description{font-size:8px!important;line-height:1.35!important}
 }
 </style>
 
