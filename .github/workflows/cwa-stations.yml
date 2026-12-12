@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: cwa-station-observations
-  cancel-in-progress: true
+  # Never cancel a running collector: each run may be the only chance to archive a newly published CWA observation.
+  cancel-in-progress: false
 
 jobs:
   sync:
