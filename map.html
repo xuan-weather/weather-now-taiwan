@@ -5175,8 +5175,18 @@ function drawCwaAlertDownloadCard(records){
    if(entry[1].length&&entry[2])drawSet(entry[1],entry[2],{x:insetX+7,y:y+35,w:insetW-14,h:insetH-42});
    else{ctx.fillStyle='#8496a2';ctx.font='16px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('無資料',insetX+insetW/2,y+95);ctx.textAlign='left';}
   });
-  const taiwanBounds=boundsForSet(taiwan);
-  if(taiwanBounds)drawSet(taiwan,taiwanBounds,{x:mapX+190,y:mapY+72,w:mapW-210,h:mapBottom-mapY-92});
+  // 本島與澎湖分開取界線，避免外島範圍把台灣本島縮小。
+  const mainland=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=120.0&&b.maxLon<=122.5&&b.minLat>=21.5&&b.maxLat<=25.6;});
+  const penghu=taiwan.filter(item=>{const b=getBounds(item);return b.minLon>=118.8&&b.maxLon<120.0&&b.minLat>=22.5&&b.maxLat<=24.2;});
+  const mainBox={x:mapX+184,y:mapY+66,w:mapW-202,h:mapBottom-mapY-82};
+  const mainlandBounds=boundsForSet(mainland);
+  if(mainlandBounds) {
+   const padLon=0.035,padLat=0.06;
+   drawSet(mainland,{minLon:mainlandBounds.minLon+padLon,maxLon:mainlandBounds.maxLon-padLon,minLat:mainlandBounds.minLat+padLat,maxLat:mainlandBounds.maxLat-padLat},mainBox);
+  }
+  // 澎湖在本島西側以較大的比例呈現，不與本島共同縮放。
+  const penghuBounds=boundsForSet(penghu);
+  if(penghuBounds)drawSet(penghu,penghuBounds,{x:mapX+118,y:mapY+mainBox.h*0.48,w:112,h:190});
  }else{
   ctx.fillStyle='#60798b';ctx.font='22px "Noto Sans TC",sans-serif';ctx.fillText('目前尚無可繪製的行政區分布資料',mapX+24,mapY+220);
  }
