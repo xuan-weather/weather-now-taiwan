@@ -2799,7 +2799,7 @@ async function refreshSatelliteCloudLayer(force=false){
   const previous=satelliteCloudLayer;
   const imageUrl=CWA_SATELLITE_IMAGE_URL+'?t='+Date.now();
   const candidate=L.imageOverlay(imageUrl,CWA_SATELLITE_IMAGE_BOUNDS,{
-   opacity:.82,interactive:false,pane:'satelliteCloudPane',
+   opacity:.92,interactive:false,pane:'satelliteCloudPane',
    alt:'中央氣象署台灣紅外線彩色衛星雲圖'
   });
   let settled=false;
@@ -5623,6 +5623,8 @@ async function selectMapMetric(metric){
   return;
  }
  if(metric==='satellite'){
+  // 衛星雲圖是疊加影像，不是衛星空照底圖；先切回標準街道底圖。
+  if(activeBaseLayer!=='標準地圖')setBasemap('標準地圖');
   townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
   if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
   if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
@@ -5710,7 +5712,7 @@ function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:tr
   const popup=event?.popup,classes=String(popup?.options?.className||'');
   if(classes.includes('cwa-alert-town-leaflet-popup')&&mapMetric!=='weather-alert')map.closePopup(popup);
  });
- map.createPane('satelliteCloudPane');map.getPane('satelliteCloudPane').style.zIndex='360';map.getPane('satelliteCloudPane').style.pointerEvents='none';map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';map.createPane('lightningPane');map.getPane('lightningPane').style.zIndex='575';map.getPane('lightningPane').style.pointerEvents='auto';setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true);if(mapMetric==='satellite'&&document.visibilityState==='visible')refreshSatelliteCloudLayer();if(lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning')&&document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))refreshLightningOverlay(true)},5*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mapMetric==='satellite')refreshSatelliteCloudLayer();if(document.visibilityState==='visible'&&lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning'))refreshLightningOverlay(true)});
+ map.createPane('satelliteCloudPane');map.getPane('satelliteCloudPane').style.zIndex='355';map.getPane('satelliteCloudPane').style.pointerEvents='none';map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';map.createPane('lightningPane');map.getPane('lightningPane').style.zIndex='575';map.getPane('lightningPane').style.pointerEvents='auto';setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true);if(mapMetric==='satellite'&&document.visibilityState==='visible')refreshSatelliteCloudLayer();if(lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning')&&document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))refreshLightningOverlay(true)},5*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mapMetric==='satellite')refreshSatelliteCloudLayer();if(document.visibilityState==='visible'&&lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning'))refreshLightningOverlay(true)});
 // CWA 天氣特報每分鐘同步最新 CAP：不沿用上次鄉鎮清單；以官方目前回傳的 CAP 為準。
 let cwaAlertRefreshInFlight=false;
 async function refreshCwaAlertIfVisible(){
