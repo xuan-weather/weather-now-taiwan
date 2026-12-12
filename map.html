@@ -3659,6 +3659,7 @@ function updateMapSettingPreviewButton(button,label,description,kind,enabled){
   '</span>';
  button.title=(enabled?'目前顯示：':'目前隱藏：')+label+'；點擊切換';
  button.setAttribute('aria-label',label+'，目前'+(enabled?'顯示':'隱藏')+'，點擊切換');
+ button.style.setProperty('border-color',enabled?'#9acfd6':'#d5e2eb','important');
 }
 
 function updateTownshipTemperatureToggle(){
@@ -6252,6 +6253,9 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 }
 .leaflet-control-basemap .basemap-menu .map-setting-preview-card[aria-pressed="true"]{
  border-color:#9acfd6!important;background:#edf8f8!important;
+}
+.leaflet-control-basemap .basemap-menu .map-setting-preview-card[hidden]{
+ display:none!important;
 }
 .leaflet-control-basemap .map-setting-preview-thumb{
  position:relative!important;display:block!important;flex:0 0 48px!important;
