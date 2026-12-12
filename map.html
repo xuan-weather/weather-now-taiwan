@@ -2763,10 +2763,26 @@ async function refreshLightningOverlay(force=false){
   return true;
  }
  lightningLoading=(async()=>{
-  const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
-  if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
-  const payload=await response.json(),rows=Array.isArray(payload?.events)?payload.events:[];
+  const previewMode=new URLSearchParams(window.location.search).get('lightningPreview')==='1';
+  let payload,rows;
   const now=Date.now();
+  if(previewMode){
+   // 僅供網址帶 lightningPreview=1 時檢視符號樣式；不會混入正式即時資料。
+   const demo=[
+    [25.035,121.565,2,'對地閃電'],[25.012,121.515,4,'雲間閃電'],
+    [24.985,121.445,7,'對地閃電'],[24.925,121.365,9,'雲間閃電'],
+    [24.185,120.685,16,'對地閃電'],[24.055,120.435,25,'雲間閃電'],
+    [23.485,120.455,38,'對地閃電'],[23.125,120.285,52,'雲間閃電'],
+    [22.685,120.315,5,'對地閃電'],[22.755,121.145,13,'雲間閃電'],
+    [23.985,121.605,29,'對地閃電'],[24.575,121.835,44,'雲間閃電']
+   ];
+   rows=demo.map(([lat,lon,age,type])=>({lat,lon,type,time:new Date(now-age*60000).toISOString()}));
+   payload={updatedAt:new Date(now).toISOString(),source:'預覽示意資料（非即時）'};
+  }else{
+   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
+   payload=await response.json();rows=Array.isArray(payload?.events)?payload.events:[];
+  }
   const valid=rows.map(item=>{
    const lat=Number(item?.lat),lon=Number(item?.lon);
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)return null;
@@ -2787,14 +2803,14 @@ async function refreshLightningOverlay(force=false){
    });
    const observed=item.time?new Date(item.time):null;
    const timeText=observed&&!Number.isNaN(observed.getTime())?observed.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'時間未提供';
-   marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');
+   marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'對地閃電':'雲間閃電')+'</strong><div>發生時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>'+(previewMode?'預覽示意資料・非即時':'中央氣象署 O-A0039-001')+'</small></div>');
    lightningLayer.addLayer(marker);
   });
   if(valid.length){lightningLayer.addTo(map)}
   else clearLightningOverlay();
   lightningEvents=valid;lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 閃電監測｜過去 1 小時｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
+  if(dataTime)dataTime.textContent=previewMode?'預覽模式（非即時資料）｜示意 '+valid.length+' 筆閃電事件｜僅供地圖符號與彈窗檢視':'資料來源：中央氣象署 O-A0039-001 閃電監測｜過去 1 小時｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
