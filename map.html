@@ -3417,21 +3417,21 @@ async function refreshTownshipDailyWindLayer(){
 function updateTownshipDailyWindToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const wind=root.querySelector('.xuan-town-daily-wind-toggle'),gust=root.querySelector('.xuan-town-daily-gust-toggle');
- if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(dailyTownWindEnabled));applyLayerToggleOutline(wind,dailyTownWindEnabled);setMapToggleCopy(wind,'日最大鄉鎮平均風','顯示今日各鄉鎮截至目前為止，測站觀測到的最大平均風速分布');wind.title=dailyTownWindEnabled?'關閉日最大鄉鎮平均風填色':'顯示日最大鄉鎮平均風填色'}
- if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(dailyTownGustEnabled));applyLayerToggleOutline(gust,dailyTownGustEnabled);setMapToggleCopy(gust,'日最大鄉鎮陣風','顯示今日各鄉鎮截至目前為止，測站觀測到的最大陣風風速分布');gust.title=dailyTownGustEnabled?'關閉日最大鄉鎮陣風填色':'顯示日最大鄉鎮陣風填色'}
+ if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(dailyTownWindEnabled));applyLayerToggleOutline(wind,dailyTownWindEnabled);setMapToggleCopy(wind,'日最大鄉鎮平均風','顯示今日各鄉鎮測得的最大平均風分布');wind.title=dailyTownWindEnabled?'關閉日最大鄉鎮平均風填色':'顯示日最大鄉鎮平均風填色'}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(dailyTownGustEnabled));applyLayerToggleOutline(gust,dailyTownGustEnabled);setMapToggleCopy(gust,'日最大鄉鎮陣風','顯示今日各鄉鎮測得的最大陣風分布');gust.title=dailyTownGustEnabled?'關閉日最大鄉鎮陣風填色':'顯示日最大鄉鎮陣風填色'}
 }
 
 function updateTownshipRecentWindToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const wind=root.querySelector('.xuan-town-recent-wind-toggle'),gust=root.querySelector('.xuan-town-recent-gust-toggle');
- if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(recentTownWindEnabled));applyLayerToggleOutline(wind,recentTownWindEnabled);setMapToggleCopy(wind,'最近 1 小時鄉鎮平均風','彙整最近一小時內的歷史觀測資料，呈現各鄉鎮平均風速變化');wind.title=recentTownWindEnabled?'關閉最近 1 小時鄉鎮平均風填色':'顯示最近 1 小時鄉鎮平均風填色'}
- if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(recentTownGustEnabled));applyLayerToggleOutline(gust,recentTownGustEnabled);setMapToggleCopy(gust,'最近 1 小時鄉鎮陣風','彙整最近一小時內的歷史觀測資料，呈現各鄉鎮陣風風速變化');gust.title=recentTownGustEnabled?'關閉最近 1 小時鄉鎮陣風填色':'顯示最近 1 小時鄉鎮陣風填色'}
+ if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(recentTownWindEnabled));applyLayerToggleOutline(wind,recentTownWindEnabled);setMapToggleCopy(wind,'最近 1 小時鄉鎮平均風','依最近一小時觀測資料呈現各鄉鎮平均風變化');wind.title=recentTownWindEnabled?'關閉最近 1 小時鄉鎮平均風填色':'顯示最近 1 小時鄉鎮平均風填色'}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(recentTownGustEnabled));applyLayerToggleOutline(gust,recentTownGustEnabled);setMapToggleCopy(gust,'最近 1 小時鄉鎮陣風','依最近一小時觀測資料呈現各鄉鎮陣風變化');gust.title=recentTownGustEnabled?'關閉最近 1 小時鄉鎮陣風填色':'顯示最近 1 小時鄉鎮陣風填色'}
 }
 function updateTownshipRealtimeWindToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const wind=root.querySelector('.xuan-town-live-wind-toggle'),gust=root.querySelector('.xuan-town-live-gust-toggle');
- if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(realtimeTownWindEnabled));applyLayerToggleOutline(wind,realtimeTownWindEnabled);setMapToggleCopy(wind,'即時鄉鎮平均風','依各鄉鎮最新測站觀測資料計算，顯示目前平均風速分布')}
- if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(realtimeTownGustEnabled));applyLayerToggleOutline(gust,realtimeTownGustEnabled);setMapToggleCopy(gust,'即時鄉鎮陣風','依各鄉鎮最新測站觀測資料計算，顯示目前陣風風速分布')}
+ if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(realtimeTownWindEnabled));applyLayerToggleOutline(wind,realtimeTownWindEnabled);setMapToggleCopy(wind,'即時鄉鎮平均風','依最新測站資料呈現目前各鄉鎮平均風分布')}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(realtimeTownGustEnabled));applyLayerToggleOutline(gust,realtimeTownGustEnabled);setMapToggleCopy(gust,'即時鄉鎮陣風','依最新測站資料呈現目前各鄉鎮陣風分布')}
 }
 function toggleTownshipRealtimeWind(kind){
  if(kind==='wind'){realtimeTownWindEnabled=!realtimeTownWindEnabled;if(realtimeTownWindEnabled){dailyTownWindEnabled=false;recentTownWindEnabled=false}}
@@ -3555,7 +3555,7 @@ async function refreshTownshipRecentWindLayer(){
  button.hidden=!visible;
  button.setAttribute('aria-pressed',String(beaufortLevelEnabled));
  applyLayerToggleOutline(button,beaufortLevelEnabled);
- setMapToggleCopy(button,'蒲福風級','依測站風速換算蒲福風級，並在地圖標示各鄉鎮對應級數');
+ setMapToggleCopy(button,'蒲福風級','依測站風速換算蒲福級數並標示於地圖');
  button.title=beaufortLevelEnabled?'隱藏蒲福風級數字':'顯示蒲福風級數字';
 }
 function toggleBeaufortLevel(){
@@ -3575,7 +3575,7 @@ function updateTownshipDailyWindStationDotsToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const wind=root.querySelector('.xuan-town-daily-wind-dots-toggle'),gust=root.querySelector('.xuan-town-daily-gust-dots-toggle');
  if(wind){wind.hidden=mapMetric!=='wind';wind.setAttribute('aria-pressed',String(dailyTownWindDotsVisible));applyLayerToggleOutline(wind,dailyTownWindDotsVisible);wind.innerHTML='<span>測站圓點</span><span class="toggle-track" aria-hidden="true"></span>';wind.title=dailyTownWindDotsVisible?'隱藏風速測站圓點':'顯示風速測站圓點'}
- if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(dailyTownGustDotsVisible));applyLayerToggleOutline(gust,dailyTownGustDotsVisible);setMapToggleCopy(gust,'測站圓點','顯示陣風觀測測站位置，方便查看各站即時陣風資料');gust.title=dailyTownGustDotsVisible?'隱藏陣風測站圓點':'顯示陣風測站圓點'}
+ if(gust){gust.hidden=mapMetric!=='gust';gust.setAttribute('aria-pressed',String(dailyTownGustDotsVisible));applyLayerToggleOutline(gust,dailyTownGustDotsVisible);setMapToggleCopy(gust,'測站圓點','顯示陣風測站位置與即時觀測資訊');gust.title=dailyTownGustDotsVisible?'隱藏陣風測站圓點':'顯示陣風測站圓點'}
 }
 function toggleTownshipDailyWindStationDots(kind){
  if(kind==='wind')dailyTownWindDotsVisible=!dailyTownWindDotsVisible;else dailyTownGustDotsVisible=!dailyTownGustDotsVisible;
