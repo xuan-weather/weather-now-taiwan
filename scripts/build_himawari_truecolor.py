@@ -97,7 +97,7 @@ def render_tiles(geotiff,timestamp,out_dir):
 
         # Satpy/GeoTIFF can contain finite fill or saturated out-of-range values.
         # Do not turn those invalid samples into opaque white pixels.
-        p999=float(np.nanpercentile(rgb[finite],99.9))
+        p999=float(np.nanpercentile(rgb[:,finite],99.9))
         normalized=p999<=1.5
         valid_max=1.5 if normalized else 255.0
         plausible=finite & np.all((rgb>=0.0)&(rgb<=valid_max),axis=0)
