@@ -4176,7 +4176,10 @@ function syncMapBottomPanels(){
 function updateTemperatureRankingPanel(){
  if(!temperatureRankingPanel)return;
  const visible=temperatureRankingVisible&&mapMetric==='temperature';
- temperatureRankingPanel.classList.toggle('is-visible',visible);if(!visible)return;
+ temperatureRankingPanel.classList.toggle('is-visible',visible);
+ // syncMapBottomPanels 可能留下 inline display:none!important；每次切換都同步實際顯示狀態。
+ temperatureRankingPanel.style.setProperty('display',visible?'block':'none','important');
+ if(!visible)return;
  temperatureRankingRows=getTemperatureRankingRows();
  temperatureRankingPanel.querySelectorAll('[data-mode]').forEach(button=>button.classList.toggle('active',button.dataset.mode===temperatureRankingMode));
  const rows=temperatureRankingRows[temperatureRankingMode]||[];
@@ -4243,7 +4246,10 @@ function ensureRainfallRankingControl(){
 function updateRainfallRankingPanel(){
  if(!rainfallRankingPanel)return;
  const visible=rainfallRankingVisible&&mapMetric==='rain';
- rainfallRankingPanel.classList.toggle('is-visible',visible);if(!visible)return;
+ rainfallRankingPanel.classList.toggle('is-visible',visible);
+ // 與氣溫排行一致，避免 inline display:none!important 讓面板無法重新顯示。
+ rainfallRankingPanel.style.setProperty('display',visible?'block':'none','important');
+ if(!visible)return;
  rainfallRankingRows=getRainfallRankingRows();
  const heading=rainfallRankingPanel.querySelector('.xuan-temp-rank-head strong');if(heading)heading.textContent='測站'+rainAccumulationModeLabel()+'排名';
  if(!rainfallRankingRows.length){
