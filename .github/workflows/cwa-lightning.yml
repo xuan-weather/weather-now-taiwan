@@ -192,8 +192,9 @@ jobs:
           # 每 5 分鐘累積官方近 1 小時快照，本站保存近 24 小時供時間軸回看。
           archive_cutoff = now - timedelta(hours=24)
           archive = previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []
+          previous_latest = previous.get("events") if isinstance(previous.get("events"), list) else []
           merged = {}
-          for event in archive + events:
+          for event in archive + previous_latest + events:
               try:
                   event_time = datetime.fromisoformat(str(event.get("time", "")).replace("Z", "+00:00"))
               except Exception:
