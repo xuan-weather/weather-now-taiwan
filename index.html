@@ -994,23 +994,29 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 .xuan-ecmwf-stat span{display:block;margin-top:4px;color:#8291a5;font-size:10px;line-height:1.5}
 .xuan-ecmwf-stat-primary{background:linear-gradient(145deg,#eef6ff,#f7fbff);border-color:#cfe1f5}
 .xuan-ecmwf-stat-primary strong{color:#1769a8;font-size:clamp(25px,3vw,34px)}
+.xuan-ecmwf-location-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:end;margin:0 0 16px}
+.xuan-ecmwf-location-tools label{display:grid;gap:6px;color:#718198;font-size:11px;font-weight:850}
+.xuan-ecmwf-location-tools select,.xuan-ecmwf-location-tools button{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #d9e4f1;border-radius:11px;background:#fff;color:#405873;font:inherit;font-size:12px;font-weight:750}
+.xuan-ecmwf-location-tools button{width:auto;background:#edf6ff;border-color:#cfe1f5;color:#1769a8;white-space:nowrap;cursor:pointer}
 .xuan-ecmwf-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 9px}
 .xuan-ecmwf-track-head b{color:#29435f;font-size:13px}
 .xuan-ecmwf-track-head span{color:#8291a5;font-size:10px}
-.xuan-ecmwf-track{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.xuan-ecmwf-item{flex:0 0 100px;min-width:100px;padding:11px 8px;border:1px solid #e1eaf4;border-radius:14px;background:linear-gradient(180deg,#fff,#f5f9ff);text-align:center;scroll-snap-align:start}
-.xuan-ecmwf-item time{display:block;color:#718198;font-size:10px;font-weight:850;line-height:1.5}
-.xuan-ecmwf-item strong{display:block;margin:9px 0 4px;color:#1b3556;font-size:22px;font-weight:950;font-variant-numeric:tabular-nums}
-.xuan-ecmwf-item small{display:block;color:#8291a5;font-size:9px}
-.xuan-ecmwf-item.is-next{border-color:#78b8e9;background:linear-gradient(180deg,#edf7ff,#f7fbff);box-shadow:0 4px 13px rgba(40,116,177,.1)}
-.xuan-ecmwf-item.is-next strong{color:#1769a8}
-.xuan-ecmwf-meta{margin:4px 0 0;color:#8291a5;font-size:10px;line-height:1.7;overflow-wrap:anywhere}
+.xuan-ecmwf-chart-wrap{position:relative;width:100%;height:320px;min-height:250px;overflow:hidden}
+#xuan-ecmwf-chart{display:block;width:100%;height:100%;overflow:visible}
+.xuan-ecmwf-chart-detail{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:7px 2px 5px}
+.xuan-ecmwf-chart-detail strong{color:#1769a8;font-size:25px;font-weight:950;font-variant-numeric:tabular-nums}
+.xuan-ecmwf-chart-detail span{color:#536a83;font-size:12px;font-weight:750}
+.xuan-ecmwf-chart-detail small{color:#8291a5;font-size:10px}
+.xuan-ecmwf-time-slider{display:block;width:100%;margin:8px 0 2px;accent-color:#287bb9;cursor:pointer}
+.xuan-ecmwf-axis-note{display:flex;justify-content:space-between;color:#8291a5;font-size:10px}
+.xuan-ecmwf-meta{margin:10px 0 0;color:#8291a5;font-size:10px;line-height:1.7;overflow-wrap:anywhere}
 body:not(.light) .xuan-ecmwf-stat{background:#172b44;border-color:#2b4360}
-body:not(.light) .xuan-ecmwf-stat strong,body:not(.light) .xuan-ecmwf-track-head b,body:not(.light) .xuan-ecmwf-item strong{color:#e7f0fb}
+body:not(.light) .xuan-ecmwf-stat strong,body:not(.light) .xuan-ecmwf-track-head b{color:#e7f0fb}
 body:not(.light) .xuan-ecmwf-stat-primary{background:linear-gradient(145deg,#193957,#172b44);border-color:#315b7c}
-body:not(.light) .xuan-ecmwf-stat-primary strong,body:not(.light) .xuan-ecmwf-item.is-next strong{color:#8fd0ff}
-body:not(.light) .xuan-ecmwf-item{background:linear-gradient(180deg,#1b314b,#172b44);border-color:#2b4360}
-body:not(.light) .xuan-ecmwf-item.is-next{background:linear-gradient(180deg,#1b3b58,#172b44);border-color:#4385b8}
+body:not(.light) .xuan-ecmwf-stat-primary strong,body:not(.light) .xuan-ecmwf-chart-detail strong{color:#8fd0ff}
+body:not(.light) .xuan-ecmwf-location-tools select{background:#172b44;border-color:#38516e;color:#e7f0fb}
+body:not(.light) .xuan-ecmwf-location-tools button{background:#1b3553;border-color:#315b7c;color:#b8d9fb}
+body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
 @media(max-width:900px){.xuan-ecmwf-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
  .xuan-ecmwf-summary{gap:7px;margin-bottom:13px}
@@ -1018,9 +1024,14 @@ body:not(.light) .xuan-ecmwf-item.is-next{background:linear-gradient(180deg,#1b3
  .xuan-ecmwf-stat small{font-size:9px}
  .xuan-ecmwf-stat strong{font-size:21px}
  .xuan-ecmwf-stat-primary strong{font-size:27px}
+ .xuan-ecmwf-location-tools{grid-template-columns:1fr 1fr;gap:7px}
+ .xuan-ecmwf-location-tools label{font-size:10px}
+ .xuan-ecmwf-location-tools select{min-height:39px;font-size:11px;padding:7px}
+ .xuan-ecmwf-location-tools button{grid-column:1/-1;width:100%;min-height:36px}
  .xuan-ecmwf-track-head{align-items:flex-start;flex-direction:column;gap:3px}
- .xuan-ecmwf-item{flex-basis:88px;min-width:88px;padding:10px 7px}
- .xuan-ecmwf-item strong{font-size:20px}
+ .xuan-ecmwf-chart-wrap{height:255px;min-height:225px;margin-left:-4px;width:calc(100% + 8px)}
+ .xuan-ecmwf-chart-detail{gap:6px}
+ .xuan-ecmwf-chart-detail strong{font-size:23px}
 }
 </style>
 </head>
@@ -1266,8 +1277,18 @@ body:not(.light) .xuan-ecmwf-item.is-next{background:linear-gradient(180deg,#1b3
         <article class="xuan-ecmwf-stat"><small>未來 24 小時最低中位數</small><strong id="xuan-ecmwf-low">--.-°C</strong><span id="xuan-ecmwf-low-time">--</span></article>
         <article class="xuan-ecmwf-stat"><small>有效集合成員</small><strong id="xuan-ecmwf-members">-- / 51</strong><span>ECMWF IFS Ensemble</span></article>
       </div>
-      <div class="xuan-ecmwf-track-head"><b>未來 7 天逐時段氣溫中位數</b><span>依預報時間排序・可左右滑動</span></div>
-      <div class="xuan-ecmwf-track" id="xuan-ecmwf-track"><div class="xuan-forecast-empty">請先取得 GPS 定位，以載入所在地歐洲模式預報</div></div>
+      <div class="xuan-ecmwf-location-tools">
+        <label>預報縣市<select id="xuan-ecmwf-county"><option value="">載入縣市資料中…</option></select></label>
+        <label>預報鄉鎮<select id="xuan-ecmwf-town"><option value="">請先選擇縣市</option></select></label>
+        <button type="button" id="xuan-ecmwf-use-gps">使用 GPS 所在地</button>
+      </div>
+      <div class="xuan-ecmwf-track-head"><b>未來 7 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・可拖曳查看</span></div>
+      <div class="xuan-ecmwf-chart-wrap" id="xuan-ecmwf-chart-wrap">
+        <svg id="xuan-ecmwf-chart" viewBox="0 0 960 330" role="img" aria-label="未來七天 ECMWF 集合氣溫中位數曲線圖"><text x="480" y="165" text-anchor="middle" fill="#8291a5">等待預報資料</text></svg>
+      </div>
+      <div class="xuan-ecmwf-chart-detail"><strong id="xuan-ecmwf-chart-value">--.-°C</strong><span id="xuan-ecmwf-chart-time">選擇曲線上的時段查看詳細數值</span><small id="xuan-ecmwf-chart-members">中位數｜有效成員 --</small></div>
+      <input id="xuan-ecmwf-time-slider" class="xuan-ecmwf-time-slider" type="range" min="0" max="0" value="0" step="1" aria-label="選擇預報時間">
+      <div class="xuan-ecmwf-axis-note"><span>預報起始</span><span>未來 7 天</span></div>
       <p class="xuan-ecmwf-meta" id="xuan-ecmwf-meta">資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜等待所在地座標</p>
     </div>
   </section>
@@ -3640,7 +3661,9 @@ startWeather();
  const $=id=>document.getElementById(id);
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=value};
  const endpoint='https://ensemble-api.open-meteo.com/v1/ensemble';
+ const forecastUrl='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
  let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false,requestSerial=0;
+ let forecastPlaces=[],manualChoice=false,rows=[],selectedIndex=0;
  const median=values=>{
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
   if(!sorted.length)return null;
@@ -3648,20 +3671,119 @@ startWeather();
   return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
  };
  const timeLabel=value=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
- const clockLabel=value=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const showEmpty=message=>{const node=$('xuan-ecmwf-track');if(node)node.innerHTML='<div class="xuan-forecast-empty">'+esc(message)+'</div>'};
+ const showEmpty=message=>{const node=$('xuan-ecmwf-chart');if(node)node.innerHTML='<text x="480" y="165" text-anchor="middle" fill="#8291a5" font-size="18">'+esc(message)+'</text>'};
+ function getForecastPlaces(raw){
+  const groups=raw?.records?.Locations||raw?.records?.locations||raw?.locations||[];
+  return groups.flatMap(group=>{
+   const county=group.LocationsName||group.locationsName||'';
+   const towns=group.Location||group.location||[];
+   return towns.map(t=>({
+    county:String(county).trim(),
+    town:String(t.LocationName||t.locationName||'').trim(),
+    lat:Number(t.Latitude??t.latitude),
+    lon:Number(t.Longitude??t.longitude)
+   })).filter(t=>t.county&&t.town&&Number.isFinite(t.lat)&&Number.isFinite(t.lon));
+  });
+ }
+ function renderCountyOptions(preferred){
+  const county=$('xuan-ecmwf-county'),town=$('xuan-ecmwf-town');
+  if(!county||!town||!forecastPlaces.length)return;
+  const counties=[...new Set(forecastPlaces.map(p=>p.county))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+  const keep=counties.includes(preferred)?preferred:(counties.includes(county.value)?county.value:counties[0]);
+  county.innerHTML=counties.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+  county.value=keep;
+  renderTownOptions();
+ }
+ function renderTownOptions(preferredTown){
+  const county=$('xuan-ecmwf-county'),town=$('xuan-ecmwf-town');
+  if(!county||!town)return;
+  const places=forecastPlaces.filter(p=>p.county===county.value);
+  town.innerHTML='<option value="__county__">全縣市代表位置</option>'+places.map(p=>'<option value="'+esc(p.town)+'">'+esc(p.town)+'</option>').join('');
+  town.value=places.some(p=>p.town===preferredTown)?preferredTown:'__county__';
+ }
+ function selectPlace(){
+  const county=$('xuan-ecmwf-county')?.value||'';
+  const town=$('xuan-ecmwf-town')?.value||'__county__';
+  const places=forecastPlaces.filter(p=>p.county===county);
+  let point,label;
+  if(town==='__county__'){
+   if(!places.length)return;
+   point={lat:places.reduce((a,p)=>a+p.lat,0)/places.length,lon:places.reduce((a,p)=>a+p.lon,0)/places.length};
+   label=county+'（縣市代表位置）';
+  }else{
+   point=places.find(p=>p.town===town);
+   if(!point)return;
+   label=county+'・'+town;
+  }
+  manualChoice=true;
+  location={...point,county,town:town==='__county__'?'全縣市代表位置':town,label};
+  lastLoaded=0;load(true);
+ }
+ async function loadPlaceOptions(){
+  try{
+   const response=await fetch(forecastUrl+'?v='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const raw=await response.json();
+   forecastPlaces=getForecastPlaces(raw);
+   if(!forecastPlaces.length)throw new Error('鄉鎮座標資料為空');
+   const county=location?.county||'臺南市';
+   renderCountyOptions(county);
+   if(location?.town&&location.town!=='全縣市代表位置'){
+    const normalized=String(location.town).replace(/台/g,'臺');
+    const match=forecastPlaces.find(p=>p.county===county&&p.town.replace(/台/g,'臺')===normalized);
+    if(match){$('xuan-ecmwf-town').value=match.town;location={...match,label:match.county+'・'+match.town};}
+   }
+   if(location?.lat&&location?.lon)load(true);
+   else selectPlace();
+  }catch(error){
+   console.warn('[Xuan Weather] ECMWF 縣市鄉鎮清單載入失敗',error);
+   set('xuan-ecmwf-meta','縣市鄉鎮座標清單暫時無法載入｜可稍後重新整理');
+  }
+ }
+ function renderChart(){
+  const svg=$('xuan-ecmwf-chart'),slider=$('xuan-ecmwf-time-slider');
+  if(!svg||!rows.length)return;
+  const W=960,H=330,L=62,R=22,T=20,B=48,plotW=W-L-R,plotH=H-T-B;
+  const values=rows.map(r=>r.value),min=Math.floor(Math.min(...values)-1),max=Math.ceil(Math.max(...values)+1);
+  const span=Math.max(2,max-min),x=i=>L+(i/(rows.length-1||1))*plotW,y=v=>T+(max-v)/span*plotH;
+  const ticks=5,grid=[];
+  for(let i=0;i<=ticks;i++){
+   const val=min+span*i/ticks,yy=y(val);
+   grid.push('<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="currentColor" opacity=".12" stroke-dasharray="4 6"/>');
+   grid.push('<text x="'+(L-12)+'" y="'+(yy+5)+'" text-anchor="end" fill="#8291a5" font-size="15">'+val.toFixed(0)+'°</text>');
+  }
+  const points=rows.map((r,i)=>({x:x(i),y:y(r.value),row:r}));
+  const path=points.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  const area=path+' L '+points[points.length-1].x.toFixed(1)+' '+(H-B)+' L '+points[0].x.toFixed(1)+' '+(H-B)+' Z';
+  const labels=[];
+  const step=Math.max(1,Math.ceil(rows.length/7));
+  points.forEach((p,i)=>{
+   if(i%step===0||i===points.length-1){
+    const d=new Date(p.row.time);
+    const label=d.toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric'})+' '+d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',hour12:false});
+    labels.push('<text x="'+p.x.toFixed(1)+'" y="'+(H-17)+'" text-anchor="middle" fill="#8291a5" font-size="13">'+esc(label)+'</text>');
+   }
+  });
+  const index=Math.max(0,Math.min(rows.length-1,selectedIndex)),p=points[index];
+  const dots=points.map((q,i)=>'<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="'+(i===index?8:2.2)+'" fill="'+(i===index?'#1769a8':'#69a9d8')+'" opacity="'+(i===index?'1':'.65')+'"/>').join('');
+  svg.innerHTML='<defs><linearGradient id="xuanEcmwfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3d91ce" stop-opacity=".25"/><stop offset="100%" stop-color="#3d91ce" stop-opacity=".015"/></linearGradient></defs>'+grid.join('')+'<path d="'+area+'" fill="url(#xuanEcmwfFill)"/><path d="'+path+'" fill="none" stroke="#2c83c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'<line x1="'+p.x.toFixed(1)+'" y1="'+T+'" x2="'+p.x.toFixed(1)+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-dasharray="5 5" opacity=".55"/>'+labels.join('');
+  if(slider){slider.max=String(rows.length-1);slider.value=String(index);}
+  set('xuan-ecmwf-chart-value',rows[index].value.toFixed(1)+'°C');
+  set('xuan-ecmwf-chart-time',timeLabel(rows[index].time));
+  set('xuan-ecmwf-chart-members','集合中位數｜有效成員 '+rows[index].count+' / 51');
+ }
  async function load(force=false){
   if(!location||!Number.isFinite(Number(location.lat))||!Number.isFinite(Number(location.lon))){
-   showEmpty('請先按首頁「重新定位」，取得 GPS 座標後載入歐洲模式預報');
-   set('xuan-ecmwf-meta','資料來源：Open-Meteo ECMWF IFS 全球集合預報｜等待所在地 GPS 定位');
+   showEmpty('請選擇縣市／鄉鎮或取得 GPS 定位');
+   set('xuan-ecmwf-meta','資料來源：Open-Meteo ECMWF IFS 全球集合預報｜等待預報位置');
    return;
   }
   if((loading&&!force)||(!force&&Date.now()-lastLoaded<55*60*1000))return;
   const requestId=++requestSerial;
   if(controller)controller.abort();
   controller=new AbortController();loading=true;
-  set('xuan-ecmwf-meta','正在載入 ECMWF IFS 51 成員集合預報…');
+  set('xuan-ecmwf-meta','正在載入 '+(location.label||location.county||'所選位置')+' 的 ECMWF IFS 51 成員集合預報…');
   try{
    const params=new URLSearchParams({
     latitude:String(Number(location.lat)),longitude:String(Number(location.lon)),
@@ -3670,11 +3792,10 @@ startWeather();
    });
    const response=await fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'no-store'});
    if(!response.ok)throw new Error('API HTTP '+response.status);
-   const payload=await response.json(),hourly=payload.hourly||{};
-   const times=hourly.time||[];
+   const payload=await response.json(),hourly=payload.hourly||{},times=hourly.time||[];
    const memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key));
    if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
-   const rows=times.map((time,index)=>{
+   rows=times.map((time,index)=>{
     const values=memberKeys.map(key=>hourly[key]?.[index]).filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))).map(Number);
     return {time,ms:Date.parse(time),value:median(values),count:values.length};
    }).filter(row=>Number.isFinite(row.ms)&&Number.isFinite(row.value));
@@ -3690,12 +3811,9 @@ startWeather();
    set('xuan-ecmwf-low',low?low.value.toFixed(1)+'°C':'--.-°C');
    set('xuan-ecmwf-low-time',low?timeLabel(low.time):'--');
    set('xuan-ecmwf-members',Math.min(...rows.map(row=>row.count))+' / 51');
-   const track=$('xuan-ecmwf-track');
-   if(track)track.innerHTML=rows.map((row,index)=>{
-    const next=index===rows.indexOf(upcoming);
-    return '<article class="xuan-ecmwf-item'+(next?' is-next':'')+'"><time>'+esc(timeLabel(row.time))+'</time><strong>'+row.value.toFixed(1)+'°C</strong><small>中位數 · '+row.count+' 成員</small></article>';
-   }).join('');
-   const place=[location.county,location.town].filter(Boolean).join('・')||'GPS 所在地';
+   const nextIndex=Math.max(0,rows.indexOf(upcoming));
+   selectedIndex=nextIndex;renderChart();
+   const place=location.label||[location.county,location.town].filter(Boolean).join('・')||'GPS 所在地';
    const fetchedAt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
    set('xuan-ecmwf-meta','預報位置：'+place+'｜資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜每時段以實際回傳成員計算中位數｜頁面讀取時間 '+fetchedAt);
    lastLoaded=Date.now();
@@ -3706,10 +3824,20 @@ startWeather();
    set('xuan-ecmwf-meta','ECMWF IFS 集合預報暫時無法取得｜請稍後重新整理');
   }finally{if(requestId===requestSerial)loading=false}
  }
+ $('xuan-ecmwf-county')?.addEventListener('change',()=>{renderTownOptions();selectPlace()});
+ $('xuan-ecmwf-town')?.addEventListener('change',selectPlace);
+ $('xuan-ecmwf-use-gps')?.addEventListener('click',()=>{
+  manualChoice=false;
+  if(window.xuanCurrentLocation){location=window.xuanCurrentLocation;lastLoaded=0;load(true);}
+  else set('xuan-ecmwf-meta','尚未取得 GPS 定位，請先按首頁重新定位');
+ });
+ $('xuan-ecmwf-time-slider')?.addEventListener('input',event=>{selectedIndex=Number(event.target.value)||0;renderChart()});
  window.addEventListener('xuan-location-updated',event=>{
+  if(manualChoice)return;
   location=event.detail||null;lastLoaded=0;load(true);
  });
- if(location)load(true);
+ if(location?.county&&location?.town){/* use current GPS place as initial selection */}
+ loadPlaceOptions();
  window.addEventListener('online',()=>load(true));
 })();
 </script>
