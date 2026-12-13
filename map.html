@@ -4964,6 +4964,15 @@ async function refreshTownshipForecastLayer(force=false){
    const hourlyMode=townshipForecastMode==='hourly';
    const groups=hourlyMode?await loadCwaTownshipShortForecastData():await loadCwaTownshipRainData();
    const range=tomorrowTaiwanRange(),values=new Map();
+   if(hourlyMode){
+    const firstTown=groups[0]?.Location?.[0];
+    const temperatureElement=townshipForecastElement(firstTown,'溫度');
+    const availableHours=(temperatureElement?.Time||temperatureElement?.time||[]).map(slot=>Date.parse(slot?.DataTime||slot?.dataTime||'')).filter(time=>Number.isFinite(time)&&time>=range.start&&time<range.end).map(time=>new Date(time).toISOString().slice(11,16));
+    const availableSet=new Set(availableHours);
+    document.querySelectorAll('[data-forecast-hour]').forEach(button=>{button.disabled=!availableSet.has(button.dataset.forecastHour);});
+    if(availableHours.length&&!availableSet.has(townshipForecastHour))townshipForecastHour=availableHours[0];
+    updateMapMetricControl();
+   }
    const targetHour=range.start+Number(townshipForecastHour.slice(0,2))*60*60*1000;
    groups.forEach(group=>{
     const county=normalizeAdminJoinName(group?.LocationsName||group?.locationsName||'');
