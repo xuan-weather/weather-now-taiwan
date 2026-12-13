@@ -3307,6 +3307,23 @@ function renderTemperatureTrendChart(){
  const grid=[.2,.5,.8].map(ratio=>{const y=top+(bottom-top)*ratio;return '<line x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'" class="temperature-trend-grid"/>'}).join('');
  const dots=points.map(point=>'<circle cx="'+point.x.toFixed(1)+'" cy="'+point.y.toFixed(1)+'" r="'+(point.time===selected.time?4.8:2.8)+'" class="'+(point.time===selected.time?'selected':'')+'"/>').join('');
  chart.innerHTML='<div class="temperature-trend-scale"><span>'+max.toFixed(0)+'°</span><span>'+((max+min)/2).toFixed(0)+'°</span><span>'+min.toFixed(0)+'°</span></div><svg class="temperature-trend-svg" viewBox="0 0 320 78" preserveAspectRatio="none" aria-hidden="true">'+grid+'<path d="'+area+'" class="temperature-trend-area"/><path d="'+line+'" class="temperature-trend-line"/>'+dots+'<line x1="'+selected.x.toFixed(1)+'" y1="'+selected.y.toFixed(1)+'" x2="'+selected.x.toFixed(1)+'" y2="72" class="temperature-trend-cursor"/></svg><span class="temperature-trend-value">'+selected.average.toFixed(1)+'°C</span>';
+ const positionValueLabel=()=>{
+  const svg=chart.querySelector('.temperature-trend-svg'),badge=chart.querySelector('.temperature-trend-value');
+  if(!svg||!badge)return;
+  const chartRect=chart.getBoundingClientRect(),svgRect=svg.getBoundingClientRect();
+  if(!chartRect.width||!svgRect.width)return;
+  const x=svgRect.left-chartRect.left+(selected.x/320)*svgRect.width;
+  const y=svgRect.top-chartRect.top+(selected.y/78)*svgRect.height;
+  const half=badge.offsetWidth/2;
+  badge.style.left=Math.max(half+2,Math.min(chartRect.width-half-2,x))+'px';
+  badge.style.top=Math.max(13,y-2)+'px';
+ };
+ positionValueLabel();
+ if(typeof ResizeObserver!=='undefined'){
+  if(chart._temperatureValueResizeObserver)chart._temperatureValueResizeObserver.disconnect();
+  chart._temperatureValueResizeObserver=new ResizeObserver(positionValueLabel);
+  chart._temperatureValueResizeObserver.observe(chart);
+ }
 }
 function updateTemperatureTimelineControl(){
  if(!temperatureTimelineControl)return;
@@ -7121,7 +7138,7 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
 .temperature-trend-svg circle{fill:#fff;stroke:#159da3;stroke-width:1.8}
 .temperature-trend-svg circle.selected{fill:#159da3;stroke:#fff;stroke-width:2.5}
 .temperature-trend-cursor{stroke:#159da3;stroke-width:1.2;stroke-dasharray:3 3;opacity:.8}
-.temperature-trend-value{position:absolute;right:5px;top:2px;padding:2px 6px;border-radius:999px;background:#168c99;color:#fff;font-size:8px;font-weight:800;box-shadow:0 1px 4px rgba(15,80,90,.12)}
+.temperature-trend-chart{position:relative}.temperature-trend-value{position:absolute;left:0;top:0;transform:translate(-50%,-115%);padding:2px 6px;border-radius:999px;background:#168c99;color:#fff;font-size:8px;font-weight:800;white-space:nowrap;box-shadow:0 1px 4px rgba(15,80,90,.12);pointer-events:none;z-index:2;transition:left .08s linear,top .08s linear}
 .temperature-trend-empty{display:flex;align-items:center;justify-content:center;width:100%;color:#8799a4;font-size:9px}
 @media(max-width:600px){.temperature-trend-panel{margin:5px 0 2px;padding:5px 6px 4px}.temperature-trend-chart{height:54px}.temperature-trend-svg{height:54px}.temperature-trend-head strong{font-size:9px}.temperature-trend-value{font-size:7px}}
 /* Temperature history timeline: reuse radar timeline visual language */
