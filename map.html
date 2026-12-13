@@ -1194,6 +1194,26 @@ body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-heading-copy>.cwa-popup-obstime{color:#71808e}
 body.light-mode .cwa-popup-weather-label{color:#71808e}
 
+ /* 明日逐時預報時間軸：與氣溫歷史時間軸相同的左側定位與寬度，避開右側縮放／全螢幕控制 */
+ .township-hourly-forecast-control{
+  box-sizing:border-box!important;width:min(520px,calc(100vw - 108px))!important;
+  max-width:min(520px,calc(100vw - 108px))!important;
+  margin:0 0 12px 10px!important;padding:9px 11px 8px!important;
+ }
+ .township-hourly-forecast-control>div:nth-child(2){width:100%;min-width:0}
+ @media(max-width:600px){
+  .township-hourly-forecast-control{
+   width:min(340px,calc(100vw - 88px))!important;
+   max-width:min(340px,calc(100vw - 88px))!important;
+   margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important;
+  }
+ }
+ @media(orientation:landscape){
+  body.map-fullscreen .township-hourly-forecast-control{display:none!important}
+ }
+ @media(orientation:portrait){
+  body.map-fullscreen .township-hourly-forecast-control{display:block!important}
+ }
  .township-hourly-forecast-control button:focus{outline:2px solid #69cde0;outline-offset:1px}
  body.light-mode .township-hourly-forecast-control{background:rgba(255,255,255,.94)!important;color:#24465b!important;border-color:#b8d0dc!important}
  body.light-mode .township-hourly-forecast-control button{color:#24465b!important}
