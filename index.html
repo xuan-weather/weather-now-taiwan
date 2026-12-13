@@ -655,28 +655,6 @@ body:not(.light) .xuan-forecast-weather{color:#bdcde0}
  .xuan-forecast-card{flex-basis:116px;min-height:166px}
 }
 
-/* 明日全台鄉鎮氣溫分布圖 */
-.xuan-tomorrow-map-panel{margin:16px 0 12px;padding:14px;border:1px solid #dfe8f2;border-radius:17px;background:linear-gradient(180deg,#fbfdff,#f4f8fc)}
-.xuan-tomorrow-map-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.xuan-tomorrow-map-head h3{margin:0;color:#29435f;font-size:15px;font-weight:900}
-.xuan-tomorrow-map-head p{margin:4px 0 0;color:#8291a5;font-size:11px;line-height:1.5}
-.xuan-tomorrow-map-modes{display:flex;gap:6px}
-.xuan-tomorrow-map-modes button{padding:7px 11px;border:1px solid #d5e2f0;border-radius:999px;background:#fff;color:#526b84;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
-.xuan-tomorrow-map-modes button.is-active{background:#2f75bd;border-color:#2f75bd;color:#fff}
-.xuan-tomorrow-map-svg{width:100%;height:auto;max-height:570px;display:block;overflow:visible}
-.xuan-tomorrow-map-svg path{stroke:#fff;stroke-width:1.05;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:filter .12s,stroke-width .12s}
-.xuan-tomorrow-map-svg path:hover{stroke:#173d60;stroke-width:2.1;filter:brightness(1.06)}
-.xuan-tomorrow-map-info{min-height:34px;margin-top:5px;padding:8px 10px;border-radius:10px;background:#edf4fb;color:#526b84;font-size:12px;font-weight:750}
-.xuan-tomorrow-map-legend{display:flex;align-items:center;justify-content:center;gap:0;margin:9px auto 3px;max-width:540px}
-.xuan-tomorrow-map-legend span{flex:1;height:9px}
-.xuan-tomorrow-map-legend-labels{display:flex;justify-content:space-between;max-width:540px;margin:auto;color:#8291a5;font-size:10px}
-.xuan-tomorrow-map-source{margin-top:9px;color:#8291a5;font-size:10px;line-height:1.6}
-body:not(.light) .xuan-tomorrow-map-panel{background:linear-gradient(180deg,#172b44,#14263c);border-color:#2b4360}
-body:not(.light) .xuan-tomorrow-map-head h3{color:#e7f0fb}
-body:not(.light) .xuan-tomorrow-map-modes button{background:#203954;border-color:#38516e;color:#dce9f8}
-body:not(.light) .xuan-tomorrow-map-modes button.is-active{background:#2f75bd;border-color:#2f75bd;color:#fff}
-body:not(.light) .xuan-tomorrow-map-info{background:#203954;color:#dce9f8}
-@media(max-width:600px){.xuan-tomorrow-map-panel{padding:10px}.xuan-tomorrow-map-head h3{font-size:13px}.xuan-tomorrow-map-svg{max-height:470px}}
 </style>
 
 
@@ -1300,20 +1278,6 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
       </div>
       <div id="xuan-forecast-summary" class="xuan-forecast-summary"><div class="xuan-forecast-empty">正在載入官方預報資料…</div></div>
       <div id="xuan-forecast-track" class="xuan-forecast-track"><div class="xuan-forecast-empty">預報資料載入後，將顯示未來 24 小時逐時預報</div></div>
-      <section class="xuan-tomorrow-map-panel" aria-label="明日全台鄉鎮氣溫預報分佈圖">
-        <div class="xuan-tomorrow-map-head">
-          <div><h3>🗺️ 明日全台氣溫預報分佈</h3><p id="xuan-tomorrow-map-date">依中央氣象署鄉鎮預報資料自動更新</p></div>
-          <div class="xuan-tomorrow-map-modes" id="xuan-tomorrow-map-modes">
-            <button type="button" data-temp-mode="high" class="is-active">明日高溫</button>
-            <button type="button" data-temp-mode="low">明日低溫</button>
-          </div>
-        </div>
-        <div id="xuan-tomorrow-map-canvas"><div class="xuan-forecast-empty">正在載入明日鄉鎮氣溫與行政區界線…</div></div>
-        <div class="xuan-tomorrow-map-info" id="xuan-tomorrow-map-info">點選地圖上的鄉鎮，可查看明日預報氣溫</div>
-        <div class="xuan-tomorrow-map-legend"><span style="background:#3155a6"></span><span style="background:#3b82c4"></span><span style="background:#55b7b1"></span><span style="background:#8bc66a"></span><span style="background:#f2d45c"></span><span style="background:#f49b45"></span><span style="background:#d95a55"></span></div>
-        <div class="xuan-tomorrow-map-legend-labels"><span>≤10°C</span><span>14°C</span><span>18°C</span><span>22°C</span><span>26°C</span><span>30°C</span><span>≥32°C</span></div>
-        <div class="xuan-tomorrow-map-source" id="xuan-tomorrow-map-source">資料來源：中央氣象署官方鄉鎮預報｜等待資料載入</div>
-      </section>
       <div class="xuan-forecast-source" id="xuan-forecast-meta">資料來源：中央氣象署官方鄉鎮預報｜等待資料同步</div>
     </div>
     <div class="xuan-feature-panel" style="margin-top:14px">
@@ -3346,131 +3310,6 @@ startWeather();
     return {name,slots};
   }
 
-  // 明日全台鄉鎮氣溫分布：沿用已載入的 CWA 鄉鎮逐時預報，配對行政區 GeoJSON。
-  let xuanTomorrowTempMode='high',xuanTomorrowGeoPromise=null;
-  const xuanTomorrowEl=id=>document.getElementById(id);
-  const xuanTomorrowNorm=value=>String(value||'').replace(/台/g,'臺').replace(/[\s　]/g,'').trim();
-  function xuanTomorrowDateKey(date){
-    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
-    const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
-    return p.year+'-'+p.month+'-'+p.day;
-  }
-  function xuanTomorrowHour(date){
-    const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
-    return Number(p.hour);
-  }
-  function xuanTomorrowTargetDate(){
-    const p=xuanTomorrowDateKey(new Date()).split('-').map(Number);
-    return xuanTomorrowDateKey(new Date(Date.UTC(p[0],p[1]-1,p[2]+1,12)));
-  }
-  function xuanTomorrowValue(loc){
-    const target=xuanTomorrowTargetDate();
-    const tomorrow=loc.slots.map(slot=>{
-      const time=Date.parse(slot.time);
-      if(!Number.isFinite(time)||slot.temperature===null)return null;
-      const d=new Date(time);
-      if(xuanTomorrowDateKey(d)!==target)return null;
-      const hour=xuanTomorrowHour(d);
-      return {hour,value:slot.temperature};
-    }).filter(Boolean);
-    if(!tomorrow.length)return null;
-    const preferred=tomorrow.filter(x=>xuanTomorrowTempMode==='high'?(x.hour>=6&&x.hour<19):(x.hour<6||x.hour>=19));
-    const values=(preferred.length?preferred:tomorrow).map(x=>x.value);
-    return xuanTomorrowTempMode==='high'?Math.max(...values):Math.min(...values);
-  }
-  function xuanTomorrowColor(value){
-    if(value===null||!Number.isFinite(value))return '#eef2f6';
-    if(value<=10)return '#3155a6';
-    if(value<=14)return '#3b82c4';
-    if(value<=18)return '#55b7b1';
-    if(value<=22)return '#8bc66a';
-    if(value<=26)return '#f2d45c';
-    if(value<=30)return '#f49b45';
-    return '#d95a55';
-  }
-  function xuanTomorrowFeatureCounty(feature){
-    const p=feature?.properties||{},keys=Object.keys(p);
-    const k=keys.find(x=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|CITYNAME|CITY)$/i.test(x))||keys.find(x=>/county.*name|city.*name/i.test(x));
-    return String((k&&p[k])||p.county||p.COUNTYNAME||'').trim();
-  }
-  function xuanTomorrowFeaturePath(geometry,project){
-    if(!geometry)return '';
-    const rings=[];
-    const addRing=ring=>{
-      if(!Array.isArray(ring)||!ring.length)return;
-      rings.push(ring.map(coord=>{const p=project(coord);return (p[0].toFixed(1))+','+(p[1].toFixed(1));}).join(' L '));
-    };
-    if(geometry.type==='Polygon')geometry.coordinates.forEach(addRing);
-    else if(geometry.type==='MultiPolygon')geometry.coordinates.forEach(poly=>poly.forEach(addRing));
-    return rings.map(r=>'M '+r+' Z').join(' ');
-  }
-  async function renderTomorrowTempMap(){
-    const canvas=xuanTomorrowEl('xuan-tomorrow-map-canvas');
-    if(!canvas||!forecastLocations.length)return;
-    const target=xuanTomorrowTargetDate(),dateLabel=target.split('-').slice(1).map(Number).join('/');
-    const title=xuanTomorrowEl('xuan-tomorrow-map-date');
-    if(title)title.textContent='預報日期：'+dateLabel+'｜以鄉鎮官方逐時氣溫計算';
-    const values=new Map();
-    forecastLocations.forEach(loc=>{
-      const value=xuanTomorrowValue(loc);
-      if(value!==null)values.set(xuanTomorrowNorm(loc.county)+'|'+xuanTomorrowNorm(loc.name),{value,county:loc.county,town:loc.name});
-    });
-    try{
-      if(!xuanTomorrowGeoPromise)xuanTomorrowGeoPromise=fetch(XUAN_TOWNSHIP_GEO,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('行政區界線載入失敗');return r.json();});
-      const geo=await xuanTomorrowGeoPromise;
-      const features=(geo.features||[]).filter(f=>f?.geometry);
-      // 僅以台灣及離島的合理經緯度範圍計算地圖視窗，避免圖資中遠距離異常座標把全台縮成小點。
-      const TW_BOUNDS={minLon:117.2,maxLon:124.8,minLat:19.2,maxLat:27.8};
-      const coords=[];
-      const visit=c=>{
-        if(Array.isArray(c)&&typeof c[0]==='number'&&typeof c[1]==='number'){
-          if(c[0]>=TW_BOUNDS.minLon&&c[0]<=TW_BOUNDS.maxLon&&c[1]>=TW_BOUNDS.minLat&&c[1]<=TW_BOUNDS.maxLat)coords.push(c);
-        }else if(Array.isArray(c))c.forEach(visit);
-      };
-      features.forEach(f=>visit(f.geometry.coordinates));
-      if(!coords.length)throw Error('台灣行政區界線沒有有效座標');
-      const bounds=coords.reduce((b,c)=>({minX:Math.min(b.minX,c[0]),maxX:Math.max(b.maxX,c[0]),minY:Math.min(b.minY,c[1]),maxY:Math.max(b.maxY,c[1])}),{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity});
-      const {minX,maxX,minY,maxY}=bounds;
-      const W=900,H=900,pad=28,scale=Math.min((W-pad*2)/(maxX-minX),(H-pad*2)/(maxY-minY));
-      const ox=(W-(maxX-minX)*scale)/2,oy=(H-(maxY-minY)*scale)/2;
-      const project=c=>[ox+(c[0]-minX)*scale,H-(oy+(c[1]-minY)*scale)];
-      const paths=features.map(feature=>{
-        const town=xuanTownName(feature),county=xuanTomorrowFeatureCounty(feature);
-        const key=xuanTomorrowNorm(county)+'|'+xuanTomorrowNorm(town);
-        const match=values.get(key);
-        const fallback=[...values.entries()].find(([k,v])=>k.endsWith('|'+xuanTomorrowNorm(town))&&(!county||xuanTomorrowNorm(v.county)===xuanTomorrowNorm(county)));
-        const data=match||fallback?.[1]||null;
-        const value=data?.value??null;
-        const d=xuanTomorrowFeaturePath(feature.geometry,project);
-        if(!d)return '';
-        return '<path d="'+d+'" fill="'+xuanTomorrowColor(value)+'" data-town="'+esc(town)+'" data-county="'+esc(county)+'" data-value="'+(value===null?'':value)+'"><title>'+esc((county?county+'・':'')+town)+'：'+(value===null?'尚無明日預報資料':value.toFixed(1)+'°C')+'</title></path>';
-      }).join('');
-      const available=values.size;
-      canvas.innerHTML='<svg class="xuan-tomorrow-map-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="明日全台鄉鎮氣溫預報分布圖"><defs><clipPath id="xuanTomorrowTaiwanClip"><rect x="0" y="0" width="'+W+'" height="'+H+'"/></clipPath></defs><g clip-path="url(#xuanTomorrowTaiwanClip)">'+paths+'</g></svg>';
-      const info=xuanTomorrowEl('xuan-tomorrow-map-info');
-      if(info)info.textContent='目前有 '+available+' 個鄉鎮具備明日氣溫預報｜點選鄉鎮查看數值';
-      const source=xuanTomorrowEl('xuan-tomorrow-map-source');
-      if(source)source.textContent='資料來源：中央氣象署官方鄉鎮預報｜'+(forecastUpdatedAt||'發布時間未提供')+'｜色階為鄉鎮明日'+(xuanTomorrowTempMode==='high'?'白天最高':'夜間最低')+'預報氣溫';
-    }catch(error){
-      console.warn('明日氣溫分布圖載入失敗',error);
-      canvas.innerHTML='<div class="xuan-forecast-empty">明日氣溫分布圖載入失敗：'+esc(error?.message||'未知錯誤')+'</div>';
-    }
-  }
-  xuanTomorrowEl('xuan-tomorrow-map-modes')?.addEventListener('click',event=>{
-    const button=event.target.closest('[data-temp-mode]');
-    if(!button)return;
-    xuanTomorrowTempMode=button.dataset.tempMode==='low'?'low':'high';
-    xuanTomorrowEl('xuan-tomorrow-map-modes').querySelectorAll('button').forEach(b=>b.classList.toggle('is-active',b===button));
-    renderTomorrowTempMap();
-  });
-  xuanTomorrowEl('xuan-tomorrow-map-canvas')?.addEventListener('click',event=>{
-    const path=event.target.closest('path[data-town]');
-    if(!path)return;
-    const value=Number(path.dataset.value);
-    const hasValue=path.dataset.value!=='';
-    const info=xuanTomorrowEl('xuan-tomorrow-map-info');
-    if(info)info.textContent=(path.dataset.county?path.dataset.county+'・':'')+path.dataset.town+'｜'+(hasValue?value.toFixed(1)+'°C':'尚無明日預報資料');
-  });
   function renderForecastPicker(){
     const countyBox=el('xuan-forecast-county-buttons');
     const townBox=el('xuan-forecast-town-buttons');
@@ -3597,7 +3436,6 @@ startWeather();
       throw new Error('預報 JSON 已載入，但解析後沒有有效鄉鎮資料；請檢查 records.Locations、Location 與 weatherElement 欄位');
     }
     forecastUpdatedAt=raw.updatedAt || raw.records?.datasetDescription || '';
-    renderTomorrowTempMap();
     const counties=[...new Set(forecastLocations.map(loc=>loc.county))];
     const locationLabel=el('location-label')?.textContent || '';
     const locationParts=locationLabel.split('・').map(v=>v.trim());
