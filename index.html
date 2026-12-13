@@ -3640,7 +3640,7 @@ startWeather();
  const $=id=>document.getElementById(id);
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=value};
  const endpoint='https://ensemble-api.open-meteo.com/v1/ensemble';
- let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false;
+ let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false,requestSerial=0;
  const median=values=>{
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
   if(!sorted.length)return null;
@@ -3657,7 +3657,8 @@ startWeather();
    set('xuan-ecmwf-meta','資料來源：Open-Meteo ECMWF IFS 全球集合預報｜等待所在地 GPS 定位');
    return;
   }
-  if(loading||(!force&&Date.now()-lastLoaded<55*60*1000))return;
+  if((loading&&!force)||(!force&&Date.now()-lastLoaded<55*60*1000))return;
+  const requestId=++requestSerial;
   if(controller)controller.abort();
   controller=new AbortController();loading=true;
   set('xuan-ecmwf-meta','正在載入 ECMWF IFS 51 成員集合預報…');
@@ -3674,7 +3675,7 @@ startWeather();
    const memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key));
    if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
    const rows=times.map((time,index)=>{
-    const values=memberKeys.map(key=>Number(hourly[key]?.[index])).filter(Number.isFinite);
+    const values=memberKeys.map(key=>hourly[key]?.[index]).filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))).map(Number);
     return {time,ms:Date.parse(time),value:median(values),count:values.length};
    }).filter(row=>Number.isFinite(row.ms)&&Number.isFinite(row.value));
    if(!rows.length)throw new Error('目前沒有有效的集合氣溫預報');
@@ -3703,7 +3704,7 @@ startWeather();
    console.warn('[Xuan Weather] ECMWF 集合氣溫預報載入失敗',error);
    showEmpty('歐洲模式預報暫時無法載入：'+(error?.message||'請稍後重試'));
    set('xuan-ecmwf-meta','ECMWF IFS 集合預報暫時無法取得｜請稍後重新整理');
-  }finally{loading=false}
+  }finally{if(requestId===requestSerial)loading=false}
  }
  window.addEventListener('xuan-location-updated',event=>{
   location=event.detail||null;lastLoaded=0;load(true);
