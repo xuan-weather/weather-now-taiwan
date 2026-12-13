@@ -5263,10 +5263,11 @@ async function setTownshipForecastMode(mode){
  }
  updateMapMetricLegend();
  updateMapMetricControl();
+ const forecastName=mode==='today-high'?'今日最高溫預測':mode==='today-low'?'今日最低溫預測':mode==='high'?'明日最高溫':mode==='low'?'明日最低溫':'明日逐時氣溫';
  const status=document.getElementById('map-status');
- if(status)status.textContent=mode==='hourly'?'中央氣象署明日逐時氣溫預報｜'+townshipForecastValues.size+' 個鄉鎮有資料':'中央氣象署明日鄉鎮'+(mode==='high'?'最高':'最低')+'氣溫預報｜'+(townshipForecastValues.size)+' 個鄉鎮有資料';
+ if(status)status.textContent='中央氣象署'+forecastName+'｜'+townshipForecastValues.size+' 個鄉鎮有資料';
  const dataTime=document.getElementById('map-data-time');
- if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+(mode==='hourly'?'明日逐時氣溫':(mode==='high'?'明日最高溫':'明日最低溫'));
+ if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
 }
 async function refreshTownshipForecastLayer(force=false){
  if(!map||mapMetric!=='temperature-forecast')return false;
@@ -5322,8 +5323,8 @@ async function refreshTownshipForecastLayer(force=false){
    if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
    return true;
   }catch(error){
-   console.warn('[Xuan Weather] 明日鄉鎮氣溫預報載入失敗',error);
-   if(status)status.textContent='明日鄉鎮氣溫預報載入失敗：'+(error?.message||'未知錯誤');
+   console.warn('[Xuan Weather] 鄉鎮氣溫預報載入失敗',error);
+   if(status)status.textContent='鄉鎮氣溫預報載入失敗：'+(error?.message||'未知錯誤');
    return false;
   }finally{townshipForecastLoading=null}
  })();
