@@ -3237,7 +3237,7 @@ function renderLightningTimelineEvents(){
  const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
-  const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[28,28],iconAnchor:[14,14]})});
+  const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[38,38],iconAnchor:[19,19]})});
   const observed=new Date(item.time),timeText=observed.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
   marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');lightningLayer.addLayer(marker);
  });
@@ -7125,7 +7125,7 @@ body:not(.light-mode) .xuan-radar-info-close{background:#20394d;color:#dceaf2}
 .cwa-lightning-age-ticks{display:flex!important;justify-content:space-between;gap:4px;font-size:10px;margin-top:4px}
 .cwa-lightning-age-ticks span{display:inline-block!important;position:static!important;transform:none!important;white-space:nowrap!important}
 .xuan-lightning-marker-wrap{background:transparent!important;border:0!important}
-.xuan-lightning-marker{display:grid;place-items:center;width:22px;height:22px;background:transparent!important;border:0!important;font-family:Arial,sans-serif;font-weight:900;font-size:23px;line-height:1;text-shadow:0 1px 2px #fff,0 0 3px #fff}
+.xuan-lightning-marker{display:grid;place-items:center;width:30px;height:30px;background:transparent!important;border:0!important;font-family:Arial,sans-serif;font-weight:900;font-size:30px;line-height:1;text-shadow:0 1px 2px #fff,0 0 4px #fff}
 .xuan-lightning-marker.red{color:#cf2e20}.xuan-lightning-marker.yellow{color:#e6ce00}.xuan-lightning-marker.green{color:#21843a}.xuan-lightning-marker.blue{color:#1761ad}
 .xuan-lightning-marker.cloud{font-size:19px}
 .xuan-lightning-marker.ground{font-size:24px}
