@@ -3209,8 +3209,8 @@ function renderLightningTimelineEvents(){
  const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent='顯示 '+visible.length+' 筆事件';
 }
 function updateLightningTimelineControl(){
- if(!lightningTimelineControl)return;const now=Date.now(),start=now-lightningTimelineWindowMinutes*60000;
- if(lightningTimelineRange){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/60000))));}
+ if(!lightningTimelineControl)return;const now=Date.now(),end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
+ if(lightningTimelineRange){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
  const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
@@ -3220,17 +3220,17 @@ function updateLightningTimelineControl(){
 function stopLightningTimeline(){if(lightningTimelineTimer)clearInterval(lightningTimelineTimer);lightningTimelineTimer=null;lightningTimelinePlaying=false;updateLightningTimelineControl()}
 function toggleLightningTimelinePlayback(){
  if(lightningTimelinePlaying){stopLightningTimeline();return}lightningTimelinePlaying=true;updateLightningTimelineControl();
- lightningTimelineTimer=setInterval(()=>{lightningTimelineSelectedAt+=5*60000;if(lightningTimelineSelectedAt>=Date.now()){lightningTimelineSelectedAt=Date.now();stopLightningTimeline()}renderLightningTimelineEvents();updateLightningTimelineControl()},900);
+ lightningTimelineTimer=setInterval(()=>{lightningTimelineSelectedAt+=5*60000;const timelineEnd=Math.floor(Date.now()/300000)*300000;if(lightningTimelineSelectedAt>=timelineEnd){lightningTimelineSelectedAt=timelineEnd;stopLightningTimeline()}renderLightningTimelineEvents();updateLightningTimelineControl()},900);
 }
 function addLightningTimelineControl(){
  if(!map||lightningTimelineControl)return;const control=L.control({position:'bottomleft'});
  control.onAdd=function(){const root=L.DomUtil.create('div','lightning-timeline-control');
- root.innerHTML='<div class="lightning-timeline-top"><strong class="lightning-timeline-heading">閃電監測時間軸｜近 1 小時</strong><span class="lightning-timeline-status">等待資料…</span></div><div class="lightning-timeline-actions"><select class="lightning-timeline-window" aria-label="選擇閃電資料時間範圍"><option value="30">近 30 分鐘</option><option value="60" selected>近 1 小時</option><option value="180">近 3 小時</option><option value="1440">全部資料（近 24 小時）</option></select><button type="button" class="lightning-timeline-play">▶ 播放</button><button type="button" class="lightning-timeline-current">目前</button></div><input class="lightning-timeline-range" type="range" min="0" max="60" step="1" value="60" aria-label="閃電觀測時間軸"><div class="lightning-timeline-bottom"><span class="lightning-timeline-start">--:--</span><b class="lightning-timeline-selected">--:--</b><span>現在</span></div>';
+ root.innerHTML='<div class="lightning-timeline-top"><strong class="lightning-timeline-heading">閃電監測時間軸｜近 1 小時</strong><span class="lightning-timeline-status">等待資料…</span></div><div class="lightning-timeline-actions"><select class="lightning-timeline-window" aria-label="選擇閃電資料時間範圍"><option value="30">近 30 分鐘</option><option value="60" selected>近 1 小時</option><option value="180">近 3 小時</option><option value="1440">全部資料（近 24 小時）</option></select><button type="button" class="lightning-timeline-play">▶ 播放</button><button type="button" class="lightning-timeline-current">目前</button></div><input class="lightning-timeline-range" type="range" min="0" max="60" step="5" value="60" aria-label="每 5 分鐘閃電觀測時間軸"><div class="lightning-timeline-bottom"><span class="lightning-timeline-start">--:--</span><b class="lightning-timeline-selected">--:--</b><span>現在</span></div>';
  lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
- root.querySelector('.lightning-timeline-window').addEventListener('change',e=>{stopLightningTimeline();lightningTimelineWindowMinutes=Number(e.target.value)||60;lightningTimelineSelectedAt=Date.now();renderLightningTimelineEvents();updateLightningTimelineControl()});
+ root.querySelector('.lightning-timeline-window').addEventListener('change',e=>{stopLightningTimeline();lightningTimelineWindowMinutes=Number(e.target.value)||60;lightningTimelineSelectedAt=Math.floor(Date.now()/300000)*300000;renderLightningTimelineEvents();updateLightningTimelineControl()});
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
- root.querySelector('.lightning-timeline-current').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Date.now();renderLightningTimelineEvents();updateLightningTimelineControl()});
- lightningTimelineRange.addEventListener('input',e=>{stopLightningTimeline();lightningTimelineSelectedAt=Date.now()-lightningTimelineWindowMinutes*60000+Number(e.target.value)*60000;renderLightningTimelineEvents();updateLightningTimelineControl()});
+ root.querySelector('.lightning-timeline-current').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.floor(Date.now()/300000)*300000;renderLightningTimelineEvents();updateLightningTimelineControl()});
+ lightningTimelineRange.addEventListener('input',e=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.floor(Date.now()/300000)*300000-lightningTimelineWindowMinutes*60000+Number(e.target.value)*60000;renderLightningTimelineEvents();updateLightningTimelineControl()});
  L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);updateLightningTimelineControl();return root};control.addTo(map);
 }
 
