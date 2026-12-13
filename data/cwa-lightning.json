@@ -1,1 +1,1 @@
-{"source":"中央氣象署 O-A0039-001","productId":"O-A0039-001","windowMinutes":60,"updatedAt":"2026-12-13T23:03:46+08:00","eventCount":2,"placemarkCount":3,"events":[{"lat":24.632,"lon":122.315,"time":"2026-12-13T14:06:00Z","type":"Ground"},{"lat":24.666,"lon":122.252,"time":"2026-12-13T14:06:00Z","type":"Ground"}]}
+{"source":"中央氣象署 O-A0039-001","productId":"O-A0039-001","windowMinutes":60,"archiveWindowMinutes":1440,"updatedAt":"2026-12-13T23:15:33+08:00","eventCount":0,"archiveEventCount":0,"placemarkCount":0,"events":[],"archiveEvents":[]}
