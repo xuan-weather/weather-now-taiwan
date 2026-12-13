@@ -2869,7 +2869,7 @@ async function startAutomaticSync(){
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
-let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineTimer=null,lightningTimelinePlaying=false;
+let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 let satelliteCloudLayer=null,satelliteCloudPendingLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0,satelliteCloudCurrentTime=null;
 const XUAN_SATELLITE_MANIFEST_URL='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/latest.json';
@@ -3089,7 +3089,7 @@ async function refreshLightningOverlay(force=false){
  lightningLoading=(async()=>{
   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
-  const payload=await response.json(),rows=Array.isArray(payload?.events)?payload.events:[];
+  const payload=await response.json(),rows=Array.isArray(payload?.archiveEvents)?payload.archiveEvents:(Array.isArray(payload?.events)?payload.events:[]);
   const now=Date.now();
   const valid=rows.map(item=>{
    const lat=Number(item?.lat),lon=Number(item?.lon);
@@ -3098,15 +3098,15 @@ async function refreshLightningOverlay(force=false){
    if(!observed||Number.isNaN(observed.getTime()))return null;
    const ageMinutes=Math.max(0,(now-observed.getTime())/60000);
    // 官方 KMZ 時間常以整分鐘標記；容許 5 分鐘邊界誤差，避免整點附近有效事件被提前濾除。
-   if(ageMinutes>65)return null;
+   if(ageMinutes>24*60+5)return null;
    const ageBand=ageMinutes<=5?'red':ageMinutes<=10?'yellow':ageMinutes<=30?'green':'blue';
    return {lat,lon,time,type:String(item.type||''),ageBand,ageMinutes};
   }).filter(Boolean);
   lightningEvents=valid;
-  if(!lightningTimelineSelectedAt||lightningTimelineSelectedAt<Date.now()-65*60000)lightningTimelineSelectedAt=Date.now();
+  if(!lightningTimelineSelectedAt||lightningTimelineSelectedAt<Date.now()-lightningTimelineWindowMinutes*60000)lightningTimelineSelectedAt=Date.now();
   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 閃電監測｜過去 1 小時（含 5 分鐘時間精度緩衝）｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 閃電監測｜本站留存閃電資料（最長近 24 小時）｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
@@ -3130,7 +3130,7 @@ async function toggleLightningOverlay(){
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
  const cursor=Number(lightningTimelineSelectedAt)||Date.now();
- const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-65*60000});
+ const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-lightningTimelineWindowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
   const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[28,28],iconAnchor:[14,14]})});
@@ -3141,8 +3141,9 @@ function renderLightningTimelineEvents(){
  const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent='顯示 '+visible.length+' 筆事件';
 }
 function updateLightningTimelineControl(){
- if(!lightningTimelineControl)return;const now=Date.now(),start=now-65*60000;
- if(lightningTimelineRange)lightningTimelineRange.value=String(Math.max(0,Math.min(65,Math.round((lightningTimelineSelectedAt-start)/60000))));
+ if(!lightningTimelineControl)return;const now=Date.now(),start=now-lightningTimelineWindowMinutes*60000;
+ if(lightningTimelineRange){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/60000))));}
+ const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
  const b=lightningTimelineControl.querySelector('.lightning-timeline-start');if(b)b.textContent=fmt(start);
@@ -3156,11 +3157,12 @@ function toggleLightningTimelinePlayback(){
 function addLightningTimelineControl(){
  if(!map||lightningTimelineControl)return;const control=L.control({position:'bottomleft'});
  control.onAdd=function(){const root=L.DomUtil.create('div','lightning-timeline-control');
- root.innerHTML='<div class="lightning-timeline-top"><strong>閃電監測時間軸｜過去 1 小時</strong><span class="lightning-timeline-status">等待資料…</span></div><div class="lightning-timeline-actions"><button type="button" class="lightning-timeline-play">▶ 播放</button><button type="button" class="lightning-timeline-current">目前</button></div><input class="lightning-timeline-range" type="range" min="0" max="65" step="1" value="65" aria-label="閃電觀測時間軸"><div class="lightning-timeline-bottom"><span class="lightning-timeline-start">--:--</span><b class="lightning-timeline-selected">--:--</b><span>現在</span></div>';
+ root.innerHTML='<div class="lightning-timeline-top"><strong class="lightning-timeline-heading">閃電監測時間軸｜近 1 小時</strong><span class="lightning-timeline-status">等待資料…</span></div><div class="lightning-timeline-actions"><select class="lightning-timeline-window" aria-label="選擇閃電資料時間範圍"><option value="30">近 30 分鐘</option><option value="60" selected>近 1 小時</option><option value="180">近 3 小時</option><option value="1440">全部資料（近 24 小時）</option></select><button type="button" class="lightning-timeline-play">▶ 播放</button><button type="button" class="lightning-timeline-current">目前</button></div><input class="lightning-timeline-range" type="range" min="0" max="60" step="1" value="60" aria-label="閃電觀測時間軸"><div class="lightning-timeline-bottom"><span class="lightning-timeline-start">--:--</span><b class="lightning-timeline-selected">--:--</b><span>現在</span></div>';
  lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
+ root.querySelector('.lightning-timeline-window').addEventListener('change',e=>{stopLightningTimeline();lightningTimelineWindowMinutes=Number(e.target.value)||60;lightningTimelineSelectedAt=Date.now();renderLightningTimelineEvents();updateLightningTimelineControl()});
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
  root.querySelector('.lightning-timeline-current').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Date.now();renderLightningTimelineEvents();updateLightningTimelineControl()});
- lightningTimelineRange.addEventListener('input',e=>{stopLightningTimeline();lightningTimelineSelectedAt=Date.now()-65*60000+Number(e.target.value)*60000;renderLightningTimelineEvents();updateLightningTimelineControl()});
+ lightningTimelineRange.addEventListener('input',e=>{stopLightningTimeline();lightningTimelineSelectedAt=Date.now()-lightningTimelineWindowMinutes*60000+Number(e.target.value)*60000;renderLightningTimelineEvents();updateLightningTimelineControl()});
  L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);updateLightningTimelineControl();return root};control.addTo(map);
 }
 
