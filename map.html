@@ -5579,7 +5579,7 @@ function updateMapMetricLegend(){
  if(mapMetric==='temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
   temperatureLegendRoot.setAttribute('aria-label','明日鄉鎮氣溫預報色階，單位攝氏度');
-  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=townshipForecastMode==='high'?'明日最高溫（°C）':'明日最低溫（°C）';
+  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=townshipForecastMode==='hourly'?'氣溫（°C）':(townshipForecastMode==='high'?'明日最高溫（°C）':'明日最低溫（°C）');
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient();
   labels.classList.remove('rain-legend-labels');
