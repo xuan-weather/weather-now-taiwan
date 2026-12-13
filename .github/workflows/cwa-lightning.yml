@@ -60,7 +60,7 @@ jobs:
                   kml_names = [name for name in archive.namelist() if name.lower().endswith(".kml")]
                   if not kml_names:
                       raise SystemExit("CWA KMZ contains no KML document")
-                  kml_bytes = archive.read(kml_names[0])
+                  kml_bytes = b"".join(archive.read(name) for name in kml_names)
           else:
               kml_bytes = raw
 
