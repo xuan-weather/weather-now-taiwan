@@ -5785,6 +5785,21 @@ function showTemperatureOverviewIntro(){
  document.addEventListener('keydown',closeOnEscape);
 }
 
+function cwaAlertStartTimestamp(record){
+ for(const value of [record?.onset,record?.effective,record?.sent]){
+  const timestamp=Date.parse(value||'');
+  if(Number.isFinite(timestamp))return timestamp;
+ }
+ return NaN;
+}
+function cwaAlertIsActiveNow(record,now=Date.now()){
+ const start=cwaAlertStartTimestamp(record),end=Date.parse(record?.expires||'');
+ return (!Number.isFinite(start)||start<=now)&&(!Number.isFinite(end)||end>now);
+}
+function cwaAlertIsPendingNow(record,now=Date.now()){
+ const start=cwaAlertStartTimestamp(record),end=Date.parse(record?.expires||'');
+ return Number.isFinite(start)&&start>now&&(!Number.isFinite(end)||end>now);
+}
 function cwaAlertRemainingTime(value){
  const end=Date.parse(value||'');
  if(!Number.isFinite(end))return '未提供';
@@ -5807,16 +5822,9 @@ function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=townshipFeatureName(feature);
  const now=Date.now();
- const hasActiveAlert=records.some(record=>{
-  const start=Date.parse(record.onset||record.effective||record.sent||'');
-  const end=Date.parse(record.expires||'');
-  return (!Number.isFinite(start)||start<=now)&&(!Number.isFinite(end)||end>now);
- });
- const hasPendingAlert=records.some(record=>{
-  const start=Date.parse(record.onset||record.effective||record.sent||'');
-  const end=Date.parse(record.expires||'');
-  return Number.isFinite(start)&&start>now&&(!Number.isFinite(end)||end>now);
- }); const statusLabel=!records.length?'無有效警報':hasActiveAlert?'生效中':hasPendingAlert?'尚未生效':'已解除';
+ const hasActiveAlert=records.some(record=>cwaAlertIsActiveNow(record,now));
+ const hasPendingAlert=records.some(record=>cwaAlertIsPendingNow(record,now));
+ const statusLabel=!records.length?'無有效警報':hasActiveAlert?'生效中':hasPendingAlert?'尚未生效':'已解除';
  const statusClass=!records.length?' empty':hasActiveAlert?'':hasPendingAlert?' pending':' empty';
  const countyTownships=Array.from(affectedTowns.values()).filter(item=>{
   const itemCounty=normalizeAdminJoinName(featurePropertyByPattern(item.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
@@ -5858,14 +5866,8 @@ function cwaAlertCountySummaryPopup(feature,records,affectedTowns=new Map()){
   allAffected.add(name);townAlertCounts.set(name,(townAlertCounts.get(name)||0)+1);
  }));
  const overlapCount=Array.from(townAlertCounts.values()).filter(count=>count>1).length;
- const active=validRecords.some(record=>{
-  const start=Date.parse(record.onset||record.effective||record.sent||'');
-  return !Number.isFinite(start)||start<=now;
- });
- const pending=validRecords.some(record=>{
-  const start=Date.parse(record.onset||record.effective||record.sent||'');
-  return Number.isFinite(start)&&start>now;
- });
+ const active=validRecords.some(record=>cwaAlertIsActiveNow(record,now));
+ const pending=validRecords.some(record=>cwaAlertIsPendingNow(record,now));
  const status=active?'生效中':pending?'尚未生效':validRecords.length?'已解除':'無有效警報';
  const statusClass=active?'':pending?' pending':' empty';
  const cards=validRecords.map(record=>{
@@ -5930,8 +5932,10 @@ async function renderWeatherAlerts(){
   updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
+  // 所有尚未過期公告都保留給彈窗查詢；圖例只列出已到 onset/effective 的生效中特報。
+  const activeRecords=records.filter(record=>cwaAlertIsActiveNow(record));
   if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
-  cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
+  cwaAlertLegendRecords=activeRecords.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
   weatherAlertLayer.clearLayers();
   const affectedTowns=new Map(),affectedCounties=new Map(),unmatchedAreas=[];
@@ -6076,14 +6080,17 @@ async function renderWeatherAlerts(){
    });   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   if(!isCurrentAlertRender())return;
-  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.map(r=>r.kind)).size>=2);
+  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.filter(r=>cwaAlertIsActiveNow(r)).map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
    if(!isCurrentAlertRender())return;
-   const rainRecords=item.records.filter(r=>r.kind==='heavyRain'),wind=item.records.filter(r=>r.kind==='strongWind'),fogRecords=item.records.filter(r=>r.kind==='denseFog');
-   // 同一鄉鎮只要同時命中兩種以上不同特報，一律使用雙重警報橙色；資訊卡保留所有特報明細。
+   // 鄉鎮可保留未來生效公告供彈窗查看，但只有目前已生效的 CAP 才能參與地圖填色。
+   const activeTownRecords=item.records.filter(record=>cwaAlertIsActiveNow(record));
+   if(!activeTownRecords.length)return;
+   const rainRecords=activeTownRecords.filter(r=>r.kind==='heavyRain'),wind=activeTownRecords.filter(r=>r.kind==='strongWind'),fogRecords=activeTownRecords.filter(r=>r.kind==='denseFog');
+   // 同一鄉鎮只要同時命中兩種以上「目前生效」特報，一律使用雙重警報橙色。
    let fillColor=null;
-   const hasMultipleAlertKinds=new Set(item.records.map(r=>r.kind)).size>=2;
+   const hasMultipleAlertKinds=new Set(activeTownRecords.map(r=>r.kind)).size>=2;
    if(hasMultipleAlertKinds)fillColor='#F2A900';
    else if(fogRecords.length)fillColor='#AAEE5D';
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
