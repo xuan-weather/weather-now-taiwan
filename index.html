@@ -3419,13 +3419,19 @@ startWeather();
       if(!xuanTomorrowGeoPromise)xuanTomorrowGeoPromise=fetch(XUAN_TOWNSHIP_GEO,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('行政區界線載入失敗');return r.json();});
       const geo=await xuanTomorrowGeoPromise;
       const features=(geo.features||[]).filter(f=>f?.geometry);
+      // 僅以台灣及離島的合理經緯度範圍計算地圖視窗，避免圖資中遠距離異常座標把全台縮成小點。
+      const TW_BOUNDS={minLon:117.2,maxLon:124.8,minLat:19.2,maxLat:27.8};
       const coords=[];
-      const visit=c=>{if(Array.isArray(c)&&typeof c[0]==='number'&&typeof c[1]==='number')coords.push(c);else if(Array.isArray(c))c.forEach(visit);};
+      const visit=c=>{
+        if(Array.isArray(c)&&typeof c[0]==='number'&&typeof c[1]==='number'){
+          if(c[0]>=TW_BOUNDS.minLon&&c[0]<=TW_BOUNDS.maxLon&&c[1]>=TW_BOUNDS.minLat&&c[1]<=TW_BOUNDS.maxLat)coords.push(c);
+        }else if(Array.isArray(c))c.forEach(visit);
+      };
       features.forEach(f=>visit(f.geometry.coordinates));
-      if(!coords.length)throw Error('行政區界線沒有有效座標');
+      if(!coords.length)throw Error('台灣行政區界線沒有有效座標');
       const bounds=coords.reduce((b,c)=>({minX:Math.min(b.minX,c[0]),maxX:Math.max(b.maxX,c[0]),minY:Math.min(b.minY,c[1]),maxY:Math.max(b.maxY,c[1])}),{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity});
       const {minX,maxX,minY,maxY}=bounds;
-      const W=900,H=760,pad=22,scale=Math.min((W-pad*2)/(maxX-minX),(H-pad*2)/(maxY-minY));
+      const W=900,H=900,pad=28,scale=Math.min((W-pad*2)/(maxX-minX),(H-pad*2)/(maxY-minY));
       const ox=(W-(maxX-minX)*scale)/2,oy=(H-(maxY-minY)*scale)/2;
       const project=c=>[ox+(c[0]-minX)*scale,H-(oy+(c[1]-minY)*scale)];
       const paths=features.map(feature=>{
@@ -3440,7 +3446,7 @@ startWeather();
         return '<path d="'+d+'" fill="'+xuanTomorrowColor(value)+'" data-town="'+esc(town)+'" data-county="'+esc(county)+'" data-value="'+(value===null?'':value)+'"><title>'+esc((county?county+'・':'')+town)+'：'+(value===null?'尚無明日預報資料':value.toFixed(1)+'°C')+'</title></path>';
       }).join('');
       const available=values.size;
-      canvas.innerHTML='<svg class="xuan-tomorrow-map-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="明日全台鄉鎮氣溫預報分布圖">'+paths+'</svg>';
+      canvas.innerHTML='<svg class="xuan-tomorrow-map-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="明日全台鄉鎮氣溫預報分布圖"><defs><clipPath id="xuanTomorrowTaiwanClip"><rect x="0" y="0" width="'+W+'" height="'+H+'"/></clipPath></defs><g clip-path="url(#xuanTomorrowTaiwanClip)">'+paths+'</g></svg>';
       const info=xuanTomorrowEl('xuan-tomorrow-map-info');
       if(info)info.textContent='目前有 '+available+' 個鄉鎮具備明日氣溫預報｜點選鄉鎮查看數值';
       const source=xuanTomorrowEl('xuan-tomorrow-map-source');
