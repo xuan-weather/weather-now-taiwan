@@ -997,8 +997,7 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 .xuan-ecmwf-location-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:end;margin:0 0 16px}
 .xuan-ecmwf-location-tools label{display:grid;gap:6px;color:#718198;font-size:11px;font-weight:850}
 .xuan-ecmwf-location-tools select,.xuan-ecmwf-location-tools button{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #d9e4f1;border-radius:11px;background:#fff;color:#405873;font:inherit;font-size:12px;font-weight:750}
-.xuan-ecmwf-location-tools button{width:auto;background:#edf6ff;border-color:#cfe1f5;color:#1769a8;white-space:nowrap;cursor:pointer}
-.xuan-ecmwf-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 9px}
+.xuan-ecmwf-location-tools button{width:auto;background:#edf6ff;border-color:#cfe1f5;color:#1769a8;white-space:nowrap;cursor:pointer}.xuan-ecmwf-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 9px}
 .xuan-ecmwf-track-head b{color:#29435f;font-size:13px}
 .xuan-ecmwf-track-head span{color:#8291a5;font-size:10px}
 .xuan-ecmwf-chart-wrap{position:relative;width:100%;height:320px;min-height:250px;overflow:hidden}
@@ -1014,6 +1013,23 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 .xuan-ecmwf-chart-detail .xuan-ecmwf-deterministic-value{color:#e98228;font-weight:850}
 body:not(.light) .xuan-ecmwf-legend{color:#bdcde0}
 body:not(.light) .xuan-ecmwf-chart-detail .xuan-ecmwf-deterministic-value{color:#ffb66d}
+
+.xuan-ecmwf-member-picker{margin:10px 0 12px;border:1px solid #dfe8f2;border-radius:13px;background:#f8fbff;color:#405873;overflow:hidden}
+.xuan-ecmwf-member-picker summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;cursor:pointer;list-style:none;font-size:12px;font-weight:850;color:#315477}
+.xuan-ecmwf-member-picker summary::-webkit-details-marker{display:none}
+.xuan-ecmwf-member-picker summary:after{content:"展開／收合";font-size:10px;color:#8291a5;font-weight:700}
+.xuan-ecmwf-member-picker summary span{margin-left:auto;color:#8291a5;font-size:10px;font-weight:700}
+.xuan-ecmwf-member-tools{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;padding:0 12px 10px;color:#8291a5;font-size:10px}
+.xuan-ecmwf-member-tools>div{display:flex;gap:6px}
+.xuan-ecmwf-member-tools button{padding:6px 9px;border:1px solid #d5e2f0;border-radius:8px;background:#fff;color:#426384;font-size:10px;font-weight:800;cursor:pointer}
+.xuan-ecmwf-member-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 12px 12px;max-height:220px;overflow:auto}
+.xuan-ecmwf-member-option{display:flex;align-items:center;gap:6px;min-width:0;padding:7px 8px;border:1px solid #e1eaf4;border-radius:8px;background:#fff;color:#526b84;font-size:10px;cursor:pointer}
+.xuan-ecmwf-member-option input{width:14px;height:14px;margin:0;accent-color:#2c83c3}
+.xuan-ecmwf-member-empty{grid-column:1/-1;padding:12px;text-align:center;color:#8291a5;font-size:11px}
+body:not(.light) .xuan-ecmwf-member-picker{background:#172b44;border-color:#2b4360;color:#dce9f8}
+body:not(.light) .xuan-ecmwf-member-picker summary{color:#dce9f8}
+body:not(.light) .xuan-ecmwf-member-option,body:not(.light) .xuan-ecmwf-member-tools button{background:#203954;border-color:#38516e;color:#dce9f8}
+@media(max-width:600px){.xuan-ecmwf-member-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 9px 10px}.xuan-ecmwf-member-option{padding:7px 5px;font-size:9px}.xuan-ecmwf-member-picker summary{padding:10px;font-size:11px}.xuan-ecmwf-member-picker summary span{font-size:9px}}
 .xuan-ecmwf-time-slider{display:block;width:100%;margin:8px 0 2px;accent-color:#287bb9;cursor:pointer}
 .xuan-ecmwf-axis-note{display:flex;justify-content:space-between;color:#8291a5;font-size:10px}
 .xuan-ecmwf-meta{margin:10px 0 0;color:#8291a5;font-size:10px;line-height:1.7;overflow-wrap:anywhere}
@@ -1291,6 +1307,14 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
       </div>
       <div class="xuan-ecmwf-track-head"><b>未來 15 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・可拖曳查看（後段依模式資料頻率呈現）</span></div>
       <div class="xuan-ecmwf-legend" aria-label="曲線圖圖例"><span><i class="xuan-ecmwf-legend-blue"></i>集合中位數（51 成員）</span><span><i class="xuan-ecmwf-legend-orange"></i>決定性預報（IFS HRES 9 km）</span></div>
+      <details class="xuan-ecmwf-member-picker" id="xuan-ecmwf-member-picker">
+        <summary>🧬 選擇要顯示的系集成員 <span id="xuan-ecmwf-member-selected-count">目前未選取個別成員</span></summary>
+        <div class="xuan-ecmwf-member-tools">
+          <span>勾選成員後，會將該成員的氣溫曲線疊加在中位數圖上</span>
+          <div><button type="button" id="xuan-ecmwf-member-all">全選 51 個</button><button type="button" id="xuan-ecmwf-member-none">清除選取</button></div>
+        </div>
+        <div class="xuan-ecmwf-member-list" id="xuan-ecmwf-member-list"><div class="xuan-ecmwf-member-empty">等待系集成員資料載入</div></div>
+      </details>
       <div class="xuan-ecmwf-chart-wrap" id="xuan-ecmwf-chart-wrap">
         <svg id="xuan-ecmwf-chart" viewBox="0 0 960 330" role="img" aria-label="未來七天 ECMWF 集合氣溫中位數曲線圖"><text x="480" y="165" text-anchor="middle" fill="#8291a5">等待預報資料</text></svg>
       </div>
@@ -1997,8 +2021,7 @@ function getWindSpeedGradient() {
   const stops = [];
   let lower = 0;
   XUAN_WIND_COLOR_LEVELS.forEach((color, i) => {
-    const upper = i < XUAN_WIND_COLOR_UPPER.length ? XUAN_WIND_COLOR_UPPER[i] : max;
-    const from = (lower / max * 100).toFixed(3);
+    const upper = i < XUAN_WIND_COLOR_UPPER.length ? XUAN_WIND_COLOR_UPPER[i] : max;    const from = (lower / max * 100).toFixed(3);
     const to = (upper / max * 100).toFixed(3);
     stops.push(color + ' ' + from + '%', color + ' ' + to + '%');
     lower = upper;
@@ -2997,7 +3020,6 @@ startWeather();
       }
     });
   }
-
   // 首頁顯示所在地天氣；即時頁獨立顯示測站專業監測卡片。
   const observationGrid = document.querySelector('#page-observation #live-weather');
   if (observationGrid) observationGrid.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
@@ -3672,7 +3694,7 @@ startWeather();
  const deterministicEndpoint='https://api.open-meteo.com/v1/ecmwf';
  const forecastUrl='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
  let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false,requestSerial=0;
- let forecastPlaces=[],manualChoice=false,rows=[],selectedIndex=0,deterministicByTime=new Map();
+ let forecastPlaces=[],manualChoice=false,rows=[],selectedIndex=0,deterministicByTime=new Map(),memberKeys=[],selectedMemberKeys=new Set();
  const median=values=>{
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
   if(!sorted.length)return null;
@@ -3750,11 +3772,29 @@ startWeather();
    set('xuan-ecmwf-meta','縣市鄉鎮座標清單暫時無法載入｜可稍後重新整理');
   }
  }
+
+ function renderMemberOptions(){
+  const list=$('xuan-ecmwf-member-list');
+  if(!list)return;
+  const valid=new Set(memberKeys);
+  selectedMemberKeys=new Set([...selectedMemberKeys].filter(key=>valid.has(key)));
+  if(!memberKeys.length){list.innerHTML='<div class="xuan-ecmwf-member-empty">目前沒有取得系集成員清單</div>';updateMemberCount();return;}
+  list.innerHTML=memberKeys.map(key=>{
+   const number=key.match(/member(\\d+)/i)?.[1]||'';
+   const checked=selectedMemberKeys.has(key)?' checked':'';
+   return '<label class="xuan-ecmwf-member-option"><input type="checkbox" data-ecmwf-member="'+esc(key)+'"'+checked+'><span>成員 '+number+'</span></label>';
+  }).join('');
+  updateMemberCount();
+ }
+ function updateMemberCount(){
+  const node=$('xuan-ecmwf-member-selected-count');
+  if(node)node.textContent=selectedMemberKeys.size?'已選取 '+selectedMemberKeys.size+' / '+memberKeys.length+' 個成員':'目前未選取個別成員';
+ }
  function renderChart(){
   const svg=$('xuan-ecmwf-chart'),slider=$('xuan-ecmwf-time-slider');
   if(!svg||!rows.length)return;
   const W=960,H=330,L=62,R=22,T=20,B=48,plotW=W-L-R,plotH=H-T-B;
-  const values=rows.flatMap(r=>[r.value,r.deterministicValue].filter(Number.isFinite)),min=Math.floor(Math.min(...values)-1),max=Math.ceil(Math.max(...values)+1);
+  const values=rows.flatMap(r=>[r.value,r.deterministicValue,...[...selectedMemberKeys].map(key=>r.memberValues?.[key])].filter(Number.isFinite)),min=Math.floor(Math.min(...values)-1),max=Math.ceil(Math.max(...values)+1);
   const span=Math.max(2,max-min),x=i=>L+(i/(rows.length-1||1))*plotW,y=v=>T+(max-v)/span*plotH;
   const ticks=5,grid=[];
   for(let i=0;i<=ticks;i++){
@@ -3766,6 +3806,10 @@ startWeather();
   const path=points.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
   const deterministicPoints=rows.map((r,i)=>({x:x(i),value:r.deterministicValue})).filter(p=>Number.isFinite(p.value)).map(p=>({x:p.x,y:y(p.value)}));
   const deterministicPath=deterministicPoints.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  const memberPaths=[...selectedMemberKeys].map(key=>{
+   const pts=rows.map((r,i)=>({x:x(i),value:r.memberValues?.[key]})).filter(p=>Number.isFinite(p.value)).map(p=>({x:p.x,y:y(p.value)}));
+   return pts.length>1?'<path d="'+pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ')+'" fill="none" stroke="#7893ad" stroke-width="1.35" stroke-opacity=".58" stroke-linecap="round" stroke-linejoin="round"/>':'';
+  }).join('');
   const area=path+' L '+points[points.length-1].x.toFixed(1)+' '+(H-B)+' L '+points[0].x.toFixed(1)+' '+(H-B)+' Z';
   const labels=[];
   const step=Math.max(1,Math.ceil(rows.length/7));
@@ -3778,7 +3822,7 @@ startWeather();
   });
   const index=Math.max(0,Math.min(rows.length-1,selectedIndex)),p=points[index];
   const dots=points.map((q,i)=>'<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="'+(i===index?8:2.2)+'" fill="'+(i===index?'#1769a8':'#69a9d8')+'" opacity="'+(i===index?'1':'.65')+'"/>').join('');
-  svg.innerHTML='<defs><linearGradient id="xuanEcmwfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3d91ce" stop-opacity=".25"/><stop offset="100%" stop-color="#3d91ce" stop-opacity=".015"/></linearGradient></defs>'+grid.join('')+'<path d="'+area+'" fill="url(#xuanEcmwfFill)"/><path d="'+path+'" fill="none" stroke="#2c83c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+(deterministicPath?'<path d="'+deterministicPath+'" fill="none" stroke="#f28a2e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':'')+dots+'<line x1="'+p.x.toFixed(1)+'" y1="'+T+'" x2="'+p.x.toFixed(1)+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-dasharray="5 5" opacity=".55"/>'+(Number.isFinite(rows[index].deterministicValue)?'<circle cx="'+p.x.toFixed(1)+'" cy="'+y(rows[index].deterministicValue).toFixed(1)+'" r="6" fill="#f28a2e" stroke="#fff" stroke-width="2"/>':'')+labels.join('');
+  svg.innerHTML='<defs><linearGradient id="xuanEcmwfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3d91ce" stop-opacity=".25"/><stop offset="100%" stop-color="#3d91ce" stop-opacity=".015"/></linearGradient></defs>'+grid.join('')+memberPaths+'<path d="'+area+'" fill="url(#xuanEcmwfFill)"/><path d="'+path+'" fill="none" stroke="#2c83c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+(deterministicPath?'<path d="'+deterministicPath+'" fill="none" stroke="#f28a2e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':'')+dots+'<line x1="'+p.x.toFixed(1)+'" y1="'+T+'" x2="'+p.x.toFixed(1)+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-dasharray="5 5" opacity=".55"/>'+(Number.isFinite(rows[index].deterministicValue)?'<circle cx="'+p.x.toFixed(1)+'" cy="'+y(rows[index].deterministicValue).toFixed(1)+'" r="6" fill="#f28a2e" stroke="#fff" stroke-width="2"/>':'')+labels.join('');
   if(slider){slider.max=String(rows.length-1);slider.value=String(index);}
   set('xuan-ecmwf-chart-value',rows[index].value.toFixed(1)+'°C');
   set('xuan-ecmwf-chart-deterministic','決定性預報 '+(Number.isFinite(rows[index].deterministicValue)?rows[index].deterministicValue.toFixed(1)+'°C':'尚無資料'));
@@ -3816,12 +3860,14 @@ startWeather();
     const dPayload=await deterministicResponse.json(),dHourly=dPayload.hourly||{},dTimes=dHourly.time||[],dValues=dHourly.temperature_2m||[];
     deterministicByTime=new Map(dTimes.map((time,index)=>[Date.parse(time),Number.isFinite(Number(dValues[index]))?Number(dValues[index]):null]));
    }else{deterministicByTime=new Map();console.warn('[Xuan Weather] ECMWF 決定性預報暫時無法取得',deterministicResponse.status);}
-   const memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key));
+   memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key)).sort((a,b)=>Number(a.match(/member(\d+)/i)?.[1])-Number(b.match(/member(\d+)/i)?.[1]));
+   renderMemberOptions();
    if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
    rows=times.map((time,index)=>{
     const values=memberKeys.map(key=>hourly[key]?.[index]).filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))).map(Number);
     const ms=Date.parse(time);
-    return {time,ms,value:median(values),count:values.length,deterministicValue:deterministicByTime.get(ms)??null};
+    const memberValues=Object.fromEntries(memberKeys.map(key=>{const raw=hourly[key]?.[index];return [key,raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))?Number(raw):null];}));
+    return {time,ms,value:median(values),count:values.length,memberValues,deterministicValue:deterministicByTime.get(ms)??null};
    }).filter(row=>Number.isFinite(row.ms)&&Number.isFinite(row.value));
    if(!rows.length)throw new Error('目前沒有有效的集合氣溫預報');
    const now=Date.now(),future=rows.filter(row=>row.ms>=now-30*60*1000);
@@ -3856,6 +3902,19 @@ startWeather();
   else set('xuan-ecmwf-meta','尚未取得 GPS 定位，請先按首頁重新定位');
  });
  $('xuan-ecmwf-time-slider')?.addEventListener('input',event=>{selectedIndex=Number(event.target.value)||0;renderChart()});
+ $('xuan-ecmwf-member-list')?.addEventListener('change',event=>{
+  const input=event.target.closest('input[data-ecmwf-member]');
+  if(!input)return;
+  if(input.checked)selectedMemberKeys.add(input.dataset.ecmwfMember);
+  else selectedMemberKeys.delete(input.dataset.ecmwfMember);
+  updateMemberCount();renderChart();
+ });
+ $('xuan-ecmwf-member-all')?.addEventListener('click',()=>{
+  selectedMemberKeys=new Set(memberKeys);renderMemberOptions();renderChart();
+ });
+ $('xuan-ecmwf-member-none')?.addEventListener('click',()=>{
+  selectedMemberKeys.clear();renderMemberOptions();renderChart();
+ });
  window.addEventListener('xuan-location-updated',event=>{
   if(manualChoice)return;
   location=event.detail||null;lastLoaded=0;load(true);
