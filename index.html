@@ -985,6 +985,44 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
   }
 </style>
 
+
+<style id="xuan-ecmwf-median-forecast-styles">
+.xuan-ecmwf-summary{display:grid;grid-template-columns:1.25fr repeat(3,minmax(0,1fr));gap:9px;margin-bottom:17px}
+.xuan-ecmwf-stat{min-width:0;padding:13px;border:1px solid #e2eaf4;border-radius:15px;background:#f8fbff}
+.xuan-ecmwf-stat small{display:block;color:#8291a5;font-size:10px;font-weight:800;line-height:1.5}
+.xuan-ecmwf-stat strong{display:block;margin-top:6px;color:#1b3556;font-size:clamp(20px,2.5vw,27px);font-weight:950;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xuan-ecmwf-stat span{display:block;margin-top:4px;color:#8291a5;font-size:10px;line-height:1.5}
+.xuan-ecmwf-stat-primary{background:linear-gradient(145deg,#eef6ff,#f7fbff);border-color:#cfe1f5}
+.xuan-ecmwf-stat-primary strong{color:#1769a8;font-size:clamp(25px,3vw,34px)}
+.xuan-ecmwf-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 9px}
+.xuan-ecmwf-track-head b{color:#29435f;font-size:13px}
+.xuan-ecmwf-track-head span{color:#8291a5;font-size:10px}
+.xuan-ecmwf-track{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.xuan-ecmwf-item{flex:0 0 100px;min-width:100px;padding:11px 8px;border:1px solid #e1eaf4;border-radius:14px;background:linear-gradient(180deg,#fff,#f5f9ff);text-align:center;scroll-snap-align:start}
+.xuan-ecmwf-item time{display:block;color:#718198;font-size:10px;font-weight:850;line-height:1.5}
+.xuan-ecmwf-item strong{display:block;margin:9px 0 4px;color:#1b3556;font-size:22px;font-weight:950;font-variant-numeric:tabular-nums}
+.xuan-ecmwf-item small{display:block;color:#8291a5;font-size:9px}
+.xuan-ecmwf-item.is-next{border-color:#78b8e9;background:linear-gradient(180deg,#edf7ff,#f7fbff);box-shadow:0 4px 13px rgba(40,116,177,.1)}
+.xuan-ecmwf-item.is-next strong{color:#1769a8}
+.xuan-ecmwf-meta{margin:4px 0 0;color:#8291a5;font-size:10px;line-height:1.7;overflow-wrap:anywhere}
+body:not(.light) .xuan-ecmwf-stat{background:#172b44;border-color:#2b4360}
+body:not(.light) .xuan-ecmwf-stat strong,body:not(.light) .xuan-ecmwf-track-head b,body:not(.light) .xuan-ecmwf-item strong{color:#e7f0fb}
+body:not(.light) .xuan-ecmwf-stat-primary{background:linear-gradient(145deg,#193957,#172b44);border-color:#315b7c}
+body:not(.light) .xuan-ecmwf-stat-primary strong,body:not(.light) .xuan-ecmwf-item.is-next strong{color:#8fd0ff}
+body:not(.light) .xuan-ecmwf-item{background:linear-gradient(180deg,#1b314b,#172b44);border-color:#2b4360}
+body:not(.light) .xuan-ecmwf-item.is-next{background:linear-gradient(180deg,#1b3b58,#172b44);border-color:#4385b8}
+@media(max-width:900px){.xuan-ecmwf-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .xuan-ecmwf-summary{gap:7px;margin-bottom:13px}
+ .xuan-ecmwf-stat{padding:10px;border-radius:13px}
+ .xuan-ecmwf-stat small{font-size:9px}
+ .xuan-ecmwf-stat strong{font-size:21px}
+ .xuan-ecmwf-stat-primary strong{font-size:27px}
+ .xuan-ecmwf-track-head{align-items:flex-start;flex-direction:column;gap:3px}
+ .xuan-ecmwf-item{flex-basis:88px;min-width:88px;padding:10px 7px}
+ .xuan-ecmwf-item strong{font-size:20px}
+}
+</style>
 </head>
 
 <body>
@@ -1211,6 +1249,26 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
       <p class="xuan-hourly-summary" id="xuan-hourly-summary">定位完成後顯示所在地逐時預報</p>
       <div id="xuan-hourly-track" class="xuan-hourly-track"><div class="xuan-local-empty">等待所在地與官方預報資料</div></div>
       <div class="xuan-local-source" id="xuan-hourly-source">資料來源：中央氣象署官方鄉鎮預報</div>
+    </div>
+  </section>
+
+
+  <!-- ECMWF 歐洲模式集合預報：以 51 個成員逐時氣溫中位數呈現 -->
+  <section class="xuan-feature-section" id="xuan-ecmwf-median-forecast" aria-label="ECMWF 歐洲模式氣溫數值預報中位數">
+    <div class="xuan-feature-heading">
+      <div><span class="xuan-kicker">ECMWF IFS ENSEMBLE FORECAST</span><h2>🌡️ 歐洲模式氣溫數值預報</h2><p>ECMWF IFS 全球集合預報｜每個時段以 51 個成員計算氣溫中位數（Median）</p></div>
+      <span class="xuan-live-pill"><i></i> 集合中位數</span>
+    </div>
+    <div class="xuan-feature-panel">
+      <div class="xuan-ecmwf-summary">
+        <article class="xuan-ecmwf-stat xuan-ecmwf-stat-primary"><small>下一個預報時段・氣溫中位數</small><strong id="xuan-ecmwf-now">--.-°C</strong><span id="xuan-ecmwf-now-time">等待所在地定位</span></article>
+        <article class="xuan-ecmwf-stat"><small>未來 24 小時最高中位數</small><strong id="xuan-ecmwf-high">--.-°C</strong><span id="xuan-ecmwf-high-time">--</span></article>
+        <article class="xuan-ecmwf-stat"><small>未來 24 小時最低中位數</small><strong id="xuan-ecmwf-low">--.-°C</strong><span id="xuan-ecmwf-low-time">--</span></article>
+        <article class="xuan-ecmwf-stat"><small>有效集合成員</small><strong id="xuan-ecmwf-members">-- / 51</strong><span>ECMWF IFS Ensemble</span></article>
+      </div>
+      <div class="xuan-ecmwf-track-head"><b>未來 7 天逐時段氣溫中位數</b><span>依預報時間排序・可左右滑動</span></div>
+      <div class="xuan-ecmwf-track" id="xuan-ecmwf-track"><div class="xuan-forecast-empty">請先取得 GPS 定位，以載入所在地歐洲模式預報</div></div>
+      <p class="xuan-ecmwf-meta" id="xuan-ecmwf-meta">資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜等待所在地座標</p>
     </div>
   </section>
 
@@ -3573,6 +3631,85 @@ startWeather();
   window.addEventListener('xuan-location-updated',event=>loadSun(event.detail));
   const d=$('xuan-local-date');if(d)d.textContent=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'});
   setBoth('xuan-sun-date',d?.textContent||'今日');
+})();
+</script>
+
+<script id="xuan-ecmwf-median-forecast-script">
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const set=(id,value)=>{const node=$(id);if(node)node.textContent=value};
+ const endpoint='https://ensemble-api.open-meteo.com/v1/ensemble';
+ let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false;
+ const median=values=>{
+  const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sorted.length)return null;
+  const mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+ };
+ const timeLabel=value=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
+ const clockLabel=value=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
+ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const showEmpty=message=>{const node=$('xuan-ecmwf-track');if(node)node.innerHTML='<div class="xuan-forecast-empty">'+esc(message)+'</div>'};
+ async function load(force=false){
+  if(!location||!Number.isFinite(Number(location.lat))||!Number.isFinite(Number(location.lon))){
+   showEmpty('請先按首頁「重新定位」，取得 GPS 座標後載入歐洲模式預報');
+   set('xuan-ecmwf-meta','資料來源：Open-Meteo ECMWF IFS 全球集合預報｜等待所在地 GPS 定位');
+   return;
+  }
+  if(loading||(!force&&Date.now()-lastLoaded<55*60*1000))return;
+  if(controller)controller.abort();
+  controller=new AbortController();loading=true;
+  set('xuan-ecmwf-meta','正在載入 ECMWF IFS 51 成員集合預報…');
+  try{
+   const params=new URLSearchParams({
+    latitude:String(Number(location.lat)),longitude:String(Number(location.lon)),
+    models:'ecmwf_ifs025_ensemble',hourly:'temperature_2m',
+    forecast_days:'7',temperature_unit:'celsius',timezone:'Asia/Taipei'
+   });
+   const response=await fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'no-store'});
+   if(!response.ok)throw new Error('API HTTP '+response.status);
+   const payload=await response.json(),hourly=payload.hourly||{};
+   const times=hourly.time||[];
+   const memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key));
+   if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
+   const rows=times.map((time,index)=>{
+    const values=memberKeys.map(key=>Number(hourly[key]?.[index])).filter(Number.isFinite);
+    return {time,ms:Date.parse(time),value:median(values),count:values.length};
+   }).filter(row=>Number.isFinite(row.ms)&&Number.isFinite(row.value));
+   if(!rows.length)throw new Error('目前沒有有效的集合氣溫預報');
+   const now=Date.now(),future=rows.filter(row=>row.ms>=now-30*60*1000);
+   const upcoming=future[0]||rows[rows.length-1],next24=future.filter(row=>row.ms<=now+24*60*60*1000);
+   const high=next24.reduce((best,row)=>!best||row.value>best.value?row:best,null);
+   const low=next24.reduce((best,row)=>!best||row.value<best.value?row:best,null);
+   set('xuan-ecmwf-now',upcoming.value.toFixed(1)+'°C');
+   set('xuan-ecmwf-now-time',timeLabel(upcoming.time));
+   set('xuan-ecmwf-high',high?high.value.toFixed(1)+'°C':'--.-°C');
+   set('xuan-ecmwf-high-time',high?timeLabel(high.time):'--');
+   set('xuan-ecmwf-low',low?low.value.toFixed(1)+'°C':'--.-°C');
+   set('xuan-ecmwf-low-time',low?timeLabel(low.time):'--');
+   set('xuan-ecmwf-members',Math.min(...rows.map(row=>row.count))+' / 51');
+   const track=$('xuan-ecmwf-track');
+   if(track)track.innerHTML=rows.map((row,index)=>{
+    const next=index===rows.indexOf(upcoming);
+    return '<article class="xuan-ecmwf-item'+(next?' is-next':'')+'"><time>'+esc(timeLabel(row.time))+'</time><strong>'+row.value.toFixed(1)+'°C</strong><small>中位數 · '+row.count+' 成員</small></article>';
+   }).join('');
+   const place=[location.county,location.town].filter(Boolean).join('・')||'GPS 所在地';
+   const fetchedAt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+   set('xuan-ecmwf-meta','預報位置：'+place+'｜資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜每時段以實際回傳成員計算中位數｜頁面讀取時間 '+fetchedAt);
+   lastLoaded=Date.now();
+  }catch(error){
+   if(error?.name==='AbortError')return;
+   console.warn('[Xuan Weather] ECMWF 集合氣溫預報載入失敗',error);
+   showEmpty('歐洲模式預報暫時無法載入：'+(error?.message||'請稍後重試'));
+   set('xuan-ecmwf-meta','ECMWF IFS 集合預報暫時無法取得｜請稍後重新整理');
+  }finally{loading=false}
+ }
+ window.addEventListener('xuan-location-updated',event=>{
+  location=event.detail||null;lastLoaded=0;load(true);
+ });
+ if(location)load(true);
+ window.addEventListener('online',()=>load(true));
 })();
 </script>
 </body>
