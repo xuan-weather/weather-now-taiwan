@@ -3089,7 +3089,24 @@ async function refreshLightningOverlay(force=false){
  lightningLoading=(async()=>{
   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
-  const payload=await response.json(),rows=Array.isArray(payload?.archiveEvents)?payload.archiveEvents:(Array.isArray(payload?.events)?payload.events:[]);
+  const payload=await response.json();
+  let rows=Array.isArray(payload?.archiveEvents)?payload.archiveEvents:(Array.isArray(payload?.events)?payload.events:[]);
+  let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ';
+  if(!rows.length){
+   try{
+    const mirrorResponse=await fetch('https://api.core-tnn1.exptech.dev/api/v5/meteor/lightning?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+    if(mirrorResponse.ok){
+     const mirror=await mirrorResponse.json(),times=mirror?.t||[],lats=mirror?.lat||[],lons=mirror?.lon||[],types=mirror?.type||[];
+     const mirrorRows=[];
+     for(let i=0;i<Math.min(times.length,lats.length,lons.length,types.length);i++){
+      const eventTime=new Date(Number(times[i])*1000);
+      if(Number.isNaN(eventTime.getTime()))continue;
+      mirrorRows.push({lat:Number(lats[i]),lon:Number(lons[i]),time:eventTime.toISOString(),type:Number(types[i])===1?'Ground':'Cloud'});
+     }
+     if(mirrorRows.length){rows=mirrorRows;lightningSourceLabel='中央氣象署資料｜ExpTech 鏡像備援（非官方直連）';}
+    }
+   }catch(mirrorError){console.warn('[Xuan Weather] 閃電鏡像備援載入失敗',mirrorError)}
+  }
   const now=Date.now();
   const valid=rows.map(item=>{
    const lat=Number(item?.lat),lon=Number(item?.lon);
@@ -3106,7 +3123,7 @@ async function refreshLightningOverlay(force=false){
   if(!lightningTimelineSelectedAt||lightningTimelineSelectedAt<Date.now()-lightningTimelineWindowMinutes*60000)lightningTimelineSelectedAt=Date.now();
   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 閃電監測｜本站留存閃電資料（最長近 24 小時）｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
+  if(dataTime)dataTime.textContent='資料來源：'+lightningSourceLabel+'｜本站留存閃電資料（最長近 24 小時）｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
