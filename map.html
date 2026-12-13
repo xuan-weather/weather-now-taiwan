@@ -5798,6 +5798,12 @@ function cwaAlertIsPending(record,now=Date.now()){
  const start=cwaAlertStartTimestamp(record),end=Date.parse(record?.expires||'');
  return Number.isFinite(start)&&start>now&&(!Number.isFinite(end)||end>now);
 }
+// 官方 CAP 公告發布後即顯示公告範圍；只有到期／解除才停止顯示。
+// 此函式刻意不檢查 onset，讓「尚未生效」的官方公告仍可在地圖預先著色。
+function cwaAlertIsPublished(record,now=Date.now()){
+ const end=Date.parse(record?.expires||'');
+ return !Number.isFinite(end)||end>now;
+}
 function cwaAlertRemainingTime(value){
  const end=Date.parse(value||'');
  if(!Number.isFinite(end))return '未提供';
@@ -5930,7 +5936,7 @@ async function renderWeatherAlerts(){
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
   const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
   if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
-  cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
+  cwaAlertLegendRecords=records.filter(record=>cwaAlertIsPublished(record));updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
   weatherAlertLayer.clearLayers();
   const affectedTowns=new Map(),affectedCounties=new Map(),unmatchedAreas=[];
@@ -6075,17 +6081,18 @@ async function renderWeatherAlerts(){
    });   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
   }
   if(!isCurrentAlertRender())return;
-  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.map(r=>r.kind)).size>=2);
+  cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.filter(r=>cwaAlertIsPublished(r)).map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
    if(!isCurrentAlertRender())return;
-   // CAP 可能提前發布：未到 onset/effective 的公告保留資訊，但不可提前填色。
-   const activeRecords=item.records.filter(record=>cwaAlertIsActive(record));
-   if(!activeRecords.length)return;
-   const rainRecords=activeRecords.filter(r=>r.kind==='heavyRain'),wind=activeRecords.filter(r=>r.kind==='strongWind'),fogRecords=activeRecords.filter(r=>r.kind==='denseFog');
+   // 依氣象署官方地圖呈現：CAP 一經發布就顯示受影響鄉鎮填色，
+   // 「尚未生效／生效中」只影響資訊卡狀態，不阻擋公告範圍預先著色。
+   const publishedRecords=item.records.filter(record=>cwaAlertIsPublished(record));
+   if(!publishedRecords.length)return;
+   const rainRecords=publishedRecords.filter(r=>r.kind==='heavyRain'),wind=publishedRecords.filter(r=>r.kind==='strongWind'),fogRecords=publishedRecords.filter(r=>r.kind==='denseFog');
    // 同一鄉鎮只要同時命中兩種以上不同特報，一律使用雙重警報橙色；資訊卡保留所有特報明細。
    let fillColor=null;
-   const hasMultipleAlertKinds=new Set(item.records.map(r=>r.kind)).size>=2;
+   const hasMultipleAlertKinds=new Set(publishedRecords.map(r=>r.kind)).size>=2;
    if(hasMultipleAlertKinds)fillColor='#F2A900';
    else if(fogRecords.length)fillColor='#AAEE5D';
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
@@ -6093,9 +6100,9 @@ async function renderWeatherAlerts(){
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
    if(fillColor)drawAlertFill(item.feature,fillColor,item.records);
   });
-  const activeTownCount=Array.from(affectedTowns.values()).filter(item=>item.records.some(record=>cwaAlertIsActive(record))).length;
-  const activeCountyCount=Array.from(affectedCounties.values()).filter(item=>item.records.some(record=>cwaAlertIsActive(record))).length;
-  weatherAlertTownCount=activeTownCount+activeCountyCount;
+  const publishedTownCount=Array.from(affectedTowns.values()).filter(item=>item.records.some(record=>cwaAlertIsPublished(record))).length;
+  const publishedCountyCount=Array.from(affectedCounties.values()).filter(item=>item.records.some(record=>cwaAlertIsPublished(record))).length;
+  weatherAlertTownCount=publishedTownCount+publishedCountyCount;
   const matchedNames=Array.from(affectedTowns.values()).map(x=>townshipFeatureName(x.feature));
   const latestSent=records.map(r=>r.sent||'').filter(Boolean).sort().at(-1)||records.map(r=>r.effective||'').filter(Boolean).sort().at(-1)||'未提供';
   console.info('[Xuan Weather] CWA 最新 CAP 鄉鎮比對', {latestSent,capRecords:records.length,denseFogCountyNames:records.filter(r=>r.kind==='denseFog').flatMap(r=>r.areas.map(a=>a.areaDesc)),matchedTownships:affectedTowns.size,matchedCounties:affectedCounties.size,matchedTownNames:matchedNames,changhuaMatched:matchedNames.filter(n=>['福興鄉','線西鄉','伸港鄉','鹿港鎮','芳苑鄉','大城鄉'].includes(n)),unmatchedAreas:records.flatMap(r=>r.areas).filter(area=>!area.geocodes.some(g=>{let found=false;townSource.eachLayer(layer=>{if(cwaAlertCodeMatch(layer.feature,g)||cwaAlertAreaNameMatch(layer.feature,area))found=true});return found})).map(area=>({areaDesc:area.areaDesc,geocodes:area.geocodes}))});
