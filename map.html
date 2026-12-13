@@ -4600,6 +4600,14 @@ function syncMapBottomPanels(){
   rainfallRankingPanel.style.setProperty('display',rainfallVisible?'block':'none','important');
  }
 }
+function formatTemperatureRankingObservationTime(value){
+ const timestamp=Date.parse(String(value||''));
+ if(!Number.isFinite(timestamp))return '--:--';
+ // CWA 的 ISO 時間可能帶 Z（UTC）；顯示時一律轉成台灣時間，不能直接 slice 原字串。
+ return new Date(timestamp).toLocaleTimeString('zh-TW',{
+  timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false
+ });
+}
 function updateTemperatureRankingPanel(){
  if(!temperatureRankingPanel)return;
  const visible=temperatureRankingVisible&&mapMetric==='temperature';
@@ -4612,7 +4620,7 @@ function updateTemperatureRankingPanel(){
  const rows=temperatureRankingRows[temperatureRankingMode]||[];
  if(!rows.length){temperatureRankingList.innerHTML='<div class="xuan-temp-rank-empty">'+(temperatureRankingMode==='mountainLow'?'目前沒有符合條件的有效山區測站資料':'目前沒有符合條件的有效平地測站資料')+'</div>';return}
  const high=temperatureRankingMode==='high';
- temperatureRankingList.innerHTML=rows.map((row,index)=>'<button type="button" class="xuan-temp-rank-row" data-rank-index="'+index+'"><span class="xuan-temp-rank-number">'+(index+1)+'</span><span class="xuan-temp-rank-name"><strong>'+escapeMapHtml(row.station.StationName||row.station.StationId||'測站')+'</strong><small>'+escapeMapHtml((row.station.GeoInfo?.CountyName||'')+' '+(row.station.GeoInfo?.TownName||'')+' · '+String(row.station.ObsTime?.DateTime||'').slice(11,16))+'</small></span><strong class="xuan-temp-rank-value '+(high?'high':'low')+'">'+row.value.toFixed(1)+'°C</strong></button>').join('');
+ temperatureRankingList.innerHTML=rows.map((row,index)=>'<button type="button" class="xuan-temp-rank-row" data-rank-index="'+index+'"><span class="xuan-temp-rank-number">'+(index+1)+'</span><span class="xuan-temp-rank-name"><strong>'+escapeMapHtml(row.station.StationName||row.station.StationId||'測站')+'</strong><small>'+escapeMapHtml((row.station.GeoInfo?.CountyName||'')+' '+(row.station.GeoInfo?.TownName||'')+' · '+formatTemperatureRankingObservationTime(row.observationTime))+'</small></span><strong class="xuan-temp-rank-value '+(high?'high':'low')+'">'+row.value.toFixed(1)+'°C</strong></button>').join('');
 }
 function updateTemperatureRankingMapLabels(){
  if(!temperatureRankingLayer||!map)return;
