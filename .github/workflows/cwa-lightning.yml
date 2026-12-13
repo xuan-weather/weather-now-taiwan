@@ -60,7 +60,8 @@ jobs:
                   kml_names = [name for name in archive.namelist() if name.lower().endswith(".kml")]
                   if not kml_names:
                       raise SystemExit("CWA KMZ contains no KML document")
-                  kml_bytes = b"".join(archive.read(name) for name in kml_names)
+                  print("KMZ KML files:", kml_names)
+                  kml_bytes = archive.read(kml_names[0])
           else:
               kml_bytes = raw
 
@@ -68,7 +69,7 @@ jobs:
           local = lambda tag: tag.rsplit("}", 1)[-1].lower()
           print("KML root:", local(root.tag), "| top-level elements:", [local(node.tag) for node in list(root)[:12]])
           placemarks = [node for node in root.iter() if local(node.tag) == "placemark"]
-          print("KML placemark count:", len(placemarks), "| document preview:", ET.tostring(root, encoding="unicode")[:1200])
+          print("KML placemark count:", len(placemarks), "| document preview:", ET.tostring(root, encoding="unicode")[:8000])
           events = []
           now = datetime.now(timezone.utc)
           cutoff = now - timedelta(minutes=60)
