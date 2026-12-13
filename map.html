@@ -3100,6 +3100,37 @@ async function refreshLightningOverlay(force=false){
    const time=observed.toISOString(),type=String(item.type||'');
    merged.set([time,lat.toFixed(4),lon.toFixed(4),type].join('|'),{lat,lon,time,type});
   })};
+  if(mapMetric==='radar'){
+   // 雷達頁的閃電開關只顯示目前觀測視窗（最近 60 分鐘），不混入 24 小時歷史快照。
+   addRows(payload?.events);
+   let currentSource='中央氣象署 O-A0039-001 官方 KMZ';
+   if(!merged.size){
+    const apiHosts=['https://api.core-tnn1.exptech.dev','https://api.core.exptech.dev','https://api.core-tyo1.exptech.dev'];
+    for(const host of apiHosts){
+     try{
+      const latestResponse=await fetch(host+'/api/v5/meteor/lightning?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+      if(!latestResponse.ok)continue;
+      const latest=await latestResponse.json(),rows=[];
+      const n=Math.min(latest?.t?.length||0,latest?.lat?.length||0,latest?.lon?.length||0,latest?.type?.length||0);
+      for(let i=0;i<n;i++){
+       const eventTime=new Date(Number(latest.t[i])*1000);
+       if(Number.isNaN(eventTime.getTime()))continue;
+       rows.push({lat:Number(latest.lat[i]),lon:Number(latest.lon[i]),time:eventTime.toISOString(),type:Number(latest.type[i])===1?'Ground':'Cloud'});
+      }
+      addRows(rows);if(merged.size)currentSource='中央氣象署資料｜ExpTech 最新觀測鏡像（非官方直連）';break;
+     }catch(error){console.warn('[Xuan Weather] 最新閃電觀測節點失敗',host,error)}
+    }
+   }
+   const now=Date.now(),cutoff=now-60*60000;
+   lightningEvents=[...merged.values()].filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=cutoff&&t<=now+2*60000});
+   lightningTimelineSelectedAt=now;lightningTimelineWindowMinutes=60;
+   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=now;
+   const dataTime=document.getElementById('map-data-time');
+   if(dataTime)dataTime.textContent='資料來源：'+currentSource+'｜目前觀測視窗：最近 1 小時｜事件 '+lightningEvents.length+' 筆';
+   const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
+   if(timelineStatus)timelineStatus.textContent='目前觀測 '+lightningEvents.length+' 筆';
+   return true;
+  }
   addRows(payload?.archiveEvents);addRows(payload?.events);
   let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ／本站歷史快照';
   const apiHosts=['https://api.core-tnn1.exptech.dev','https://api.core.exptech.dev','https://api.core-tyo1.exptech.dev'];
@@ -3199,8 +3230,10 @@ async function toggleLightningOverlay(){
 
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
- const cursor=Number(lightningTimelineSelectedAt)||Date.now();
- const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-lightningTimelineWindowMinutes*60000});
+ const liveRadarMode=mapMetric==='radar';
+ const cursor=liveRadarMode?Date.now():(Number(lightningTimelineSelectedAt)||Date.now());
+ const windowMinutes=liveRadarMode?60:lightningTimelineWindowMinutes;
+ const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
   const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[28,28],iconAnchor:[14,14]})});
@@ -3208,7 +3241,7 @@ function renderLightningTimelineEvents(){
   marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');lightningLayer.addLayer(marker);
  });
  if(visible.length){if(!map.hasLayer(lightningLayer))lightningLayer.addTo(map)}else if(map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
- const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent='顯示 '+visible.length+' 筆事件';
+ const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent=(liveRadarMode?'目前觀測 ':'顯示 ')+visible.length+' 筆事件';
 }
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=Date.now(),end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
