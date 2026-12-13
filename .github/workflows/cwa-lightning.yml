@@ -132,7 +132,7 @@ jobs:
               # 官方 KMZ 欄位可能以 ExtendedData、TimeStamp 或 Placemark 名稱呈現。
               raw_time = timestamp or first_value(fields, "TIME", "DateTime", "ObservationTime", "LightningTime")
               if not raw_time:
-                  match = re.search(r"(20\\d{2}[-/]\\d{2}[-/]\\d{2}\\s+\\d{2}:\\d{2}(?::\\d{2})?)", name_text + " " + description_text)
+                  match = re.search(r"(20\d{2}[-/]\d{2}[-/]\d{2}\s+\d{2}:\d{2}(?::\d{2})?)", name_text + " " + description_text)
                   raw_time = match.group(1) if match else ""
               event_time = parse_time(raw_time)
 
