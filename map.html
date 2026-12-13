@@ -4749,7 +4749,7 @@ metricCategories.forEach(group=>{
  });
  if(group.id==='forecast'){
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
-  [['high','明日高溫'],['low','明日低溫'],['hourly','明日逐時']].forEach(([mode,label])=>{
+  [['high','明日高溫'],['low','明日低溫'],['hourly','明日逐時氣溫預報']].forEach(([mode,label])=>{
    const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
    L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);await setTownshipForecastMode(mode)});
   });
