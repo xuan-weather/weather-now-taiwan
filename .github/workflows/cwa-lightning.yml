@@ -103,6 +103,7 @@ jobs:
                       return value
               return ""
 
+          parsed_records = 0
           for placemark in placemarks:
               fields = {}
               coordinate_tokens = []
@@ -156,8 +157,9 @@ jobs:
                   except (TypeError, ValueError):
                       pass
 
-              if not event_time:
+              if not event_time or not points:
                   continue
+              parsed_records += 1
               parsed_time = datetime.fromisoformat(event_time.replace("Z", "+00:00"))
               if parsed_time < cutoff or parsed_time > now + timedelta(minutes=5):
                   continue
@@ -171,8 +173,8 @@ jobs:
                       })
 
           # 若 KMZ 有事件但解析不出任何有效定位，視為格式異常，不覆寫上一份有效快照。
-          if placemarks and not events:
-              raise SystemExit("CWA KMZ contains placemarks but parser found no valid timestamp/coordinates; preserving previous snapshot")
+          if placemarks and not parsed_records:
+              raise SystemExit("CWA KMZ contains placemarks but parser found no recognizable timestamp/coordinates; preserving previous snapshot")
 
           unique = {}
           for event in events:
