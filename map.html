@@ -4800,13 +4800,15 @@ function townshipForecastElement(location,keyword){
  return elements.find(element=>normalizeCwaPlace(element?.ElementName||element?.elementName||'').includes(normalizeCwaPlace(keyword)));
 }
 function townshipForecastElementValue(element,range,kind){
- // 使用逐時預報 DataTime，只納入臺灣時間目標日期 00:00（含）至隔日 00:00（不含）。
- // 不再用跨日 12 小時區間的 MaxTemperature/MinTemperature，避免把前一晚混入明日。
+ // 直接使用氣象署官方「最高溫度／最低溫度」元素中的 MaxTemperature／MinTemperature。
+ // 逐 12 小時預報區間只要與目標臺灣日曆日有重疊，就納入該日高低溫彙整，
+ // 因此會涵蓋當日凌晨、白天及當日晚間，不以逐時 Temperature 自行推算。
  const slots=element?.Time||element?.time||[];
  const values=[];
  slots.forEach(slot=>{
-  const time=Date.parse(slot?.DataTime||slot?.dataTime||'');
-  if(!Number.isFinite(time)||time<range.start||time>=range.end)return;
+  const start=Date.parse(slot?.StartTime||slot?.startTime||slot?.DataTime||slot?.dataTime||'');
+  const end=Date.parse(slot?.EndTime||slot?.endTime||'');
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start>=range.end||end<=range.start)return;
   const raw=slot?.ElementValue||slot?.elementValue||[];
   const first=Array.isArray(raw)?raw[0]:(raw||{});
   const candidate=first?.[kind]??first?.value??first?.Value;
@@ -4910,7 +4912,7 @@ async function setTownshipForecastMode(mode){
  if(mapMetric!=='temperature-forecast'){
   await selectMapMetric('temperature-forecast');
  }else{
-  // 高溫與低溫必須重新從氣象署逐時最高／最低溫欄位計算，不能只重畫舊的高溫數值。
+  // 切換時重新讀取氣象署官方 MaxTemperature／MinTemperature 欄位，不能重用另一模式的數值。
   const pending=townshipForecastLoading;
   if(pending)await pending;
   if(mapMetric==='temperature-forecast')await refreshTownshipForecastLayer(true);
@@ -4930,15 +4932,16 @@ async function refreshTownshipForecastLayer(force=false){
   const status=document.getElementById('map-status');
   if(status)status.textContent='正在載入中央氣象署明日鄉鎮氣溫預報…';
   try{
-   const groups=await loadCwaTownshipShortForecastData();
+   // 明日高低溫改讀全臺 368 鄉鎮官方逐 12 小時預報中的 MaxT／MinT 欄位。
+   const groups=await loadCwaTownshipRainData();
    const range=tomorrowTaiwanRange(),values=new Map();
    groups.forEach(group=>{
     const county=normalizeAdminJoinName(group?.LocationsName||group?.locationsName||'');
     (group?.Location||group?.location||[]).forEach(location=>{
      const town=normalizeAdminJoinName(location?.LocationName||location?.locationName||'');
      if(!county||!town)return;
-     const hourlyTemperature=townshipForecastElement(location,'溫度');
-     const value=townshipForecastElementValue(hourlyTemperature,range,'Temperature');
+     const element=townshipForecastElement(location,townshipForecastMode==='high'?'最高溫度':'最低溫度');
+     const value=townshipForecastElementValue(element,range,townshipForecastMode==='high'?'MaxTemperature':'MinTemperature');
      if(value!==null)values.set(county+'|'+town,value);
     });
    });
