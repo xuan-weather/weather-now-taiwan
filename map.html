@@ -3121,14 +3121,15 @@ async function refreshLightningOverlay(force=false){
      }catch(error){console.warn('[Xuan Weather] 最新閃電觀測節點失敗',host,error)}
     }
    }
-   const now=Date.now(),cutoff=now-60*60000;
+   const now=Date.now(),cutoff=now-5*60000;
+   // 僅保留最近 5 分鐘的即時觀測；不把上一小時的舊事件顯示成目前閃電。
    lightningEvents=[...merged.values()].filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=cutoff&&t<=now+2*60000});
-   lightningTimelineSelectedAt=now;lightningTimelineWindowMinutes=60;
+   lightningTimelineSelectedAt=now;lightningTimelineWindowMinutes=5;
    renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=now;
    const dataTime=document.getElementById('map-data-time');
-   if(dataTime)dataTime.textContent='資料來源：'+currentSource+'｜目前觀測視窗：最近 1 小時｜事件 '+lightningEvents.length+' 筆';
+   if(dataTime)dataTime.textContent='資料來源：'+currentSource+'｜目前觀測視窗：最近 5 分鐘｜事件 '+lightningEvents.length+' 筆';
    const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
-   if(timelineStatus)timelineStatus.textContent='目前觀測 '+lightningEvents.length+' 筆';
+   if(timelineStatus)timelineStatus.textContent='近 5 分鐘 '+lightningEvents.length+' 筆';
    return true;
   }
   addRows(payload?.archiveEvents);addRows(payload?.events);
@@ -3232,7 +3233,7 @@ function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
  const liveRadarMode=mapMetric==='radar';
  const cursor=liveRadarMode?Date.now():(Number(lightningTimelineSelectedAt)||Date.now());
- const windowMinutes=liveRadarMode?60:lightningTimelineWindowMinutes;
+ const windowMinutes=liveRadarMode?5:lightningTimelineWindowMinutes;
  const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
