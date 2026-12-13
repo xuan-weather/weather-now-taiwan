@@ -5007,13 +5007,13 @@ async function refreshTownshipForecastLayer(force=false){
   const status=document.getElementById('map-status');
   if(status)status.textContent='正在載入中央氣象署明日鄉鎮氣溫預報…';
   try{
+   const range=tomorrowTaiwanRange();
    let values=new Map();
    if(townshipForecastMode==='hourly'){
     values=await buildTownshipHourlyForecast(townshipHourlyForecastSelectedTime);
    }else{
    // 明日高低溫使用氣象署官方逐 12 小時預報中的 MaxTemperature／MinTemperature 欄位。
    const groups=await loadCwaTownshipRainData();
-   const range=tomorrowTaiwanRange();
    groups.forEach(group=>{
     const county=normalizeAdminJoinName(group?.LocationsName||group?.locationsName||'');
     (group?.Location||group?.location||[]).forEach(location=>{
