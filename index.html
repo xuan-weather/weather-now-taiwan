@@ -1428,7 +1428,7 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
 
 /* Xuan Weather｜全臺即時氣象監測中心 */
 
-const DATA_URL = 'https://raw.githubusercontent.com/xuan-weather/weather-site/main/data/cwa-observations.json';
+const DATA_URL = 'https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/main/data/cwa-stations.json';
 const REFRESH_MS = 5 * 60 * 1000;
 
 let stations = [];
@@ -2853,15 +2853,21 @@ async function loadWeatherData() {
 
     const data = await response.json();
 
+    // 支援本網站目前由 GitHub Actions 同步的 CWA JSON 格式。
+    // 最新整合資料使用 records.Station；保留 stations 作為舊格式相容。
+    const stationRecords = Array.isArray(data.stations)
+      ? data.stations
+      : data.records?.Station;
+
     if (
       !data.success ||
-      !Array.isArray(data.stations) ||
-      !data.stations.length
+      !Array.isArray(stationRecords) ||
+      !stationRecords.length
     ) {
-      throw new Error('測站資料格式錯誤');
+      throw new Error('測站資料格式錯誤：找不到 records.Station');
     }
 
-    stations = data.stations.map(parseStation);
+    stations = stationRecords.map(parseStation);
     renderNationwideOverview();
     if (!autoLocationRequested) {
       autoLocationRequested = true;
