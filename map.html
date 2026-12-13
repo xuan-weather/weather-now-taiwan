@@ -5929,7 +5929,15 @@ async function renderWeatherAlerts(){
   syncAlertToggle('heavyRain',cwaHeavyRainAlertEnabled,value=>{cwaHeavyRainAlertEnabled=value});
   updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
-  const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
+  const selectedRecords=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
+  // CAP 可提前發布未來生效的特報；只有到達 onset/effective 時間後才能畫警報填色。
+  // 尚未生效的公告保留在 CAP 狀態與開關資料中，但不可提前染色。
+  const alertNow=Date.now();
+  const records=selectedRecords.filter(record=>{
+   const start=Date.parse(record.onset||record.effective||record.sent||'');
+   const end=Date.parse(record.expires||'');
+   return (!Number.isFinite(start)||start<=alertNow)&&(!Number.isFinite(end)||end>alertNow);
+  });
   if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
   cwaAlertLegendRecords=records.slice();updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
