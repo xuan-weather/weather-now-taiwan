@@ -3301,8 +3301,10 @@ function renderTemperatureTrendChart(){
 }
 function updateTemperatureTimelineControl(){
  if(!temperatureTimelineControl)return;
- const visible=mapMetric==='temperature';
+ const hasHistoryData=Array.isArray(temperatureHistoryWindowTimes)&&temperatureHistoryWindowTimes.length>0;
+ const visible=mapMetric==='temperature'&&hasHistoryData;
  temperatureTimelineControl.classList.toggle('is-visible',visible);
+ temperatureTimelineControl.setAttribute('aria-hidden',String(!visible));
  if(!visible){stopTemperaturePlayback();return}
  const times=temperatureHistoryWindowTimes;
  renderTemperatureTrendChart();
