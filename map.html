@@ -4920,9 +4920,9 @@ function updateTownshipHourlyForecastControl(){
  townshipHourlyForecastControl=L.control({position:'bottomleft'});
  townshipHourlyForecastControl.onAdd=()=>{
   const box=L.DomUtil.create('div','township-hourly-forecast-control');
-  box.style.cssText='max-width:min(92vw,680px);padding:7px 9px;border:1px solid rgba(130,190,220,.35);border-radius:11px;background:rgba(7,17,29,.9);color:#edf5fc;backdrop-filter:blur(9px);box-shadow:0 4px 16px #0005;font:10px Noto Sans TC,sans-serif';
+  box.style.cssText='width:min(86vw,760px);max-width:min(86vw,760px);box-sizing:border-box;padding:7px 9px;border:1px solid rgba(130,190,220,.35);border-radius:11px;background:rgba(7,17,29,.9);color:#edf5fc;backdrop-filter:blur(9px);box-shadow:0 4px 16px #0005;font:10px Noto Sans TC,sans-serif';
   const title=L.DomUtil.create('div','',box);title.textContent='明日逐時氣溫｜選擇預報時間';title.style.cssText='font-weight:700;margin-bottom:6px';
-  const rail=L.DomUtil.create('div','',box);rail.style.cssText='display:flex;gap:5px;overflow-x:auto;max-width:100%;padding-bottom:2px';
+  const rail=L.DomUtil.create('div','',box);rail.style.cssText='display:flex;gap:5px;overflow-x:auto;width:100%;max-width:100%;box-sizing:border-box;padding-bottom:2px';
   townshipHourlyForecastTimes.forEach(stamp=>{
    const b=L.DomUtil.create('button','',rail);b.type='button';b.dataset.hourlyForecastTime=String(stamp);
    const d=new Date(stamp);b.textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
