@@ -4801,20 +4801,21 @@ function townshipForecastElement(location,keyword){
 }
 function townshipForecastElementValue(element,range,kind){
  // 使用氣象署官方「最高溫度／最低溫度」元素中的 MaxTemperature／MinTemperature。
- // 明日最高溫對應官網一週預報的「白天」區間（臺灣時間 06:00–18:00），
- // 不可把前一晚 18:00–翌日 06:00 的最高溫混入明日白天最高溫。
- // 明日最低溫維持整個目標日的跨時段最低值，涵蓋前一晚至當日晚間預報。
+ // 明日最高溫：只採用目標日白天 06:00–18:00。
+ // 明日最低溫：採用目標日白天 06:00–18:00，以及目標日晚間 18:00–翌日 06:00。
+ // 排除前一晚（目標日前一日 18:00–目標日 06:00），避免把今晚低溫誤算成明日最低溫。
  const slots=element?.Time||element?.time||[];
  const values=[];
  const daytimeStart=range.start+6*60*60*1000;
  const daytimeEnd=range.end-6*60*60*1000;
+ const nextMorningEnd=range.end+6*60*60*1000;
  slots.forEach(slot=>{
   const start=Date.parse(slot?.StartTime||slot?.startTime||slot?.DataTime||slot?.dataTime||'');
   const end=Date.parse(slot?.EndTime||slot?.endTime||'');
   if(!Number.isFinite(start)||!Number.isFinite(end))return;
   if(townshipForecastMode==='high'){
    if(start<daytimeStart||end>daytimeEnd)return;
-  }else if(start>=range.end||end<=range.start)return;
+  }else if(start>=nextMorningEnd||end<=daytimeStart)return;
   const raw=slot?.ElementValue||slot?.elementValue||[];
   const first=Array.isArray(raw)?raw[0]:(raw||{});
   const candidate=first?.[kind]??first?.value??first?.Value;
