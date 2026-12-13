@@ -1007,6 +1007,13 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 .xuan-ecmwf-chart-detail strong{color:#1769a8;font-size:25px;font-weight:950;font-variant-numeric:tabular-nums}
 .xuan-ecmwf-chart-detail span{color:#536a83;font-size:12px;font-weight:750}
 .xuan-ecmwf-chart-detail small{color:#8291a5;font-size:10px}
+.xuan-ecmwf-legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 2px 4px;color:#718198;font-size:11px;font-weight:750}
+.xuan-ecmwf-legend span{display:inline-flex;align-items:center;gap:7px}
+.xuan-ecmwf-legend i{display:inline-block;width:22px;height:4px;border-radius:8px}
+.xuan-ecmwf-legend-blue{background:#2c83c3}.xuan-ecmwf-legend-orange{background:#f28a2e}
+.xuan-ecmwf-chart-detail .xuan-ecmwf-deterministic-value{color:#e98228;font-weight:850}
+body:not(.light) .xuan-ecmwf-legend{color:#bdcde0}
+body:not(.light) .xuan-ecmwf-chart-detail .xuan-ecmwf-deterministic-value{color:#ffb66d}
 .xuan-ecmwf-time-slider{display:block;width:100%;margin:8px 0 2px;accent-color:#287bb9;cursor:pointer}
 .xuan-ecmwf-axis-note{display:flex;justify-content:space-between;color:#8291a5;font-size:10px}
 .xuan-ecmwf-meta{margin:10px 0 0;color:#8291a5;font-size:10px;line-height:1.7;overflow-wrap:anywhere}
@@ -1283,10 +1290,11 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
         <button type="button" id="xuan-ecmwf-use-gps">使用 GPS 所在地</button>
       </div>
       <div class="xuan-ecmwf-track-head"><b>未來 15 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・可拖曳查看（後段依模式資料頻率呈現）</span></div>
+      <div class="xuan-ecmwf-legend" aria-label="曲線圖圖例"><span><i class="xuan-ecmwf-legend-blue"></i>集合中位數（51 成員）</span><span><i class="xuan-ecmwf-legend-orange"></i>決定性預報（IFS HRES 9 km）</span></div>
       <div class="xuan-ecmwf-chart-wrap" id="xuan-ecmwf-chart-wrap">
         <svg id="xuan-ecmwf-chart" viewBox="0 0 960 330" role="img" aria-label="未來七天 ECMWF 集合氣溫中位數曲線圖"><text x="480" y="165" text-anchor="middle" fill="#8291a5">等待預報資料</text></svg>
       </div>
-      <div class="xuan-ecmwf-chart-detail"><strong id="xuan-ecmwf-chart-value">--.-°C</strong><span id="xuan-ecmwf-chart-time">選擇曲線上的時段查看詳細數值</span><small id="xuan-ecmwf-chart-members">中位數｜有效成員 --</small></div>
+      <div class="xuan-ecmwf-chart-detail"><strong id="xuan-ecmwf-chart-value">--.-°C</strong><span id="xuan-ecmwf-chart-deterministic" class="xuan-ecmwf-deterministic-value">決定性預報 --.-°C</span><span id="xuan-ecmwf-chart-time">選擇曲線上的時段查看詳細數值</span><small id="xuan-ecmwf-chart-members">中位數｜有效成員 --</small></div>
       <input id="xuan-ecmwf-time-slider" class="xuan-ecmwf-time-slider" type="range" min="0" max="0" value="0" step="1" aria-label="選擇預報時間">
       <div class="xuan-ecmwf-axis-note"><span>預報起始</span><span>未來 15 天</span></div>
       <p class="xuan-ecmwf-meta" id="xuan-ecmwf-meta">資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜等待所在地座標</p>
@@ -3661,9 +3669,10 @@ startWeather();
  const $=id=>document.getElementById(id);
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=value};
  const endpoint='https://ensemble-api.open-meteo.com/v1/ensemble';
+ const deterministicEndpoint='https://api.open-meteo.com/v1/ecmwf';
  const forecastUrl='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
  let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false,requestSerial=0;
- let forecastPlaces=[],manualChoice=false,rows=[],selectedIndex=0;
+ let forecastPlaces=[],manualChoice=false,rows=[],selectedIndex=0,deterministicByTime=new Map();
  const median=values=>{
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
   if(!sorted.length)return null;
@@ -3755,6 +3764,8 @@ startWeather();
   }
   const points=rows.map((r,i)=>({x:x(i),y:y(r.value),row:r}));
   const path=points.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  const deterministicPoints=rows.map((r,i)=>({x:x(i),value:r.deterministicValue})).filter(p=>Number.isFinite(p.value)).map(p=>({x:p.x,y:y(p.value)}));
+  const deterministicPath=deterministicPoints.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
   const area=path+' L '+points[points.length-1].x.toFixed(1)+' '+(H-B)+' L '+points[0].x.toFixed(1)+' '+(H-B)+' Z';
   const labels=[];
   const step=Math.max(1,Math.ceil(rows.length/7));
@@ -3767,9 +3778,10 @@ startWeather();
   });
   const index=Math.max(0,Math.min(rows.length-1,selectedIndex)),p=points[index];
   const dots=points.map((q,i)=>'<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="'+(i===index?8:2.2)+'" fill="'+(i===index?'#1769a8':'#69a9d8')+'" opacity="'+(i===index?'1':'.65')+'"/>').join('');
-  svg.innerHTML='<defs><linearGradient id="xuanEcmwfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3d91ce" stop-opacity=".25"/><stop offset="100%" stop-color="#3d91ce" stop-opacity=".015"/></linearGradient></defs>'+grid.join('')+'<path d="'+area+'" fill="url(#xuanEcmwfFill)"/><path d="'+path+'" fill="none" stroke="#2c83c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'<line x1="'+p.x.toFixed(1)+'" y1="'+T+'" x2="'+p.x.toFixed(1)+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-dasharray="5 5" opacity=".55"/>'+labels.join('');
+  svg.innerHTML='<defs><linearGradient id="xuanEcmwfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3d91ce" stop-opacity=".25"/><stop offset="100%" stop-color="#3d91ce" stop-opacity=".015"/></linearGradient></defs>'+grid.join('')+'<path d="'+area+'" fill="url(#xuanEcmwfFill)"/><path d="'+path+'" fill="none" stroke="#2c83c3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+(deterministicPath?'<path d="'+deterministicPath+'" fill="none" stroke="#f28a2e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':'')+dots+'<line x1="'+p.x.toFixed(1)+'" y1="'+T+'" x2="'+p.x.toFixed(1)+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-dasharray="5 5" opacity=".55"/>'+(Number.isFinite(rows[index].deterministicValue)?'<circle cx="'+p.x.toFixed(1)+'" cy="'+y(rows[index].deterministicValue).toFixed(1)+'" r="6" fill="#f28a2e" stroke="#fff" stroke-width="2"/>':'')+labels.join('');
   if(slider){slider.max=String(rows.length-1);slider.value=String(index);}
   set('xuan-ecmwf-chart-value',rows[index].value.toFixed(1)+'°C');
+  set('xuan-ecmwf-chart-deterministic','決定性預報 '+(Number.isFinite(rows[index].deterministicValue)?rows[index].deterministicValue.toFixed(1)+'°C':'尚無資料'));
   set('xuan-ecmwf-chart-time',timeLabel(rows[index].time));
   set('xuan-ecmwf-chart-members','集合中位數｜有效成員 '+rows[index].count+' / 51');
  }
@@ -3790,14 +3802,26 @@ startWeather();
     models:'ecmwf_ifs025_ensemble',hourly:'temperature_2m',
     forecast_days:'15',temperature_unit:'celsius',timezone:'Asia/Taipei'
    });
-   const response=await fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'no-store'});
-   if(!response.ok)throw new Error('API HTTP '+response.status);
+   const deterministicParams=new URLSearchParams({
+    latitude:String(Number(location.lat)),longitude:String(Number(location.lon)),
+    hourly:'temperature_2m',forecast_days:'15',temperature_unit:'celsius',timezone:'Asia/Taipei'
+   });
+   const [response,deterministicResponse]=await Promise.all([
+    fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'no-store'}),
+    fetch(deterministicEndpoint+'?'+deterministicParams.toString(),{signal:controller.signal,cache:'no-store'})
+   ]);
+   if(!response.ok)throw new Error('集合預報 API HTTP '+response.status);
    const payload=await response.json(),hourly=payload.hourly||{},times=hourly.time||[];
+   if(deterministicResponse.ok){
+    const dPayload=await deterministicResponse.json(),dHourly=dPayload.hourly||{},dTimes=dHourly.time||[],dValues=dHourly.temperature_2m||[];
+    deterministicByTime=new Map(dTimes.map((time,index)=>[Date.parse(time),Number.isFinite(Number(dValues[index]))?Number(dValues[index]):null]));
+   }else{deterministicByTime=new Map();console.warn('[Xuan Weather] ECMWF 決定性預報暫時無法取得',deterministicResponse.status);}
    const memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key));
    if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
    rows=times.map((time,index)=>{
     const values=memberKeys.map(key=>hourly[key]?.[index]).filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))).map(Number);
-    return {time,ms:Date.parse(time),value:median(values),count:values.length};
+    const ms=Date.parse(time);
+    return {time,ms,value:median(values),count:values.length,deterministicValue:deterministicByTime.get(ms)??null};
    }).filter(row=>Number.isFinite(row.ms)&&Number.isFinite(row.value));
    if(!rows.length)throw new Error('目前沒有有效的集合氣溫預報');
    const now=Date.now(),future=rows.filter(row=>row.ms>=now-30*60*1000);
