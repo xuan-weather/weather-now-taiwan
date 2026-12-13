@@ -587,13 +587,35 @@ body.map-mode .mobile-nav{
 .leaflet-control-basemap .metric-option{border:1px solid transparent;border-radius:9px;padding:5px 10px;min-height:31px;background:transparent;color:#c3d5e5;text-align:left;font:500 11px 'Noto Sans TC',sans-serif;cursor:pointer;line-height:1.25}.leaflet-control-basemap .metric-option{display:flex;align-items:center;justify-content:space-between;gap:8px}.leaflet-control-basemap .metric-current{display:none;flex:none;padding:3px 6px;border-radius:999px;background:rgba(66,198,210,.16);color:#42c6d2;font-size:9px;font-weight:700}.leaflet-control-basemap .metric-option.active .metric-current{display:inline-flex}
 .leaflet-control-basemap .metric-option.active{background:#16465e;border-color:#3296b0;color:#effcff}
 .leaflet-control-basemap .metric-option:disabled{opacity:.5;cursor:wait}
-.leaflet-control-basemap .forecast-temp-mode-controls{display:none;gap:6px;padding:7px 8px 8px;margin:4px 0 5px;border-left:2px solid rgba(66,198,210,.35);background:rgba(66,198,210,.045);border-radius:0 9px 9px 0}
-.leaflet-control-basemap .metric-category[data-category="forecast"].expanded .forecast-temp-mode-controls{display:flex}
- .leaflet-control-basemap .forecast-temp-mode-controls{flex-wrap:wrap}
-.leaflet-control-basemap .forecast-temp-mode-controls button{flex:1 1 30%;min-width:0;min-height:29px;border:1px solid rgba(130,190,220,.25);border-radius:8px;background:rgba(66,198,210,.07);color:#bcd2e2;font:600 10px 'Noto Sans TC',sans-serif}
-.leaflet-control-basemap .forecast-temp-mode-controls button.active{background:#16465e;border-color:#3296b0;color:#effcff}
-body.light-mode .leaflet-control-basemap .forecast-temp-mode-controls button{background:#f1f7fa;color:#38556b;border-color:#d5e2ea}
-body.light-mode .leaflet-control-basemap .forecast-temp-mode-controls button.active{background:#d9edf4;border-color:#9bcbd8;color:#14536a}
+/* 氣溫預報：精簡三段式切換器 */
+.leaflet-control-basemap .forecast-temp-mode-controls{
+ display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+ padding:8px;margin:5px 0 7px;border:0;border-radius:11px;
+ background:rgba(66,198,210,.055);box-sizing:border-box
+}
+.leaflet-control-basemap .metric-category[data-category="forecast"].expanded .forecast-temp-mode-controls{display:grid}
+.leaflet-control-basemap .forecast-temp-mode-controls button{
+ display:flex;align-items:center;justify-content:center;flex:initial;min-width:0;
+ min-height:42px;padding:7px 3px;border:1px solid rgba(130,190,220,.28);
+ border-radius:10px;background:rgba(255,255,255,.045);color:#c3d5e5;
+ font:600 11px 'Noto Sans TC',sans-serif;line-height:1.25;white-space:normal;
+ transition:background .16s,border-color .16s,color .16s
+}
+.leaflet-control-basemap .forecast-temp-mode-controls button.active{
+ background:rgba(66,198,210,.2);border-color:#42b9cb;color:#eaffff;
+ box-shadow:inset 0 0 0 1px rgba(66,198,210,.12)
+}
+body.light-mode .leaflet-control-basemap .forecast-temp-mode-controls{background:#f2f8fa}
+body.light-mode .leaflet-control-basemap .forecast-temp-mode-controls button{
+ background:#fff;color:#38556b;border-color:#d9e5eb
+}
+body.light-mode .leaflet-control-basemap .forecast-temp-mode-controls button.active{
+ background:#dff1f5;border-color:#91c8d4;color:#17677b;box-shadow:inset 0 0 0 1px rgba(70,160,180,.12)
+}
+@media(max-width:700px){
+ .leaflet-control-basemap .forecast-temp-mode-controls{gap:5px;padding:7px}
+ .leaflet-control-basemap .forecast-temp-mode-controls button{min-height:44px;font-size:11px;padding:6px 2px}
+}
 
 .leaflet-control-basemap .rain-period-options{display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0 8px 20px;padding-left:9px;border-left:2px solid rgba(66,198,210,.28)}.leaflet-control-basemap .rain-period-options{display:none}.leaflet-control-basemap .rain-period-options.expanded{display:grid}
 .leaflet-control-basemap .rain-period-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:6px 9px;border:1px solid transparent;border-radius:8px;background:rgba(66,198,210,.06);color:#bcd2e2;text-align:left;font:500 10px 'Noto Sans TC',sans-serif;cursor:pointer}
@@ -4769,7 +4791,7 @@ metricCategories.forEach(group=>{
  });
  if(group.id==='forecast'){
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
-  [['high','明日高溫'],['low','明日低溫'],['hourly','明日逐時氣溫預報']].forEach(([mode,label])=>{
+  [['high','最高溫'],['low','最低溫'],['hourly','逐時預報']].forEach(([mode,label])=>{
    const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
    L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);await setTownshipForecastMode(mode)});
   });
