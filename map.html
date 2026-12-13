@@ -2869,6 +2869,7 @@ async function startAutomaticSync(){
  if(!weatherSyncSucceeded)setStatus('自動同步暫時失敗，將在稍後自動重試',false);
 }
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
+let lightningSnapshotCache=new Map();
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 let satelliteCloudLayer=null,satelliteCloudPendingLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0,satelliteCloudCurrentTime=null;
@@ -3090,40 +3091,90 @@ async function refreshLightningOverlay(force=false){
   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
   const payload=await response.json();
-  let rows=Array.isArray(payload?.archiveEvents)?payload.archiveEvents:(Array.isArray(payload?.events)?payload.events:[]);
-  let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ';
-  if(!rows.length){
+  const merged=new Map();
+  const addRows=(rows)=>{(Array.isArray(rows)?rows:[]).forEach(item=>{
+   const lat=Number(item?.lat),lon=Number(item?.lon),observed=new Date(item?.time||'');
+   if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||Number.isNaN(observed.getTime()))return;
+   const time=observed.toISOString(),type=String(item.type||'');
+   merged.set([time,lat.toFixed(4),lon.toFixed(4),type].join('|'),{lat,lon,time,type});
+  })};
+  addRows(payload?.archiveEvents);addRows(payload?.events);
+  let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ／本站歷史快照';
+  const apiHosts=['https://api.core-tnn1.exptech.dev','https://api.core.exptech.dev','https://api.core-tyo1.exptech.dev'];
+  let encodedTimes=null,lastApiError=null;
+  for(const host of apiHosts){
    try{
-    const mirrorResponse=await fetch('https://api.core-tnn1.exptech.dev/api/v5/meteor/lightning?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
-    if(mirrorResponse.ok){
-     const mirror=await mirrorResponse.json(),times=mirror?.t||[],lats=mirror?.lat||[],lons=mirror?.lon||[],types=mirror?.type||[];
-     const mirrorRows=[];
-     for(let i=0;i<Math.min(times.length,lats.length,lons.length,types.length);i++){
-      const eventTime=new Date(Number(times[i])*1000);
-      if(Number.isNaN(eventTime.getTime()))continue;
-      mirrorRows.push({lat:Number(lats[i]),lon:Number(lons[i]),time:eventTime.toISOString(),type:Number(types[i])===1?'Ground':'Cloud'});
+    const listResponse=await fetch(host+'/api/v5/meteor/lightning/list?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+    if(!listResponse.ok)throw Error('時間清單 HTTP '+listResponse.status);
+    const deltas=await listResponse.json();
+    if(!Array.isArray(deltas)||!deltas.length)throw Error('閃電歷史時間清單目前為空');
+    encodedTimes=[];let stamp=Number(deltas[0]);
+    if(!Number.isFinite(stamp))throw Error('閃電時間清單格式錯誤');
+    encodedTimes.push(stamp);
+    for(let i=1;i<deltas.length;i++){stamp+=Number(deltas[i]);if(Number.isFinite(stamp))encodedTimes.push(stamp)}
+    break;
+   }catch(error){lastApiError=error;console.warn('[Xuan Weather] 閃電時間清單節點失敗',host,error)}
+  }
+  if(encodedTimes){
+   const nowSec=Math.floor(Date.now()/1000),cutoff=nowSec-24*60*60;
+   const snapshotTimes=encodedTimes.filter(t=>t>=cutoff&&t<=nowSec+300);
+   const pending=snapshotTimes.filter(t=>!lightningSnapshotCache.has(t));
+   let cursor=0;
+   const workers=Array.from({length:12},async()=>{
+    while(cursor<pending.length){
+     const t=pending[cursor++];let snapshot=null;
+     for(const host of ['https://static.core-tnn1.exptech.dev','https://static.core-tyo1.exptech.dev']){
+      try{
+       const snapResponse=await fetch(host+'/api/v5/meteor/lightning/'+t+'?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+       if(!snapResponse.ok)continue;
+       snapshot=await snapResponse.json();break;
+      }catch(error){console.warn('[Xuan Weather] 閃電歷史快照節點失敗',t,host,error)}
      }
-     if(mirrorRows.length){rows=mirrorRows;lightningSourceLabel='中央氣象署資料｜ExpTech 鏡像備援（非官方直連）';}
+     const rows=[];
+     if(snapshot&&Array.isArray(snapshot.t)&&Array.isArray(snapshot.lat)&&Array.isArray(snapshot.lon)&&Array.isArray(snapshot.type)){
+      const n=Math.min(snapshot.t.length,snapshot.lat.length,snapshot.lon.length,snapshot.type.length);
+      for(let i=0;i<n;i++){
+       const eventTime=new Date(Number(snapshot.t[i])*1000);
+       if(Number.isNaN(eventTime.getTime()))continue;
+       rows.push({lat:Number(snapshot.lat[i]),lon:Number(snapshot.lon[i]),time:eventTime.toISOString(),type:Number(snapshot.type[i])===1?'Ground':'Cloud'});
+      }
+     }
+     lightningSnapshotCache.set(t,rows);
     }
-   }catch(mirrorError){console.warn('[Xuan Weather] 閃電鏡像備援載入失敗',mirrorError)}
+   });
+   await Promise.all(workers);
+   snapshotTimes.forEach(t=>addRows(lightningSnapshotCache.get(t)));
+   lightningSourceLabel='中央氣象署資料｜ExpTech 歷史快照鏡像（非官方直連）';
+  }else{
+   console.warn('[Xuan Weather] 無法取得閃電歷史快照清單',lastApiError);
+   const latestHosts=apiHosts;
+   for(const host of latestHosts){
+    try{
+     const latestResponse=await fetch(host+'/api/v5/meteor/lightning?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+     if(!latestResponse.ok)continue;
+     const latest=await latestResponse.json(),rows=[];
+     const n=Math.min(latest?.t?.length||0,latest?.lat?.length||0,latest?.lon?.length||0,latest?.type?.length||0);
+     for(let i=0;i<n;i++)rows.push({lat:Number(latest.lat[i]),lon:Number(latest.lon[i]),time:new Date(Number(latest.t[i])*1000).toISOString(),type:Number(latest.type[i])===1?'Ground':'Cloud'});
+     addRows(rows);lightningSourceLabel='中央氣象署資料｜ExpTech 最新快照鏡像（非官方直連）';break;
+    }catch(error){console.warn('[Xuan Weather] 最新閃電快照節點失敗',host,error)}
+   }
   }
   const now=Date.now();
-  const valid=rows.map(item=>{
-   const lat=Number(item?.lat),lon=Number(item?.lon);
-   if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)return null;
-   const time=String(item.time||''),observed=time?new Date(time):null;
-   if(!observed||Number.isNaN(observed.getTime()))return null;
+  const valid=[...merged.values()].map(item=>{
+   const lat=Number(item.lat),lon=Number(item.lon),observed=new Date(item.time);
+   if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||Number.isNaN(observed.getTime()))return null;
    const ageMinutes=Math.max(0,(now-observed.getTime())/60000);
-   // 官方 KMZ 時間常以整分鐘標記；容許 5 分鐘邊界誤差，避免整點附近有效事件被提前濾除。
    if(ageMinutes>24*60+5)return null;
    const ageBand=ageMinutes<=5?'red':ageMinutes<=10?'yellow':ageMinutes<=30?'green':'blue';
-   return {lat,lon,time,type:String(item.type||''),ageBand,ageMinutes};
-  }).filter(Boolean);
+   return {...item,ageBand,ageMinutes};
+  }).filter(Boolean).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
   lightningEvents=valid;
   if(!lightningTimelineSelectedAt||lightningTimelineSelectedAt<Date.now()-lightningTimelineWindowMinutes*60000)lightningTimelineSelectedAt=Date.now();
   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：'+lightningSourceLabel+'｜本站留存閃電資料（最長近 24 小時）｜'+(valid.length?'目前 '+valid.length+' 筆閃電事件':'目前無閃電紀錄')+'｜資料 '+(payload.updatedAt||'更新時間未提供');
+  if(dataTime)dataTime.textContent='資料來源：'+lightningSourceLabel+'｜最近 24 小時累計 '+valid.length+' 筆事件｜資料 '+(payload.updatedAt||'同步時間未提供');
+  const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
+  if(timelineStatus)timelineStatus.textContent='顯示 '+valid.filter(item=>Date.parse(item.time)>=Date.now()-lightningTimelineWindowMinutes*60000).length+' 筆事件';
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
