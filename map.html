@@ -4684,7 +4684,8 @@ const metricCategories=[
  {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風']]},
  {id:'radar',label:'⛈️ 雷達、衛星與閃電',items:[['radar','🌧️ 雷達回波'],['satellite','🛰️ 衛星雲圖'],['lightning','⚡ 即時閃電監測']]},
- {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI'],['temperature-forecast','🌡️ 氣溫預報']]}
+ {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
+ {id:'forecast',label:'🌡️ 氣溫預報',items:[['temperature-forecast','🌡️ 氣溫預報']]}
 ];
 const metricCategoryFor=key=>metricCategories.find(group=>group.items.some(item=>item[0]===key));
 metricCategories.forEach(group=>{
@@ -4708,7 +4709,7 @@ metricCategories.forEach(group=>{
    });
   }
  });
- if(group.id==='air'){
+ if(group.id==='forecast'){
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
   [['high','明日高溫'],['low','明日低溫']].forEach(([mode,label])=>{
    const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
