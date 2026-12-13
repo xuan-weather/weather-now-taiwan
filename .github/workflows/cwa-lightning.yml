@@ -71,38 +71,51 @@ jobs:
           print("KML placemark count:", len(placemarks), "| document preview:", ET.tostring(root, encoding="unicode")[:1200])
           events = []
           now = datetime.now(timezone.utc)
-          cutoff = now - timedelta(minutes=90)
+          cutoff = now - timedelta(minutes=60)
 
           def parse_time(value):
               value = (value or "").strip()
               if not value:
                   return ""
-              candidates = [value, value.replace("Z", "+00:00")]
-              for candidate in candidates:
+              value = value.replace("Z", "+00:00")
+              for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M",
+                          "%Y/%m/%d %H:%M:%S", "%Y/%m/%d %H:%M"):
                   try:
-                      parsed = datetime.fromisoformat(candidate)
-                      if parsed.tzinfo is None:
-                          parsed = parsed.replace(tzinfo=timezone.utc)
-                      return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+                      parsed = datetime.strptime(value, fmt).replace(tzinfo=timezone.utc)
+                      return parsed.isoformat(timespec="seconds").replace("+00:00", "Z")
                   except ValueError:
                       pass
-              for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%Y-%m-%dT%H:%M:%SZ"):
-                  try:
-                      return datetime.strptime(value, fmt).replace(tzinfo=timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-                  except ValueError:
-                      pass
-              return ""
+              try:
+                  parsed = datetime.fromisoformat(value)
+                  if parsed.tzinfo is None:
+                      parsed = parsed.replace(tzinfo=timezone.utc)
+                  return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+              except ValueError:
+                  return ""
 
           def clean_key(value):
               return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
+          def first_value(fields, *names):
+              for name in names:
+                  value = fields.get(clean_key(name), "")
+                  if value:
+                      return value
+              return ""
+
           for placemark in placemarks:
               fields = {}
-              coordinates = []
+              coordinate_tokens = []
               timestamp = ""
+              name_text = ""
+              description_text = ""
               for node in placemark.iter():
                   tag = local(node.tag)
-                  if tag == "data":
+                  if tag == "name" and not name_text:
+                      name_text = (node.text or "").strip()
+                  elif tag == "description" and not description_text:
+                      description_text = re.sub(r"<[^>]+>", " ", node.text or "")
+                  elif tag == "data":
                       name = node.attrib.get("name", "")
                       value_node = next((child for child in node if local(child.tag) == "value"), None)
                       if name and value_node is not None:
@@ -114,34 +127,53 @@ jobs:
                   elif tag == "when" and not timestamp:
                       timestamp = parse_time(node.text)
                   elif tag == "coordinates" and node.text:
-                      coordinates.extend(node.text.strip().split())
+                      coordinate_tokens.extend(node.text.strip().split())
 
-              for coord in coordinates:
+              # 官方 KMZ 欄位可能以 ExtendedData、TimeStamp 或 Placemark 名稱呈現。
+              raw_time = timestamp or first_value(fields, "TIME", "DateTime", "ObservationTime", "LightningTime")
+              if not raw_time:
+                  match = re.search(r"(20\\d{2}[-/]\\d{2}[-/]\\d{2}\\s+\\d{2}:\\d{2}(?::\\d{2})?)", name_text + " " + description_text)
+                  raw_time = match.group(1) if match else ""
+              event_time = parse_time(raw_time)
+
+              raw_type = first_value(fields, "Cloud or Ground", "LightningType", "Type", "Kind")
+              type_text = (raw_type + " " + name_text + " " + description_text).strip()
+              normalized_type = "Ground" if re.search(r"ground|對地|落雷", type_text, re.I) else "Cloud" if re.search(r"cloud|雲間|雲中", type_text, re.I) else (raw_type or "Lightning")
+
+              points = []
+              for coord in coordinate_tokens:
                   parts = coord.split(",")
-                  if len(parts) < 2:
-                      continue
+                  if len(parts) >= 2:
+                      try:
+                          points.append((float(parts[1]), float(parts[0])))
+                      except ValueError:
+                          pass
+              if not points:
                   try:
-                      lon, lat = float(parts[0]), float(parts[1])
-                  except ValueError:
-                      continue
-                  if not (5 <= lat <= 35 and 110 <= lon <= 130):
-                      continue
-                  raw_time = timestamp or next((value for key, value in fields.items() if key in ("time", "datetime", "observationtime", "lightningtime")), "")
-                  event_time = parse_time(raw_time)
-                  if event_time:
-                      parsed_time = datetime.fromisoformat(event_time.replace("Z", "+00:00"))
-                      if parsed_time < cutoff or parsed_time > now + timedelta(minutes=5):
-                          continue
-                  raw_type = next((value for key, value in fields.items() if "cloudorground" in key or key in ("type", "lightningtype", "kind")), "")
-                  normalized_type = "Ground" if re.search(r"ground|對地|落雷|cg", raw_type, re.I) else "Cloud" if re.search(r"cloud|雲間|ic", raw_type, re.I) else (raw_type or "Lightning")
-                  events.append({
-                      "lat": round(lat, 5),
-                      "lon": round(lon, 5),
-                      "time": event_time,
-                      "type": normalized_type,
-                  })
+                      lat = float(first_value(fields, "Latitude", "Lat", "LightningLatitude"))
+                      lon = float(first_value(fields, "Longitude", "Lon", "Lng", "LightningLongitude"))
+                      points.append((lat, lon))
+                  except (TypeError, ValueError):
+                      pass
 
-          # 去除重複點，並以時間、座標排序，讓前端更新穩定。
+              if not event_time:
+                  continue
+              parsed_time = datetime.fromisoformat(event_time.replace("Z", "+00:00"))
+              if parsed_time < cutoff or parsed_time > now + timedelta(minutes=5):
+                  continue
+              for lat, lon in points:
+                  if 5 <= lat <= 35 and 110 <= lon <= 130:
+                      events.append({
+                          "lat": round(lat, 5),
+                          "lon": round(lon, 5),
+                          "time": event_time,
+                          "type": normalized_type,
+                      })
+
+          # 若 KMZ 有事件但解析不出任何有效定位，視為格式異常，不覆寫上一份有效快照。
+          if placemarks and not events:
+              raise SystemExit("CWA KMZ contains placemarks but parser found no valid timestamp/coordinates; preserving previous snapshot")
+
           unique = {}
           for event in events:
               unique[(event["lat"], event["lon"], event["time"], event["type"])] = event
@@ -155,19 +187,17 @@ jobs:
                   previous = json.loads(target.read_text(encoding="utf-8"))
               except Exception:
                   previous = {}
-          previous_events = previous.get("events") if isinstance(previous.get("events"), list) else None
-          changed = previous_events != events
+          # updatedAt 代表本次成功向氣象署取得並解析資料的時間，不是事件清單變更時間。
+          # 即使過去一小時沒有閃電，也必須更新成功抓取時間，避免前端誤判資料停滯。
           payload = {
               "source": "中央氣象署 O-A0039-001",
               "productId": "O-A0039-001",
               "windowMinutes": 60,
               "updatedAt": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+              "eventCount": len(events),
+              "placemarkCount": len(placemarks),
               "events": events,
           }
-          if not previous or changed or not previous.get("updatedAt"):
-              payload["updatedAt"] = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
-          else:
-              payload["updatedAt"] = previous["updatedAt"]
           target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
           print(f"CWA lightning KMZ parsed: {len(placemarks)} placemarks, {len(events)} valid Taiwan-area events; changed={changed}")
           PY
