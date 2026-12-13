@@ -189,20 +189,36 @@ jobs:
                   previous = json.loads(target.read_text(encoding="utf-8"))
               except Exception:
                   previous = {}
-          changed = (previous.get("events") if isinstance(previous.get("events"), list) else []) != events
+          # 每 5 分鐘累積官方近 1 小時快照，本站保存近 24 小時供時間軸回看。
+          archive_cutoff = now - timedelta(hours=24)
+          archive = previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []
+          merged = {}
+          for event in archive + events:
+              try:
+                  event_time = datetime.fromisoformat(str(event.get("time", "")).replace("Z", "+00:00"))
+              except Exception:
+                  continue
+              if event_time >= archive_cutoff and event_time <= now + timedelta(minutes=5):
+                  merged[(event.get("lat"), event.get("lon"), event.get("time"), event.get("type"))] = event
+          archive_events = sorted(merged.values(), key=lambda item: (item["time"], item["lat"], item["lon"]))
+          changed = ((previous.get("events") if isinstance(previous.get("events"), list) else []) != events
+                     or (previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []) != archive_events)
           # updatedAt 代表本次成功向氣象署取得並解析資料的時間，不是事件清單變更時間。
           # 即使過去一小時沒有閃電，也必須更新成功抓取時間，避免前端誤判資料停滯。
           payload = {
               "source": "中央氣象署 O-A0039-001",
               "productId": "O-A0039-001",
               "windowMinutes": 60,
+              "archiveWindowMinutes": 1440,
               "updatedAt": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
               "eventCount": len(events),
+              "archiveEventCount": len(archive_events),
               "placemarkCount": len(placemarks),
               "events": events,
+              "archiveEvents": archive_events,
           }
           target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-          print(f"CWA lightning KMZ parsed: {len(placemarks)} placemarks, {len(events)} valid Taiwan-area events; changed={changed}")
+          print(f"CWA lightning KMZ parsed: {len(placemarks)} placemarks, {len(events)} latest-hour events, {len(archive_events)} archived events (24h); changed={changed}")
           PY
 
       - name: Commit updated lightning snapshot
