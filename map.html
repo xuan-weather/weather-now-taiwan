@@ -5471,8 +5471,8 @@ function cwaPopup(station){
  const metricCard=([label,value,kind])=>'<div class="cwa-popup-metric '+(kind.includes('rain-selected')?'rain-selected':'')+'"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></div>';
  let rowHTML='';
  if(rainPopup){
-  // 雨量彈窗預設只顯示最常用的四個區間，其餘資料收合，保留完整觀測內容。
-  const primaryLabels=['日雨量','1小時累積雨量','3小時累積雨量','24小時累積雨量'];
+  // 雨量彈窗預設顯示八個主要累積區間，其餘資料收合，保留完整觀測內容。
+  const primaryLabels=['日雨量','1小時累積雨量','3小時累積雨量','6小時累積雨量','12小時累積雨量','24小時累積雨量','2日累積雨量','3日累積雨量'];
   const primaryRows=primaryLabels.map(label=>rainRows.find(row=>row[0]===label)).filter(Boolean);
   const secondaryRows=[...rainRows.filter(row=>!primaryLabels.includes(row[0])),...weatherRows];
   rowHTML='<div class="cwa-popup-metrics cwa-popup-rain-primary">'+primaryRows.map(metricCard).join('')+'</div>'+
