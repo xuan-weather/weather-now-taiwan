@@ -3268,12 +3268,44 @@ function stopTemperaturePlayback(){
  const button=temperatureTimelineControl?.querySelector('.temperature-playback-button');
  if(button){button.textContent='▶ 播放';button.classList.remove('is-playing')}
 }
+function renderTemperatureTrendChart(){
+ if(!temperatureTimelineControl)return;
+ const chart=temperatureTimelineControl.querySelector('.temperature-trend-chart');
+ const summary=temperatureTimelineControl.querySelector('.temperature-trend-summary');
+ if(!chart)return;
+ const times=temperatureHistoryWindowTimes;
+ const framesByTime=new Map(temperatureHistoryFrames.map(frame=>[Date.parse(frame.time),frame]));
+ const series=times.map(time=>{
+  const frame=framesByTime.get(time);
+  const values=(frame?.stations||[]).map(row=>Number(row.temperature)).filter(value=>Number.isFinite(value)&&value>=-10&&value<=50);
+  return {time,average:values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null,count:values.length};
+ }).filter(point=>point.average!==null);
+ if(summary)summary.textContent=series.length+' 個觀測時點';
+ if(series.length<2){
+  chart.innerHTML='<div class="temperature-trend-empty">歷史觀測資料累積中，至少需要 2 個時點才能繪製趨勢</div>';
+  return;
+ }
+ const values=series.map(point=>point.average);
+ const min=Math.floor(Math.min(...values)-1),max=Math.ceil(Math.max(...values)+1);
+ const span=Math.max(2,max-min),left=8,right=312,top=9,bottom=67;
+ const xAt=index=>left+(right-left)*(series.length===1?0:index/(series.length-1));
+ const yAt=value=>bottom-(value-min)/span*(bottom-top);
+ const points=series.map((point,index)=>({x:xAt(index),y:yAt(point.average),...point}));
+ const line=points.map((point,index)=>(index?'L':'M')+point.x.toFixed(1)+' '+point.y.toFixed(1)).join(' ');
+ const area=line+' L '+right+' '+bottom+' L '+left+' '+bottom+' Z';
+ const selectedTime=temperatureHistoryCurrent?times[times.length-1]:temperatureHistorySelectedTime;
+ let selected=points.reduce((best,point)=>Math.abs(point.time-selectedTime)<Math.abs(best.time-selectedTime)?point:best,points[0]);
+ const grid=[.2,.5,.8].map(ratio=>{const y=top+(bottom-top)*ratio;return '<line x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'" class="temperature-trend-grid"/>'}).join('');
+ const dots=points.map(point=>'<circle cx="'+point.x.toFixed(1)+'" cy="'+point.y.toFixed(1)+'" r="'+(point.time===selected.time?4.8:2.8)+'" class="'+(point.time===selected.time?'selected':'')+'"/>').join('');
+ chart.innerHTML='<div class="temperature-trend-scale"><span>'+max.toFixed(0)+'°</span><span>'+((max+min)/2).toFixed(0)+'°</span><span>'+min.toFixed(0)+'°</span></div><svg class="temperature-trend-svg" viewBox="0 0 320 78" preserveAspectRatio="none" aria-hidden="true">'+grid+'<path d="'+area+'" class="temperature-trend-area"/><path d="'+line+'" class="temperature-trend-line"/>'+dots+'<line x1="'+selected.x.toFixed(1)+'" y1="'+selected.y.toFixed(1)+'" x2="'+selected.x.toFixed(1)+'" y2="72" class="temperature-trend-cursor"/></svg><span class="temperature-trend-value">'+selected.average.toFixed(1)+'°C</span>';
+}
 function updateTemperatureTimelineControl(){
  if(!temperatureTimelineControl)return;
  const visible=mapMetric==='temperature';
  temperatureTimelineControl.classList.toggle('is-visible',visible);
  if(!visible){stopTemperaturePlayback();return}
  const times=temperatureHistoryWindowTimes;
+ renderTemperatureTrendChart();
  const range=temperatureTimelineControl.querySelector('.temperature-history-range');
  if(range)range.value=String(temperatureHistoryRangeHours);
  const play=temperatureTimelineControl.querySelector('.temperature-playback-button');
@@ -3397,7 +3429,7 @@ function addTemperatureTimelineControl(){
  const control=L.control({position:'bottomleft'});
  control.onAdd=function(){
   const root=L.DomUtil.create('div','temperature-timeline-control');
-  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">氣溫歷史時間軸｜每10分鐘更新・依實際觀測</span><span class="radar-timeline-status temperature-timeline-status">等待歷史資料…</span><button type="button" class="radar-timeline-current temperature-timeline-current">目前</button></div><div class="radar-playback-row"><button type="button" class="radar-playback-button temperature-playback-button">▶ 播放</button><button type="button" class="radar-step-button temperature-step-back">◀</button><button type="button" class="radar-step-button temperature-step-forward">▶</button><label class="radar-history-label">回放<select class="radar-history-range temperature-history-range"><option value="1">1 小時</option><option value="3">3 小時</option><option value="6">6 小時</option></select></label></div><input class="radar-timeline-range temperature-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇歷史氣溫時間" disabled><div class="radar-timeline-ticks temperature-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start temperature-timeline-start">--:--</span><strong class="radar-timeline-selected-time temperature-timeline-selected-time">--:--</strong><span class="radar-timeline-end temperature-timeline-end">目前</span></div>';
+  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">氣溫歷史時間軸｜每10分鐘更新・依實際觀測</span><span class="radar-timeline-status temperature-timeline-status">等待歷史資料…</span><button type="button" class="radar-timeline-current temperature-timeline-current">目前</button></div><div class="radar-playback-row"><button type="button" class="radar-playback-button temperature-playback-button">▶ 播放</button><button type="button" class="radar-step-button temperature-step-back">◀</button><button type="button" class="radar-step-button temperature-step-forward">▶</button><label class="radar-history-label">回放<select class="radar-history-range temperature-history-range"><option value="1">1 小時</option><option value="3">3 小時</option><option value="6">6 小時</option></select></label></div><div class="temperature-trend-panel"><div class="temperature-trend-head"><strong>全台平均氣溫趨勢</strong><span class="temperature-trend-summary">等待歷史資料</span></div><div class="temperature-trend-chart" role="img" aria-label="全台平均氣溫歷史趨勢圖"></div></div><input class="radar-timeline-range temperature-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇歷史氣溫時間" disabled><div class="radar-timeline-ticks temperature-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start temperature-timeline-start">--:--</span><strong class="radar-timeline-selected-time temperature-timeline-selected-time">--:--</strong><span class="radar-timeline-end temperature-timeline-end">目前</span></div>';
   temperatureTimelineControl=root;temperatureTimelineRange=root.querySelector('.temperature-timeline-range');temperatureTimelineTime=root.querySelector('.temperature-timeline-selected-time');temperatureTimelineStatus=root.querySelector('.temperature-timeline-status');
   root.querySelector('.temperature-playback-button').addEventListener('click',toggleTemperaturePlayback);
   root.querySelector('.temperature-step-back').addEventListener('click',()=>{const index=temperatureHistoryCurrent?temperatureHistoryWindowTimes.length-1:temperatureHistoryWindowTimes.indexOf(temperatureHistorySelectedTime);selectTemperatureTimelineIndex(Math.max(0,index-1))});
@@ -6908,6 +6940,23 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
  .leaflet-control-basemap .basemap-menu .xuan-toggle-description{font-size:8px!important;line-height:1.4!important}
 }
 
+/* Temperature history waveform trend style */
+.temperature-trend-panel{margin:7px 0 3px;padding:6px 7px 5px;border-radius:10px;background:linear-gradient(180deg,rgba(235,247,248,.78),rgba(248,251,252,.72));border:1px solid rgba(22,140,153,.12)}
+.temperature-trend-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
+.temperature-trend-head strong{font-size:10px;color:#31556a;font-weight:800}
+.temperature-trend-head span{font-size:8px;color:#8496a3;white-space:nowrap}
+.temperature-trend-chart{position:relative;display:flex;align-items:stretch;gap:4px;height:64px;min-width:0}
+.temperature-trend-scale{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0 6px;color:#8a9ca7;font-size:7px;line-height:1;font-variant-numeric:tabular-nums}
+.temperature-trend-svg{display:block;flex:1;min-width:0;height:64px;overflow:visible}
+.temperature-trend-grid{stroke:#dbe7eb;stroke-width:1;stroke-dasharray:3 4}
+.temperature-trend-area{fill:rgba(33,174,170,.15)}
+.temperature-trend-line{fill:none;stroke:#159da3;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.temperature-trend-svg circle{fill:#fff;stroke:#159da3;stroke-width:1.8}
+.temperature-trend-svg circle.selected{fill:#159da3;stroke:#fff;stroke-width:2.5}
+.temperature-trend-cursor{stroke:#159da3;stroke-width:1.2;stroke-dasharray:3 3;opacity:.8}
+.temperature-trend-value{position:absolute;right:5px;top:2px;padding:2px 6px;border-radius:999px;background:#168c99;color:#fff;font-size:8px;font-weight:800;box-shadow:0 1px 4px rgba(15,80,90,.12)}
+.temperature-trend-empty{display:flex;align-items:center;justify-content:center;width:100%;color:#8799a4;font-size:9px}
+@media(max-width:600px){.temperature-trend-panel{margin:5px 0 2px;padding:5px 6px 4px}.temperature-trend-chart{height:54px}.temperature-trend-svg{height:54px}.temperature-trend-head strong{font-size:9px}.temperature-trend-value{font-size:7px}}
 /* Temperature history timeline: reuse radar timeline visual language */
 .temperature-timeline-control{display:none!important;box-sizing:border-box;width:min(520px,calc(100vw - 108px));margin:0 0 12px 10px;padding:9px 11px 8px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:0 3px 14px rgba(29,55,73,.16);color:#29485b;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto}
 .temperature-timeline-control.is-visible{display:block!important}
