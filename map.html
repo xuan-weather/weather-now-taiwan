@@ -617,61 +617,50 @@ body.light-mode .leaflet-control-basemap .forecast-temp-mode-controls button.act
  .leaflet-control-basemap .forecast-temp-mode-controls button{min-height:44px;font-size:11px;padding:6px 2px}
 }
 @media(max-width:700px){
-/* A 方案：氣溫預報改為地圖底部抽屜 */
-.leaflet-control-basemap.forecast-sheet-open .metric-menu{
- display:block!important;position:fixed!important;left:10px!important;right:10px!important;
- top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;
- width:auto!important;max-width:none!important;padding:0!important;overflow:visible!important;
- border:1px solid rgba(170,205,218,.78)!important;border-radius:26px!important;
- background:rgba(250,253,255,.97)!important;color:#24465b!important;
- box-shadow:0 12px 38px rgba(13,45,65,.24)!important;
- backdrop-filter:blur(18px)!important;z-index:3000!important
+/* 方案 B：直列選單式；每個預報模式獨立一列，右側顯示勾選狀態 */
+.leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:5px!important;padding:7px 8px 9px!important;margin:3px 0 5px!important;
+ border:0!important;border-radius:10px!important;
+ background:rgba(66,198,210,.045)!important;box-sizing:border-box!important
 }
-.leaflet-control-basemap.forecast-sheet-open .metric-menu-title,
-.leaflet-control-basemap.forecast-sheet-open .metric-category:not([data-category="forecast"]){display:none!important}
-.leaflet-control-basemap.forecast-sheet-open .metric-category[data-category="forecast"]{
- display:block!important;margin:0!important;padding:0!important;border:0!important;
- border-radius:26px!important;background:transparent!important;overflow:hidden!important
+.leaflet-control-basemap .metric-category[data-category="forecast"].expanded .forecast-temp-mode-controls{display:grid!important}
+.leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ justify-content:space-between!important;gap:10px!important;width:100%!important;
+ min-width:0!important;min-height:42px!important;padding:8px 12px!important;
+ border:1px solid rgba(130,160,180,.22)!important;border-radius:9px!important;
+ background:rgba(255,255,255,.045)!important;color:#c3d5e5!important;
+ box-shadow:none!important;text-align:left!important;
+ font:600 12px 'Noto Sans TC',sans-serif!important;line-height:1.35!important;
+ white-space:nowrap!important;transition:background .16s,border-color .16s,color .16s!important
 }
-.leaflet-control-basemap.forecast-sheet-open .metric-category[data-category="forecast"]::before{
- content:"";display:block;width:48px;height:5px;border-radius:99px;
- background:#a8bac6;margin:12px auto 8px
+.leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button::after{
+ content:"";display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 19px!important;width:19px!important;height:19px!important;
+ border:1px solid rgba(150,180,195,.55)!important;border-radius:50%!important;
+ color:transparent!important;font-size:12px!important;font-weight:900!important;line-height:1!important
 }
-.leaflet-control-basemap.forecast-sheet-open .metric-category[data-category="forecast"] .metric-category-trigger{
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- width:100%!important;min-height:56px!important;padding:8px 22px!important;
- border:0!important;border-bottom:1px solid #e2edf2!important;border-radius:0!important;
- background:transparent!important;color:#1e5269!important;
- font:700 17px 'Noto Sans TC',sans-serif!important
+.leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button.active{
+ background:rgba(47,177,190,.15)!important;border-color:#42b9cb!important;
+ color:#eaffff!important;box-shadow:inset 0 0 0 1px rgba(66,185,203,.12)!important
 }
-.leaflet-control-basemap.forecast-sheet-open .metric-category[data-category="forecast"] .forecast-temp-mode-controls{
- display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
- gap:10px!important;padding:18px 16px 20px!important;margin:0!important;
- border:0!important;border-radius:0!important;background:transparent!important
+.leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button.active::after{
+ content:"✓";background:#168c99!important;border-color:#168c99!important;color:#fff!important
 }
-.leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button{
- display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
- gap:6px!important;min-height:76px!important;padding:10px 4px!important;
- border:1px solid #dce7ed!important;border-radius:17px!important;
- background:#fff!important;color:#29485d!important;
- box-shadow:0 3px 10px rgba(34,74,96,.07)!important;
- font:650 14px 'Noto Sans TC',sans-serif!important;line-height:1.25!important
+body.light-mode .leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls{
+ background:#f2f8fa!important
 }
-.leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button::before{
- display:block;font-size:22px;line-height:1
+body.light-mode .leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button{
+ background:#fff!important;color:#38556b!important;border-color:#d9e5eb!important
 }
-.leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button[data-forecast-temp-mode="high"]::before{content:"🌡️☀️"}
-.leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button[data-forecast-temp-mode="low"]::before{content:"🌡️❄️"}
-.leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button[data-forecast-temp-mode="hourly"]::before{content:"📈"}
-.leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button.active{
- background:linear-gradient(145deg,#e3f7fa,#d3eff4)!important;
- border:2px solid #62c1d0!important;color:#126b80!important;
- box-shadow:0 5px 14px rgba(42,151,171,.15)!important
+body.light-mode .leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button.active{
+ background:#e1f3f6!important;border-color:#91c8d4!important;color:#17677b!important
 }
-@media(max-width:700px) and (max-height:620px){
- .leaflet-control-basemap.forecast-sheet-open .metric-menu{bottom:calc(68px + env(safe-area-inset-bottom))!important}
- .leaflet-control-basemap.forecast-sheet-open .forecast-temp-mode-controls button{min-height:64px!important}
-}
+@media(max-width:700px){
+ .leaflet-control-basemap .metric-category[data-category="forecast"] .forecast-temp-mode-controls button{
+  min-height:40px!important;padding:7px 11px!important;font-size:11px!important
+ }
 }
 
 .leaflet-control-basemap .rain-period-options{display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0 8px 20px;padding-left:9px;border-left:2px solid rgba(66,198,210,.28)}.leaflet-control-basemap .rain-period-options{display:none}.leaflet-control-basemap .rain-period-options.expanded{display:grid}
@@ -4512,7 +4501,7 @@ function syncMapMetricToggleVisibility(){
  });
 }
 function selectRainAccumulationMode(mode){if(!['now','10minutes','1hour','3hours','6hours','12hours','24hours','2days','3days'].includes(mode))return;rainAccumulationMode=mode;if(mapMetric!=='rain'){selectMapMetric('rain');return}updateMapMetricControl();updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer();updateRainfallRankingPanel();showMapToast(rainAccumulationModeLabel()+'已切換')}
-function updateMapMetricControl(){updateLightningToggle();updateContinuousAqiToggle();updateContinuousRainToggle();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();updateTownshipDailyWindStationDotsToggles();updateBeaufortLevelToggle();const root=document.querySelector('.leaflet-control-basemap');if(!root)return;const cfg=mapMetricConfig[mapMetric],trigger=root.querySelector('.metric-trigger');if(trigger){const triggerLabel=mapMetric==='rain'?rainAccumulationModeLabel():cfg.label.replace(/[（(].*?[）)]/g,'').trim();trigger.innerHTML=triggerLabel+' <span class="metric-caret">⌄</span>';trigger.setAttribute('aria-label','觀測項目：'+triggerLabel);trigger.title='切換地圖觀測項目'}root.querySelectorAll('[data-forecast-temp-mode]').forEach(b=>b.classList.toggle('active',b.dataset.forecastTempMode===townshipForecastMode));root.querySelectorAll('.metric-option').forEach(b=>{b.classList.toggle('active',b.dataset.metric===mapMetric);b.setAttribute('aria-pressed',String(b.dataset.metric===mapMetric));const current=b.querySelector('.metric-current');if(current&&b.dataset.metric==='rain')current.textContent=rainAccumulationMode==='now'?'日雨量':rainAccumulationMode==='10minutes'?'10分鐘':rainAccumulationMode==='1hour'?'1小時':rainAccumulationMode==='3hours'?'3小時':rainAccumulationMode==='6hours'?'6小時':rainAccumulationMode==='12hours'?'12小時':rainAccumulationMode==='24hours'?'24小時':rainAccumulationMode==='2days'?'2日':'3日'});root.querySelectorAll('.rain-period-option').forEach(b=>{const active=b.dataset.rainPeriod===rainAccumulationMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));const current=b.querySelector('.rain-period-current');if(current)current.textContent=active?'目前':''});root.querySelectorAll('.metric-category').forEach(section=>{const active=section.dataset.category==='forecast'?mapMetric==='temperature-forecast':!!section.querySelector('.metric-option[data-metric="'+mapMetric+'"]');section.classList.toggle('has-active',active);section.classList.toggle('expanded',active);const heading=section.querySelector('.metric-category-trigger');if(heading)heading.setAttribute('aria-expanded',String(active))});root.classList.toggle('forecast-sheet-open',mapMetric==='temperature-forecast'&&root.classList.contains('metric-open'));updateTownshipTemperatureToggle();updateStationDotsToggle();updateRainStationDotsToggle();updateContinuousRainToggle();updateContinuousTemperatureToggle();updateTownshipForecastNumberToggle();updateTemperatureRankingToggles();updateRainfallRankingToggles();updateRainfallRankingPanel();syncMapMetricToggleVisibility();updateCwaAlertToggleButtons()}
+function updateMapMetricControl(){updateLightningToggle();updateContinuousAqiToggle();updateContinuousRainToggle();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();updateTownshipDailyWindStationDotsToggles();updateBeaufortLevelToggle();const root=document.querySelector('.leaflet-control-basemap');if(!root)return;const cfg=mapMetricConfig[mapMetric],trigger=root.querySelector('.metric-trigger');if(trigger){const triggerLabel=mapMetric==='rain'?rainAccumulationModeLabel():cfg.label.replace(/[（(].*?[）)]/g,'').trim();trigger.innerHTML=triggerLabel+' <span class="metric-caret">⌄</span>';trigger.setAttribute('aria-label','觀測項目：'+triggerLabel);trigger.title='切換地圖觀測項目'}root.querySelectorAll('[data-forecast-temp-mode]').forEach(b=>b.classList.toggle('active',b.dataset.forecastTempMode===townshipForecastMode));root.querySelectorAll('.metric-option').forEach(b=>{b.classList.toggle('active',b.dataset.metric===mapMetric);b.setAttribute('aria-pressed',String(b.dataset.metric===mapMetric));const current=b.querySelector('.metric-current');if(current&&b.dataset.metric==='rain')current.textContent=rainAccumulationMode==='now'?'日雨量':rainAccumulationMode==='10minutes'?'10分鐘':rainAccumulationMode==='1hour'?'1小時':rainAccumulationMode==='3hours'?'3小時':rainAccumulationMode==='6hours'?'6小時':rainAccumulationMode==='12hours'?'12小時':rainAccumulationMode==='24hours'?'24小時':rainAccumulationMode==='2days'?'2日':'3日'});root.querySelectorAll('.rain-period-option').forEach(b=>{const active=b.dataset.rainPeriod===rainAccumulationMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));const current=b.querySelector('.rain-period-current');if(current)current.textContent=active?'目前':''});root.querySelectorAll('.metric-category').forEach(section=>{const active=section.dataset.category==='forecast'?mapMetric==='temperature-forecast':!!section.querySelector('.metric-option[data-metric="'+mapMetric+'"]');section.classList.toggle('has-active',active);section.classList.toggle('expanded',active);const heading=section.querySelector('.metric-category-trigger');if(heading)heading.setAttribute('aria-expanded',String(active))});updateTownshipTemperatureToggle();updateStationDotsToggle();updateRainStationDotsToggle();updateContinuousRainToggle();updateContinuousTemperatureToggle();updateTownshipForecastNumberToggle();updateTemperatureRankingToggles();updateRainfallRankingToggles();updateRainfallRankingPanel();syncMapMetricToggleVisibility();updateCwaAlertToggleButtons()}
 function updateContinuousAqiToggle(){
  updateContinuousAqiLegend();
  const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-continuous-aqi-toggle');
@@ -4848,7 +4837,7 @@ metricCategories.forEach(group=>{
  });
  if(group.id==='forecast'){
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
-  [['high','最高溫'],['low','最低溫'],['hourly','逐時預報']].forEach(([mode,label])=>{
+  [['high','明日最高溫'],['low','明日最低溫'],['hourly','明日逐時氣溫']].forEach(([mode,label])=>{
    const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
    L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);await setTownshipForecastMode(mode)});
   });
@@ -4862,9 +4851,9 @@ metricCategories.forEach(group=>{
    if(trigger)trigger.setAttribute('aria-expanded','false');
   });
   if(opening){section.classList.add('expanded');heading.setAttribute('aria-expanded','true')}
-  root.classList.toggle('forecast-sheet-open',opening&&group.id==='forecast');
+
  });
-});updateMapMetricControl();const toggleCountObserver=new MutationObserver(updateMapToggleCount);toggleCountObserver.observe(basemapMenu,{subtree:true,attributes:true,attributeFilter:['aria-pressed','hidden','style']});updateMapToggleCount();updateContinuousAqiToggle();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();updateTownshipDailyWindStationDotsToggles();updateBeaufortLevelToggle();updateCountyMapControl();L.DomEvent.disableClickPropagation(root);L.DomEvent.on(countyTrigger,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('area-open');root.classList.remove('open','metric-open','layer-open','forecast-sheet-open');countyTrigger.setAttribute('aria-expanded',String(root.classList.contains('area-open')));settings.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});L.DomEvent.on(settings,'click',e=>{L.DomEvent.stop(e);updateMapMetricControl();syncMapMetricToggleVisibility();root.classList.toggle('open');root.classList.remove('metric-open','area-open','layer-open','forecast-sheet-open');settings.setAttribute('aria-expanded',String(root.classList.contains('open')));countyTrigger.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});L.DomEvent.on(layers,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('layer-open');root.classList.remove('open','metric-open','area-open','forecast-sheet-open');layers.setAttribute('aria-expanded',String(root.classList.contains('layer-open')));countyTrigger.setAttribute('aria-expanded','false');settings.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});root.addEventListener('click',e=>{if(e.target!==metricTrigger&&!metricTrigger.contains(e.target))return;e.preventDefault();e.stopPropagation();const opening=!root.classList.contains('metric-open');root.classList.toggle('metric-open',opening);root.classList.remove('open','area-open','layer-open');if(!opening)root.classList.remove('forecast-sheet-open');metricTrigger.setAttribute('aria-expanded',String(opening));countyTrigger.setAttribute('aria-expanded','false');settings.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false')},true);return root};control.addTo(map);ensureTemperatureRankingControl();ensureRainfallRankingControl();updateMapMetricControl();updateCountyMapControl()}
+});updateMapMetricControl();const toggleCountObserver=new MutationObserver(updateMapToggleCount);toggleCountObserver.observe(basemapMenu,{subtree:true,attributes:true,attributeFilter:['aria-pressed','hidden','style']});updateMapToggleCount();updateContinuousAqiToggle();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();updateTownshipDailyWindStationDotsToggles();updateBeaufortLevelToggle();updateCountyMapControl();L.DomEvent.disableClickPropagation(root);L.DomEvent.on(countyTrigger,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('area-open');root.classList.remove('open','metric-open','layer-open');countyTrigger.setAttribute('aria-expanded',String(root.classList.contains('area-open')));settings.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});L.DomEvent.on(settings,'click',e=>{L.DomEvent.stop(e);updateMapMetricControl();syncMapMetricToggleVisibility();root.classList.toggle('open');root.classList.remove('metric-open','area-open','layer-open');settings.setAttribute('aria-expanded',String(root.classList.contains('open')));countyTrigger.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});L.DomEvent.on(layers,'click',e=>{L.DomEvent.stop(e);root.classList.toggle('layer-open');root.classList.remove('open','metric-open','area-open');layers.setAttribute('aria-expanded',String(root.classList.contains('layer-open')));countyTrigger.setAttribute('aria-expanded','false');settings.setAttribute('aria-expanded','false');metricTrigger.setAttribute('aria-expanded','false')});root.addEventListener('click',e=>{if(e.target!==metricTrigger&&!metricTrigger.contains(e.target))return;e.preventDefault();e.stopPropagation();const opening=!root.classList.contains('metric-open');root.classList.toggle('metric-open',opening);root.classList.remove('open','area-open','layer-open');metricTrigger.setAttribute('aria-expanded',String(opening));countyTrigger.setAttribute('aria-expanded','false');settings.setAttribute('aria-expanded','false');layers.setAttribute('aria-expanded','false')},true);return root};control.addTo(map);ensureTemperatureRankingControl();ensureRainfallRankingControl();updateMapMetricControl();updateCountyMapControl()}
 function cwaText(value,unit=''){if(value===null||value===undefined||value===''||['X','-99','-98'].includes(String(value).trim()))return '--';if(String(value).trim()==='T')return '微量';const n=Number(value);return Number.isFinite(n)?n+unit:String(value)+unit}
 function cwaWindDirection(value){
  if(value===null||value===undefined||String(value).trim()===''||['X','-99','-98','--'].includes(String(value).trim()))return '--';
