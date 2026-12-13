@@ -1282,13 +1282,13 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
         <label>預報鄉鎮<select id="xuan-ecmwf-town"><option value="">請先選擇縣市</option></select></label>
         <button type="button" id="xuan-ecmwf-use-gps">使用 GPS 所在地</button>
       </div>
-      <div class="xuan-ecmwf-track-head"><b>未來 7 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・可拖曳查看</span></div>
+      <div class="xuan-ecmwf-track-head"><b>未來 15 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・可拖曳查看（後段依模式資料頻率呈現）</span></div>
       <div class="xuan-ecmwf-chart-wrap" id="xuan-ecmwf-chart-wrap">
         <svg id="xuan-ecmwf-chart" viewBox="0 0 960 330" role="img" aria-label="未來七天 ECMWF 集合氣溫中位數曲線圖"><text x="480" y="165" text-anchor="middle" fill="#8291a5">等待預報資料</text></svg>
       </div>
       <div class="xuan-ecmwf-chart-detail"><strong id="xuan-ecmwf-chart-value">--.-°C</strong><span id="xuan-ecmwf-chart-time">選擇曲線上的時段查看詳細數值</span><small id="xuan-ecmwf-chart-members">中位數｜有效成員 --</small></div>
       <input id="xuan-ecmwf-time-slider" class="xuan-ecmwf-time-slider" type="range" min="0" max="0" value="0" step="1" aria-label="選擇預報時間">
-      <div class="xuan-ecmwf-axis-note"><span>預報起始</span><span>未來 7 天</span></div>
+      <div class="xuan-ecmwf-axis-note"><span>預報起始</span><span>未來 15 天</span></div>
       <p class="xuan-ecmwf-meta" id="xuan-ecmwf-meta">資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜等待所在地座標</p>
     </div>
   </section>
@@ -3788,7 +3788,7 @@ startWeather();
    const params=new URLSearchParams({
     latitude:String(Number(location.lat)),longitude:String(Number(location.lon)),
     models:'ecmwf_ifs025_ensemble',hourly:'temperature_2m',
-    forecast_days:'7',temperature_unit:'celsius',timezone:'Asia/Taipei'
+    forecast_days:'15',temperature_unit:'celsius',timezone:'Asia/Taipei'
    });
    const response=await fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'no-store'});
    if(!response.ok)throw new Error('API HTTP '+response.status);
