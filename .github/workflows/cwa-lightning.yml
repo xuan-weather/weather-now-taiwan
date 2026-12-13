@@ -189,6 +189,7 @@ jobs:
                   previous = json.loads(target.read_text(encoding="utf-8"))
               except Exception:
                   previous = {}
+          changed = (previous.get("events") if isinstance(previous.get("events"), list) else []) != events
           # updatedAt 代表本次成功向氣象署取得並解析資料的時間，不是事件清單變更時間。
           # 即使過去一小時沒有閃電，也必須更新成功抓取時間，避免前端誤判資料停滯。
           payload = {
