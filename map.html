@@ -4577,6 +4577,12 @@ function ensureTemperatureRankingControl(){
  temperatureRankingLayer=L.layerGroup().addTo(map);map.getPane('temperatureRankingPane').style.pointerEvents='auto';updateTemperatureRankingPanel();
 }
 function syncMapBottomPanels(){
+ // 氣溫排行面板固定排在歷史時間軸上方；兩者仍共用 Leaflet 左下控制區。
+ const rankingControl=temperatureRankingPanel?.closest('.leaflet-control')||temperatureRankingPanel;
+ const timelineControl=temperatureTimelineControl?.closest('.leaflet-control')||temperatureTimelineControl;
+ if(rankingControl&&timelineControl&&rankingControl.parentElement&&rankingControl.parentElement===timelineControl.parentElement){
+  rankingControl.parentElement.insertBefore(rankingControl,timelineControl);
+ }
  const radarVisible=mapMetric==='radar';
  const temperatureVisible=temperatureRankingVisible&&mapMetric==='temperature';
  const rainfallVisible=rainfallRankingVisible&&mapMetric==='rain';
