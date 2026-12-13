@@ -4770,6 +4770,7 @@ function townshipForecastElementValue(element,range,kind){
   const raw=slot?.ElementValue||slot?.elementValue||[];
   const first=Array.isArray(raw)?raw[0]:(raw||{});
   const candidate=first?.[kind]??first?.value??first?.Value;
+  if(candidate===null||candidate===undefined||String(candidate).trim()==='')return;
   const value=Number(candidate);
   if(Number.isFinite(value)&&value>=-20&&value<=50)values.push(value);
  });
@@ -4780,8 +4781,8 @@ function townshipForecastStyle(feature){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  const value=townshipForecastValues.get(county+'|'+town);
- if(!Number.isFinite(value))return {fillColor:'#AEB9C4',fillOpacity:.48,color:'transparent',opacity:0,weight:0};
- return {fillColor:getCwaTemperatureColor(value),fillOpacity:.76,color:'transparent',opacity:0,weight:0};
+ if(!Number.isFinite(value))return {fillColor:'#AEB9C4',fillOpacity:.48,color:'#ffffff',opacity:.9,weight:.7};
+ return {fillColor:getCwaTemperatureColor(value),fillOpacity:.76,color:'#ffffff',opacity:.9,weight:.7};
 }
 function setTownshipForecastMode(mode){
  if(!['high','low'].includes(mode))return;
@@ -4819,7 +4820,7 @@ async function refreshTownshipForecastLayer(force=false){
    townshipForecastValues=values;townshipForecastFetchedAt=Date.now();townshipForecastDate=range.key;
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮界線圖資 HTTP '+response.status);return response.json()});
    const geo=await townshipGeoJsonPromise;
-   if(!map.getPane('townshipForecastPane')){map.createPane('townshipForecastPane');map.getPane('townshipForecastPane').style.zIndex='366';map.getPane('townshipForecastPane').style.pointerEvents='auto'}
+   if(!map.getPane('townshipForecastPane')){map.createPane('townshipForecastPane');map.getPane('townshipForecastPane').style.zIndex='375';map.getPane('townshipForecastPane').style.pointerEvents='auto'}
    if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
    townshipForecastLayer=L.geoJSON(geo,{pane:'townshipForecastPane',style:townshipForecastStyle,onEachFeature:(feature,layer)=>{
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
