@@ -14,12 +14,13 @@ permissions:
 
 concurrency:
   group: cwa-lightning-observations
-  cancel-in-progress: true
+  # 不取消上一輪同步，避免上游短暫變慢時每 5 分鐘互相取消，造成資料長時間停在舊時間。
+  cancel-in-progress: false
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,6 +38,7 @@ jobs:
           import io
           import urllib.parse
           import urllib.request
+  import urllib.error
           import xml.etree.ElementTree as ET
           from datetime import datetime, timezone, timedelta
           from pathlib import Path
