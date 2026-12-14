@@ -4478,7 +4478,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
    continuousTemperatureImageUrl=cachedFrame;
    continuousTemperatureDataKey=dataKey;
   }else{
-  const output=document.createElement('canvas');output.width=width;height=height;
+  const output=document.createElement('canvas');output.width=width;output.height=height;
   const out=output.getContext('2d'),image=out.createImageData(width,height),pixels=image.data;
   const lonStep=(east-west)/width;
   // 連續圖層獨立使用普通克利金（Ordinary Kriging）。
