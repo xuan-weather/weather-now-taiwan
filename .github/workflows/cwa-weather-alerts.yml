@@ -36,6 +36,7 @@ jobs:
           import urllib.request
           import urllib.parse
           import xml.etree.ElementTree as ET
+          from datetime import datetime
           from pathlib import Path
 
           feeds = {
@@ -58,6 +59,8 @@ jobs:
           changed = False
           failures = []
           diagnostics = []
+          selected_sent_by_key = {}
+          sentinel_warnings = []
 
           def cap_sent(xml_text):
               if not xml_text:
@@ -84,9 +87,9 @@ jobs:
           for key, config in feeds.items():
               candidates = []
               source_errors = []
-              s3_url = config["url"] + "?_xuan_refresh=" + str(int(time.time()))
               for attempt in range(1, 5):
                   try:
+                      s3_url = config["url"] + "?_xuan_refresh=" + str(int(time.time())) + "_" + str(attempt)
                       candidates.append(fetch_cap(s3_url, {
                           "User-Agent": "XuanWeather-CWACAP-Sync/1.4",
                           "Accept": "application/xml,text/xml,*/*",
@@ -104,7 +107,7 @@ jobs:
 
               # OpenData API 備援使用 GitHub Actions Secret，不把授權碼寫入檔案或日誌。
               if api_key:
-                  api_url = "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/" + config["dataid"] + "?" + urllib.parse.urlencode({"Authorization": api_key, "format": "CAP"})
+                  api_url = "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/" + config["dataid"] + "?" + urllib.parse.urlencode({"Authorization": api_key, "format": "CAP", "_xuan_refresh": str(int(time.time()))})
                   for attempt in range(1, 4):
                       try:
                           candidates.append(fetch_cap(api_url, {
@@ -139,8 +142,60 @@ jobs:
                   result[key] = selected["body"]
                   changed = True
               successes += 1
+              selected_sent_by_key[key] = selected["sent"]
               diagnostics.append((key, selected["source"], selected["sent"], len(selected["body"]), selected["meta"], source_errors))
               print(f"{key}: selected={selected['source']}; latest CAP sent={selected['sent']}; fetched {len(selected['body'])} chars; candidates={[(item['source'], item['sent']) for item in candidates]}")
+
+          # 用官方 W-C0033-002 XML 作為獨立新鮮度哨兵。若官方特報更新時間比強風 CAP 新超過 10 分鐘，
+          # 代表 CAP 來源可能仍回傳舊快取；此時不可將同步標記為成功，也不可刷新快取時間。
+          if api_key:
+              try:
+                  sentinel_url = "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/W-C0033-002?" + urllib.parse.urlencode({
+                      "Authorization": api_key,
+                      "format": "XML",
+                      "_xuan_refresh": str(int(time.time())),
+                  })
+                  sentinel_request = urllib.request.Request(sentinel_url, headers={
+                      "User-Agent": "XuanWeather-CWAAlert-Freshness-Check/1.0",
+                      "Accept": "application/xml,text/xml,*/*",
+                      "Cache-Control": "no-cache, no-store, max-age=0",
+                      "Pragma": "no-cache",
+                  })
+                  with urllib.request.urlopen(sentinel_request, timeout=45) as response:
+                      sentinel_xml = response.read().decode("utf-8-sig")
+                  sentinel_root = ET.fromstring(sentinel_xml)
+
+                  def local_child_text(node, wanted):
+                      for child in node.iter():
+                          if child.tag.split("}")[-1] == wanted:
+                              return (child.text or "").strip()
+                      return ""
+
+                  wind_updates = []
+                  for info in sentinel_root.iter():
+                      if info.tag.split("}")[-1] != "datasetInfo":
+                          continue
+                      if "陸上強風" not in local_child_text(info, "datasetDescription"):
+                          continue
+                      update_time = local_child_text(info, "update") or local_child_text(info, "issueTime")
+                      if update_time:
+                          wind_updates.append(update_time)
+
+                  sentinel_update = max(wind_updates) if wind_updates else ""
+                  cap_update = selected_sent_by_key.get("strongWind", "")
+                  if sentinel_update and cap_update:
+                      sentinel_dt = datetime.fromisoformat(sentinel_update.replace("Z", "+00:00"))
+                      cap_dt = datetime.fromisoformat(cap_update.replace("Z", "+00:00"))
+                      lag_seconds = (sentinel_dt - cap_dt).total_seconds()
+                      print(f"strongWind freshness cross-check: W-C0033-002 update={sentinel_update}; CAP sent={cap_update}; lag={int(lag_seconds)}s")
+                      if lag_seconds > 600:
+                          failures.append(("strongWind", f"官方 W-C0033-002 已更新至 {sentinel_update}，但強風 CAP 仍停留在 {cap_update}（落後 {int(lag_seconds // 60)} 分鐘）；拒絕以舊資料標記同步成功"))
+                  elif not wind_updates:
+                      sentinel_warnings.append("W-C0033-002 未回傳陸上強風資料，無法進行強風新鮮度交叉核對")
+              except Exception as exc:
+                  sentinel_warnings.append(f"W-C0033-002 新鮮度交叉核對暫時失敗：{exc}")
+          else:
+              sentinel_warnings.append("未設定 CWA_API_KEY，略過 W-C0033-002 新鮮度交叉核對")
 
           summary = [
               "## CWA CAP 同步檢查",
@@ -152,6 +207,8 @@ jobs:
               summary.append(f"- {key}: 採用 {source}；CAP sent={sent}；{size} chars；HTTP {meta['status']}；Last-Modified={meta['last_modified'] or '未提供'}；Age={meta['age'] or '未提供'}")
               for error in source_errors:
                   summary.append(f"  - 來源警告：{error}")
+          for warning in sentinel_warnings:
+              summary.append(f"- **新鮮度交叉核對警告：** {warning}")
           for key, error in failures:
               summary.append(f"- **失敗 {key}:** {error}")
           with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as report:
