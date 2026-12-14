@@ -3104,15 +3104,18 @@ function getLightningReplaySnapshotAt(cursor){
 }
 function getLightningSnapshotEventsAt(cursor){
  const snapshot=getLightningReplaySnapshotAt(cursor);
- if(!snapshot||!Array.isArray(snapshot.events))return [];
- // 歷史回放必須使用該 5 分鐘官方 KMZ 快照原本的事件清單。
- // 不可用 24 小時 archiveEvents 重新推算，否則會把其他批次事件混入，
- // 並造成所有閃電時間顏色、種類與官方靜態圖不一致。
- return snapshot.events.map(item=>{
+ const source=snapshot&&Array.isArray(snapshot.events)?snapshot.events:lightningEvents;
+ // 優先使用該時刻官方 KMZ 快照。尚未建立快照的較早時段，
+ // 只回放 24 小時官方事件封存中「實際有時間與座標」的事件；
+ // 不補造零事件快照，也不把其他時段的事件搬到目前時間。
+ return source.map(item=>{
   const lat=Number(item?.lat),lon=Number(item?.lon),time=new Date(item?.time||'');
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(time.getTime()))return null;
   return {lat,lon,time:time.toISOString(),type:String(item?.type||'Lightning')};
- }).filter(Boolean);
+ }).filter(Boolean).filter(item=>{
+  const t=Date.parse(item.time);
+  return Number.isFinite(t)&&t<=cursor&&t>=cursor-60*60000;
+ });
 }
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
@@ -3162,7 +3165,8 @@ function updateLightningTimelineControl(){
   const expected=snapshot?Number(snapshot.eventCount):null;
   const mismatch=snapshot&&displayWindow===60&&selectedCount!==expected;
   const atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000;
-  const label=!snapshot?'資料缺口':mismatch?'資料缺漏 '+selectedCount+'/'+expected+'筆':selectedCount+'筆';
+  const knownCount=snapshotRows.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=lightningTimelineSelectedAt-displayWindow*60000&&t<=lightningTimelineSelectedAt}).length;
+  const label=!snapshot?(knownCount?'已知事件 '+knownCount+'筆｜快照缺口':'資料缺口'):mismatch?'資料缺漏 '+selectedCount+'/'+expected+'筆':selectedCount+'筆';
   count.textContent=(atLatest?'目前':'回放')+'・近'+displayWindow+'分鐘 '+label;
  }
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
