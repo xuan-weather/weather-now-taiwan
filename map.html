@@ -3610,6 +3610,7 @@ function applyTemperatureHistoryFrame(timestamp){
  if(!Number.isFinite(timestamp))return;
  temperatureHistorySelectedTime=timestamp;temperatureHistoryCurrent=false;
  if(mapMetric==='temperature')renderCwaStations(cwaStations);
+ if(mapMetric==='temperature'&&continuousTemperatureEnabled)refreshContinuousTemperatureLayer();
  updateTemperatureTimelineControl();
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='中央氣象署歷史氣溫｜選取時間 '+formatRadarTimelineTime(timestamp)+'｜歷史資料每 10 分鐘保存';
@@ -3678,6 +3679,7 @@ function addTemperatureTimelineControl(){
   root.querySelector('.temperature-timeline-current').addEventListener('click',()=>{
    stopTemperaturePlayback();temperatureHistoryCurrent=true;temperatureHistorySelectedTime=null;
    if(mapMetric==='temperature')renderCwaStations(cwaStations);
+   if(mapMetric==='temperature'&&continuousTemperatureEnabled)refreshContinuousTemperatureLayer();
    updateTemperatureTimelineControl();
    const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='中央氣象署即時測站氣溫｜目前最新觀測';
   });
@@ -4444,16 +4446,18 @@ async function drawContinuousTemperatureCanvas(geojson,token){
   continuousTemperatureMaskKey=maskKey;
   continuousTemperatureImageUrl=null;continuousTemperatureDataKey='';
  }
- const samples=cwaStations.map(station=>{
+ // 與歷史時間軸、鄉鎮填色共用同一個歷史時間點；回到「目前」才使用即時測站。
+ const displayStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):cwaStations;
+ const samples=displayStations.filter(stationMatchesSelectedArea).map(station=>{
   const point=cwaCoordinate(station),element=station.WeatherElement?.AirTemperature;
   const raw=element&&typeof element==='object'?(element.ElementValue??element.Value??element.value??element.AirTemperature):element;
   const temp=cwaTemperatureValue(raw);
   return point&&Number.isFinite(temp)?{lat:Number(point[0]),lon:Number(point[1]),temp}:null;
  }).filter(Boolean);
  if(samples.length<3){const status=$('map-status');if(status)status.textContent='有效氣溫測站不足 3 站，暫時無法繪製連續分佈';return}
- const latest=cwaStations.map(x=>x.ObsTime?.DateTime||'').sort().at(-1)||'';
+ const latest=displayStations.map(x=>x.ObsTime?.DateTime||'').sort().at(-1)||'';
  const sampleKey=samples.map(x=>[x.lat.toFixed(4),x.lon.toFixed(4),x.temp.toFixed(1)].join(',')).join(';');
- const dataKey=latest+'|'+maskKey+'|'+sampleKey;
+ const dataKey=(temperatureHistoryCurrent?'live':String(temperatureHistorySelectedTime))+'|'+latest+'|'+maskKey+'|'+sampleKey;
  if(!continuousTemperatureImageUrl||continuousTemperatureDataKey!==dataKey){
   const output=document.createElement('canvas');output.width=width;output.height=height;
   const out=output.getContext('2d'),image=out.createImageData(width,height),pixels=image.data;
