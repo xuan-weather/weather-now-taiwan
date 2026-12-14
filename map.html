@@ -3169,6 +3169,8 @@ async function refreshLightningOverlay(force=false){
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||Number.isNaN(observed.getTime()))return null;
    const ageMinutes=Math.max(0,(now-observed.getTime())/60000);
    if(ageMinutes>24*60+5)return null;
+   // 沒有取得歷史時間清單時，只能信任最新即時視窗；不把舊事件擴充成 24 小時歷史。
+   if(!encodedTimes&&ageMinutes>5)return null;
    const ageBand=ageMinutes<=5?'red':ageMinutes<=10?'yellow':ageMinutes<=30?'green':'blue';
    return {...item,ageBand,ageMinutes};
   }).filter(Boolean).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
