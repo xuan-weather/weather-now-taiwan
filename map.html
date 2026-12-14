@@ -3065,7 +3065,7 @@ async function refreshLightningOverlay(force=false){
    // 時間軸終點以閃電資料快照的更新時間為準，不使用瀏覽器目前時間。
    lightningEvents=[...merged.values()].filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=cutoff&&t<=dataEnd});
    lightningTimelineWindowMinutes=60;syncLightningTimelineToData();
-   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=now;
+   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
    const dataTime=document.getElementById('map-data-time');
    if(dataTime)dataTime.textContent='資料來源：'+currentSource+'｜閃電資料快照更新時間：'+(lightningTimelineDataTime?new Date(lightningTimelineDataTime).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'未提供')+'｜事件 '+lightningEvents.length+' 筆';
    const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
