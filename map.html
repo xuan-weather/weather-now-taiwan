@@ -3153,8 +3153,8 @@ async function renderLightningTimelineEvents(){
   visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-5*60000});
  }else{
   const snapshot=getLightningReplaySnapshotAt(cursor);
-  const rows=snapshot?await getLightningSnapshotEventsAt(cursor):
-   (Math.abs(cursor-getLightningTimelineObservationTime())<=90000?lightningEvents:[]);
+  const isLatest=Math.abs(cursor-getLightningTimelineObservationTime())<=90000;
+  const rows=isLatest?lightningEvents:(snapshot?await getLightningSnapshotEventsAt(cursor):[]);
   if(token!==lightningReplayRequestToken)return;
   // 每個指定時間直接呈現該時刻官方快照原始事件，不以本站累積事件重建或補點。
   visible=rows;
