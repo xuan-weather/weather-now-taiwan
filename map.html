@@ -4951,7 +4951,7 @@ metricCategories.forEach(group=>{
   dateInput.min=todayKey;dateInput.max=taiwanDateParts(new Date(maxDate.getTime()+8*3600000)).key;
   dateInput.value=townshipForecastSelectedDateKey||todayKey;
   dateInput.addEventListener('change',async e=>{e.stopPropagation();townshipForecastSelectedDateKey=dateInput.value;townshipHourlyForecastSelectedTime='';await setTownshipForecastMode(townshipForecastMode==='hourly'?'hourly':townshipForecastMode==='low'?'low':'high')});
-  [['high','最高溫'],['low','最低溫'],['hourly','當日逐時氣溫']].forEach(([mode,label])=>{
+  [['high','最高溫'],['low','最低溫'],['hourly','逐時／逐3小時氣溫']].forEach(([mode,label])=>{
    const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
    L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);if(mode==='hourly'){townshipForecastSelectedDateKey=dateInput.value||todayTaiwanRange().key;dateInput.value=townshipForecastSelectedDateKey;townshipHourlyForecastSelectedTime=''}await setTownshipForecastMode(mode)});
   });
@@ -5107,7 +5107,8 @@ function updateTownshipHourlyForecastControl(){
  townshipHourlyForecastControl.onAdd=()=>{
   const box=L.DomUtil.create('div','township-hourly-forecast-control');
   box.style.cssText='width:min(86vw,760px);max-width:min(86vw,760px);box-sizing:border-box;padding:7px 9px;border:1px solid rgba(130,190,220,.35);border-radius:11px;background:rgba(7,17,29,.9);color:#edf5fc;backdrop-filter:blur(9px);box-shadow:0 4px 16px #0005;font:10px Noto Sans TC,sans-serif';
-  const title=L.DomUtil.create('div','',box);title.textContent=(townshipForecastDate||townshipForecastSelectedDateKey||todayTaiwanRange().key)+' 逐時氣溫｜選擇預報時間';title.style.cssText='font-weight:700;margin-bottom:6px';
+  const title=L.DomUtil.create('div','',box);title.textContent=(townshipForecastDate||townshipForecastSelectedDateKey||todayTaiwanRange().key)+' 氣溫預報｜選擇預報時間';title.style.cssText='font-weight:700;margin-bottom:5px';
+  const note=L.DomUtil.create('div','',box);const latest=townshipHourlyForecastTimes[townshipHourlyForecastTimes.length-1];const latestLabel=latest?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(latest)):'--:--';note.textContent='未來24小時逐時、之後每3小時｜僅顯示氣象署實際提供時次，不插值｜本日最後時次 '+latestLabel;note.style.cssText='font-size:9px;line-height:1.5;color:#a8bbcB;margin-bottom:7px';
   const rail=L.DomUtil.create('div','',box);rail.style.cssText='display:flex;gap:5px;overflow-x:auto;width:100%;max-width:100%;box-sizing:border-box;padding-bottom:2px';
   townshipHourlyForecastTimes.forEach(stamp=>{
    const b=L.DomUtil.create('button','',rail);b.type='button';b.dataset.hourlyForecastTime=String(stamp);
@@ -5201,7 +5202,7 @@ async function setTownshipForecastMode(mode){
  updateMapMetricLegend();
  updateMapMetricControl();
  const selectedLabel=townshipForecastSelectedDateKey||todayTaiwanRange().key;
- const forecastName=mode==='hourly'?selectedLabel+' 逐時氣溫':selectedLabel+' '+(mode==='high'?'最高溫':'最低溫');
+ const forecastName=mode==='hourly'?selectedLabel+' 逐時／逐3小時氣溫':selectedLabel+' '+(mode==='high'?'最高溫':'最低溫');
  const status=document.getElementById('map-status');
  if(status)status.textContent='中央氣象署'+forecastName+'｜'+townshipForecastValues.size+' 個鄉鎮有資料';
  const dataTime=document.getElementById('map-data-time');
@@ -5245,7 +5246,7 @@ async function refreshTownshipForecastLayer(force=false){
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
     const town=normalizeAdminJoinName(townshipFeatureName(feature));
     const value=townshipForecastValues.get(county+'|'+town);
-    const label=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
+    const label=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
     const content='<div style="min-width:145px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin-top:5px;color:#2679ad;font-size:18px;font-weight:800">'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</div><small style="color:#708398">'+label+'｜'+townshipForecastDate+'</small></div>';
     layer.bindPopup(content,{maxWidth:230,closeButton:true});
    }});
@@ -5255,7 +5256,7 @@ async function refreshTownshipForecastLayer(force=false){
    updateTownshipForecastNumberLabels();
    updateTownshipHourlyForecastControl();
    const label=document.getElementById('map-status');
-   const forecastName=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
+   const forecastName=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
    if(label)label.textContent='全台'+forecastName+'｜'+values.size+' 個鄉鎮有資料｜點選鄉鎮查看數值';
    const dataTime=document.getElementById('map-data-time');
    if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
