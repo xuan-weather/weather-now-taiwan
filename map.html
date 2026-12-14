@@ -2889,7 +2889,7 @@ async function startAutomaticSync(){
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let lightningTimelineDragging=false;
 let lightningSnapshotCache=new Map();
-let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineObservationAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
+let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningReplaySnapshots=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineObservationAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
 function getLightningTimelineObservationTime(){return Number.isFinite(lightningTimelineObservationAt)&&lightningTimelineObservationAt>0?lightningTimelineObservationAt:0}
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 
@@ -3019,6 +3019,7 @@ async function refreshLightningOverlay(force=false){
   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
   const payload=await response.json();
+  lightningReplaySnapshots=Array.isArray(payload?.snapshots)?payload.snapshots.filter(snapshot=>Array.isArray(snapshot?.events)&&Number.isFinite(Date.parse(snapshot?.time||''))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)):[];
   const previousObservationAt=lightningTimelineObservationAt;
   const officialFeedTime=Date.parse(payload?.updatedAt||payload?.observationTime||payload?.observedAt||'');
   const merged=new Map();
@@ -3089,12 +3090,25 @@ async function toggleLightningOverlay(){
  updateMapToggleCount();
 }
 
+function getLightningSnapshotEventsAt(cursor){
+ if(!Array.isArray(lightningReplaySnapshots)||!lightningReplaySnapshots.length)return [];
+ let best=null,bestDelta=Infinity;
+ for(const snapshot of lightningReplaySnapshots){
+  const at=Date.parse(snapshot.time||'');if(!Number.isFinite(at))continue;
+  const delta=Math.abs(at-cursor);
+  if(delta<bestDelta){best=snapshot;bestDelta=delta}
+ }
+ // 每張官方 KMZ 是該時刻往前 1 小時的完整分布。
+ // 沒有接近該 5 分鐘刻度的成功快照就顯示資料缺口，不以其他時段事件補畫。
+ return best&&bestDelta<=150000?best.events:[];
+}
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
  const liveRadarMode=mapMetric==='radar';
  const cursor=liveRadarMode?getLightningTimelineObservationTime():(Number(lightningTimelineSelectedAt)||getLightningTimelineObservationTime());
  const windowMinutes=liveRadarMode?5:Math.min(60,lightningTimelineWindowMinutes);
- const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
+ const replaySource=liveRadarMode?lightningEvents:getLightningSnapshotEventsAt(cursor);
+ const visible=replaySource.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
   const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[38,38],iconAnchor:[19,19]})});
@@ -3128,7 +3142,7 @@ function updateLightningTimelineControl(){
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
- if(count){const displayWindow=Math.min(60,lightningTimelineWindowMinutes),selectedCount=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=lightningTimelineSelectedAt-displayWindow*60000&&t<=lightningTimelineSelectedAt}).length,atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000;count.textContent=(atLatest?'目前':'回放')+'・近'+displayWindow+'分鐘 '+selectedCount+'筆';}
+ if(count){const displayWindow=Math.min(60,lightningTimelineWindowMinutes),snapshotRows=getLightningSnapshotEventsAt(lightningTimelineSelectedAt),selectedCount=snapshotRows.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=lightningTimelineSelectedAt-displayWindow*60000&&t<=lightningTimelineSelectedAt}).length,atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000,hasSnapshot=snapshotRows.length>0;count.textContent=(atLatest?'目前':'回放')+'・近'+displayWindow+'分鐘 '+(hasSnapshot?selectedCount+'筆':'資料缺口');}
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
 }
