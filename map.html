@@ -6527,7 +6527,7 @@ async function renderWeatherAlerts(){
    // 「尚未生效／生效中」只影響資訊卡狀態，不阻擋公告範圍預先著色。
    const publishedRecords=item.records.filter(record=>cwaAlertIsPublished(record));
    if(!publishedRecords.length)return;
-   const rainRecords=publishedRecords.filter(r=>r.kind==='heavyRain'),wind=publishedRecords.filter(r=>r.kind==='strongWind'),fogRecords=publishedRecords.filter(r=>r.kind==='denseFog');
+   const rainRecords=publishedRecords.filter(r=>r.kind==='heavyRain'),wind=publishedRecords.filter(r=>r.kind==='strongWind'),fogRecords=publishedRecords.filter(r=>r.kind==='denseFog'),otherRecords=publishedRecords.filter(r=>r.kind.startsWith('other:'));
    // 同一鄉鎮只要同時命中兩種以上不同特報，一律使用雙重警報橙色；資訊卡保留所有特報明細。
    let fillColor=null;
    const hasMultipleAlertKinds=new Set(publishedRecords.map(r=>r.kind)).size>=2;
@@ -6536,6 +6536,7 @@ async function renderWeatherAlerts(){
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
    else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
+   else if(otherRecords.length){const strongestOtherAlert=otherRecords.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestOtherAlert);}
    if(fillColor)drawAlertFill(item.feature,fillColor,item.records);
   });
   const publishedTownCount=Array.from(affectedTowns.values()).filter(item=>item.records.some(record=>cwaAlertIsPublished(record))).length;
