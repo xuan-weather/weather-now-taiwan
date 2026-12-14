@@ -3152,11 +3152,12 @@ async function renderLightningTimelineEvents(){
  if(liveRadarMode){
   visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-5*60000});
  }else{
-  const rows=await getLightningSnapshotEventsAt(cursor);
+  const snapshot=getLightningReplaySnapshotAt(cursor);
+  const rows=snapshot?await getLightningSnapshotEventsAt(cursor):
+   (Math.abs(cursor-getLightningTimelineObservationTime())<=90000?lightningEvents:[]);
   if(token!==lightningReplayRequestToken)return;
   // 每個指定時間直接呈現該時刻官方快照原始事件，不以本站累積事件重建或補點。
   visible=rows;
-  const snapshot=getLightningReplaySnapshotAt(cursor);
   const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');
   if(status)status.textContent=snapshot?'官方快照 '+new Date(snapshot.unixTime*1000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+'｜'+visible.length+' 筆':'該時段沒有可用官方快照';
  }
