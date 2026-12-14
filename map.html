@@ -3114,6 +3114,11 @@ async function refreshLightningOverlay(force=false){
    renderLightningTimelineEvents();updateLightningTimelineControl();
   }
   let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ／本站歷史快照';
+  if(!encodedTimes){
+   // 歷史時間清單取不到時，不沿用快照封存區的舊事件冒充 24 小時歷史；只保留最新即時資料。
+   merged.clear();
+   addRows(payload?.events);
+  }
   if(encodedTimes){
    const nowSec=Math.floor(Date.now()/1000),cutoff=nowSec-24*60*60;
    const snapshotTimes=encodedTimes.filter(t=>t>=cutoff&&t<=nowSec+300);
@@ -3179,6 +3184,16 @@ async function refreshLightningOverlay(force=false){
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
+  // 無法確認本次資料時，清除舊快取點位，避免畫面殘留造成「目前仍有閃電」的誤判。
+  if(mapMetric==='lightning'){
+   lightningEvents=[];
+   lightningObservationTime=null;
+   lightningTimelineSelectedAt=0;
+   if(lightningLayer){lightningLayer.clearLayers();if(map?.hasLayer(lightningLayer))map.removeLayer(lightningLayer)}
+   updateLightningTimelineControl();
+   const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
+   if(timelineStatus)timelineStatus.textContent='資料暫時無法確認｜不顯示舊資料';
+  }
   const status=document.getElementById('map-status');
   if(status&&mapMetric==='radar')status.textContent='閃電資料暫時無法取得；雷達回波維持顯示';
   return false;
@@ -3209,7 +3224,8 @@ function renderLightningTimelineEvents(){
   marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');lightningLayer.addLayer(marker);
  });
  if(visible.length){if(!map.hasLayer(lightningLayer))lightningLayer.addTo(map)}else if(map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
- const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent=(liveRadarMode?'目前觀測 ':'顯示 ')+visible.length+' 筆事件';
+ const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');
+ if(status)status.textContent=liveRadarMode?'近 5 分鐘 '+visible.length+' 筆':(lightningTimelineWindowMinutes===1440?'近 24 小時回放 ':'歷史回放 ')+visible.length+' 筆';
 }
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const end=Number(lightningObservationTime)||0,start=end-lightningTimelineWindowMinutes*60000;
@@ -3234,7 +3250,11 @@ function updateLightningTimelineControl(){
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
- if(count)count.textContent='目前・'+(end?lightningEvents.filter(item=>Date.parse(item.time)>=start&&Date.parse(item.time)<=lightningTimelineSelectedAt).length:'--')+'筆';
+ if(count){
+  const visibleCount=end?lightningEvents.filter(item=>Date.parse(item.time)>=start&&Date.parse(item.time)<=lightningTimelineSelectedAt).length:'--';
+  const rangeLabel=lightningTimelineWindowMinutes===5?'近 5 分鐘':lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'近 24 小時';
+  count.textContent=rangeLabel+'・'+visibleCount+'筆';
+ }
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
 }
