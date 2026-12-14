@@ -220,21 +220,40 @@ jobs:
               if event_time >= archive_cutoff and event_time <= now + timedelta(minutes=5):
                   merged[(event.get("lat"), event.get("lon"), event.get("time"), event.get("type"))] = event
           archive_events = sorted(merged.values(), key=lambda item: (item["time"], item["lat"], item["lon"]))
+          # 保存每次成功取得的「官方完整一小時快照」；歷史回放必須還原該時刻的官方快照，
+          # 不能只從 24 小時合併事件猜測當時圖面。每 5 分鐘一張，保留近 24 小時。
+          snapshot_at = datetime.now(timezone(timedelta(hours=8)))
+          snapshot_time = snapshot_at.isoformat(timespec="seconds")
+          snapshots = previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []
+          snapshots.append({"time": snapshot_time, "events": events})
+          snapshot_cutoff = now - timedelta(hours=24)
+          kept_snapshots = []
+          for snapshot in snapshots:
+              try:
+                  snapshot_time_utc = datetime.fromisoformat(str(snapshot.get("time", "")).replace("Z", "+00:00"))
+                  if snapshot_time_utc.tzinfo is None:
+                      snapshot_time_utc = snapshot_time_utc.replace(tzinfo=timezone.utc)
+              except Exception:
+                  continue
+              if snapshot_time_utc.astimezone(timezone.utc) >= snapshot_cutoff and isinstance(snapshot.get("events"), list):
+                  kept_snapshots.append(snapshot)
           changed = ((previous.get("events") if isinstance(previous.get("events"), list) else []) != events
-                     or (previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []) != archive_events)
+                     or (previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []) != archive_events
+                     or (previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []) != kept_snapshots)
           # updatedAt 代表本次成功向氣象署取得並解析資料的時間，不是事件清單變更時間。
-          # 即使過去一小時沒有閃電，也必須更新成功抓取時間，避免前端誤判資料停滯。
           payload = {
               "source": "中央氣象署 O-A0039-001",
               "productId": "O-A0039-001",
               "windowMinutes": 60,
               "archiveWindowMinutes": 1440,
-              "updatedAt": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+              "updatedAt": snapshot_time,
               "eventCount": len(events),
               "archiveEventCount": len(archive_events),
+              "snapshotCount": len(kept_snapshots),
               "placemarkCount": len(placemarks),
               "events": events,
               "archiveEvents": archive_events,
+              "snapshots": kept_snapshots,
           }
           target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
           print(f"CWA lightning KMZ parsed: {len(placemarks)} placemarks, {len(events)} latest-hour events, {len(archive_events)} archived events (24h); changed={changed}")
