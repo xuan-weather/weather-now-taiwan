@@ -7603,4 +7603,40 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
 }
 </style>
 
+
+<style id="xuan-forecast-date-panel-inset-20261214">
+/* 氣溫預報日期欄位：縮窄展開面板並增加右側安全留白，避免日期選擇器貼邊或被裁切。 */
+@media (max-width:700px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){
+  .leaflet-control-basemap.metric-open .metric-menu{
+    right:8px!important;
+    width:min(188px,calc(100vw - 48px))!important;
+    max-width:calc(100vw - 48px)!important;
+    box-sizing:border-box!important;
+    padding:7px!important;
+  }
+  .leaflet-control-basemap .metric-menu .metric-category{
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  .leaflet-control-basemap .metric-menu .forecast-temp-mode-controls{
+    width:calc(100% - 8px)!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:5px 4px 7px!important;
+    padding:6px!important;
+    box-sizing:border-box!important;
+    gap:5px!important;
+  }
+  .leaflet-control-basemap .forecast-temp-mode-controls .forecast-date-input{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    min-height:38px!important;
+    padding:6px 7px!important;
+    font-size:11px!important;
+    box-sizing:border-box!important;
+  }
+}
+</style>
+
 </body></html>
