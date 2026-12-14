@@ -3096,17 +3096,19 @@ async function refreshLightningOverlay(force=false){
    const ageMinutes=Math.max(0,(seedNow-Date.parse(item.time))/60000);
    return {...item,ageMinutes,ageBand:ageMinutes<=5?'red':ageMinutes<=10?'yellow':ageMinutes<=30?'green':'blue'};
   });
-  if(seedEvents.length||readLightningFeedTime(payload)){
+  if(seedEvents.length){
+   // 事件快取可先畫點位，但不可把舊快取時間當成最新觀測時間。
    lightningEvents=seedEvents;
-   const seedLatest=seedEvents.reduce((latest,item)=>Math.max(latest,Date.parse(item.time)||0),0);
-   const latestPublishedSnapshot=encodedTimes?.length?Number(encodedTimes[encodedTimes.length-1])*1000:0;
-   lightningObservationTime=Math.max(latestPublishedSnapshot,readLightningFeedTime(payload),seedLatest)||null;
-   if(!lightningTimelineDragging)lightningTimelineSelectedAt=lightningObservationTime||0;
-   renderLightningTimelineEvents();updateLightningTimelineControl();saveLightningTimelineCache();
-   const seedStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
-   if(seedStatus)seedStatus.textContent='已顯示快取資料｜背景更新中';
-  }
-  if(!seedEvents.length&&encodedTimes?.length){
+   lightningObservationTime=encodedTimes?.length?Number(encodedTimes[encodedTimes.length-1])*1000:0;
+   lightningTimelineSelectedAt=lightningObservationTime||0;
+   renderLightningTimelineEvents();updateLightningTimelineControl();
+   if(lightningObservationTime){
+    saveLightningTimelineCache();
+    const seedStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
+    if(seedStatus)seedStatus.textContent='最新觀測時間已同步｜歷史資料背景載入中';
+   }
+  }else if(encodedTimes?.length){
+   lightningEvents=[];
    lightningObservationTime=Number(encodedTimes[encodedTimes.length-1])*1000;
    lightningTimelineSelectedAt=lightningObservationTime;
    renderLightningTimelineEvents();updateLightningTimelineControl();
