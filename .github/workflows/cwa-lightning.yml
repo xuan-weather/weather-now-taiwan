@@ -84,6 +84,19 @@ jobs:
 
           root = ET.fromstring(kml_bytes)
           local = lambda tag: tag.rsplit("}", 1)[-1].lower()
+          # The official KML document title states the exact one-hour observation window
+          # in Taiwan local time, e.g. 2026-12-14 19:30 ~ 2026-12-14 20:30.
+          document_name = ""
+          for node in root.iter():
+              if local(node.tag) == "name" and (node.text or "").strip():
+                  document_name = node.text.strip()
+                  break
+          window_match = re.search(r"(20\\d{2}[-/]\\d{2}[-/]\\d{2}\\s+\\d{2}:\\d{2})\\s*~\\s*(20\\d{2}[-/]\\d{2}[-/]\\d{2}\\s+\\d{2}:\\d{2})", document_name)
+          taipei_tz = timezone(timedelta(hours=8))
+          def parse_taipei_time(value):
+              return datetime.strptime(value.replace("/", "-"), "%Y-%m-%d %H:%M").replace(tzinfo=taipei_tz)
+          official_window_start = parse_taipei_time(window_match.group(1)) if window_match else None
+          official_window_end = parse_taipei_time(window_match.group(2)) if window_match else None
           print("KML root:", local(root.tag), "| top-level elements:", [local(node.tag) for node in list(root)[:12]])
           placemarks = [node for node in root.iter() if local(node.tag) == "placemark"]
           # CWA may place event type on the parent Folder rather than each Placemark.
@@ -245,7 +258,8 @@ jobs:
           archive_events = sorted(merged.values(), key=lambda item: (item["time"], item["lat"], item["lon"]))
           # 保存每次成功取得的「官方完整一小時快照」；歷史回放必須還原該時刻的官方快照，
           # 不能只從 24 小時合併事件猜測當時圖面。每 5 分鐘一張，保留近 24 小時。
-          snapshot_at = datetime.now(timezone(timedelta(hours=8)))
+          snapshot_fetched_at = datetime.now(taipei_tz)
+          snapshot_at = official_window_end or snapshot_fetched_at
           snapshot_time = snapshot_at.isoformat(timespec="seconds")
           snapshots = previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []
           # Keep only compact audit metadata for each 5-minute batch. The de-duplicated
@@ -256,7 +270,14 @@ jobs:
                   if "eventCount" not in old_snapshot and isinstance(old_snapshot.get("events"), list):
                       old_snapshot["eventCount"] = len(old_snapshot["events"])
                   old_snapshot.pop("events", None)
-          snapshots.append({"time": snapshot_time, "eventCount": len(events), "placemarkCount": len(placemarks)})
+          snapshots.append({
+              "time": snapshot_time,
+              "fetchedAt": snapshot_fetched_at.isoformat(timespec="seconds"),
+              "windowStart": official_window_start.isoformat(timespec="seconds") if official_window_start else "",
+              "windowEnd": official_window_end.isoformat(timespec="seconds") if official_window_end else snapshot_time,
+              "eventCount": len(events),
+              "placemarkCount": len(placemarks),
+          })
           snapshot_cutoff = now - timedelta(hours=24)
           kept_snapshots = []
           for snapshot in snapshots:
@@ -277,7 +298,7 @@ jobs:
               "productId": "O-A0039-001",
               "windowMinutes": 60,
               "archiveWindowMinutes": 1440,
-              "updatedAt": snapshot_time,
+              "updatedAt": snapshot_fetched_at.isoformat(timespec="seconds"),
               "eventCount": len(events),
               "archiveEventCount": len(archive_events),
               "snapshotCount": len(kept_snapshots),
