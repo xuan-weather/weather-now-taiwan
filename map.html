@@ -7562,60 +7562,6 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
 
 
 
-<style id="xuan-landscape-control-row-v2">
-/* 橫向：控制列橫跨地圖寬度，左側縣市／設定，右側圖層／觀測項目。 */
-@media (orientation:landscape) and (max-height:900px) {
-  body.map-only #page-radar .leaflet-control-container .leaflet-top.leaflet-right {
-    left:0!important; right:0!important; top:0!important;
-    width:100%!important; box-sizing:border-box!important;
-    display:block!important; padding:0!important; margin:0!important;
-    pointer-events:none!important;
-  }
-  body.map-only #page-radar .leaflet-control-container .leaflet-top.leaflet-right > .leaflet-control {
-    float:none!important; clear:none!important;
-    width:calc(100% - 20px)!important; max-width:none!important;
-    margin:10px!important; padding:0!important;
-    pointer-events:auto!important; box-sizing:border-box!important;
-  }
-  body.map-only #page-radar .leaflet-control-basemap {
-    position:relative!important; display:flex!important;
-    flex-direction:row!important; flex-wrap:nowrap!important;
-    align-items:flex-start!important; justify-content:space-between!important;
-    gap:6px!important; width:100%!important; max-width:none!important;
-    min-width:0!important; box-sizing:border-box!important;
-    margin:0!important;
-  }
-  body.map-only #page-radar .leaflet-control-basemap > .xuan-county-trigger,
-  body.map-only #page-radar .leaflet-control-basemap > .basemap-trigger,
-  body.map-only #page-radar .leaflet-control-basemap > .metric-control-group {
-    position:relative!important; top:auto!important; bottom:auto!important;
-    flex:0 0 auto!important; align-self:flex-start!important;
-  }
-  body.map-only #page-radar .leaflet-control-basemap > .metric-control-group {
-    margin-left:auto!important;
-  }
-  body.map-only #page-radar .leaflet-control-basemap > .basemap-menu {
-    position:absolute!important; top:47px!important;
-    left:clamp(112px, 9vw, 150px)!important; right:auto!important;
-    width:clamp(280px, 30vw, 380px)!important;
-    max-width:min(380px, calc(100vw - 24px))!important;
-    max-height:calc(100dvh - 72px)!important;
-    overflow-x:hidden!important; overflow-y:auto!important;
-    overscroll-behavior:contain!important;
-    -webkit-overflow-scrolling:touch!important; z-index:1500!important;
-  }
-  body.map-only #page-radar .leaflet-control-basemap > .xuan-county-menu {
-    position:absolute!important; top:47px!important; left:0!important; right:auto!important;
-    max-height:calc(100dvh - 72px)!important; overflow-y:auto!important;
-  }
-  body.map-only #page-radar .leaflet-control-basemap > .basemap-layer-menu,
-  body.map-only #page-radar .leaflet-control-basemap > .metric-menu {
-    position:absolute!important; top:47px!important; left:auto!important; right:0!important;
-    max-height:calc(100dvh - 72px)!important; overflow-x:hidden!important;
-    overflow-y:auto!important; overscroll-behavior:contain!important;
-    -webkit-overflow-scrolling:touch!important; z-index:1500!important;
-  }
-}
-</style>
+
 
 </body></html>
