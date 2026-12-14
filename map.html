@@ -5527,7 +5527,7 @@ function updateMapMetricLegend(){
  if(mapMetric==='temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
   temperatureLegendRoot.setAttribute('aria-label','未來一週鄉鎮氣溫預報色階，單位攝氏度');
-  const forecastLegendDate=townshipForecastMode==='hourly'?tomorrowTaiwanRange().key:(townshipForecastSelectedDateKey||todayTaiwanRange().key);
+  const forecastLegendDate=townshipForecastSelectedDateKey||todayTaiwanRange().key;
   const forecastLegendLabel=townshipForecastMode==='hourly'?'逐時氣溫':(townshipForecastMode==='high'?'最高溫':'最低溫');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=forecastLegendDate.slice(5).replace('-','/')+' '+forecastLegendLabel+'（°C）';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
