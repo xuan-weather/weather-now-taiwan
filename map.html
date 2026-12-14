@@ -7620,9 +7620,27 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
     max-height:65dvh!important;overflow-x:hidden!important;overflow-y:auto!important;
     overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
   }
+  /* 測站彈窗沿用直向手機版 250px 緊湊卡片，不受橫向 viewport 寬度影響 */
   .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
-    width:276px!important;max-width:calc(100vw - 88px)!important;
+    width:250px!important;max-width:calc(100vw - 100px)!important;
+    margin:11px 12px!important;
   }
+  .leaflet-popup:has(.cwa-popup) .leaflet-popup-content-wrapper{
+    max-width:calc(100vw - 76px)!important;
+  }
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-heading-copy>b{font-size:14px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-hero>div:first-child>strong{font-size:30px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-metric{padding:6px 7px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-metric>strong{font-size:11px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-metrics{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;
+  }
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-tabs{gap:3px!important;padding:3px!important;margin-bottom:7px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-tab{font-size:9px!important;padding:6px 2px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-section-label{font-size:8px!important;margin-bottom:5px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-note{font-size:8px!important;margin-top:6px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-footer{margin-top:7px!important;padding:7px 1px 0!important;font-size:8px!important}
+  .leaflet-popup:has(.cwa-popup) .cwa-popup-footer strong{font-size:8px!important}
   .temperature-legend-control{padding:6px!important}
   .temperature-legend-scale{height:220px!important;gap:7px!important}
   .temperature-legend-gradient{width:14px!important}
