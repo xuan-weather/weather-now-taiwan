@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/cwa-lightning.yml"
+      - "map.html"
 
 permissions:
   contents: write
