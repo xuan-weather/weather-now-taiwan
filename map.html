@@ -3188,7 +3188,7 @@ function updateLightningTimelineControl(){
  if(tickRow){
   // 回放時間軸採稀疏刻度，避免 24 小時模式顯示 289 個圓點；滑桿仍可每 5 分鐘選取。
   const marks=[];
-  const interval=lightningTimelineWindowMinutes>=1440?60:lightningTimelineWindowMinutes>=180?15:5;
+  const interval=lightningTimelineWindowMinutes>=1440?60:5;
   const totalSteps=Math.ceil(lightningTimelineWindowMinutes/interval);
   for(let step=0;step<=totalSteps;step++){
    const minute=Math.min(lightningTimelineWindowMinutes,step*interval);
