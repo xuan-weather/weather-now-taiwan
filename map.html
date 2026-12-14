@@ -2884,9 +2884,7 @@ let lightningTimelineDragging=false;
 let lightningSnapshotCache=new Map();
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
-let satelliteCloudLayer=null,satelliteCloudPendingLayer=null,satelliteCloudLoading=null,satelliteCloudLastRefresh=0,satelliteCloudCurrentTime=null;
-const XUAN_SATELLITE_MANIFEST_URL='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/latest.json';
-const XUAN_SATELLITE_TILE_BASE_URL='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/';
+
 let radarTimelineDragging=false,temperatureTimelineDragging=false;
 let radarEchoAvailableTimes=[],radarEchoWindowTimes=[],radarEchoSelectedTime=null,radarEchoLiveMode=true,radarTimelineControl=null,radarTimelineRange=null,radarTimelineTime=null,radarTimelineStatus=null,radarTimelineDebounce=null,radarHistoryHours=1,radarPlaybackTimer=null,radarPlaybackPlaying=false,radarPlaybackDelay=1400;
 let temperatureHistoryFrames=[],temperatureHistoryAvailableTimes=[],temperatureHistoryWindowTimes=[],temperatureHistorySelectedTime=null,temperatureHistoryCurrent=true,temperatureHistoryRangeHours=1,temperatureTimelineControl=null,temperatureTimelineRange=null,temperatureTimelineTime=null,temperatureTimelineStatus=null,temperaturePlaybackTimer=null,temperaturePlaybackPlaying=false,temperatureHistoryLoading=null;
@@ -3001,97 +2999,6 @@ function updateLightningToggle(){
 }
 function clearLightningOverlay(){
  if(lightningLayer&&map&&map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
-}
-function clearSatelliteCloudLayer(){
- if(satelliteCloudLayer&&map&&map.hasLayer(satelliteCloudLayer))map.removeLayer(satelliteCloudLayer);
- if(satelliteCloudPendingLayer&&map&&map.hasLayer(satelliteCloudPendingLayer))map.removeLayer(satelliteCloudPendingLayer);
- satelliteCloudPendingLayer=null;
-}
-function decodeSatelliteTimes(values){
- if(!Array.isArray(values)||!values.length)return [];
- const times=[Number(values[0])];
- for(let i=1;i<values.length;i++)times.push(times[i-1]+Number(values[i]));
- return times.filter(Number.isFinite);
-}
-async function fetchLatestSatelliteScene(){
- const response=await fetch(XUAN_SATELLITE_MANIFEST_URL+'?v='+Date.now(),{cache:'no-store'});
- if(!response.ok)throw Error('自製衛星雲圖清單 HTTP '+response.status);
- const manifest=await response.json();
- const timestamp=Number(manifest?.timestamp);
- if(manifest?.success!==true||!Number.isFinite(timestamp)||timestamp<=0||!Number(manifest?.tileCount)){
-  throw Error('自製衛星雲圖尚未產生有效圖磚，請等待首次資料處理完成');
- }
- return manifest;
-}
-function satelliteTileUrl(timestamp){
- return XUAN_SATELLITE_TILE_BASE_URL+'tiles/'+String(timestamp)+'/{z}/{x}/{y}.webp';
-}
-function createSatelliteCloudTileLayer(manifest){
- const timestamp=Number(manifest.timestamp);
- const layer=L.tileLayer(satelliteTileUrl(timestamp),{
-  minZoom:Number(manifest.minZoom)||2,maxNativeZoom:Number(manifest.maxZoom)||8,maxZoom:19,
-  opacity:.9,pane:'satelliteCloudPane',noWrap:true,crossOrigin:'anonymous',
-  bounds:[[0,80],[60,160]],updateWhenIdle:false,updateWhenZooming:false,keepBuffer:4,
-  attribution:'Himawari-9 AHI 原始觀測（JMA／NOAA Open Data）；True Color RGB 由 Xuan Weather 自行處理'
- });
- let loadedTiles=0,failedTiles=0;
- layer.on('tileload',()=>{loadedTiles++});
- layer.on('tileerror',()=>{failedTiles++});
- layer.once('load',()=>{
-  if(layer!==satelliteCloudLayer&&layer!==satelliteCloudPendingLayer)return;
-  if(loadedTiles<1){
-   if(map.hasLayer(layer))map.removeLayer(layer);
-   if(satelliteCloudPendingLayer===layer)satelliteCloudPendingLayer=null;
-   const status=document.getElementById('map-status');
-   if(status&&mapMetric==='satellite')status.textContent='自製真實色衛星圖磚尚未載入成功（成功 '+loadedTiles+'／失敗 '+failedTiles+'），稍後自動重試';
-   return;
-  }
-  const previous=satelliteCloudLayer;
-  satelliteCloudLayer=layer;satelliteCloudPendingLayer=null;
-  if(previous&&previous!==layer&&map.hasLayer(previous))map.removeLayer(previous);
-  satelliteCloudCurrentTime=timestamp;satelliteCloudLastRefresh=Date.now();
-  layer.setOpacity(.9);layer.bringToFront();
-  const observedAt=manifest.observedAt||formatRadarTimelineTime(timestamp);
-  const status=document.getElementById('map-status');
-  if(status&&mapMetric==='satellite')status.textContent='Xuan Weather 自製 Himawari-9 True Color 真實色衛星雲圖｜觀測時間 '+observedAt;
-  const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='原始資料：日本氣象廳 Himawari-9 AHI／NOAA Open Data｜RGB 真實色影像與 XYZ 圖磚由 Xuan Weather 自行處理｜觀測時間 '+observedAt;
- });
- return layer;
-}
-function startSatelliteCloudLayerSwap(manifest){
- if(!map||!manifest?.timestamp)return;
- if(satelliteCloudPendingLayer&&map.hasLayer(satelliteCloudPendingLayer))map.removeLayer(satelliteCloudPendingLayer);
- const previous=satelliteCloudLayer;
- const candidate=createSatelliteCloudTileLayer(manifest);
- satelliteCloudPendingLayer=candidate;
- candidate.addTo(map);
- if(previous&&map.hasLayer(previous))previous.bringToFront();
-}
-async function refreshSatelliteCloudLayer(force=false){
- if(!map||mapMetric!=='satellite'){clearSatelliteCloudLayer();return false}
- if(satelliteCloudLoading)return satelliteCloudLoading;
- if(!force&&satelliteCloudLayer&&satelliteCloudCurrentTime&&satelliteCloudLastRefresh&&Date.now()-satelliteCloudLastRefresh<4*60*1000){
-  if(!map.hasLayer(satelliteCloudLayer))satelliteCloudLayer.addTo(map);
-  return true;
- }
- satelliteCloudLoading=(async()=>{
-  const status=document.getElementById('map-status');
-  if(status)status.textContent='正在取得 Xuan Weather 自製真實色衛星雲圖…';
-  const manifest=await fetchLatestSatelliteScene();
-  if(Number(manifest.timestamp)===satelliteCloudCurrentTime&&satelliteCloudLayer&&map.hasLayer(satelliteCloudLayer)){
-   satelliteCloudLastRefresh=Date.now();
-   return true;
-  }
-  startSatelliteCloudLayerSwap(manifest);
-  return true;
- })().catch(error=>{
-  console.warn('[Xuan Weather] 自製真實色衛星雲圖載入失敗',error);
-  const status=document.getElementById('map-status');
-  if(status&&mapMetric==='satellite')status.textContent='自製衛星雲圖暫時無法取得：'+(error?.message||'未知錯誤')+'；保留上一張影像並自動重試';
-  return false;
- }).finally(()=>{satelliteCloudLoading=null});
- return satelliteCloudLoading;
 }
 async function refreshLightningOverlay(force=false){
  if(!map||(mapMetric!=='radar'&&mapMetric!=='lightning')||(mapMetric==='radar'&&!lightningEnabled)){clearLightningOverlay();return false}
@@ -5002,7 +4909,7 @@ const metricCategories=[
  {id:'alerts',label:'⚠️ 天氣警特報',items:[['weather-alert','天氣警特報']]},
  {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風']]},
- {id:'radar',label:'⛈️ 雷達、衛星與閃電',items:[['radar','🌧️ 雷達回波'],['satellite','🛰️ 衛星雲圖'],['lightning','⚡ 即時閃電監測']]},
+ {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
  {id:'forecast',label:'🌡️ 氣溫預報',items:[]}
 ];
@@ -5556,7 +5463,6 @@ const mapMetricConfig={
  aqi:{label:'空氣 AQI',icon:'😷',unit:'AQI',min:0,max:500,ticks:[500,400,300,200,150,100,50,0],value:(w,station)=>stationAqiValues.get(String(station.StationId||''))??NaN,format:v=>Math.round(v)+' AQI'},
  'temperature-forecast':{label:'氣溫預報',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:()=>NaN,format:v=>v.toFixed(1)+'°C'},
  radar:{label:'雷達回波（dBZ）',icon:'🌧️',unit:'dBZ',min:5,max:75,ticks:[75,70,65,60,55,50,45,40,35,30,25,20,15,10,5],value:()=>NaN,format:v=>Math.round(v)+' dBZ'},
- satellite:{label:'衛星雲圖',icon:'🛰️',unit:'',min:0,max:1,ticks:[],value:()=>NaN,format:()=>''},
  lightning:{label:'即時閃電監測',icon:'⚡',unit:'',min:0,max:1,ticks:[],value:()=>NaN,format:()=>''},
  'weather-alert':{label:'天氣警特報',icon:'⚠️',unit:'',min:0,max:1,ticks:[],value:()=>NaN,format:()=>''},
  };
@@ -5594,7 +5500,6 @@ function cwaAqiColor(value){const n=Number(value);if(!Number.isFinite(n)||n<0)re
 function cwaAqiLevel(value){const n=Number(value);return CWA_AQI_LEVELS.find(level=>n>=level.min&&n<=level.max)?.name||(n>=0?'危害':'資料暫缺')}
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
- temperatureLegendRoot.classList.toggle('satellite-legend',mapMetric==='satellite');
  temperatureLegendRoot.classList.toggle('forecast-legend',mapMetric==='temperature-forecast');
  temperatureLegendRoot.classList.toggle('rain-10min-legend',mapMetric==='rain'&&rainAccumulationMode==='10minutes');
  const cfg=mapMetricConfig[mapMetric];
@@ -5607,16 +5512,6 @@ function updateMapMetricLegend(){
   labels.classList.remove('rain-legend-labels');
   const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>')}else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}
   labels.innerHTML=parts.join('');
-  return;
- }
- if(mapMetric==='satellite'){
-  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
-  temperatureLegendRoot.setAttribute('aria-label','自製真實色衛星雲圖資訊');
-  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='🛰️ 衛星雲圖';
-  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
-  const gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
-  gradient.style.background='none';gradient.innerHTML='';
-  labels.innerHTML='<div style="font-size:11px;line-height:1.7;color:inherit">Himawari-9 True Color 真實色彩圖磚｜每 10 分鐘更新（夜間透明）</div>';
   return;
  }
  if(mapMetric==='lightning'){
@@ -6697,7 +6592,6 @@ async function selectMapMetric(metric){
   if(map)map.closePopup();
  }
  if(metric!=='radar'){if(radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);if(radarEchoPendingLayer&&map&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);radarEchoPendingLayer=null;radarEchoPendingTime=null;if(metric!=='lightning')clearLightningOverlay();}
- if(metric!=='satellite')clearSatelliteCloudLayer();
  if(metric!=='radar'&&radarTimelineControl)radarTimelineControl.classList.remove('is-visible');
  // 切換至風速／陣風時，預設恢復各自的測站圓點；使用者仍可在設定中手動關閉。
  if(metric==='wind')dailyTownWindDotsVisible=true;
@@ -6710,7 +6604,7 @@ async function selectMapMetric(metric){
  updateContinuousAqiToggle();
  mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];
  updateMapMetricLegend();updateCwaAlertLegendVisibility();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();
- if(metric==='radar'||metric==='satellite'){
+ if(metric==='radar'){
   townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
   if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
   if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
@@ -6732,17 +6626,6 @@ async function selectMapMetric(metric){
   const dataTime=document.getElementById('map-data-time');
   if(dataTime&&!ok)dataTime.textContent='中央氣象署 O-A0039-001 閃電資料暫時無法取得';
   if(status)status.textContent=ok?(lightningEvents.length?'即時閃電監測｜過去 1 小時 '+lightningEvents.length+' 筆事件':'即時閃電監測｜過去 1 小時目前沒有閃電紀錄'):'即時閃電資料暫時無法取得，將自動重試';
-  return;
- }
- if(metric==='satellite'){
-  // 衛星雲圖是疊加影像，不是衛星空照底圖；先切回標準街道底圖。
-  if(activeBaseLayer!=='標準地圖'){setBasemap('標準地圖');showTownshipBoundaries('boundary').catch(error=>console.warn('[Xuan Weather] 標準底圖行政區界線載入失敗',error));}
-  townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
-  if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
-  if(continuousTemperatureLayer&&map.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
-  updateTownshipTemperatureToggle();updateContinuousTemperatureToggle();
-  const status=document.getElementById('map-status');if(status)status.textContent='正在載入中央氣象署衛星雲圖…';
-  await refreshSatelliteCloudLayer(true);
   return;
  }
  if(metric==='radar'){
@@ -6827,7 +6710,7 @@ function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:tr
   const popup=event?.popup,classes=String(popup?.options?.className||'');
   if(classes.includes('cwa-alert-town-leaflet-popup')&&mapMetric!=='weather-alert')map.closePopup(popup);
  });
- map.createPane('satelliteCloudPane');map.getPane('satelliteCloudPane').style.zIndex='355';map.getPane('satelliteCloudPane').style.pointerEvents='none';map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';map.createPane('lightningPane');map.getPane('lightningPane').style.zIndex='575';map.getPane('lightningPane').style.pointerEvents='auto';addLightningTimelineControl();setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true);if(mapMetric==='satellite'&&document.visibilityState==='visible')refreshSatelliteCloudLayer();if(lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning')&&document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))refreshLightningOverlay(true)},5*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mapMetric==='satellite')refreshSatelliteCloudLayer();if(document.visibilityState==='visible'&&lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning'))refreshLightningOverlay(true)});
+map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';map.createPane('lightningPane');map.getPane('lightningPane').style.zIndex='575';map.getPane('lightningPane').style.pointerEvents='auto';addLightningTimelineControl();setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true);if(lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning')&&document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))refreshLightningOverlay(true)},5*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning'))refreshLightningOverlay(true)});
 // CWA 天氣特報每分鐘同步最新 CAP：不沿用上次鄉鎮清單；以官方目前回傳的 CAP 為準。
 let cwaAlertRefreshInFlight=false;
 async function refreshCwaAlertIfVisible(){
