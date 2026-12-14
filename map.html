@@ -3606,14 +3606,19 @@ function buildTemperatureHistoryStations(stations,timestamp){
   return clone;
  }).filter(Boolean);
 }
-function applyTemperatureHistoryFrame(timestamp){
- if(!Number.isFinite(timestamp))return;
+async function applyTemperatureHistoryFrame(timestamp){
+ if(!Number.isFinite(timestamp))return false;
  temperatureHistorySelectedTime=timestamp;temperatureHistoryCurrent=false;
  if(mapMetric==='temperature')renderCwaStations(cwaStations);
- if(mapMetric==='temperature'&&continuousTemperatureEnabled)refreshContinuousTemperatureLayer();
  updateTemperatureTimelineControl();
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='中央氣象署歷史氣溫｜選取時間 '+formatRadarTimelineTime(timestamp)+'｜歷史資料每 10 分鐘保存';
+ if(mapMetric==='temperature'&&continuousTemperatureEnabled){
+  await refreshContinuousTemperatureLayer();
+  // 若等待期間使用者已選取另一個時間，不把舊影格當成最新結果。
+  return temperatureHistorySelectedTime===timestamp;
+ }
+ return true;
 }
 function selectTemperatureTimelineIndex(index){
  if(!temperatureHistoryWindowTimes.length)return;
@@ -3626,13 +3631,22 @@ function toggleTemperaturePlayback(){
  if(temperaturePlaybackPlaying){stopTemperaturePlayback();updateTemperatureTimelineControl();return}
  if(mapMetric!=='temperature'||temperatureHistoryWindowTimes.length<2)return;
  temperaturePlaybackPlaying=true;updateTemperatureTimelineControl();
- const advance=()=>{
-  if(!temperaturePlaybackPlaying||mapMetric!=='temperature'||temperatureHistoryWindowTimes.length<2){stopTemperaturePlayback();updateTemperatureTimelineControl();return}
-  const current=temperatureHistoryCurrent?temperatureHistoryWindowTimes.length-1:Math.max(0,temperatureHistoryWindowTimes.indexOf(temperatureHistorySelectedTime));
-  const next=(current+1)%temperatureHistoryWindowTimes.length;
-  applyTemperatureHistoryFrame(temperatureHistoryWindowTimes[next]);
+ let rendering=false;
+ const advance=async()=>{
+  if(!temperaturePlaybackPlaying||mapMetric!=='temperature'||temperatureHistoryWindowTimes.length<2){
+   stopTemperaturePlayback();updateTemperatureTimelineControl();return;
+  }
+  // 克利金 Canvas 尚未完成時不啟動下一張，避免每張都被下一次 token 作廢。
+  if(rendering)return;
+  rendering=true;
+  try{
+   const current=temperatureHistoryCurrent?temperatureHistoryWindowTimes.length-1:Math.max(0,temperatureHistoryWindowTimes.indexOf(temperatureHistorySelectedTime));
+   const next=(current+1)%temperatureHistoryWindowTimes.length;
+   await applyTemperatureHistoryFrame(temperatureHistoryWindowTimes[next]);
+  }finally{rendering=false}
  };
- advance();temperaturePlaybackTimer=setInterval(advance,1100);
+ advance();
+ temperaturePlaybackTimer=setInterval(advance,1100);
 }
 async function loadTemperatureHistory(force=false){
  if(temperatureHistoryLoading)return temperatureHistoryLoading;
@@ -3724,7 +3738,7 @@ async function refreshRadarEchoLayer(force=false){
  }).finally(()=>{radarEchoLoading=null});
  return radarEchoLoading;
 }
-let baseLayers={},activeBaseLayer='衛星影像',townshipBoundaryLayer=null,townshipLabelDataLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null,townshipTemperatureLayer=null,townshipTemperatureEnabled=false,townshipDailyWindLayer=null,windLevelLabelLayer=null,dailyWindLevelValues=null,dailyWindData=null,dailyWindDataFetchedAt=0,dailyTownWindEnabled=false,dailyTownGustEnabled=false,recentTownWindEnabled=false,recentTownGustEnabled=false,realtimeTownWindEnabled=false,realtimeTownGustEnabled=false,townshipRecentWindLayer=null,townshipRealtimeWindLayer=null,beaufortLevelEnabled=false,dailyTownWindDotsVisible=true,dailyTownGustDotsVisible=true,stationDotsVisible=true,rainStationDotsVisible=true,mainStationsVisible=false,mainStationMarkers=[],continuousTemperatureEnabled=false,continuousTemperatureLayer=null,continuousTemperatureRenderToken=0,continuousTemperatureMaskPixels=null,continuousTemperatureMaskKey="",continuousTemperatureImageUrl=null,continuousTemperatureDataKey="",continuousRainEnabled=false,continuousRainLayer=null,continuousRainRenderToken=0,continuousRainImageUrl=null,continuousRainDataKey="",continuousAqiEnabled=false,continuousAqiLayer=null,continuousAqiRenderToken=0,continuousAqiImageUrl=null,continuousAqiDataKey="";
+let baseLayers={},activeBaseLayer='衛星影像',townshipBoundaryLayer=null,townshipLabelDataLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null,townshipTemperatureLayer=null,townshipTemperatureEnabled=false,townshipDailyWindLayer=null,windLevelLabelLayer=null,dailyWindLevelValues=null,dailyWindData=null,dailyWindDataFetchedAt=0,dailyTownWindEnabled=false,dailyTownGustEnabled=false,recentTownWindEnabled=false,recentTownGustEnabled=false,realtimeTownWindEnabled=false,realtimeTownGustEnabled=false,townshipRecentWindLayer=null,townshipRealtimeWindLayer=null,beaufortLevelEnabled=false,dailyTownWindDotsVisible=true,dailyTownGustDotsVisible=true,stationDotsVisible=true,rainStationDotsVisible=true,mainStationsVisible=false,mainStationMarkers=[],continuousTemperatureEnabled=false,continuousTemperatureLayer=null,continuousTemperatureRenderToken=0,continuousTemperatureMaskPixels=null,continuousTemperatureMaskKey="",continuousTemperatureImageUrl=null,continuousTemperatureDataKey="",continuousTemperatureFrameCache=new Map(),continuousRainEnabled=false,continuousRainLayer=null,continuousRainRenderToken=0,continuousRainImageUrl=null,continuousRainDataKey="",continuousAqiEnabled=false,continuousAqiLayer=null,continuousAqiRenderToken=0,continuousAqiImageUrl=null,continuousAqiDataKey="";
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
@@ -4459,7 +4473,12 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  const sampleKey=samples.map(x=>[x.lat.toFixed(4),x.lon.toFixed(4),x.temp.toFixed(1)].join(',')).join(';');
  const dataKey=(temperatureHistoryCurrent?'live':String(temperatureHistorySelectedTime))+'|'+latest+'|'+maskKey+'|'+sampleKey;
  if(!continuousTemperatureImageUrl||continuousTemperatureDataKey!==dataKey){
-  const output=document.createElement('canvas');output.width=width;output.height=height;
+  const cachedFrame=continuousTemperatureFrameCache.get(dataKey);
+  if(cachedFrame){
+   continuousTemperatureImageUrl=cachedFrame;
+   continuousTemperatureDataKey=dataKey;
+  }else{
+  const output=document.createElement('canvas');output.width=width;height=height;
   const out=output.getContext('2d'),image=out.createImageData(width,height),pixels=image.data;
   const lonStep=(east-west)/width;
   // 連續圖層獨立使用普通克利金（Ordinary Kriging）。
@@ -4529,6 +4548,12 @@ async function drawContinuousTemperatureCanvas(geojson,token){
   out.putImageData(image,0,0);
   continuousTemperatureImageUrl=output.toDataURL('image/png');
   continuousTemperatureDataKey=dataKey;
+  continuousTemperatureFrameCache.set(dataKey,continuousTemperatureImageUrl);
+  // 控制記憶體用量，保留最近 12 個已完成影格供回放重用。
+  while(continuousTemperatureFrameCache.size>12){
+   continuousTemperatureFrameCache.delete(continuousTemperatureFrameCache.keys().next().value);
+  }
+  }
  }
  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
  if(!map.getPane('temperatureContinuousPane'))map.createPane('temperatureContinuousPane');
