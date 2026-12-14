@@ -91,7 +91,7 @@ jobs:
               if local(node.tag) == "name" and (node.text or "").strip():
                   document_name = node.text.strip()
                   break
-          window_match = re.search(r"(20\\d{2}[-/]\\d{2}[-/]\\d{2}\\s+\\d{2}:\\d{2})\\s*~\\s*(20\\d{2}[-/]\\d{2}[-/]\\d{2}\\s+\\d{2}:\\d{2})", document_name)
+          window_match = re.search(r"(20\d{2}[-/]\d{2}[-/]\d{2}\s+\d{2}:\d{2})\s*~\s*(20\d{2}[-/]\d{2}[-/]\d{2}\s+\d{2}:\d{2})", document_name)
           taipei_tz = timezone(timedelta(hours=8))
           def parse_taipei_time(value):
               return datetime.strptime(value.replace("/", "-"), "%Y-%m-%d %H:%M").replace(tzinfo=taipei_tz)
