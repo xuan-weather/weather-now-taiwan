@@ -3258,8 +3258,8 @@ function updateLightningTimelineControl(){
   const selectedEnd=Number(lightningTimelineSelectedAt)||0;
   const selectedStart=selectedEnd-5*60000;
   const visibleCount=end?lightningEvents.filter(item=>{const t=Date.parse(item.time);return t>selectedStart&&t<=selectedEnd}).length:'--';
-  const rangeLabel=lightningTimelineWindowMinutes===5?'近 5 分鐘':lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'近 24 小時';
-  count.textContent=rangeLabel+'・'+visibleCount+'筆';
+  const isAtLatest=end&&Math.abs(selectedEnd-end)<150000;
+  count.textContent=(isAtLatest?'目前':'回放')+'・'+visibleCount+'筆';
  }
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
