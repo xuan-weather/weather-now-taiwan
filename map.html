@@ -5056,7 +5056,10 @@ function townshipForecastElementValue(element,range,kind,mode){
   if(!Number.isFinite(start)||!Number.isFinite(end))return;
   if(mode==='high'){
    if(start<daytimeStart||end>daytimeEnd)return;
-  }else if(start>=range.end||end<=range.start)return;
+  }else{
+   // 最低溫只採用尚未結束的氣象署有效預報時段，已結束的清晨時段不再延續到現在。
+   if(start>=range.end||end<=range.start||end<=Date.now())return;
+  }
   const raw=slot?.ElementValue||slot?.elementValue||[],first=Array.isArray(raw)?raw[0]:(raw||{});
   const candidate=first?.[kind]??first?.value??first?.Value;
   if(candidate===null||candidate===undefined||String(candidate).trim()==='')return;
