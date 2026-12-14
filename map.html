@@ -3070,6 +3070,23 @@ async function refreshLightningOverlay(force=false){
    return true;
   }
   addRows(payload?.archiveEvents);addRows(payload?.events);
+  const apiHosts=['https://api.core-tnn1.exptech.dev','https://api.core.exptech.dev','https://api.core-tyo1.exptech.dev'];
+  let encodedTimes=null,lastApiError=null;
+  // 先只取最新發布時間清單；取得後立即更新時間軸，不等待 24 小時歷史快照下載。
+  for(const host of apiHosts){
+   try{
+    const listResponse=await fetch(host+'/api/v5/meteor/lightning/list?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+    if(!listResponse.ok)throw Error('時間清單 HTTP '+listResponse.status);
+    const deltas=await listResponse.json();
+    if(!Array.isArray(deltas)||!deltas.length)throw Error('閃電歷史時間清單目前為空');
+    encodedTimes=[];let stamp=Number(deltas[0]);
+    if(!Number.isFinite(stamp))throw Error('閃電時間清單格式錯誤');
+    encodedTimes.push(stamp);
+    for(let i=1;i<deltas.length;i++){stamp+=Number(deltas[i]);if(Number.isFinite(stamp))encodedTimes.push(stamp)}
+    break;
+   }catch(error){lastApiError=error;console.warn('[Xuan Weather] 閃電最新時間清單節點失敗',host,error)}
+  }
+  // 本機事件可先供地圖使用，但時間軸的「最新觀測」只採本次剛取得的官方資料時間。
   // 先用本站快照立即填入時間軸，歷史 24 小時快照改在背景補齊，不等待整批下載。
   const seedNow=Date.now();
   const seedEvents=[...merged.values()].filter(item=>{
@@ -3082,28 +3099,19 @@ async function refreshLightningOverlay(force=false){
   if(seedEvents.length||readLightningFeedTime(payload)){
    lightningEvents=seedEvents;
    const seedLatest=seedEvents.reduce((latest,item)=>Math.max(latest,Date.parse(item.time)||0),0);
-   lightningObservationTime=Math.max(readLightningFeedTime(payload),seedLatest)||null;
+   const latestPublishedSnapshot=encodedTimes?.length?Number(encodedTimes[encodedTimes.length-1])*1000:0;
+   lightningObservationTime=Math.max(latestPublishedSnapshot,readLightningFeedTime(payload),seedLatest)||null;
    if(!lightningTimelineDragging)lightningTimelineSelectedAt=lightningObservationTime||0;
    renderLightningTimelineEvents();updateLightningTimelineControl();saveLightningTimelineCache();
    const seedStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
    if(seedStatus)seedStatus.textContent='已顯示快取資料｜背景更新中';
   }
-  let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ／本站歷史快照';
-  const apiHosts=['https://api.core-tnn1.exptech.dev','https://api.core.exptech.dev','https://api.core-tyo1.exptech.dev'];
-  let encodedTimes=null,lastApiError=null;
-  for(const host of apiHosts){
-   try{
-    const listResponse=await fetch(host+'/api/v5/meteor/lightning/list?x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
-    if(!listResponse.ok)throw Error('時間清單 HTTP '+listResponse.status);
-    const deltas=await listResponse.json();
-    if(!Array.isArray(deltas)||!deltas.length)throw Error('閃電歷史時間清單目前為空');
-    encodedTimes=[];let stamp=Number(deltas[0]);
-    if(!Number.isFinite(stamp))throw Error('閃電時間清單格式錯誤');
-    encodedTimes.push(stamp);
-    for(let i=1;i<deltas.length;i++){stamp+=Number(deltas[i]);if(Number.isFinite(stamp))encodedTimes.push(stamp)}
-    break;
-   }catch(error){lastApiError=error;console.warn('[Xuan Weather] 閃電時間清單節點失敗',host,error)}
+  if(!seedEvents.length&&encodedTimes?.length){
+   lightningObservationTime=Number(encodedTimes[encodedTimes.length-1])*1000;
+   lightningTimelineSelectedAt=lightningObservationTime;
+   renderLightningTimelineEvents();updateLightningTimelineControl();
   }
+  let lightningSourceLabel='中央氣象署 O-A0039-001 官方 KMZ／本站歷史快照';
   if(encodedTimes){
    const nowSec=Math.floor(Date.now()/1000),cutoff=nowSec-24*60*60;
    const snapshotTimes=encodedTimes.filter(t=>t>=cutoff&&t<=nowSec+300);
@@ -3245,12 +3253,9 @@ function restoreLightningTimelineCache(){
    return {...item,ageMinutes,ageBand:ageMinutes<=5?'red':ageMinutes<=10?'yellow':ageMinutes<=30?'green':'blue'};
   }).filter(Boolean);
   lightningEvents=valid;
-  const cachedTime=Number(cached.observationTime)||0;
-  const usableCachedTime=cachedTime>0&&cachedTime<=now+5*60*1000&&now-cachedTime<=24*60*60*1000?cachedTime:0;
-  const latest=valid.reduce((n,item)=>Math.max(n,Date.parse(item.time)||0),0);
-  lightningObservationTime=Math.max(usableCachedTime,latest)||null;
-  if(!lightningObservationTime)return;
-  lightningTimelineSelectedAt=lightningObservationTime;
+  // 快取只用來先恢復事件圖層；目前時間必須等本次連線取得最新資料後才設定，避免先閃出舊時間。
+  lightningObservationTime=null;
+  lightningTimelineSelectedAt=0;
  }catch(error){console.warn('[Xuan Weather] 閃電時間軸快取讀取失敗',error)}
 }
 function saveLightningTimelineCache(){
