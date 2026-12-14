@@ -3046,9 +3046,10 @@ async function refreshLightningOverlay(force=false){
      }catch(error){console.warn('[Xuan Weather] 最新閃電觀測節點失敗',host,error)}
     }
    }
+   const now=Date.now();
    const latestEventTime=Math.max(0,...[...merged.values()].map(item=>Date.parse(item.time)).filter(Number.isFinite));
-    const payloadTime=Date.parse(payload?.updatedAt||'');
-    lightningTimelineDataTime=Math.min(Date.now(),Number.isFinite(payloadTime)?payloadTime:latestEventTime)||latestEventTime;
+   const payloadTime=Date.parse(payload?.updatedAt||'');
+   lightningTimelineDataTime=Math.min(now,Math.max(Number.isFinite(payloadTime)?payloadTime:0,latestEventTime))||latestEventTime;
     const anchor=lightningTimelineDataTime||latestEventTime,cutoff=anchor-5*60000;
     lightningEvents=[...merged.values()].filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=cutoff&&t<=anchor});
     lightningTimelineSelectedAt=anchor;lightningTimelineWindowMinutes=5;
@@ -3123,7 +3124,7 @@ async function refreshLightningOverlay(force=false){
   const now=Date.now();
    const latestEventTime=Math.max(0,...[...merged.values()].map(item=>Date.parse(item.time)).filter(Number.isFinite));
    const payloadTime=Date.parse(payload?.updatedAt||'');
-   lightningTimelineDataTime=Math.min(now,Number.isFinite(payloadTime)?payloadTime:latestEventTime)||latestEventTime;
+   lightningTimelineDataTime=Math.min(now,Math.max(Number.isFinite(payloadTime)?payloadTime:0,latestEventTime))||latestEventTime;
    const valid=[...merged.values()].map(item=>{
    const lat=Number(item.lat),lon=Number(item.lon),observed=new Date(item.time);
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||Number.isNaN(observed.getTime()))return null;
