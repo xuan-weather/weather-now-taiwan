@@ -7711,4 +7711,15 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
 .lightning-timeline-ticks .radar-timeline-tick.active{width:7px!important;height:7px!important;min-width:0!important;min-height:0!important;top:auto!important;background:#168c99!important;box-shadow:0 0 0 2px rgba(22,140,153,.14)!important}
 </style>
 
+
+<style id="xuan-lightning-hide-duplicate-top-time">
+/* 閃電時間軸：標題列只保留標題與「目前」按鈕，避免重複顯示選取/最新時間。 */
+.lightning-timeline-control .lightning-timeline-top .lightning-timeline-status,
+.lightning-timeline-control .lightning-timeline-top .radar-timeline-status,
+.lightning-timeline-control .lightning-timeline-top .lightning-timeline-selected,
+.lightning-timeline-control .lightning-timeline-top .radar-timeline-selected-time,
+.lightning-timeline-control .lightning-timeline-top > span:not(.lightning-timeline-heading) {
+ display:none!important;
+}
+</style>
 </body></html>
