@@ -316,38 +316,30 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cwa-lightning.json
-          if git diff --cached --quiet; then
-            echo "Lightning snapshot unchanged."
-          else
-            # 防止其他 GitHub Actions 同時提交 map.html 或其他資料時造成 non-fast-forward。
+          # Preserve only this job's generated file. Other workflows may have pushed
+          # unrelated data files while this job was downloading the official KMZ.
+          cp data/cwa-lightning.json /tmp/cwa-lightning.json
+          pushed=false
+          for attempt in 1 2 3 4 5; do
             git fetch origin main
-            git reset --mixed origin/main
+            # Hard-reset to the newest main so no unrelated unstaged changes remain.
+            git reset --hard origin/main
+            cp /tmp/cwa-lightning.json data/cwa-lightning.json
             git add data/cwa-lightning.json
             if git diff --cached --quiet; then
               echo "Lightning snapshot already matches the latest main branch."
-            else
-              git commit -m "chore: refresh CWA lightning observations"
-              # Other workflows and direct GitHub edits may update main while this
-              # job is running. Rebase against the newest main and retry the push.
-              pushed=false
-              for attempt in 1 2 3 4 5; do
-                git fetch origin main
-                if ! git rebase origin/main; then
-                  git rebase --abort || true
-                  echo "Rebase conflict on attempt $attempt; refusing to overwrite main."
-                  exit 1
-                fi
-                if git push origin HEAD:main; then
-                  pushed=true
-                  break
-                fi
-                echo "Push race on attempt $attempt/5; retrying with newest main."
-                sleep $((attempt * 2))
-              done
-              if [ "$pushed" != "true" ]; then
-                echo "Could not update main after five race-safe attempts."
-                exit 1
-              fi
+              pushed=true
+              break
             fi
+            git commit -m "chore: refresh CWA lightning observations"
+            if git push origin HEAD:main; then
+              pushed=true
+              break
+            fi
+            echo "Push race on attempt $attempt/5; rebuilding snapshot commit on newest main."
+            sleep $((attempt * 2))
+          done
+          if [ "$pushed" != "true" ]; then
+            echo "Could not update main after five race-safe attempts."
+            exit 1
           fi
