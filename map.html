@@ -3008,76 +3008,113 @@ function updateLightningToggle(){
 function clearLightningOverlay(){
  if(lightningLayer&&map&&map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
 }
-async function refreshLightningOverlay(force=false){
+async const LIGHTNING_API_BASES=[
+ 'https://api.core.exptech.dev',
+ 'https://api.core-tnn1.exptech.dev',
+ 'https://api.core-tyo1.exptech.dev'
+];
+const LIGHTNING_STATIC_BASES=[
+ 'https://static.core-tnn1.exptech.dev',
+ 'https://static.core-tyo1.exptech.dev'
+];
+let lightningReplayTimes=[],lightningReplaySnapshotCache=new Map(),lightningReplayRequestToken=0;
+function decodeLightningSnapshotTimes(values){
+ if(!Array.isArray(values)||!values.length)return [];
+ const out=[];let time=0;
+ values.forEach((value,index)=>{const n=Number(value);if(!Number.isFinite(n))return;time=index===0?n:time+n;if(Number.isFinite(time))out.push(time)});
+ return out;
+}
+async function fetchLightningJsonFromHosts(urls){
+ let lastError=null;
+ for(const url of urls){
+  try{const response=await fetch(url+(url.includes('?')?'&':'?')+'x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   return await response.json();
+  }catch(error){lastError=error;console.warn('[Xuan Weather] 閃電資料節點失敗',url,error)}
+ }
+ throw lastError||Error('所有閃電資料節點均無法連線');
+}
+function lightningRowsFromSnapshot(payload){
+ const times=Array.isArray(payload?.t)?payload.t:[],lats=Array.isArray(payload?.lat)?payload.lat:[],lons=Array.isArray(payload?.lon)?payload.lon:[],types=Array.isArray(payload?.type)?payload.type:[];
+ const rows=[];
+ for(let i=0;i<Math.min(times.length,lats.length,lons.length,types.length);i++){
+  const lat=Number(lats[i]),lon=Number(lons[i]),seconds=Number(times[i]);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(seconds)||lat<5||lat>35||lon<110||lon>130)continue;
+  rows.push({lat,lon,time:new Date(seconds*1000).toISOString(),type:Number(types[i])===1?'Ground':'Cloud'});
+ }
+ return rows;
+}
+function refreshLightningOverlay(force=false){
  if(!map||(mapMetric!=='radar'&&mapMetric!=='lightning')||(mapMetric==='radar'&&!lightningEnabled)){clearLightningOverlay();return false}
  if(lightningLoading)return lightningLoading;
- if(!force&&lightningFetchedAt&&Date.now()-lightningFetchedAt<4*60*1000){
-  if(lightningLayer&&!map.hasLayer(lightningLayer))lightningLayer.addTo(map);
-  return true;
+ if(!force&&lightningFetchedAt&&Date.now()-lightningFetchedAt<30000){
+  renderLightningTimelineEvents();updateLightningTimelineControl();return true;
  }
  lightningLoading=(async()=>{
-  const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
-  if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
-  const payload=await response.json();
-  lightningReplaySnapshots=Array.isArray(payload?.snapshots)?payload.snapshots.filter(snapshot=>Number.isFinite(Date.parse(snapshot?.time||''))&&Number.isFinite(Number(snapshot?.eventCount))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)):[];
+  const [latestResult,listResult]=await Promise.allSettled([
+   fetchLightningJsonFromHosts(LIGHTNING_API_BASES.map(base=>base+'/api/v5/meteor/lightning')),
+   fetchLightningJsonFromHosts(LIGHTNING_API_BASES.map(base=>base+'/api/v5/meteor/lightning/list'))
+  ]);
+  if(listResult.status==='fulfilled'){
+   const cutoff=Math.floor(Date.now()/1000)-24*60*60;
+   lightningReplayTimes=decodeLightningSnapshotTimes(listResult.value).filter(t=>t>=cutoff);
+   lightningReplaySnapshots=lightningReplayTimes.map(time=>({time:new Date(time*1000).toISOString(),eventCount:null,unixTime:time}));
+  }else{
+   console.warn('[Xuan Weather] 閃電歷史快照時間列表暫時無法取得',listResult.reason);
+  }
+  let latestPayload=latestResult.status==='fulfilled'?latestResult.value:null;
+  let latestTime=Number(latestPayload?.time)||0;
+  if(!latestTime&&lightningReplayTimes.length){
+   const fallback=await fetchLightningSnapshotAt(lightningReplayTimes[lightningReplayTimes.length-1]);
+   if(fallback){latestPayload=fallback.payload;latestTime=Number(fallback.payload?.time)||fallback.time}
+  }
+  if(!latestPayload||!latestTime)throw (latestResult.status==='rejected'?latestResult.reason:Error('最新閃電快照沒有有效時間'));
   const previousObservationAt=lightningTimelineObservationAt;
-  const officialFeedTime=Date.parse(payload?.updatedAt||payload?.observationTime||payload?.observedAt||'');
-  const merged=new Map();
-  const addRows=(rows)=>{(Array.isArray(rows)?rows:[]).forEach(item=>{
-   const lat=Number(item?.lat),lon=Number(item?.lon),observed=new Date(item?.time||'');
-   if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||Number.isNaN(observed.getTime()))return;
-   const time=observed.toISOString(),type=String(item.type||'');
-   merged.set([time,lat.toFixed(4),lon.toFixed(4),type].join('|'),{lat,lon,time,type});
-  })};
-  // 只使用本站由中央氣象署 O-A0039-001 官方 KMZ 同步產生的資料。
-  // 不再混入第三方鏡像快照，避免事件數量、時間與官方即時圖不一致。
-  addRows(payload?.archiveEvents);addRows(payload?.events);
-  const newestEventTime=[...merged.values()].reduce((latest,item)=>Math.max(latest,Date.parse(item.time)||0),0);
-  const feedTime=Number.isFinite(officialFeedTime)&&officialFeedTime>0?officialFeedTime:(newestEventTime||previousObservationAt);
-  if(!feedTime)throw Error('官方閃電資料缺少有效更新時間');
-  lightningTimelineObservationAt=feedTime;
-  const feedAgeMinutes=Math.max(0,(Date.now()-feedTime)/60000);
-  const feedTimeText=new Date(feedTime).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const freshnessText=feedAgeMinutes>10?'｜官方資料延遲約 '+Math.floor(feedAgeMinutes)+' 分鐘':'｜官方資料同步正常';
+  lightningTimelineObservationAt=latestTime*1000;
+  const latestRows=lightningRowsFromSnapshot(latestPayload);
+  lightningEvents=latestRows.map(item=>({...item,ageMinutes:Math.max(0,(lightningTimelineObservationAt-Date.parse(item.time))/60000)}));
+  if(lightningReplayTimes.length){
+   const latestListed=lightningReplayTimes[lightningReplayTimes.length-1];
+   if(latestListed===latestTime)lightningReplaySnapshotCache.set(latestListed,{payload:latestPayload,events:latestRows});
+  }
+  const timelineEnd=lightningTimelineObservationAt;
   if(mapMetric==='radar'){
-   // 雷達頁只呈現官方最新快照內，資料更新時間前 5 分鐘的事件。
-   const timelineEnd=Math.floor(feedTime/300000)*300000;
-   lightningEvents=[...merged.values()].filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=timelineEnd-5*60000&&t<=feedTime+2*60000});
    lightningTimelineWindowMinutes=5;lightningTimelineSelectedAt=timelineEnd;
    renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
    const dataTime=document.getElementById('map-data-time');
-   if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 官方 KMZ｜本站成功取得資料 '+feedTimeText+'｜最近 5 分鐘 '+lightningEvents.length+' 筆'+freshnessText.replace('官方資料延遲','本站同步延遲').replace('官方資料同步正常','本站同步正常');
-   const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
-   if(timelineStatus)timelineStatus.textContent='近 5 分鐘 '+lightningEvents.length+' 筆';
+   if(dataTime)dataTime.textContent='資料來源：中央氣象署閃電資料（ExpTech 歷史快照同步）｜最新快照 '+new Date(timelineEnd).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'｜最近快照 '+latestRows.length+' 筆';
    return true;
   }
-  const valid=[...merged.values()].map(item=>{
-   const lat=Number(item.lat),lon=Number(item.lon),observed=Date.parse(item.time);
-   if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||!Number.isFinite(observed))return null;
-   const ageMinutes=(feedTime-observed)/60000;
-   if(ageMinutes< -5||ageMinutes>24*60+5)return null;
-   const ageBand=ageMinutes<=5?'red':ageMinutes<=10?'yellow':ageMinutes<=30?'green':'blue';
-   return {...item,ageBand,ageMinutes};
-  }).filter(Boolean).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
-  lightningEvents=valid;
-  const timelineEnd=Math.floor(feedTime/300000)*300000;
-  const timelineStart=timelineEnd-lightningTimelineWindowMinutes*60000;
-  const previousEnd=previousObservationAt?Math.floor(previousObservationAt/300000)*300000:0;
-  const wasAtLatest=!previousEnd||Math.abs((Number(lightningTimelineSelectedAt)||previousEnd)-previousEnd)<=5*60000;
-  if(wasAtLatest||!lightningTimelineSelectedAt||lightningTimelineSelectedAt<timelineStart||lightningTimelineSelectedAt>timelineEnd)lightningTimelineSelectedAt=timelineEnd;
+  const rangeStart=timelineEnd-lightningTimelineWindowMinutes*60000;
+  const wasAtLatest=!previousObservationAt||Math.abs((Number(lightningTimelineSelectedAt)||previousObservationAt)-previousObservationAt)<=5*60000;
+  if(wasAtLatest||!lightningTimelineSelectedAt||lightningTimelineSelectedAt<rangeStart||lightningTimelineSelectedAt>timelineEnd)lightningTimelineSelectedAt=timelineEnd;
   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 官方 KMZ｜本站成功取得資料 '+feedTimeText+'｜近 24 小時累積 '+valid.length+' 筆事件'+freshnessText.replace('官方資料延遲','本站同步延遲').replace('官方資料同步正常','本站同步正常');
-  const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
-  if(timelineStatus){const count=valid.filter(item=>{const t=Date.parse(item.time);return t>=lightningTimelineSelectedAt-lightningTimelineWindowMinutes*60000&&t<=lightningTimelineSelectedAt}).length;timelineStatus.textContent='顯示 '+count+' 筆事件'}
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署閃電資料｜ExpTech 歷史快照（保留 3 天）｜最新快照 '+new Date(timelineEnd).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'｜目前快照 '+latestRows.length+' 筆';
   return true;
  })().catch(error=>{
-  console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
+  console.warn('[Xuan Weather] 閃電即時／歷史快照載入失敗',error);
   const status=document.getElementById('map-status');
-  if(status&&(mapMetric==='radar'||mapMetric==='lightning'))status.textContent='中央氣象署閃電資料暫時無法取得；保留最後成功資料並自動重試';
+  if(status&&(mapMetric==='radar'||mapMetric==='lightning'))status.textContent='閃電資料暫時無法取得；保留最後成功資料並自動重試';
   return false;
  }).finally(()=>{lightningLoading=null});
  return lightningLoading;
+}
+async function fetchLightningSnapshotAt(unixTime){
+ const timestamp=Number(unixTime);
+ if(!Number.isFinite(timestamp)||timestamp<=0)return null;
+ if(lightningReplaySnapshotCache.has(timestamp))return lightningReplaySnapshotCache.get(timestamp);
+ const urls=LIGHTNING_STATIC_BASES.map(base=>base+'/api/v5/meteor/lightning/'+timestamp);
+ try{
+  const payload=await fetchLightningJsonFromHosts(urls);
+  const events=lightningRowsFromSnapshot(payload);
+  const result={time:timestamp,payload,events};
+  lightningReplaySnapshotCache.set(timestamp,result);
+  const iso=new Date(timestamp*1000).toISOString();
+  const row=lightningReplaySnapshots.find(item=>Number(item.unixTime)===timestamp);
+  if(row)row.eventCount=events.length;
+  return result;
+ }catch(error){console.warn('[Xuan Weather] 指定時間閃電快照載入失敗',timestamp,error);return null}
 }
 async function toggleLightningOverlay(){
  lightningEnabled=!lightningEnabled;updateLightningToggle();
@@ -3091,47 +3128,51 @@ async function toggleLightningOverlay(){
 }
 
 function getLightningReplaySnapshotAt(cursor){
- if(!Array.isArray(lightningReplaySnapshots)||!lightningReplaySnapshots.length)return null;
- let best=null,bestDelta=Infinity;
- for(const snapshot of lightningReplaySnapshots){
-  const at=Date.parse(snapshot.time||'');if(!Number.isFinite(at))continue;
-  const delta=Math.abs(at-cursor);
-  if(delta<bestDelta){best=snapshot;bestDelta=delta}
- }
- // 官方 KMZ 每 5 分鐘提供一份「該時刻往前 1 小時」完整分布。
- // 快照存在但 eventCount=0 是有效的零閃電資料；沒有快照才是資料缺口。
- return best&&bestDelta<=150000?best:null;
+ if(!Array.isArray(lightningReplayTimes)||!lightningReplayTimes.length)return null;
+ const target=Number(cursor)/1000;
+ let low=0,high=lightningReplayTimes.length-1,best=-1;
+ while(low<=high){const mid=(low+high)>>1;if(lightningReplayTimes[mid]<=target){best=mid;low=mid+1}else high=mid-1}
+ if(best<0)return null;
+ const unixTime=lightningReplayTimes[best];
+ return {unixTime,time:new Date(unixTime*1000).toISOString(),eventCount:lightningReplaySnapshotCache.get(unixTime)?.events?.length??null};
 }
-function getLightningSnapshotEventsAt(cursor){
+async function getLightningSnapshotEventsAt(cursor){
  const snapshot=getLightningReplaySnapshotAt(cursor);
- const source=snapshot&&Array.isArray(snapshot.events)?snapshot.events:lightningEvents;
- // 優先使用該時刻官方 KMZ 快照。尚未建立快照的較早時段，
- // 只回放 24 小時官方事件封存中「實際有時間與座標」的事件；
- // 不補造零事件快照，也不把其他時段的事件搬到目前時間。
- return source.map(item=>{
-  const lat=Number(item?.lat),lon=Number(item?.lon),time=new Date(item?.time||'');
-  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(time.getTime()))return null;
-  return {lat,lon,time:time.toISOString(),type:String(item?.type||'Lightning')};
- }).filter(Boolean).filter(item=>{
-  const t=Date.parse(item.time);
-  return Number.isFinite(t)&&t<=cursor&&t>=cursor-60*60000;
- });
+ if(!snapshot)return [];
+ const loaded=await fetchLightningSnapshotAt(snapshot.unixTime);
+ return loaded?.events||[];
 }
-function renderLightningTimelineEvents(){
- if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
+async function renderLightningTimelineEvents(){
+ if(!map)return;
+ if(!lightningLayer)lightningLayer=L.layerGroup();
+ const token=++lightningReplayRequestToken;
  const liveRadarMode=mapMetric==='radar';
  const cursor=liveRadarMode?getLightningTimelineObservationTime():(Number(lightningTimelineSelectedAt)||getLightningTimelineObservationTime());
- const windowMinutes=liveRadarMode?5:Math.min(60,lightningTimelineWindowMinutes);
- const replaySource=liveRadarMode?lightningEvents:getLightningSnapshotEventsAt(cursor);
- const visible=replaySource.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
+ let visible=[];
+ if(liveRadarMode){
+  visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-5*60000});
+ }else{
+  const rows=await getLightningSnapshotEventsAt(cursor);
+  if(token!==lightningReplayRequestToken)return;
+  // 每個指定時間直接呈現該時刻官方快照原始事件，不以本站累積事件重建或補點。
+  visible=rows;
+  const snapshot=getLightningReplaySnapshotAt(cursor);
+  const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');
+  if(status)status.textContent=snapshot?'官方快照 '+new Date(snapshot.unixTime*1000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+'｜'+visible.length+' 筆':'該時段沒有可用官方快照';
+ }
+ if(token!==lightningReplayRequestToken)return;
+ lightningLayer.clearLayers();
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
   const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[38,38],iconAnchor:[19,19]})});
   const observed=new Date(item.time),timeText=observed.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
-  marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');lightningLayer.addLayer(marker);
+  marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署、ExpTech Studio</small></div>');
+  lightningLayer.addLayer(marker);
  });
  if(visible.length){if(!map.hasLayer(lightningLayer))lightningLayer.addTo(map)}else if(map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
- const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent=(liveRadarMode?'目前觀測 ':'顯示 ')+visible.length+' 筆事件';
+ if(liveRadarMode){const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent='最新快照 '+visible.length+' 筆事件'}
+ const count=lightningTimelineControl?.querySelector('.lightning-timeline-count');
+ if(count&&!liveRadarMode){const snapshot=getLightningReplaySnapshotAt(cursor);count.textContent=snapshot?'回放・官方快照 '+visible.length+' 筆':'回放・無此時刻快照'}
 }
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='資料取得 --:--';const selected=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(selected)selected.textContent='--:--';const startLabel=lightningTimelineControl.querySelector('.lightning-timeline-start');if(startLabel)startLabel.textContent='--:--';const count=lightningTimelineControl.querySelector('.lightning-timeline-count');if(count)count.textContent='等待官方資料';return;}const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
