@@ -3197,7 +3197,7 @@ function updateLightningTimelineControl(){
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
- if(count)count.textContent='目前・'+lightningEvents.filter(item=>Date.parse(item.time)>=Date.now()-lightningTimelineWindowMinutes*60000&&Date.parse(item.time)<=lightningTimelineSelectedAt).length+'筆';
+ if(count)count.textContent='目前・'+lightningEvents.filter(item=>Date.parse(item.time)>=end-lightningTimelineWindowMinutes*60000&&Date.parse(item.time)<=lightningTimelineSelectedAt).length+'筆';
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
 }
@@ -3213,7 +3213,7 @@ function addLightningTimelineControl(){
  lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
  root.querySelector('.lightning-timeline-window').addEventListener('change',e=>{stopLightningTimeline();lightningTimelineWindowMinutes=Number(e.target.value)||60;lightningTimelineSelectedAt=(lightningTimelineDataTime||lightningTimelineSelectedAt);renderLightningTimelineEvents();updateLightningTimelineControl()});
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
- root.querySelector('.lightning-timeline-back').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.max(Date.now()-lightningTimelineWindowMinutes*60000,lightningTimelineSelectedAt-5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
+ root.querySelector('.lightning-timeline-back').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.max((lightningTimelineDataTime||lightningTimelineSelectedAt)-lightningTimelineWindowMinutes*60000,lightningTimelineSelectedAt-5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
  root.querySelector('.lightning-timeline-forward').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.min((lightningTimelineDataTime||lightningTimelineSelectedAt),lightningTimelineSelectedAt+5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
  root.querySelector('.lightning-timeline-current').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=(lightningTimelineDataTime||lightningTimelineSelectedAt);renderLightningTimelineEvents();updateLightningTimelineControl()});
  lightningTimelineRange.style.touchAction='none';
