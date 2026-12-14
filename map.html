@@ -3186,14 +3186,15 @@ function updateLightningTimelineControl(){
  const p=lightningTimelineControl.querySelector('.lightning-timeline-play');if(p){p.textContent=lightningTimelinePlaying?'Ⅱ 暫停':'▶ 播放';p.classList.toggle('is-playing',lightningTimelinePlaying)}
  const tickRow=lightningTimelineControl.querySelector('.lightning-timeline-ticks');
  if(tickRow){
-  // 刻度只顯示主要時間節點，資料選取仍維持每 5 分鐘精度。
+  // 回放時間軸採稀疏刻度，避免 24 小時模式顯示 289 個圓點；滑桿仍可每 5 分鐘選取。
   const marks=[];
-  // 與歷史氣溫時間軸一致：每筆可用時間對應一個圓點，選取點放大並高亮。
-  const totalSteps=Math.max(1,Math.floor(lightningTimelineWindowMinutes/5));
+  const interval=lightningTimelineWindowMinutes>=1440?60:lightningTimelineWindowMinutes>=180?15:5;
+  const totalSteps=Math.ceil(lightningTimelineWindowMinutes/interval);
   for(let step=0;step<=totalSteps;step++){
-   const minute=Math.min(lightningTimelineWindowMinutes,step*5);
+   const minute=Math.min(lightningTimelineWindowMinutes,step*interval);
    const active=Math.abs(lightningTimelineSelectedAt-(start+minute*60000))<150000;
-   marks.push('<span class="radar-timeline-tick'+(active?' active':'')+'" aria-hidden="true"></span>');
+   const label=minute===0||minute===lightningTimelineWindowMinutes||minute%60===0?'<span>'+fmt(start+minute*60000)+'</span>':'';
+   marks.push('<span class="radar-timeline-tick'+(active?' active':'')+'" aria-hidden="true">'+label+'</span>');
   }
   tickRow.innerHTML=marks.join('');
  }
