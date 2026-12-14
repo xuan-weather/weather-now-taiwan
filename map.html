@@ -3159,7 +3159,7 @@ async function renderLightningTimelineEvents(){
   // 每個指定時間直接呈現該時刻官方快照原始事件，不以本站累積事件重建或補點。
   visible=rows;
   const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');
-  if(status)status.textContent=snapshot?'官方快照 '+new Date(snapshot.unixTime*1000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+'｜'+visible.length+' 筆':'該時段沒有可用官方快照';
+  if(status)status.textContent=''; // 回放快照時間已由下方時間軸顯示，避免重複顯示。
  }
  if(token!==lightningReplayRequestToken)return;
  lightningLayer.clearLayers();
