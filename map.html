@@ -3173,7 +3173,7 @@ async function renderLightningTimelineEvents(){
  if(visible.length){if(!map.hasLayer(lightningLayer))lightningLayer.addTo(map)}else if(map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
  if(liveRadarMode){const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent='最新快照 '+visible.length+' 筆事件'}
  const count=lightningTimelineControl?.querySelector('.lightning-timeline-count');
- if(count&&!liveRadarMode){const snapshot=getLightningReplaySnapshotAt(cursor);count.textContent=snapshot?'回放・官方快照 '+visible.length+' 筆':'回放・無此時刻快照'}
+ if(count&&!liveRadarMode){count.textContent='回放・'+visible.length+'筆'}
 }
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='資料取得 --:--';const selected=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(selected)selected.textContent='--:--';const startLabel=lightningTimelineControl.querySelector('.lightning-timeline-start');if(startLabel)startLabel.textContent='--:--';const count=lightningTimelineControl.querySelector('.lightning-timeline-count');if(count)count.textContent='等待官方資料';return;}const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
@@ -3203,8 +3203,8 @@ function updateLightningTimelineControl(){
   const snapshot=getLightningReplaySnapshotAt(lightningTimelineSelectedAt);
   const atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000;
   const cached=snapshot?lightningReplaySnapshotCache.get(snapshot.unixTime):null;
-  const label=!snapshot?'無可用官方快照':cached?cached.events.length+'筆':'讀取官方快照中';
-  count.textContent=(atLatest?'目前':'回放')+'・'+label+'｜可查 '+lightningReplayTimes.length+' 個官方快照';
+  const label=cached?cached.events.length+'筆':'--筆';
+  count.textContent=(atLatest?'目前':'回放')+'・'+label;
  }
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
