@@ -3217,8 +3217,10 @@ function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
  const liveRadarMode=mapMetric==='radar';
  const cursor=liveRadarMode?(Number(lightningObservationTime)||0):(Number(lightningTimelineSelectedAt)||0);
- const windowMinutes=liveRadarMode?5:lightningTimelineWindowMinutes;
- const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
+ // 時間軸的 30 分鐘／1 小時／3 小時／24 小時代表「可回放範圍」，
+ // 地圖只顯示游標所在的 5 分鐘觀測區間，避免早先閃電一路殘留到最新時間。
+ const displayWindowMinutes=5;
+ const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>cursor-displayWindowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
   const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[38,38],iconAnchor:[19,19]})});
@@ -3253,7 +3255,9 @@ function updateLightningTimelineControl(){
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
  if(count){
-  const visibleCount=end?lightningEvents.filter(item=>Date.parse(item.time)>=start&&Date.parse(item.time)<=lightningTimelineSelectedAt).length:'--';
+  const selectedEnd=Number(lightningTimelineSelectedAt)||0;
+  const selectedStart=selectedEnd-5*60000;
+  const visibleCount=end?lightningEvents.filter(item=>{const t=Date.parse(item.time);return t>selectedStart&&t<=selectedEnd}).length:'--';
   const rangeLabel=lightningTimelineWindowMinutes===5?'近 5 分鐘':lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'近 24 小時';
   count.textContent=rangeLabel+'・'+visibleCount+'筆';
  }
