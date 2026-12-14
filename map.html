@@ -6170,9 +6170,9 @@ function showCwaAlertIntro(records){
  const list=Array.isArray(records)?records:[];
  const status=list.length?'目前有效警特報 '+list.length+' 件':'目前無有效警特報';
  const items=list.map(record=>{
-  const isFog=record.kind==='denseFog',isWind=record.kind==='strongWind';
-  const label=isFog?'濃霧特報':isWind?'強風特報':(record.headline||record.event||'大雨特報');
-  const color=isFog?'#78a83b':isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
+  const isFog=record.kind==='denseFog';
+  const label=cwaAlertRecordLabel(record);
+  const color=isFog?'#78a83b':cwaAlertRecordColor(record);
   const areas=Array.from(new Set((record.areas||[]).map(area=>String(area.areaDesc||'').trim()).filter(Boolean)));
   const description=String(record.description||'').trim();
   return '<article class="cwa-alert-intro-item"><h3><i class="cwa-alert-intro-dot" style="background:'+color+'"></i>'+escapeMapHtml(label)+'</h3>'+
