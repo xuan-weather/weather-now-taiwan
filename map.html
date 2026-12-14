@@ -3119,6 +3119,7 @@ async function refreshLightningOverlay(force=false){
    merged.clear();
    addRows(payload?.events);
   }
+  let failedSnapshotCount=0;
   if(encodedTimes){
    const nowSec=Math.floor(Date.now()/1000),cutoff=nowSec-24*60*60;
    const snapshotTimes=encodedTimes.filter(t=>t>=cutoff&&t<=nowSec+300);
@@ -3140,8 +3141,8 @@ async function refreshLightningOverlay(force=false){
         const rows=[];
         for(let i=0;i<snapshot.t.length;i++){
          const eventSec=Number(snapshot.t[i]),lat=Number(snapshot.lat[i]),lon=Number(snapshot.lon[i]);
-         // 每筆事件時間必須有效、不得晚於快照結束時間，也不得超出該批快照合理的 5 分鐘涵蓋區間。
-         if(!Number.isFinite(eventSec)||eventSec>requestedTime+30||eventSec<requestedTime-5*60)continue;
+         // 事件時間以快照內的 t 欄位為準；只排除不合理的未來時間，保留實際發生時間供時間軸精確篩選。
+         if(!Number.isFinite(eventSec)||eventSec>requestedTime+30||eventSec<cutoff)continue;
          if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)continue;
          rows.push({lat,lon,time:new Date(eventSec*1000).toISOString(),type:Number(snapshot.type[i])===1?'Ground':'Cloud'});
         }
@@ -3158,8 +3159,9 @@ async function refreshLightningOverlay(force=false){
    // 成功取得時間清單後，只使用逐筆驗證通過的歷史快照；不混入來源不明的舊 archiveEvents。
    merged.clear();
    snapshotTimes.forEach(t=>{const rows=lightningSnapshotCache.get(t);if(Array.isArray(rows))addRows(rows)});
-   if(failedSnapshots.length)console.warn('[Xuan Weather] 閃電歷史資料不完整，未取得快照數：',failedSnapshots.length,failedSnapshots.slice(0,10));
-   lightningSourceLabel='中央氣象署資料｜ExpTech 歷史快照鏡像（非官方直連）'+(failedSnapshots.length?'｜部分資料未取得':'｜快照時間已驗證');
+   failedSnapshotCount=failedSnapshots.length;
+   if(failedSnapshotCount)console.warn('[Xuan Weather] 閃電歷史資料不完整，未取得快照數：',failedSnapshotCount,failedSnapshots.slice(0,10));
+   lightningSourceLabel='中央氣象署資料｜ExpTech 歷史快照鏡像（非官方直連）'+(failedSnapshotCount?'｜部分資料未取得':'｜快照時間已驗證');
   }else{
    console.warn('[Xuan Weather] 無法取得閃電歷史快照清單',lastApiError);
    const latestHosts=apiHosts;
@@ -3193,7 +3195,7 @@ async function refreshLightningOverlay(force=false){
   const dataTime=document.getElementById('map-data-time');
   if(dataTime)dataTime.textContent='資料來源：'+lightningSourceLabel+'｜最近 24 小時累計 '+valid.length+' 筆事件｜資料 '+(payload.updatedAt||'同步時間未提供');
   const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
-  if(timelineStatus)timelineStatus.textContent=(encodedTimes?'歷史快照 '+(typeof failedSnapshots!=='undefined'&&failedSnapshots.length?'部分未完成':'已驗證'):'即時資料')+'｜目前選取時段 '+valid.filter(item=>{const t=Date.parse(item.time),end=Number(lightningTimelineSelectedAt)||0;return t>end-5*60000&&t<=end}).length+' 筆';
+  if(timelineStatus)timelineStatus.textContent=(encodedTimes?'歷史快照 '+(failedSnapshotCount?'部分未完成':'已驗證'):'即時資料')+'｜目前選取時段 '+valid.filter(item=>{const t=Date.parse(item.time),end=Number(lightningTimelineSelectedAt)||0;return t>end-5*60000&&t<=end}).length+' 筆';
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 官方閃電資料載入失敗',error);
