@@ -3019,7 +3019,7 @@ async function refreshLightningOverlay(force=false){
   const response=await fetch(CWA_LIGHTNING_DATA_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
   if(!response.ok)throw Error('閃電資料快照 HTTP '+response.status);
   const payload=await response.json();
-  lightningReplaySnapshots=Array.isArray(payload?.snapshots)?payload.snapshots.filter(snapshot=>Array.isArray(snapshot?.events)&&Number.isFinite(Date.parse(snapshot?.time||''))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)):[];
+  lightningReplaySnapshots=Array.isArray(payload?.snapshots)?payload.snapshots.filter(snapshot=>Number.isFinite(Date.parse(snapshot?.time||''))&&Number.isFinite(Number(snapshot?.eventCount))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)):[];
   const previousObservationAt=lightningTimelineObservationAt;
   const officialFeedTime=Date.parse(payload?.updatedAt||payload?.observationTime||payload?.observedAt||'');
   const merged=new Map();
@@ -3090,17 +3090,27 @@ async function toggleLightningOverlay(){
  updateMapToggleCount();
 }
 
-function getLightningSnapshotEventsAt(cursor){
- if(!Array.isArray(lightningReplaySnapshots)||!lightningReplaySnapshots.length)return [];
+function getLightningReplaySnapshotAt(cursor){
+ if(!Array.isArray(lightningReplaySnapshots)||!lightningReplaySnapshots.length)return null;
  let best=null,bestDelta=Infinity;
  for(const snapshot of lightningReplaySnapshots){
   const at=Date.parse(snapshot.time||'');if(!Number.isFinite(at))continue;
   const delta=Math.abs(at-cursor);
   if(delta<bestDelta){best=snapshot;bestDelta=delta}
  }
- // 每張官方 KMZ 是該時刻往前 1 小時的完整分布。
- // 沒有接近該 5 分鐘刻度的成功快照就顯示資料缺口，不以其他時段事件補畫。
- return best&&bestDelta<=150000?best.events:[];
+ // 官方 KMZ 每 5 分鐘提供一份「該時刻往前 1 小時」完整分布。
+ // 快照存在但 eventCount=0 是有效的零閃電資料；沒有快照才是資料缺口。
+ return best&&bestDelta<=150000?best:null;
+}
+function getLightningSnapshotEventsAt(cursor){
+ const snapshot=getLightningReplaySnapshotAt(cursor);
+ if(!snapshot)return [];
+ const start=cursor-60*60000;
+ // 每個快照只記錄批次筆數，事件本體由 24 小時去重資料保存一次。
+ return lightningEvents.filter(item=>{
+  const t=Date.parse(item.time);
+  return Number.isFinite(t)&&t>=start&&t<=cursor;
+ });
 }
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
@@ -3142,7 +3152,17 @@ function updateLightningTimelineControl(){
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
- if(count){const displayWindow=Math.min(60,lightningTimelineWindowMinutes),snapshotRows=getLightningSnapshotEventsAt(lightningTimelineSelectedAt),selectedCount=snapshotRows.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=lightningTimelineSelectedAt-displayWindow*60000&&t<=lightningTimelineSelectedAt}).length,atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000,hasSnapshot=snapshotRows.length>0;count.textContent=(atLatest?'目前':'回放')+'・近'+displayWindow+'分鐘 '+(hasSnapshot?selectedCount+'筆':'資料缺口');}
+ if(count){
+  const displayWindow=Math.min(60,lightningTimelineWindowMinutes);
+  const snapshot=getLightningReplaySnapshotAt(lightningTimelineSelectedAt);
+  const snapshotRows=snapshot?getLightningSnapshotEventsAt(lightningTimelineSelectedAt):[];
+  const selectedCount=snapshotRows.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=lightningTimelineSelectedAt-displayWindow*60000&&t<=lightningTimelineSelectedAt}).length;
+  const expected=snapshot?Number(snapshot.eventCount):null;
+  const mismatch=snapshot&&displayWindow===60&&selectedCount!==expected;
+  const atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000;
+  const label=!snapshot?'資料缺口':mismatch?'資料缺漏 '+selectedCount+'/'+expected+'筆':selectedCount+'筆';
+  count.textContent=(atLatest?'目前':'回放')+'・近'+displayWindow+'分鐘 '+label;
+ }
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
 }
