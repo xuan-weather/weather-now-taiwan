@@ -3657,6 +3657,7 @@ async function loadTemperatureHistory(force=false){
     applyTemperatureHistoryFrame(temperatureHistorySelectedTime);
    }
    updateTemperatureTimelineControl();
+   if(continuousTemperatureEnabled&&mapMetric==='temperature')precomputeContinuousTemperatureHistory();
    return temperatureHistoryFrames.length>0;
   }catch(error){
    console.warn('[Xuan Weather] 歷史氣溫資料載入失敗',error);
@@ -4462,8 +4463,8 @@ async function drawContinuousTemperatureCanvas(geojson,token,timestampOverride=n
  const sampleKey=samples.map(x=>[x.lat.toFixed(4),x.lon.toFixed(4),x.temp.toFixed(1)].join(',')).join(';');
  const dataKey=(Number.isFinite(historyTimestamp)?String(historyTimestamp):'live')+'|'+latest+'|'+maskKey+'|'+sampleKey;
  const cachedFrame=continuousTemperatureFrameCache.get(dataKey);
- if(cachedFrame){continuousTemperatureImageUrl=cachedFrame.url;continuousTemperatureDataKey=dataKey;}
- if(!continuousTemperatureImageUrl||continuousTemperatureDataKey!==dataKey){
+ if(cachedFrame&&!precompute){continuousTemperatureImageUrl=cachedFrame.url;continuousTemperatureDataKey=dataKey;}
+ if(!cachedFrame){
   const output=document.createElement('canvas');output.width=width;output.height=height;
   const out=output.getContext('2d'),image=out.createImageData(width,height),pixels=image.data;
   const lonStep=(east-west)/width;
@@ -4532,9 +4533,9 @@ async function drawContinuousTemperatureCanvas(geojson,token,timestampOverride=n
   }
   if((!precompute&&token!==continuousTemperatureRenderToken)||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
   out.putImageData(image,0,0);
-  continuousTemperatureImageUrl=output.toDataURL('image/png');
-  continuousTemperatureDataKey=dataKey;
-  continuousTemperatureFrameCache.set(dataKey,{url:continuousTemperatureImageUrl});
+  const generatedUrl=output.toDataURL('image/png');
+  continuousTemperatureFrameCache.set(dataKey,{url:generatedUrl});
+  if(!precompute){continuousTemperatureImageUrl=generatedUrl;continuousTemperatureDataKey=dataKey;}
   while(continuousTemperatureFrameCache.size>45)continuousTemperatureFrameCache.delete(continuousTemperatureFrameCache.keys().next().value);
  }
  if(precompute)return;
