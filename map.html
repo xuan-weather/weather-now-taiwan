@@ -3584,6 +3584,7 @@ function setTemperatureHistoryRange(hours){
   }
  }
  updateTemperatureTimelineControl();
+ if(continuousTemperatureEnabled&&mapMetric==='temperature')precomputeContinuousTemperatureHistory();
 }
 function buildTemperatureHistoryStations(stations,timestamp){
  const latestById=new Map();
@@ -4563,7 +4564,8 @@ async function precomputeContinuousTemperatureHistory(){
   try{
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
    const geojson=await townshipGeoJsonPromise;
-   const times=temperatureHistoryWindowTimes.slice();
+   const cachedKeys=[...continuousTemperatureFrameCache.keys()];
+   const times=temperatureHistoryWindowTimes.filter(timestamp=>!cachedKeys.some(key=>key.startsWith(String(timestamp)+'|')));
    let completed=0;
    for(const timestamp of times){
     if(token!==continuousTemperaturePrecomputeToken||!continuousTemperatureEnabled||mapMetric!=='temperature')break;
@@ -4574,7 +4576,7 @@ async function precomputeContinuousTemperatureHistory(){
    }
    if(status&&mapMetric==='temperature'&&continuousTemperatureEnabled)status.textContent='氣溫連續分佈圖回放快取完成｜'+completed+' 個時點';
   }catch(error){console.warn('[Xuan Weather] 氣溫連續分佈圖預先快取失敗',error)}
- })().finally(()=>{continuousTemperaturePrecomputePromise=null});
+ })().finally(()=>{continuousTemperaturePrecomputePromise=null;const missing=temperatureHistoryWindowTimes.some(timestamp=>![...continuousTemperatureFrameCache.keys()].some(key=>key.startsWith(String(timestamp)+'|')));if(missing&&continuousTemperatureEnabled&&mapMetric==='temperature')setTimeout(()=>precomputeContinuousTemperatureHistory(),0)});
  return continuousTemperaturePrecomputePromise;
 }
 
