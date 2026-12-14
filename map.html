@@ -4451,6 +4451,8 @@ async function drawContinuousTemperatureCanvas(geojson,token,timestampOverride=n
   continuousTemperatureMaskKey=maskKey;
   continuousTemperatureImageUrl=null;continuousTemperatureDataKey='';
  }
+ // 明確定義目前影格時間，避免快取鍵讀取未宣告變數而中斷整張連續圖繪製。
+ const historyTimestamp=Number.isFinite(timestampOverride)?timestampOverride:(!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?temperatureHistorySelectedTime:null);
  // 與歷史時間軸、鄉鎮填色共用同一個歷史時間點；回到「目前」才使用即時測站。
  const displayStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):cwaStations;
  const samples=displayStations.filter(stationMatchesSelectedArea).map(station=>{
