@@ -262,14 +262,9 @@ jobs:
           snapshot_at = official_window_end or snapshot_fetched_at
           snapshot_time = snapshot_at.isoformat(timespec="seconds")
           snapshots = previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []
-          # Keep only compact audit metadata for each 5-minute batch. The de-duplicated
-          # archiveEvents array is the event store; duplicating a full one-hour event list
-          # in every snapshot would multiply storage dramatically during thunderstorms.
-          for old_snapshot in snapshots:
-              if isinstance(old_snapshot, dict):
-                  if "eventCount" not in old_snapshot and isinstance(old_snapshot.get("events"), list):
-                      old_snapshot["eventCount"] = len(old_snapshot["events"])
-                  old_snapshot.pop("events", None)
+          # Keep the full official one-hour event list in every five-minute snapshot.
+          # The replay UI needs the actual coordinates/types/timestamps from that exact
+          # CWA product window; archiveEvents alone cannot reconstruct the official frame.
           snapshots.append({
               "time": snapshot_time,
               "fetchedAt": snapshot_fetched_at.isoformat(timespec="seconds"),
@@ -277,6 +272,7 @@ jobs:
               "windowEnd": official_window_end.isoformat(timespec="seconds") if official_window_end else snapshot_time,
               "eventCount": len(events),
               "placemarkCount": len(placemarks),
+              "events": events,
           })
           snapshot_cutoff = now - timedelta(hours=24)
           kept_snapshots = []
@@ -287,8 +283,13 @@ jobs:
                       snapshot_time_utc = snapshot_time_utc.replace(tzinfo=timezone.utc)
               except Exception:
                   continue
-              if snapshot_time_utc.astimezone(timezone.utc) >= snapshot_cutoff and isinstance(snapshot.get("eventCount"), int):
-                  kept_snapshots.append({key: snapshot[key] for key in ("time", "eventCount", "placemarkCount") if key in snapshot})
+              if (snapshot_time_utc.astimezone(timezone.utc) >= snapshot_cutoff
+                      and isinstance(snapshot.get("events"), list)):
+                  kept_snapshots.append({
+                      key: snapshot[key] for key in
+                      ("time", "fetchedAt", "windowStart", "windowEnd", "eventCount", "placemarkCount", "events")
+                      if key in snapshot
+                  })
           changed = ((previous.get("events") if isinstance(previous.get("events"), list) else []) != events
                      or (previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []) != archive_events
                      or (previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []) != kept_snapshots)
@@ -327,10 +328,26 @@ jobs:
               echo "Lightning snapshot already matches the latest main branch."
             else
               git commit -m "chore: refresh CWA lightning observations"
-              if ! git push origin HEAD:main; then
-                echo "Concurrent main update detected; rebasing the lightning data commit."
-                git pull --rebase origin main
-                git push origin HEAD:main
+              # Other workflows and direct GitHub edits may update main while this
+              # job is running. Rebase against the newest main and retry the push.
+              pushed=false
+              for attempt in 1 2 3 4 5; do
+                git fetch origin main
+                if ! git rebase origin/main; then
+                  git rebase --abort || true
+                  echo "Rebase conflict on attempt $attempt; refusing to overwrite main."
+                  exit 1
+                fi
+                if git push origin HEAD:main; then
+                  pushed=true
+                  break
+                fi
+                echo "Push race on attempt $attempt/5; retrying with newest main."
+                sleep $((attempt * 2))
+              done
+              if [ "$pushed" != "true" ]; then
+                echo "Could not update main after five race-safe attempts."
+                exit 1
               fi
             fi
           fi
