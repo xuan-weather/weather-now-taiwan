@@ -3935,6 +3935,30 @@ startWeather();
  window.addEventListener('online',()=>load(true));
 })();
 </script>
+
+<style id="xuan-landscape-bottom-nav-v1">
+/* 手機橫向時覆寫桌面寬螢幕導覽列，維持全寬六欄與地圖高度。 */
+@media (orientation:landscape) and (max-height:700px) {
+  body.xuan-map-page-active{padding-bottom:0!important}
+  body.xuan-map-page-active>main#overview{
+    bottom:calc(62px + env(safe-area-inset-bottom,0px))!important
+  }
+  body.xuan-map-page-active .xuan-bottom-nav{
+    left:0!important;right:0!important;width:100%!important;max-width:none!important;
+    bottom:0!important;transform:none!important;border-radius:14px 14px 0 0!important;
+    border-left:0!important;border-right:0!important;border-bottom:0!important;
+    padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px))!important;
+    gap:4px!important;box-sizing:border-box!important
+  }
+  body.xuan-map-page-active .xuan-bottom-nav button{
+    min-height:48px!important;padding:3px 2px!important;gap:2px!important
+  }
+  body.xuan-map-page-active .xuan-bottom-nav button .nav-icon{width:21px!important;height:21px!important}
+  body.xuan-map-page-active .xuan-bottom-nav button .nav-icon svg{width:19px!important;height:19px!important}
+  body.xuan-map-page-active .xuan-bottom-nav button .nav-label{font-size:9px!important}
+}
+</style>
+
 </body>
 </html>
 
