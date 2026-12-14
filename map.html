@@ -3189,11 +3189,16 @@ function updateLightningTimelineControl(){
   // 刻度只顯示主要時間節點，資料選取仍維持每 5 分鐘精度。
   const majorStep=lightningTimelineWindowMinutes<=30?5:lightningTimelineWindowMinutes<=60?10:lightningTimelineWindowMinutes<=180?30:180;
   const marks=[];
-  for(let minute=0;minute<=lightningTimelineWindowMinutes;minute+=majorStep){
+  // E款時間刻度尺：每5分鐘顯示細刻度，主要時間節點保留可點選與時間標籤。
+  for(let minute=0;minute<=lightningTimelineWindowMinutes;minute+=5){
    const left=minute/lightningTimelineWindowMinutes*100;
+   if(minute%majorStep!==0){
+    marks.push('<span class="lightning-ruler-minor" style="left:'+left+'%" aria-hidden="true"></span>');
+    continue;
+   }
    const active=Math.abs(lightningTimelineSelectedAt-(start+minute*60000))<150000;
    const label=fmt(start+minute*60000);
-   marks.push('<button type="button" class="lightning-timeline-dot major '+(active?'active':'')+'" data-offset-minutes="'+minute+'" style="left:'+left+'%" aria-label="選擇 '+label+' 的閃電資料"><span>'+label+'</span></button>');
+   marks.push('<button type="button" class="lightning-timeline-dot major lightning-ruler-major '+(active?'active':'')+'" data-offset-minutes="'+minute+'" style="left:'+left+'%" aria-label="選擇 '+label+' 的閃電資料"><span>'+label+'</span></button>');
   }
   tickRow.innerHTML=marks.join('');
  }
@@ -7672,6 +7677,21 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
     box-sizing:border-box!important;
   }
 }
+</style>
+
+
+<style id="xuan-lightning-timeline-ruler-style-e">
+/* E款：時間刻度尺。只變更閃電時間軸的視覺，不變更資料、播放或選取精度。 */
+.lightning-timeline-ticks{position:relative!important;height:43px!important;margin:2px 3px 7px!important;overflow:visible!important}
+.lightning-timeline-ticks::before{content:""!important;position:absolute!important;left:0!important;right:0!important;top:13px!important;height:2px!important;border:0!important;border-radius:0!important;background:#c5d5dc!important;pointer-events:none!important}
+.lightning-timeline-ticks .lightning-ruler-minor{position:absolute;top:9px;width:1px;height:5px;background:#9aafb9;transform:translateX(-50%);pointer-events:none}
+.lightning-timeline-ticks .lightning-ruler-major{position:absolute!important;top:0!important;left:0;transform:translateX(-50%)!important;width:18px!important;height:25px!important;min-width:18px!important;min-height:25px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;appearance:none!important;-webkit-appearance:none!important;cursor:pointer;z-index:2}
+.lightning-timeline-ticks .lightning-ruler-major::before{content:""!important;position:absolute!important;left:50%!important;top:2px!important;width:2px!important;height:13px!important;min-height:0!important;transform:translateX(-50%)!important;border:0!important;border-radius:1px!important;background:#718b99!important;box-shadow:none!important}
+.lightning-timeline-ticks .lightning-ruler-major.active::before{top:0!important;width:3px!important;height:17px!important;background:#087f89!important;box-shadow:0 0 0 2px rgba(8,127,137,.12)!important}
+.lightning-timeline-ticks .lightning-ruler-major span{position:absolute!important;top:20px!important;left:50%!important;transform:translateX(-50%)!important;font:9px 'Noto Sans TC',sans-serif!important;color:#82939e!important;white-space:nowrap!important;pointer-events:none!important}
+.lightning-timeline-ticks .lightning-ruler-major.active span{color:#087f89!important;font-weight:800!important}
+.lightning-timeline-ticks .lightning-ruler-major:focus-visible{outline:2px solid #168c99!important;outline-offset:1px!important}
+@media(max-width:600px){.lightning-timeline-ticks{height:41px!important;margin-bottom:6px!important}.lightning-timeline-ticks .lightning-ruler-major span{font-size:8px!important}}
 </style>
 
 </body></html>
