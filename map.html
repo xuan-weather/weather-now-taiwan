@@ -7567,4 +7567,40 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
 
 
 
+
+<style id="xuan-landscape-dropdown-clearance-20261214">
+/* 橫向手機：展開選單向左避開右側定位、全螢幕與縮放控制，不讓面板蓋住操作按鈕。 */
+@media (orientation:landscape) and (max-height:900px) and (pointer:coarse){
+  .leaflet-control-basemap.metric-open .metric-menu{
+    top:47px!important;
+    right:58px!important;
+    left:auto!important;
+    width:min(205px,calc(100vw - 86px))!important;
+    max-width:calc(100vw - 86px)!important;
+    max-height:min(58dvh,420px)!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  .leaflet-control-basemap.open .basemap-menu{
+    top:47px!important;
+    right:58px!important;
+    left:auto!important;
+    width:min(214px,calc(100vw - 86px))!important;
+    max-width:calc(100vw - 86px)!important;
+    max-height:min(58dvh,420px)!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+  }
+  .leaflet-control-basemap.layer-open .basemap-layer-menu{
+    top:47px!important;
+    right:58px!important;
+    left:auto!important;
+    max-height:min(58dvh,420px)!important;
+    overflow-y:auto!important;
+  }
+}
+</style>
+
 </body></html>
