@@ -3104,13 +3104,15 @@ function getLightningReplaySnapshotAt(cursor){
 }
 function getLightningSnapshotEventsAt(cursor){
  const snapshot=getLightningReplaySnapshotAt(cursor);
- if(!snapshot)return [];
- const start=cursor-60*60000;
- // 每個快照只記錄批次筆數，事件本體由 24 小時去重資料保存一次。
- return lightningEvents.filter(item=>{
-  const t=Date.parse(item.time);
-  return Number.isFinite(t)&&t>=start&&t<=cursor;
- });
+ if(!snapshot||!Array.isArray(snapshot.events))return [];
+ // 歷史回放必須使用該 5 分鐘官方 KMZ 快照原本的事件清單。
+ // 不可用 24 小時 archiveEvents 重新推算，否則會把其他批次事件混入，
+ // 並造成所有閃電時間顏色、種類與官方靜態圖不一致。
+ return snapshot.events.map(item=>{
+  const lat=Number(item?.lat),lon=Number(item?.lon),time=new Date(item?.time||'');
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(time.getTime()))return null;
+  return {lat,lon,time:time.toISOString(),type:String(item?.type||'Lightning')};
+ }).filter(Boolean);
 }
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
