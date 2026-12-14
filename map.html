@@ -7565,25 +7565,63 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
 
 
 
-<style id="xuan-landscape-compact-ui-v1">
-/* 手機橫向仍沿用手機版控制元件尺寸；不能只靠 viewport width 判斷裝置。 */
+<style id="xuan-landscape-compact-ui-v2">
+/* 橫向手機沿用直向的緊湊控制列；控制按鈕保持成組，選單分別錨定觸發按鈕。 */
 @media (orientation:landscape) and (max-height:900px) {
-  .leaflet-control-basemap{gap:5px!important}
-  .leaflet-control-basemap .xuan-county-trigger{height:40px!important;min-width:74px!important;max-width:92px!important;padding:0 7px!important;font-size:10px!important}
-  .leaflet-control-basemap .basemap-trigger{width:40px!important;height:40px!important}
-  .leaflet-control-basemap .metric-control-group{height:40px!important}
-  .leaflet-control-basemap .metric-control-group .layers-trigger{height:40px!important;width:32px!important;min-width:32px!important;max-width:32px!important}
-  .leaflet-control-basemap .metric-control-group .metric-trigger{height:40px!important;min-height:40px!important;padding:0 7px!important;font-size:10px!important}
-  .leaflet-control-basemap .basemap-menu{
+  .leaflet-control-basemap{
+    display:flex!important;position:relative!important;
+    width:max-content!important;max-width:calc(100vw - 20px)!important;
+    box-sizing:border-box!important;flex:0 0 auto!important;
+    flex-wrap:nowrap!important;align-items:flex-start!important;
+    justify-content:flex-start!important;gap:5px!important;
+    margin:0 8px 0 0!important;
+  }
+  .leaflet-control-basemap>.xuan-county-trigger{
+    height:40px!important;min-width:74px!important;max-width:92px!important;
+    padding:0 7px!important;font-size:10px!important;flex:0 0 auto!important;
+  }
+  .leaflet-control-basemap>.basemap-trigger{
+    width:40px!important;height:40px!important;flex:0 0 40px!important;
+  }
+  .leaflet-control-basemap>.metric-control-group{
+    display:flex!important;position:relative!important;
+    width:max-content!important;max-width:none!important;
+    height:40px!important;flex:0 0 auto!important;
+    margin:0!important;gap:0!important;
+  }
+  .leaflet-control-basemap>.metric-control-group .layers-trigger{
+    height:40px!important;width:32px!important;min-width:32px!important;
+    max-width:32px!important;flex:0 0 32px!important;
+  }
+  .leaflet-control-basemap>.metric-control-group .metric-trigger{
+    height:40px!important;min-height:40px!important;
+    width:auto!important;min-width:0!important;max-width:120px!important;
+    padding:0 7px!important;font-size:10px!important;flex:0 0 auto!important;
+  }
+  /* 每個選單各自對準觸發按鈕，避免全部擠在控制列同一個右端。 */
+  .leaflet-control-basemap>.xuan-county-menu{
+    top:47px!important;left:0!important;right:auto!important;
+    width:166px!important;max-height:65dvh!important;overflow-y:auto!important;
+  }
+  .leaflet-control-basemap>.basemap-menu{
+    top:47px!important;left:clamp(118px, 9vw, 145px)!important;right:auto!important;
     width:214px!important;max-width:calc(100vw - 24px)!important;
     max-height:65dvh!important;overflow-x:hidden!important;overflow-y:auto!important;
-    overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important
+    overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
   }
-  .leaflet-control-basemap .basemap-layer-menu{width:178px!important;max-width:calc(100vw - 24px)!important;max-height:65dvh!important;overflow-y:auto!important}
-  .leaflet-control-basemap .metric-menu{width:min(205px,calc(100vw - 24px))!important;max-height:65dvh!important;overflow-y:auto!important}
-  .leaflet-control-basemap .xuan-county-menu{width:166px!important;max-height:65dvh!important}
+  .leaflet-control-basemap>.basemap-layer-menu{
+    top:47px!important;left:auto!important;right:76px!important;
+    width:178px!important;max-width:calc(100vw - 24px)!important;
+    max-height:65dvh!important;overflow-y:auto!important;
+  }
+  .leaflet-control-basemap>.metric-menu{
+    top:47px!important;left:auto!important;right:0!important;
+    width:min(205px,calc(100vw - 24px))!important;
+    max-height:65dvh!important;overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  }
   .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
-    width:276px!important;max-width:calc(100vw - 88px)!important
+    width:276px!important;max-width:calc(100vw - 88px)!important;
   }
   .temperature-legend-control{padding:6px!important}
   .temperature-legend-scale{height:220px!important;gap:7px!important}
@@ -7591,14 +7629,20 @@ body.light-mode .leaflet-control-basemap .basemap-menu .xuan-toggle-description{
   .temperature-legend-labels{font-size:8px!important}
   .temperature-timeline-control{
     width:min(340px,calc(100vw - 88px))!important;
-    margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important
+    max-width:min(340px,calc(100vw - 88px))!important;
+    margin:0 0 8px 7px!important;padding:7px 9px 6px!important;
+    border-radius:12px!important;
   }
   .temperature-timeline-control .radar-timeline-heading{font-size:10px!important}
   .temperature-timeline-control .temperature-timeline-status{font-size:8px!important}
   .temperature-timeline-control .temperature-timeline-current{padding:4px 8px!important;font-size:10px!important}
   .temperature-timeline-control .temperature-timeline-range{height:23px!important;margin:2px 0 0!important}
   .temperature-timeline-control .temperature-timeline-selected-time{font-size:10px!important}
-  .radar-timeline-control{width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important}
+  .radar-timeline-control{
+    width:min(340px,calc(100vw - 88px))!important;
+    max-width:min(340px,calc(100vw - 88px))!important;
+    margin:0 0 8px 7px!important;padding:7px 9px 6px!important;
+  }
 }
 </style>
 
