@@ -2888,7 +2888,7 @@ async function startAutomaticSync(){
 }
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let lightningTimelineDragging=false;
-let lightningSnapshotCache=new Map();
+let lightningSnapshotCache=new Map(),lightningSnapshotTimes=[];
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningObservationTime=null,lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 
@@ -3033,8 +3033,8 @@ async function refreshLightningOverlay(force=false){
   const addRows=(rows)=>{(Array.isArray(rows)?rows:[]).forEach(item=>{
    const lat=Number(item?.lat),lon=Number(item?.lon),observed=new Date(item?.time||'');
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130||Number.isNaN(observed.getTime()))return;
-   const time=observed.toISOString(),type=String(item.type||'');
-   merged.set([time,lat.toFixed(4),lon.toFixed(4),type].join('|'),{lat,lon,time,type});
+   const time=observed.toISOString(),type=String(item.type||''),snapshotTime=Number(item.snapshotTime)||0;
+   merged.set([snapshotTime,time,lat.toFixed(4),lon.toFixed(4),type].join('|'),{lat,lon,time,type,snapshotTime});
   })};
   if(mapMetric==='radar'){
    // 雷達頁的閃電開關只顯示目前觀測視窗（最近 60 分鐘），不混入 24 小時歷史快照。
@@ -3123,6 +3123,7 @@ async function refreshLightningOverlay(force=false){
   if(encodedTimes){
    const nowSec=Math.floor(Date.now()/1000),cutoff=nowSec-24*60*60;
    const snapshotTimes=encodedTimes.filter(t=>t>=cutoff&&t<=nowSec+300);
+   lightningSnapshotTimes=snapshotTimes.map(t=>t*1000);
    const pending=snapshotTimes.filter(t=>!lightningSnapshotCache.has(t));
    let cursor=0;
    const failedSnapshots=[];
@@ -3144,7 +3145,7 @@ async function refreshLightningOverlay(force=false){
          // 事件時間以快照內的 t 欄位為準；只排除不合理的未來時間，保留實際發生時間供時間軸精確篩選。
          if(!Number.isFinite(eventSec)||eventSec>requestedTime+30||eventSec<cutoff)continue;
          if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)continue;
-         rows.push({lat,lon,time:new Date(eventSec*1000).toISOString(),type:Number(snapshot.type[i])===1?'Ground':'Cloud'});
+         rows.push({lat,lon,time:new Date(eventSec*1000).toISOString(),type:Number(snapshot.type[i])===1?'Ground':'Cloud',snapshotTime:requestedTime*1000});
         }
         verifiedRows=rows;break;
        }catch(error){lastSnapshotError=error;console.warn('[Xuan Weather] 閃電歷史快照驗證／下載失敗',requestedTime,host,'第 '+attempt+' 次',error)}
@@ -3226,14 +3227,29 @@ async function toggleLightningOverlay(){
  updateMapToggleCount();
 }
 
+function getLightningTimelineFrame(){
+ const liveRadarMode=mapMetric==='radar';
+ const cursor=liveRadarMode?(Number(lightningObservationTime)||0):(Number(lightningTimelineSelectedAt)||0);
+ if(liveRadarMode){
+  const rows=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>cursor-5*60000});
+  return {time:cursor,events:rows};
+ }
+ // 歷史回放依 API 的快照結束時間 time 對應畫面，不再把不同快照攤平後用事件時間猜測。
+ if(!lightningSnapshotTimes.length)return {time:0,events:[]};
+ let frameTime=0,bestDistance=Infinity;
+ for(const t of lightningSnapshotTimes){
+  const distance=Math.abs(t-cursor);
+  if(distance<bestDistance){bestDistance=distance;frameTime=t}
+ }
+ if(!frameTime||bestDistance>150000)return {time:0,events:[]};
+ return {time:frameTime,events:lightningEvents.filter(item=>Number(item.snapshotTime)===frameTime)};
+}
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
  const liveRadarMode=mapMetric==='radar';
- const cursor=liveRadarMode?(Number(lightningObservationTime)||0):(Number(lightningTimelineSelectedAt)||0);
- // 時間軸的 30 分鐘／1 小時／3 小時／24 小時代表「可回放範圍」，
- // 地圖只顯示游標所在的 5 分鐘觀測區間，避免早先閃電一路殘留到最新時間。
- const displayWindowMinutes=5;
- const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>cursor-displayWindowMinutes*60000});
+ const frame=getLightningTimelineFrame();
+ const cursor=frame.time|| (liveRadarMode?(Number(lightningObservationTime)||0):(Number(lightningTimelineSelectedAt)||0));
+ const visible=frame.events;
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
   const marker=L.marker([item.lat,item.lon],{pane:'lightningPane',keyboard:false,riseOnHover:true,title:ground?'雲對地閃電':'雲間閃電',icon:L.divIcon({className:'xuan-lightning-marker-wrap',html:'<span class="xuan-lightning-marker '+band+' '+(ground?'ground':'cloud')+'">'+(ground?'+':'●')+'</span>',iconSize:[38,38],iconAnchor:[19,19]})});
@@ -3249,8 +3265,9 @@ function updateLightningTimelineControl(){
  if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
  const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});
- const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=end?fmt(lightningTimelineSelectedAt):'--:--';
- const b=lightningTimelineControl.querySelector('.lightning-timeline-start');if(b)b.textContent=end?fmt(start):'--:--';
+ const fmtDateTime=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+ const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=end?fmtDateTime(getLightningTimelineFrame().time||lightningTimelineSelectedAt):'--:--';
+ const b=lightningTimelineControl.querySelector('.lightning-timeline-start');if(b)b.textContent=end?fmtDateTime(start):'--:--';
  const p=lightningTimelineControl.querySelector('.lightning-timeline-play');if(p){p.textContent=lightningTimelinePlaying?'Ⅱ 暫停':'▶ 播放';p.classList.toggle('is-playing',lightningTimelinePlaying)}
  const tickRow=lightningTimelineControl.querySelector('.lightning-timeline-ticks');
  if(tickRow){
@@ -3268,9 +3285,8 @@ function updateLightningTimelineControl(){
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
  if(count){
-  const selectedEnd=Number(lightningTimelineSelectedAt)||0;
-  const selectedStart=selectedEnd-5*60000;
-  const visibleCount=end?lightningEvents.filter(item=>{const t=Date.parse(item.time);return t>selectedStart&&t<=selectedEnd}).length:'--';
+  const frame=getLightningTimelineFrame();
+  const visibleCount=end?frame.events.length:'--';
   const isAtLatest=end&&Math.abs(selectedEnd-end)<150000;
   count.textContent=(isAtLatest?'目前':'回放')+'・'+visibleCount+'筆';
  }
@@ -3287,6 +3303,7 @@ function restoreLightningTimelineCache(){
  try{
   const cached=JSON.parse(localStorage.getItem(LIGHTNING_TIMELINE_CACHE_KEY)||'null');
   if(!cached||!Array.isArray(cached.events))return;
+  lightningSnapshotTimes=Array.isArray(cached.snapshotTimes)?cached.snapshotTimes.map(Number).filter(t=>Number.isFinite(t)&&t>Date.now()-24*60*60*1000&&t<=Date.now()+5*60*1000):[];
   const now=Date.now(),valid=cached.events.map(item=>{
    const time=Date.parse(item?.time),lat=Number(item?.lat),lon=Number(item?.lon);
    if(!Number.isFinite(time)||now-time>24*60*60*1000||time>now+5*60*1000||!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)return null;
@@ -3303,7 +3320,8 @@ function saveLightningTimelineCache(){
  try{
   localStorage.setItem(LIGHTNING_TIMELINE_CACHE_KEY,JSON.stringify({
    observationTime:Number(lightningObservationTime)||0,
-   events:lightningEvents.slice(-2000).map(({lat,lon,time,type})=>({lat,lon,time,type}))
+   snapshotTimes:lightningSnapshotTimes,
+   events:lightningEvents.slice(-5000).map(({lat,lon,time,type,snapshotTime})=>({lat,lon,time,type,snapshotTime}))
   }));
  }catch(error){console.warn('[Xuan Weather] 閃電時間軸快取儲存失敗',error)}
 }
