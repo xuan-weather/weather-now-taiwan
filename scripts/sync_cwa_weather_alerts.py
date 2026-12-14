@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Atomically sync every current CWA CAP warning product from the official S3 bucket."""
+import json
+import os
+import re
+import time
+import urllib.request
+import urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+BASE = "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/"
+LIST_URL = BASE + "?list-type=2&prefix=Warning/"
+TARGET = Path("data/cwa-weather-alert-caps.json")
+NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
+CAP_NS = "{urn:oasis:names:tc:emergency:cap:1.2}"
+FIXED_KEYS = {
+    "W-C0033-006": "strongWind",
+    "W-C0033-003": "heavyRain",
+    "W-C0033-010": "denseFog",
+}
+
+def get(url, attempts=4):
+    last = None
+    for n in range(attempts):
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "XuanWeather-CWA-CAP-Sync/2.0",
+                "Accept": "application/xml,text/xml,*/*",
+                "Cache-Control": "no-cache, no-store, max-age=0",
+                "Pragma": "no-cache",
+            })
+            with urllib.request.urlopen(req, timeout=40) as response:
+                return response.read()
+        except Exception as exc:
+            last = exc
+            if n + 1 < attempts:
+                time.sleep(2 * (n + 1))
+    raise RuntimeError(f"下載失敗：{url}；{last}")
+
+def parse_cap(body, object_key):
+    root = ET.fromstring(body)
+    sent = (root.findtext(CAP_NS + "sent") or "").strip()
+    identifier = (root.findtext(CAP_NS + "identifier") or "").strip()
+    status = (root.findtext(CAP_NS + "status") or "").strip()
+    msg_type = (root.findtext(CAP_NS + "msgType") or "").strip()
+    if not sent or not identifier or status != "Actual":
+        raise ValueError(f"CAP 欄位不完整或非 Actual：{object_key}")
+    datetime.fromisoformat(sent.replace("Z", "+00:00"))
+    return sent, identifier, msg_type
+
+def main():
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    previous = {}
+    if TARGET.exists():
+        try:
+            previous = json.loads(TARGET.read_text(encoding="utf-8")).get("feeds", {})
+        except Exception:
+            previous = {}
+
+    objects = []
+    token = ""
+    while True:
+        page_url = LIST_URL + "&_xuan_refresh=" + str(int(time.time()))
+        if token:
+            page_url += "&continuation-token=" + urllib.parse.quote(token, safe="")
+        page = ET.fromstring(get(page_url))
+        for item in page.findall("s3:Contents", NS):
+            key = (item.findtext("s3:Key", default="", namespaces=NS) or "").strip()
+            if re.fullmatch(r"Warning/W-C003[34]-\d{3}\.cap", key):
+                objects.append(key)
+        truncated = (page.findtext("s3:IsTruncated", default="false", namespaces=NS) or "false").lower() == "true"
+        if not truncated:
+            break
+        token = (page.findtext("s3:NextContinuationToken", default="", namespaces=NS) or "").strip()
+        if not token:
+            raise RuntimeError("S3 清單標示仍有下一頁，但缺少 continuation token")
+
+    objects = sorted(set(objects))
+    if not objects:
+        raise RuntimeError("官方 Warning/ 清單沒有回傳任何 W-C0033/W-C0034 CAP，拒絕發布空快取")
+
+    feeds = {}
+    diagnostics = []
+    for object_key in objects:
+        data_id = object_key.rsplit("/", 1)[-1].removesuffix(".cap")
+        key = FIXED_KEYS.get(data_id, "other_" + data_id)
+        url = BASE + urllib.parse.quote(object_key, safe="/") + "?_xuan_refresh=" + str(int(time.time()))
+        body = get(url)
+        sent, identifier, msg_type = parse_cap(body, object_key)
+        old = previous.get(key, "")
+        if old:
+            try:
+                old_root = ET.fromstring(old)
+                old_sent = (old_root.findtext(CAP_NS + "sent") or "").strip()
+            except Exception:
+                old_sent = ""
+            if old_sent and sent < old_sent:
+                raise RuntimeError(f"{data_id} 官方來源版本 {sent} 比現有快取 {old_sent} 舊，拒絕降版")
+        feeds[key] = body.decode("utf-8-sig")
+        diagnostics.append((data_id, sent, msg_type, len(body)))
+
+    now_tw = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
+    payload = {
+        "updatedAt": now_tw,
+        "source": "中央氣象署官方 Warning CAP S3（全產品清單）",
+        "productCount": len(feeds),
+        "products": list(feeds),
+        "feeds": feeds,
+    }
+    temp = TARGET.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    json.loads(temp.read_text(encoding="utf-8"))
+    temp.replace(TARGET)
+
+    summary = [
+        "## 中央氣象署 CAP 全產品同步",
+        f"- 台灣時間：{now_tw}",
+        f"- 成功取得並驗證：{len(feeds)} 項",
+        "- 同步方式：先完整下載與驗證，再一次性發布；任何一項失敗都不覆蓋舊快取",
+        "- 解除處理：保留官方 Cancel 訊息，由前端依 CAP references/Cancel 判斷解除",
+    ]
+    for data_id, sent, msg_type, size in diagnostics:
+        summary.append(f"- {data_id}: sent={sent}; msgType={msg_type}; {size} bytes")
+    with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a", encoding="utf-8") as fp:
+        fp.write("\n".join(summary) + "\n")
+    print(f"同步完成：{len(feeds)} 項 CAP 產品")
+
+if __name__ == "__main__":
+    main()
