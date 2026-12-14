@@ -5102,12 +5102,14 @@ async function buildTownshipHourlyForecast(timeKey,dateKey){
 function updateTownshipHourlyForecastControl(){
  if(!map)return;
  if(townshipHourlyForecastControl){map.removeControl(townshipHourlyForecastControl);townshipHourlyForecastControl=null}
- if(mapMetric!=='temperature-forecast'||townshipForecastMode!=='hourly'||!townshipHourlyForecastTimes.length)return;
+ if(mapMetric!=='temperature-forecast'||townshipForecastMode!=='hourly')return;
  townshipHourlyForecastControl=L.control({position:'bottomleft'});
  townshipHourlyForecastControl.onAdd=()=>{
   const box=L.DomUtil.create('div','township-hourly-forecast-control');
   box.style.cssText='width:min(86vw,760px);max-width:min(86vw,760px);box-sizing:border-box;padding:7px 9px;border:1px solid rgba(130,190,220,.35);border-radius:11px;background:rgba(7,17,29,.9);color:#edf5fc;backdrop-filter:blur(9px);box-shadow:0 4px 16px #0005;font:10px Noto Sans TC,sans-serif';
-  const title=L.DomUtil.create('div','',box);title.textContent=(townshipForecastDate||townshipForecastSelectedDateKey||todayTaiwanRange().key)+' 氣溫預報｜選擇預報時間';title.style.cssText='font-weight:700;margin-bottom:5px';
+  const selectedDate=townshipForecastSelectedDateKey||townshipForecastDate||todayTaiwanRange().key;
+  const title=L.DomUtil.create('div','',box);title.textContent=selectedDate+' 氣溫預報｜選擇預報時間';title.style.cssText='font-weight:700;margin-bottom:5px';
+  if(!townshipHourlyForecastTimes.length){const empty=L.DomUtil.create('div','',box);empty.textContent='此日期目前沒有氣象署提供的逐時／逐3小時氣溫資料，請選擇有官方資料的日期。';empty.style.cssText='font-size:10px;line-height:1.7;color:#f2c879;padding:5px 0';L.DomEvent.disableClickPropagation(box);return box;}
   const note=L.DomUtil.create('div','',box);const latest=townshipHourlyForecastTimes[townshipHourlyForecastTimes.length-1];const latestLabel=latest?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(latest)):'--:--';note.textContent='未來24小時逐時、之後每3小時｜僅顯示氣象署實際提供時次，不插值｜本日最後時次 '+latestLabel;note.style.cssText='font-size:9px;line-height:1.5;color:#a8bbcB;margin-bottom:7px';
   const rail=L.DomUtil.create('div','',box);rail.style.cssText='display:flex;gap:5px;overflow-x:auto;width:100%;max-width:100%;box-sizing:border-box;padding-bottom:2px';
   townshipHourlyForecastTimes.forEach(stamp=>{
@@ -5263,7 +5265,13 @@ async function refreshTownshipForecastLayer(force=false){
    return true;
   }catch(error){
    console.warn('[Xuan Weather] 鄉鎮氣溫預報載入失敗',error);
+   if(townshipForecastMode==='hourly'){
+    townshipHourlyForecastTimes=[];townshipHourlyForecastSelectedTime='';townshipForecastValues=new Map();
+    if(townshipForecastLayer&&map?.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
+    townshipForecastLayer=null;updateTownshipHourlyForecastControl();
+   }
    if(status)status.textContent='鄉鎮氣溫預報載入失敗：'+(error?.message||'未知錯誤');
+   const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜所選日期 '+(townshipForecastSelectedDateKey||'')+'｜目前無可用逐時資料';
    return false;
   }finally{townshipForecastLoading=null}
  })();
