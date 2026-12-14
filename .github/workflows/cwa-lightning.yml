@@ -1,4 +1,5 @@
 name: Sync CWA Lightning Observations
+# Keep the official O-A0039-001 snapshot refreshed on the five-minute schedule.
 
 on:
   schedule:
