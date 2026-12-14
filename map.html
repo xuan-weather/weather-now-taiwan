@@ -5026,7 +5026,7 @@ function townshipForecastElementValue(element,range,kind,mode){
  slots.forEach(slot=>{
   const start=Date.parse(slot?.StartTime||slot?.startTime||slot?.DataTime||slot?.dataTime||''),end=Date.parse(slot?.EndTime||slot?.endTime||'');
   if(!Number.isFinite(start)||!Number.isFinite(end))return;
-  if(mode==='high'||mode==='today-high'){
+  if(mode==='high'){
    if(start<daytimeStart||end>daytimeEnd)return;
   }else if(start>=range.end||end<=range.start)return;
   const raw=slot?.ElementValue||slot?.elementValue||[],first=Array.isArray(raw)?raw[0]:(raw||{});
@@ -5035,7 +5035,7 @@ function townshipForecastElementValue(element,range,kind,mode){
   const value=Number(candidate);if(Number.isFinite(value)&&value>=-20&&value<=50)values.push(value);
  });
  if(!values.length)return null;
- return mode==='high'||mode==='today-high'?Math.max(...values):Math.min(...values);
+ return mode==='high'?Math.max(...values):Math.min(...values);
 }
 async function loadCwaTownshipShortForecastData(){
  if(cwaTownshipShortForecastData&&Date.now()-cwaTownshipShortForecastFetchedAt<20*60*1000)return cwaTownshipShortForecastData;
@@ -5220,14 +5220,14 @@ async function refreshTownshipForecastLayer(force=false){
    if(townshipForecastMode==='hourly'){
     values=await buildTownshipHourlyForecast(townshipHourlyForecastSelectedTime);
    }else{
-   // 明日高低溫使用氣象署官方逐 12 小時預報中的 MaxTemperature／MinTemperature 欄位。
+   // 依選定日期使用氣象署官方逐 12 小時預報中的 MaxTemperature／MinTemperature 欄位。
    const groups=await loadCwaTownshipRainData();
    groups.forEach(group=>{
     const county=normalizeAdminJoinName(group?.LocationsName||group?.locationsName||'');
     (group?.Location||group?.location||[]).forEach(location=>{
      const town=normalizeAdminJoinName(location?.LocationName||location?.locationName||'');
      if(!county||!town)return;
-     const isHigh=townshipForecastMode==='high'||townshipForecastMode==='today-high';
+     const isHigh=townshipForecastMode==='high';
      const element=townshipForecastElement(location,isHigh?'最高溫度':'最低溫度');
      const value=townshipForecastElementValue(element,range,isHigh?'MaxTemperature':'MinTemperature',townshipForecastMode);
      if(value!==null)values.set(county+'|'+town,value);
@@ -5526,7 +5526,7 @@ function updateMapMetricLegend(){
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
-  temperatureLegendRoot.setAttribute('aria-label','明日鄉鎮氣溫預報色階，單位攝氏度');
+  temperatureLegendRoot.setAttribute('aria-label','未來一週鄉鎮氣溫預報色階，單位攝氏度');
   const forecastLegendDate=townshipForecastMode==='hourly'?tomorrowTaiwanRange().key:(townshipForecastSelectedDateKey||todayTaiwanRange().key);
   const forecastLegendLabel=townshipForecastMode==='hourly'?'逐時氣溫':(townshipForecastMode==='high'?'最高溫':'最低溫');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=forecastLegendDate.slice(5).replace('-','/')+' '+forecastLegendLabel+'（°C）';
