@@ -3142,8 +3142,8 @@ async function refreshLightningOverlay(force=false){
         const rows=[];
         for(let i=0;i<snapshot.t.length;i++){
          const eventSec=Number(snapshot.t[i]),lat=Number(snapshot.lat[i]),lon=Number(snapshot.lon[i]);
-         // 事件時間以快照內的 t 欄位為準；只排除不合理的未來時間，保留實際發生時間供時間軸精確篩選。
-         if(!Number.isFinite(eventSec)||eventSec>requestedTime+30||eventSec<cutoff)continue;
+         // 氣象署 O-A0039-001 每張圖代表該快照時間往前 1 小時；只納入這個官方顯示區間。
+         if(!Number.isFinite(eventSec)||eventSec>requestedTime+30||eventSec<requestedTime-60*60)continue;
          if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<5||lat>35||lon<110||lon>130)continue;
          rows.push({lat,lon,time:new Date(eventSec*1000).toISOString(),type:Number(snapshot.type[i])===1?'Ground':'Cloud',snapshotTime:requestedTime*1000});
         }
@@ -3234,15 +3234,16 @@ function getLightningTimelineFrame(){
   const rows=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>cursor-5*60000});
   return {time:cursor,events:rows};
  }
- // 歷史回放依 API 的快照結束時間 time 對應畫面，不再把不同快照攤平後用事件時間猜測。
+ // 官方靜態回放在指定時刻顯示「該時刻以前最近一張」快照；不可選到游標之後的資料。
  if(!lightningSnapshotTimes.length)return {time:0,events:[]};
- let frameTime=0,bestDistance=Infinity;
- for(const t of lightningSnapshotTimes){
-  const distance=Math.abs(t-cursor);
-  if(distance<bestDistance){bestDistance=distance;frameTime=t}
- }
- if(!frameTime||bestDistance>150000)return {time:0,events:[]};
- return {time:frameTime,events:lightningEvents.filter(item=>Number(item.snapshotTime)===frameTime)};
+ const eligible=lightningSnapshotTimes.filter(t=>t<=cursor);
+ const frameTime=eligible.length?eligible[eligible.length-1]:0;
+ // 官方閃電圖每 5 分鐘更新；若找不到 6 分鐘內的前一張快照，視為該時段資料不可用。
+ if(!frameTime||cursor-frameTime>6*60000)return {time:0,events:[]};
+ return {time:frameTime,events:lightningEvents.filter(item=>{
+  const eventTime=Date.parse(item.time);
+  return Number(item.snapshotTime)===frameTime&&Number.isFinite(eventTime)&&eventTime<=frameTime+30000&&eventTime>=frameTime-60*60000;
+ })};
 }
 function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
