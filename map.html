@@ -6017,6 +6017,13 @@ function updateCwaAlertLegendVisibility(){
      rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch '+level.cls+'" aria-hidden="true"></span><span>'+level.label+'</span></div>');
     }
    });
+   const otherKinds=Array.from(new Set(cwaAlertLegendRecords.map(record=>record.kind).filter(kind=>kind.startsWith('other:'))));
+   otherKinds.forEach(kind=>{
+    const record=cwaAlertLegendRecords.find(item=>item.kind===kind);
+    if(!record)return;
+    const label=cwaAlertRecordLabel(record),color=cwaAlertRecordColor(record);
+    rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+color+'" aria-hidden="true"></span><span>'+escapeMapHtml(label)+'</span></div>');
+   });
    if(cwaAlertHasDoubleTown)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch double" aria-hidden="true"></span><span>雙重警報（重疊區域）</span></div>');
    legend.innerHTML='<div class="cwa-alert-legend-title">天氣警特報圖例</div>'+rows.join('');
   }
@@ -6061,7 +6068,23 @@ function cwaAlertOutlineColor(record){
  const rank=cwaAlertColorRank(record);
  if(rank===3)return '#e0443e';
  if(rank===2)return '#ed8a23';
- return '#FFEA00';
+ return record.kind==='denseFog'?'#AAEE5D':'#FFEA00';
+}
+function cwaAlertRecordLabel(record){
+ if(record.kind==='denseFog')return '濃霧特報';
+ if(record.kind==='strongWind')return '強風特報';
+ return String(record.headline||record.event||'天氣特報').trim();
+}
+function cwaAlertRecordColor(record){
+ if(record.kind==='denseFog')return '#AAEE5D';
+ if(record.kind==='heavyRain')return cwaRainAlertColor(record);
+ return cwaAlertOutlineColor(record);
+}
+function cwaAlertRecordLevel(record){
+ if(record.kind==='denseFog')return '縣市範圍';
+ if(record.kind==='strongWind')return record.alertColor||'黃色';
+ if(record.kind==='heavyRain')return ({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]||'雨量警報')+'特報';
+ return record.alertColor||record.severity||'官方警報等級';
 }
 async function loadCwaAlertCaps(){
  // 同網域讀取 GitHub Pages 快取，避免 iOS Safari 直接跨網域讀取 CWA S3 時遭 CORS 阻擋。
@@ -6079,15 +6102,19 @@ async function loadCwaAlertCaps(){
   console.warn('[Xuan Weather] 警特報快取較舊（'+ageMinutes+' 分鐘）；仍顯示官方 expires 尚未到期且未收到 Cancel 的 CAP，等待下一次同步');
  }
  const feeds=payload?.feeds||{};
- const entries=[['strongWind','強風'],['heavyRain','大雨'],['denseFog','濃霧']];
- const results=await Promise.allSettled(entries.map(async([kind,label])=>{
-  const xml=feeds[kind];
-  if(typeof xml!=='string'||!xml.trim())throw Error(label+' CAP 快取內容不存在');
-  return parseCwaCap(xml,kind);
+ const entries=Object.entries(feeds).map(([feedKey,xml])=>{
+  const kind=feedKey==='strongWind'?'strongWind':feedKey==='heavyRain'?'heavyRain':feedKey==='denseFog'?'denseFog':('other:'+feedKey.replace(/^other_/, ''));
+  const label=kind==='strongWind'?'強風':kind==='heavyRain'?'豪大雨':kind==='denseFog'?'濃霧':feedKey.replace(/^other_/, '');
+  return {feedKey,kind,label,xml};
+ });
+ if(!entries.length)throw Error('官方 CAP 完整清單為空，拒絕顯示舊警報');
+ const results=await Promise.allSettled(entries.map(async entry=>{
+  if(typeof entry.xml!=='string'||!entry.xml.trim())throw Error(entry.label+' CAP 快取內容不存在');
+  return parseCwaCap(entry.xml,entry.kind);
  }));
  const records=[];
  results.forEach((result,index)=>{
-  const [kind,label]=entries[index];
+  const {kind,label}=entries[index];
   if(result.status==='fulfilled'){
    // 包含官方 Cancel／解除回傳的空陣列：成功取得空陣列代表該類已解除，必須覆蓋舊資料。
    cwaAlertLastKnownRecordsByKind.set(kind,result.value);
@@ -6103,7 +6130,7 @@ async function loadCwaAlertCaps(){
    records.push(...stillValid);
   }
  });
- if(!results.some(x=>x.status==='fulfilled')&&!records.length)throw Error('強風／大雨／濃霧 CAP 暫時均無法讀取，且沒有可沿用的有效資料');
+ if(!results.some(x=>x.status==='fulfilled')&&!records.length)throw Error('所有官方 CAP 產品均無法解析，且沒有可沿用的有效資料');
  // 同一類特報只採用氣象署 sent 時間最新的一版，避免舊範圍殘留。
  const latestSentByKind=new Map();
  records.forEach(record=>{
@@ -6279,9 +6306,7 @@ function cwaAlertTownPopup(feature,records,affectedTowns=new Map()){
   return itemCounty===county;
  });
  const cards=records.map(record=>{
-  const isFog=record.kind==='denseFog',isWind=record.kind==='strongWind',label=isFog?'濃霧特報':isWind?'強風特報':(record.headline||record.event||'大雨特報');
-  const color=isFog?'#AAEE5D':isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
-  const level=isFog?'縣市範圍':isWind?(record.alertColor||'黃色'):({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]+'特報');
+  const label=cwaAlertRecordLabel(record),color=cwaAlertRecordColor(record),level=cwaAlertRecordLevel(record);
   const detail=String(record.description||'').trim();
   const impacted=Array.from(new Set(countyTownships.filter(item=>item.records.includes(record)).map(item=>townshipFeatureName(item.feature)).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'zh-Hant'));
   const impactHtml='<details class="cwa-alert-popup-impact"><summary>影響鄉鎮 '+(impacted.length?'（'+impacted.length+' 區）':'（依官方公告）')+'</summary><p>'+(impacted.length?impacted.map(escapeMapHtml).join('、'):'依中央氣象署 CAP 官方公告範圍')+'</p></details>';
@@ -6319,10 +6344,7 @@ function cwaAlertCountySummaryPopup(feature,records,affectedTowns=new Map()){
  const status=active?'生效中':pending?'尚未生效':validRecords.length?'已解除':'無有效警報';
  const statusClass=active?'':pending?' pending':' empty';
  const cards=validRecords.map(record=>{
-  const isFog=record.kind==='denseFog',isWind=record.kind==='strongWind';
-  const label=isFog?'濃霧特報':isWind?'強風特報':(record.headline||record.event||'大雨特報');
-  const color=isFog?'#AAEE5D':isWind?cwaAlertOutlineColor(record):cwaRainAlertColor(record);
-  const level=isFog?'縣市範圍':isWind?(record.alertColor||'黃色'):({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]+'特報');
+  const label=cwaAlertRecordLabel(record),color=cwaAlertRecordColor(record),level=cwaAlertRecordLevel(record);
   const impacted=affectedNamesFor(record);
   const impactText=impacted.length?impacted.map(escapeMapHtml).join('、'):'依中央氣象署 CAP 官方公告範圍';
   const detail=String(record.description||'').trim();
@@ -6379,7 +6401,7 @@ async function renderWeatherAlerts(){
   syncAlertToggle('heavyRain',cwaHeavyRainAlertEnabled,value=>{cwaHeavyRainAlertEnabled=value});
   updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
-  const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:cwaHeavyRainAlertEnabled);
+  const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:record.kind==='heavyRain'?cwaHeavyRainAlertEnabled:true);
   if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
   cwaAlertLegendRecords=records.filter(record=>cwaAlertIsPublished(record));updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
@@ -6387,14 +6409,6 @@ async function renderWeatherAlerts(){
   const affectedTowns=new Map(),affectedCounties=new Map(),unmatchedAreas=[];
   // 以每一筆 CAP area 為單位比對；即使官方資料未附 geocode，也不能跳過 areaDesc。
   records.forEach(record=>record.areas.forEach(area=>{
-   // 2026-12-10 這版陸上強風特報依使用者提供的氣象署 16:26 官方範圍圖校正：
-   // 新北市不在黃色燈號縣市清單內，故不得把 CAP 舊版/不一致的貢寮項目畫上強風黃色。
-   // 僅排除本次 2026-12-10 強風資料中的貢寮；大雨特報與其他鄉鎮不受影響。
-   const normalizedAlertArea=normalizeAdminJoinName(area?.areaDesc||'');
-   if(record.kind==='strongWind'&&String(record.sent||'').startsWith('2026-12-10')&&normalizedAlertArea===normalizeAdminJoinName('新北市貢寮區')){
-    console.warn('[Xuan Weather] 依 2026-12-10 CWA 16:26 官方範圍圖排除強風特報：新北市貢寮區');
-    return;
-   }
    let townMatches=0,countyMatches=0;
    townSource.eachLayer(layer=>{
     const nameMatched=cwaAlertAreaNameMatch(layer.feature,area);
@@ -6504,27 +6518,6 @@ async function renderWeatherAlerts(){
    });
    countyHit.addTo(weatherAlertLayer);
   });
-  // 特報地圖以 CAP 明列的鄉鎮為唯一填色單位；不再把縣市層級代碼擴張成整縣填色。
-  // 2026-12-10 強風特報依使用者提供的氣象署官方範圍圖校正彰化沿海鄉鎮。
-  // CAP 快取目前把福興鄉列入、卻漏掉線西鄉；不得直接照錯誤清單繪製。
-  const activeStrongWindRecords=records.filter(r=>r.kind==='strongWind'&&String(r.sent||'').startsWith('2026-12-10'));
-  if(activeStrongWindRecords.length){
-   for(const [key,item] of affectedTowns){
-    const county=normalizeAdminJoinName(featurePropertyByPattern(item.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
-    const town=normalizeAdminJoinName(townshipFeatureName(item.feature));
-    if(county==='彰化縣'&&town==='福興鄉')affectedTowns.delete(key);
-   }
-   townSource.eachLayer(layer=>{
-    const feature=layer.feature;
-    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
-    const town=normalizeAdminJoinName(townshipFeatureName(feature));
-    if(county!=='彰化縣'||town!=='線西鄉')return;
-    const p=feature?.properties||{},countyCode=String(p.COUNTYCODE||p.COUNTY_CODE||''),townCode=String(p.TOWNCODE||p.TOWN_CODE||''),key=countyCode+'|'+townCode+'|'+townshipFeatureName(feature);
-    if(!affectedTowns.has(key))affectedTowns.set(key,{feature,records:[]});
-    const item=affectedTowns.get(key);
-    activeStrongWindRecords.forEach(record=>{if(!item.records.includes(record))item.records.push(record)});
-   });   console.info('[Xuan Weather] 2026-12-10 強風特報彰化鄉鎮校正：排除福興鄉、納入線西鄉');
-  }
   if(!isCurrentAlertRender())return;
   cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.filter(r=>cwaAlertIsPublished(r)).map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
