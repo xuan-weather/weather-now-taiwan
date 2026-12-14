@@ -86,6 +86,23 @@ jobs:
           local = lambda tag: tag.rsplit("}", 1)[-1].lower()
           print("KML root:", local(root.tag), "| top-level elements:", [local(node.tag) for node in list(root)[:12]])
           placemarks = [node for node in root.iter() if local(node.tag) == "placemark"]
+          # CWA may place event type on the parent Folder rather than each Placemark.
+          parent_of = {}
+          for parent in root.iter():
+              for child in list(parent):
+                  parent_of[child] = parent
+
+          def ancestor_folder_names(node):
+              names = []
+              parent = parent_of.get(node)
+              while parent is not None:
+                  if local(parent.tag) == "folder":
+                      for child in list(parent):
+                          if local(child.tag) == "name" and (child.text or "").strip():
+                              names.append(child.text.strip())
+                              break
+                  parent = parent_of.get(parent)
+              return list(reversed(names))
           print("KML placemark count:", len(placemarks), "| document preview:", ET.tostring(root, encoding="unicode")[:8000])
           events = []
           now = datetime.now(timezone.utc)
@@ -124,6 +141,7 @@ jobs:
           parsed_records = 0
           for placemark in placemarks:
               fields = {}
+              folder_context = ancestor_folder_names(placemark)
               coordinate_tokens = []
               timestamp = ""
               name_text = ""
@@ -156,8 +174,13 @@ jobs:
               event_time = parse_time(raw_time)
 
               raw_type = first_value(fields, "Cloud or Ground", "LightningType", "Type", "Kind")
-              type_text = (raw_type + " " + name_text + " " + description_text).strip()
-              normalized_type = "Ground" if re.search(r"ground|對地|落雷", type_text, re.I) else "Cloud" if re.search(r"cloud|雲間|雲中", type_text, re.I) else (raw_type or "Lightning")
+              type_text = (raw_type + " " + " ".join(folder_context) + " " + name_text + " " + description_text).strip()
+              if re.search(r"cloud|雲間|雲中|雲內", type_text, re.I):
+                  normalized_type = "Cloud"
+              elif re.search(r"ground|對地|落雷", type_text, re.I):
+                  normalized_type = "Ground"
+              else:
+                  normalized_type = raw_type or "Lightning"
 
               points = []
               for coord in coordinate_tokens:
@@ -225,7 +248,15 @@ jobs:
           snapshot_at = datetime.now(timezone(timedelta(hours=8)))
           snapshot_time = snapshot_at.isoformat(timespec="seconds")
           snapshots = previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []
-          snapshots.append({"time": snapshot_time, "events": events})
+          # Keep only compact audit metadata for each 5-minute batch. The de-duplicated
+          # archiveEvents array is the event store; duplicating a full one-hour event list
+          # in every snapshot would multiply storage dramatically during thunderstorms.
+          for old_snapshot in snapshots:
+              if isinstance(old_snapshot, dict):
+                  if "eventCount" not in old_snapshot and isinstance(old_snapshot.get("events"), list):
+                      old_snapshot["eventCount"] = len(old_snapshot["events"])
+                  old_snapshot.pop("events", None)
+          snapshots.append({"time": snapshot_time, "eventCount": len(events), "placemarkCount": len(placemarks)})
           snapshot_cutoff = now - timedelta(hours=24)
           kept_snapshots = []
           for snapshot in snapshots:
@@ -235,8 +266,8 @@ jobs:
                       snapshot_time_utc = snapshot_time_utc.replace(tzinfo=timezone.utc)
               except Exception:
                   continue
-              if snapshot_time_utc.astimezone(timezone.utc) >= snapshot_cutoff and isinstance(snapshot.get("events"), list):
-                  kept_snapshots.append(snapshot)
+              if snapshot_time_utc.astimezone(timezone.utc) >= snapshot_cutoff and isinstance(snapshot.get("eventCount"), int):
+                  kept_snapshots.append({key: snapshot[key] for key in ("time", "eventCount", "placemarkCount") if key in snapshot})
           changed = ((previous.get("events") if isinstance(previous.get("events"), list) else []) != events
                      or (previous.get("archiveEvents") if isinstance(previous.get("archiveEvents"), list) else []) != archive_events
                      or (previous.get("snapshots") if isinstance(previous.get("snapshots"), list) else []) != kept_snapshots)
