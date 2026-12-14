@@ -3193,8 +3193,8 @@ function updateLightningTimelineControl(){
   for(let step=0;step<=totalSteps;step++){
    const minute=Math.min(lightningTimelineWindowMinutes,step*interval);
    const active=Math.abs(lightningTimelineSelectedAt-(start+minute*60000))<150000;
-   const label=minute===0||minute===lightningTimelineWindowMinutes||minute%60===0?'<span>'+fmt(start+minute*60000)+'</span>':'';
-   marks.push('<span class="radar-timeline-tick'+(active?' active':'')+'" aria-hidden="true">'+label+'</span>');
+   // 時間刻度只顯示圓點，不在刻度列額外輸出時間文字；時間統一由下方時間列呈現。
+   marks.push('<span class="radar-timeline-tick'+(active?' active':'')+'" aria-hidden="true"></span>');
   }
   tickRow.innerHTML=marks.join('');
  }
