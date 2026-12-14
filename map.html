@@ -3181,19 +3181,36 @@ function renderLightningTimelineEvents(){
   marker.bindPopup('<div class="xuan-lightning-popup"><strong>'+(ground?'雲對地閃電':'雲間閃電')+'</strong><div>觀測時間：'+escapeMapHtml(timeText)+'</div><div>位置：'+item.lat.toFixed(4)+'°N，'+item.lon.toFixed(4)+'°E</div><small>中央氣象署 O-A0039-001</small></div>');lightningLayer.addLayer(marker);
  });
  if(visible.length){if(!map.hasLayer(lightningLayer))lightningLayer.addTo(map)}else if(map.hasLayer(lightningLayer))map.removeLayer(lightningLayer);
- const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent=(liveRadarMode?'目前觀測 ':'顯示 ')+visible.length+' 筆事件';
+ const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent='觀測資料 '+visible.length+' 筆事件';
 }
 function updateLightningTimelineControl(){
- if(!lightningTimelineControl)return;const end=getLightningTimelineEnd(),start=end-lightningTimelineWindowMinutes*60000;
- if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
- const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
- const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
- const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
- const b=lightningTimelineControl.querySelector('.lightning-timeline-start');if(b)b.textContent=fmt(start);
- const p=lightningTimelineControl.querySelector('.lightning-timeline-play');if(p){p.textContent=lightningTimelinePlaying?'Ⅱ 暫停':'▶ 播放';p.classList.toggle('is-playing',lightningTimelinePlaying)}
+ if(!lightningTimelineControl)return;
+ const end=getLightningTimelineEnd(),start=end-lightningTimelineWindowMinutes*60000;
+ const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');
+ if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
+ const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');
+ const b=lightningTimelineControl.querySelector('.lightning-timeline-start');
  const tickRow=lightningTimelineControl.querySelector('.lightning-timeline-ticks');
+ const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
+ const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
+ const range=lightningTimelineRange;
+ if(!end){
+  if(range){range.disabled=true;range.value='0'}
+  if(a)a.textContent='等待觀測資料';
+  if(b)b.textContent='--:--';
+  if(tickRow)tickRow.innerHTML='';
+  if(count)count.textContent='觀測・--筆';
+  if(back)back.disabled=true;if(forward)forward.disabled=true;
+  return;
+ }
+ if(!lightningTimelineSelectedAt||lightningTimelineSelectedAt>end)lightningTimelineSelectedAt=end;
+ if(range&&!lightningTimelineDragging){range.disabled=false;range.min='0';range.max=String(lightningTimelineWindowMinutes);range.step='5';range.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)))}
+ const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false});
+ if(a)a.textContent=fmt(lightningTimelineSelectedAt);
+ if(b)b.textContent=fmt(start);
+ const p=lightningTimelineControl.querySelector('.lightning-timeline-play');
+ if(p){p.textContent=lightningTimelinePlaying?'Ⅱ 暫停':'▶ 播放';p.classList.toggle('is-playing',lightningTimelinePlaying)}
  if(tickRow){
-  // 刻度只顯示主要時間節點，資料選取仍維持每 5 分鐘精度。
   const majorStep=lightningTimelineWindowMinutes<=30?5:lightningTimelineWindowMinutes<=60?10:lightningTimelineWindowMinutes<=180?30:180;
   const marks=[];
   for(let minute=0;minute<=lightningTimelineWindowMinutes;minute+=majorStep){
@@ -3204,9 +3221,7 @@ function updateLightningTimelineControl(){
   }
   tickRow.innerHTML=marks.join('');
  }
- const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
- const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
- if(count)count.textContent='觀測・'+lightningEvents.filter(item=>Date.parse(item.time)>=getLightningTimelineEnd()-lightningTimelineWindowMinutes*60000&&Date.parse(item.time)<=lightningTimelineSelectedAt).length+'筆';
+ if(count)count.textContent='觀測・'+lightningEvents.filter(item=>Date.parse(item.time)>=end-lightningTimelineWindowMinutes*60000&&Date.parse(item.time)<=lightningTimelineSelectedAt).length+'筆';
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
 }
