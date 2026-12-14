@@ -2890,7 +2890,7 @@ let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,rad
 let lightningTimelineDragging=false;
 let lightningSnapshotCache=new Map();
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineObservationAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=60;
-function getLightningTimelineObservationTime(){return Number.isFinite(lightningTimelineObservationAt)&&lightningTimelineObservationAt>0?lightningTimelineObservationAt:Date.now()}
+function getLightningTimelineObservationTime(){return Number.isFinite(lightningTimelineObservationAt)&&lightningTimelineObservationAt>0?lightningTimelineObservationAt:0}
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 
 let radarTimelineDragging=false,temperatureTimelineDragging=false;
@@ -3045,7 +3045,7 @@ async function refreshLightningOverlay(force=false){
    lightningTimelineWindowMinutes=5;lightningTimelineSelectedAt=timelineEnd;
    renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
    const dataTime=document.getElementById('map-data-time');
-   if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 官方 KMZ｜官方資料更新 '+feedTimeText+'｜最近 5 分鐘 '+lightningEvents.length+' 筆'+freshnessText;
+   if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 官方 KMZ｜本站成功取得資料 '+feedTimeText+'｜最近 5 分鐘 '+lightningEvents.length+' 筆'+freshnessText.replace('官方資料延遲','本站同步延遲').replace('官方資料同步正常','本站同步正常');
    const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
    if(timelineStatus)timelineStatus.textContent='近 5 分鐘 '+lightningEvents.length+' 筆';
    return true;
@@ -3066,7 +3066,7 @@ async function refreshLightningOverlay(force=false){
   if(wasAtLatest||!lightningTimelineSelectedAt||lightningTimelineSelectedAt<timelineStart||lightningTimelineSelectedAt>timelineEnd)lightningTimelineSelectedAt=timelineEnd;
   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 官方 KMZ｜官方資料更新 '+feedTimeText+'｜近 24 小時 '+valid.length+' 筆事件'+freshnessText;
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署 O-A0039-001 官方 KMZ｜本站成功取得資料 '+feedTimeText+'｜近 24 小時累積 '+valid.length+' 筆事件'+freshnessText.replace('官方資料延遲','本站同步延遲').replace('官方資料同步正常','本站同步正常');
   const timelineStatus=lightningTimelineControl?.querySelector('.lightning-timeline-status');
   if(timelineStatus){const count=valid.filter(item=>{const t=Date.parse(item.time);return t>=lightningTimelineSelectedAt-lightningTimelineWindowMinutes*60000&&t<=lightningTimelineSelectedAt}).length;timelineStatus.textContent='顯示 '+count+' 筆事件'}
   return true;
@@ -3093,7 +3093,7 @@ function renderLightningTimelineEvents(){
  if(!map)return;if(!lightningLayer)lightningLayer=L.layerGroup();lightningLayer.clearLayers();
  const liveRadarMode=mapMetric==='radar';
  const cursor=liveRadarMode?getLightningTimelineObservationTime():(Number(lightningTimelineSelectedAt)||getLightningTimelineObservationTime());
- const windowMinutes=liveRadarMode?5:lightningTimelineWindowMinutes;
+ const windowMinutes=liveRadarMode?5:Math.min(60,lightningTimelineWindowMinutes);
  const visible=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t<=cursor&&t>=cursor-windowMinutes*60000});
  visible.forEach(item=>{
   const ground=/ground|對地|落雷/i.test(item.type),age=Math.max(0,(cursor-Date.parse(item.time))/60000),band=age<=5?'red':age<=10?'yellow':age<=30?'green':'blue';
@@ -3105,13 +3105,13 @@ function renderLightningTimelineEvents(){
  const status=lightningTimelineControl?.querySelector('.lightning-timeline-status');if(status)status.textContent=(liveRadarMode?'目前觀測 ':'顯示 ')+visible.length+' 筆事件';
 }
 function updateLightningTimelineControl(){
- if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime(),end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
+ if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='資料取得 --:--';const selected=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(selected)selected.textContent='--:--';const startLabel=lightningTimelineControl.querySelector('.lightning-timeline-start');if(startLabel)startLabel.textContent='--:--';const count=lightningTimelineControl.querySelector('.lightning-timeline-count');if(count)count.textContent='等待官方資料';return;}const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
  if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
  const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
  const b=lightningTimelineControl.querySelector('.lightning-timeline-start');if(b)b.textContent=fmt(start);
- const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='官方更新 '+fmt(getLightningTimelineObservationTime());
+ const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='資料取得 '+(now?fmt(now):'--:--');
  const p=lightningTimelineControl.querySelector('.lightning-timeline-play');if(p){p.textContent=lightningTimelinePlaying?'Ⅱ 暫停':'▶ 播放';p.classList.toggle('is-playing',lightningTimelinePlaying)}
  const tickRow=lightningTimelineControl.querySelector('.lightning-timeline-ticks');
  if(tickRow){
@@ -3128,7 +3128,7 @@ function updateLightningTimelineControl(){
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
- if(count)count.textContent='目前・'+lightningEvents.filter(item=>Date.parse(item.time)>=getLightningTimelineObservationTime()-lightningTimelineWindowMinutes*60000&&Date.parse(item.time)<=lightningTimelineSelectedAt).length+'筆';
+ if(count){const displayWindow=Math.min(60,lightningTimelineWindowMinutes),selectedCount=lightningEvents.filter(item=>{const t=Date.parse(item.time);return Number.isFinite(t)&&t>=lightningTimelineSelectedAt-displayWindow*60000&&t<=lightningTimelineSelectedAt}).length,atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000;count.textContent=(atLatest?'目前':'回放')+'・近'+displayWindow+'分鐘 '+selectedCount+'筆';}
  if(back)back.disabled=lightningTimelineSelectedAt<=start;
  if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
 }
