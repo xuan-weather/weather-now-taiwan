@@ -3070,7 +3070,6 @@ function refreshLightningOverlay(force=false){
    fetchLightningJsonFromHosts(LIGHTNING_API_BASES.map(base=>base+'/api/v5/meteor/lightning/list'))
   ]);
   if(listResult.status==='fulfilled'){
-   const cutoff=Math.floor(Date.now()/1000)-24*60*60;
    lightningReplayTimes=decodeLightningSnapshotTimes(listResult.value).sort((a,b)=>a-b);
    lightningReplaySnapshots=lightningReplayTimes.map(time=>({time:new Date(time*1000).toISOString(),eventCount:null,unixTime:time}));
   }else{
