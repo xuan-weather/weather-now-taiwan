@@ -5288,7 +5288,9 @@ function updateTownshipForecastNumberLabels(){
   const width=Math.abs(ne.x-sw.x),height=Math.abs(ne.y-sw.y);
   const minSize=zoom<8?{w:17,h:14}:zoom<10?{w:14,h:12}:{w:10,h:9};
   if(width<minSize.w||height<minSize.h)return;
-  const center=map.latLngToContainerPoint(b.getCenter());
+  // 使用行政區 GeoJSON 的最大陸地主體內部點；不再使用外接矩形中心，避免基隆中正區、旗津區等標籤落在海上。
+  const labelPoint=townshipPolygonInteriorPoint(feature)||b.getCenter();
+  const center=map.latLngToContainerPoint(labelPoint);
   const labelWidth=zoom<8?29:zoom<10?31:34,labelHeight=20;
   const rect={left:center.x-labelWidth/2-2,right:center.x+labelWidth/2+2,top:center.y-labelHeight/2-2,bottom:center.y+labelHeight/2+2};
   if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)return;
