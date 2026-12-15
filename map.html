@@ -5686,7 +5686,7 @@ function updateMapMetricLegend(){
   return;
  }
  if(mapMetric==='lightning'){
-  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend');
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','即時閃電監測圖例');
   temperatureLegendRoot.classList.add('lightning-legend');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='⚡ 即時閃電監測';
@@ -5705,7 +5705,7 @@ function updateMapMetricLegend(){
  }
  temperatureLegendRoot.classList.remove('lightning-legend');
  if(mapMetric==='weather-alert'){
-  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend');
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','天氣警特報圖例');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='⚠️ 天氣警特報';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
