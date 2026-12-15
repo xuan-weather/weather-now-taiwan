@@ -1308,6 +1308,9 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 
 
 .temperature-legend-control.wind-direction-legend{width:max-content!important;max-width:calc(100vw - 28px)!important;padding:10px 12px!important}.temperature-legend-control.wind-direction-legend .temperature-legend-title{text-align:left!important;margin:0 0 8px!important}.temperature-legend-control.wind-direction-legend .temperature-legend-scale{display:block!important;width:max-content!important;height:auto!important}.temperature-legend-control.wind-direction-legend .temperature-legend-gradient{display:none!important}.temperature-legend-control.wind-direction-legend .temperature-legend-labels{display:block!important;position:static!important;width:max-content!important;min-width:0!important;height:auto!important;font-size:10px!important;line-height:1.5!important}.wind-direction-legend-compass{display:flex;align-items:center;justify-content:center;gap:9px;font-size:10px;font-weight:800}.wind-direction-legend-compass b{font-size:23px;color:#078da5}.wind-direction-legend-note{margin-top:6px;color:#718695;font-size:9px;line-height:1.5}
+
+/* Wind direction marker: Unicode U+27A4 Black Rightwards Arrow */
+.wind-flow-arrow{display:grid;place-items:center;width:22px;height:22px;color:#087f9b;font-family:Arial,sans-serif;font-size:23px;font-weight:900;line-height:1;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;transform-origin:50% 50%;will-change:transform;}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -6710,7 +6713,7 @@ function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature'
  }
  if(!map.getPane('mainStationDotsPane')){map.createPane('mainStationDotsPane');map.getPane('mainStationDotsPane').style.zIndex='675';map.getPane('mainStationDotsPane').style.pointerEvents='auto'}const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;if(mapMetric==='wind-direction'){
  const degrees=((value%360)+360)%360,flowDegrees=(degrees+180)%360;
- const arrow=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-wind-direction-icon',html:'<span style="display:grid;place-items:center;width:22px;height:22px;color:#087f9b;font-size:21px;font-weight:900;line-height:1;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff;transform:rotate('+flowDegrees+'deg)">↑</span>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
+ const arrow=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-wind-direction-icon',html:'<span class="wind-flow-arrow" style="transform:rotate('+flowDegrees+'deg)">➤</span>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
  arrow.bindPopup(cwaPopup(station),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});
  arrow.on('popupopen',()=>{const popup=arrow.getPopup();requestAnimationFrame(()=>{loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});
  arrow.on('click',event=>{if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);arrow.openPopup()});mapMarkers.push(arrow);return;
