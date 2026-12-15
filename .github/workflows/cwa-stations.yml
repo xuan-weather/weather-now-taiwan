@@ -957,7 +957,7 @@ jobs:
               return None
 
           now = datetime.now(timezone.utc)
-          cutoff = now - timedelta(hours=6, minutes=20)
+          cutoff = now - timedelta(hours=24, minutes=20)
           path = Path("data/cwa-temperature-history.json")
           try:
               history = json.loads(path.read_text(encoding="utf-8"))
@@ -1014,7 +1014,7 @@ jobs:
           output = {
               "success": True,
               "updatedAt": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
-              "rangeHours": 6,
+              "rangeHours": 24,
               "intervalMinutes": 10,
               "source": ["CWA O-A0003-001", "CWA O-A0001-001"],
               "frames": frames,
