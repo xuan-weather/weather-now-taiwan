@@ -3041,10 +3041,14 @@ function decodeLightningSnapshotTimes(values){
 async function fetchLightningJsonFromHosts(urls){
  let lastError=null;
  for(const url of urls){
-  try{const response=await fetch(url+(url.includes('?')?'&':'?')+'x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+   const response=await fetch(url+(url.includes('?')?'&':'?')+'x='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'},signal:controller.signal});
    if(!response.ok)throw Error('HTTP '+response.status);
    return await response.json();
   }catch(error){lastError=error;console.warn('[Xuan Weather] 閃電資料節點失敗',url,error)}
+  finally{clearTimeout(timeout)}
  }
  throw lastError||Error('所有閃電資料節點均無法連線');
 }
@@ -3240,7 +3244,28 @@ function addLightningTimelineControl(){
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
  root.querySelector('.lightning-timeline-back').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.max(getLightningTimelineObservationTime()-lightningTimelineWindowMinutes*60000,lightningTimelineSelectedAt-5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
  root.querySelector('.lightning-timeline-forward').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.min(Math.floor(getLightningTimelineObservationTime()/300000)*300000,lightningTimelineSelectedAt+5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
- root.querySelector('.lightning-timeline-current').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.floor(getLightningTimelineObservationTime()/300000)*300000;renderLightningTimelineEvents();updateLightningTimelineControl()});
+ root.querySelector('.lightning-timeline-current').addEventListener('click',async()=>{
+  stopLightningTimeline();
+  const button=root.querySelector('.lightning-timeline-current');
+  if(!getLightningTimelineObservationTime()){
+   if(button){button.disabled=true;button.textContent='同步中…'}
+   const ok=await refreshLightningOverlay(true);
+   if(button){button.disabled=false;button.textContent='回到目前'}
+   if(!ok||!getLightningTimelineObservationTime()){
+    const selected=root.querySelector('.lightning-timeline-selected');
+    const latest=root.querySelector('.lightning-timeline-latest');
+    const date=root.querySelector('.lightning-timeline-date');
+    const count=root.querySelector('.lightning-timeline-count');
+    if(selected)selected.textContent='暫無資料';
+    if(latest)latest.textContent='同步失敗';
+    if(date)date.textContent='官方資料暫時無法取得';
+    if(count)count.textContent='請稍後重試';
+    return;
+   }
+  }
+  lightningTimelineSelectedAt=Math.floor(getLightningTimelineObservationTime()/300000)*300000;
+  renderLightningTimelineEvents();updateLightningTimelineControl();
+ });
  lightningTimelineRange.style.touchAction='none';
  lightningTimelineRange.addEventListener('pointerdown',()=>{lightningTimelineDragging=true;stopLightningTimeline();},{passive:true});
  const finishLightningSliderDrag=()=>{if(!lightningTimelineDragging)return;lightningTimelineDragging=false;updateLightningTimelineControl()};
