@@ -3195,7 +3195,34 @@ async function renderLightningTimelineEvents(){
  if(count&&!liveRadarMode){count.textContent='回放・'+visible.length+'筆'}
 }
 function updateLightningTimelineControl(){
- if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='等待資料';const selected=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(selected)selected.textContent='載入中';const dateLabel=lightningTimelineControl.querySelector('.lightning-timeline-date');if(dateLabel)dateLabel.textContent='正在同步歷史快照';const startLabel=lightningTimelineControl.querySelector('.lightning-timeline-start');if(startLabel)startLabel.textContent='等待資料';const count=lightningTimelineControl.querySelector('.lightning-timeline-count');if(count)count.textContent='歷史資料載入中';if(lightningTimelineRange)lightningTimelineRange.disabled=true;return;}if(lightningTimelineRange)lightningTimelineRange.disabled=false;const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
+ if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){
+  // 即使最新快照尚未同步完成，也先以最後一筆歷史快照（若有）或目前選取時間繪出 C 款刻度，避免整條刻度列空白。
+  const fallbackEnd=lightningReplayTimes.length?lightningReplayTimes[lightningReplayTimes.length-1]*1000:Math.floor((Number(lightningTimelineSelectedAt)||Date.now())/300000)*300000;
+  const fallbackStart=fallbackEnd-lightningTimelineWindowMinutes*60000;
+  const fmtFallback=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const fmtFallbackDate=t=>new Date(t).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit'});
+  const selected=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(selected)selected.textContent=fmtFallback(lightningTimelineSelectedAt);
+  const dateLabel=lightningTimelineControl.querySelector('.lightning-timeline-date');if(dateLabel)dateLabel.textContent='觀測日期 '+new Date(lightningTimelineSelectedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
+  const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='等待最新快照';
+  const startLabel=lightningTimelineControl.querySelector('.lightning-timeline-start');if(startLabel)startLabel.textContent='起始 '+fmtFallbackDate(fallbackStart)+' '+fmtFallback(fallbackStart);
+  const endLabel=lightningTimelineControl.querySelector('.lightning-timeline-end');if(endLabel)endLabel.textContent=lightningReplayTimes.length?'歷史最新 '+fmtFallbackDate(fallbackEnd)+' '+fmtFallback(fallbackEnd):'等待資料';
+  const tickRow=lightningTimelineControl.querySelector('.lightning-timeline-ticks');
+  if(tickRow){
+   const tickTimes=new Set([fallbackStart,fallbackEnd]),stepMs=180*60000,taipeiOffset=8*60*60000;
+   for(let t=Math.ceil(fallbackStart/stepMs)*stepMs;t<fallbackEnd;t+=stepMs)tickTimes.add(t);
+   const midnight=Math.ceil((fallbackStart+taipeiOffset)/86400000)*86400000-taipeiOffset;
+   for(let t=midnight;t<fallbackEnd;t+=86400000)tickTimes.add(t);
+   tickRow.innerHTML=[...tickTimes].sort((a,b)=>a-b).map(t=>{
+    const minute=(t-fallbackStart)/60000,d=new Date(t+taipeiOffset),day=d.getUTCHours()===0&&d.getUTCMinutes()===0,edge=t===fallbackStart||t===fallbackEnd,active=Math.abs(lightningTimelineSelectedAt-t)<150000;
+    return '<span class="xuan-lightning-tick'+(active?' active':'')+((day||edge)?' day-mark':'')+'" style="left:'+(minute/lightningTimelineWindowMinutes*100)+'%"><small>'+((day||edge)?fmtFallbackDate(t)+' ':'')+fmtFallback(t)+'</small></span>';
+   }).join('');
+  }
+  if(lightningTimelineRange){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-fallbackStart)/300000)*5)));lightningTimelineRange.disabled=!lightningReplayTimes.length;}
+  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');if(count)count.textContent=lightningReplayTimes.length?'歷史快照可用':'等待歷史資料';
+  const play=lightningTimelineControl.querySelector('.lightning-timeline-play');if(play){play.disabled=!lightningReplayTimes.length;play.title=lightningReplayTimes.length?'播放歷史快照':'歷史快照尚未載入';}
+  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');if(back)back.disabled=!lightningReplayTimes.length;if(forward)forward.disabled=!lightningReplayTimes.length;
+  return;
+ }if(lightningTimelineRange)lightningTimelineRange.disabled=false;const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
  if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
  const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時' :'完整時間軸（全部可取得資料）');
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
