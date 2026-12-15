@@ -3823,8 +3823,7 @@ function townshipLabelPosition(feature,bounds,name){
  const props=feature?.properties||{},keys=Object.keys(props),countyKey=keys.find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i.test(k));
  const county=normalizeAdminJoinName(countyKey?props[countyKey]:'');
  const town=normalizeAdminJoinName(name);
- if(county==='基隆市'&&town==='中正區')return L.latLng(25.1430,121.7480);
- if(county==='高雄市'&&town==='旗津區')return L.latLng(22.5740,120.2850);
+ // 基隆中正區與高雄旗津區不使用手動經緯度，改依各自行政區多邊形計算內部標籤點。
  if(town==='口湖鄉')return L.latLng(23.58056,120.16944);
  return townshipPolygonInteriorPoint(feature)||bounds.getCenter();
 }
