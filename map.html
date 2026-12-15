@@ -5055,6 +5055,8 @@ metricCategories.forEach(group=>{
   makeTool('isotherms','〰️ 鄉鎮氣溫等溫線',toggleTemperatureIsotherms);
   makeTool('daynight','🌗 日夜氣溫變化比較',toggleTemperatureDayNight);
   makeTool('statistics','📊 氣溫歷史資料統計',showTemperatureHistoryStatistics);
+  const temperatureOption=options.querySelector('[data-metric="temperature"]');
+  if(temperatureOption)temperatureOption.after(tools);
  }
  if(group.id==='forecast'){
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
