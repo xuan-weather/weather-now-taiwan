@@ -3275,7 +3275,7 @@ function updateLightningTimelineControl(){
 function stopLightningTimeline(){if(lightningTimelineTimer)clearInterval(lightningTimelineTimer);lightningTimelineTimer=null;lightningTimelinePlaying=false;updateLightningTimelineControl()}
 function toggleLightningTimelinePlayback(){
  if(lightningTimelinePlaying){stopLightningTimeline();return}lightningTimelinePlaying=true;updateLightningTimelineControl();
- lightningTimelineTimer=setInterval(()=>{lightningTimelineSelectedAt+=5*60000;const timelineEnd=Math.floor(getLightningTimelineObservationTime()/300000)*300000;if(lightningTimelineSelectedAt>=timelineEnd){lightningTimelineSelectedAt=timelineEnd;stopLightningTimeline()}renderLightningTimelineEvents();updateLightningTimelineControl()},900);
+ lightningTimelineTimer=setInterval(()=>{lightningTimelineSelectedAt+=5*60000;const timelineEnd=Math.floor(getLightningTimelineObservationTime()/300000)*300000;if(lightningTimelineSelectedAt>=timelineEnd){lightningTimelineSelectedAt=timelineEnd;lightningTimelineViewEnd=timelineEnd;stopLightningTimeline()}else if(lightningTimelineSelectedAt>(lightningTimelineViewEnd||timelineEnd)){lightningTimelineViewEnd=lightningTimelineSelectedAt}renderLightningTimelineEvents();updateLightningTimelineControl()},900);
 }
 function addLightningTimelineControl(){
  if(!map||lightningTimelineControl)return;const control=L.control({position:'bottomleft'});
