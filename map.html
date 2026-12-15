@@ -4043,7 +4043,113 @@ let diurnalRangeTownshipFillEnabled=false;
 function updateDiurnalRangeTownshipFillToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-diurnal-range-fill-toggle');if(!button)return;button.hidden=mapMetric!=='diurnal-range';button.setAttribute('aria-pressed',String(diurnalRangeTownshipFillEnabled));applyLayerToggleOutline(button,diurnalRangeTownshipFillEnabled);setMapToggleCopy(button,'溫差鄉鎮填色','以色彩呈現各鄉鎮目前的日溫差分布');button.title=diurnalRangeTownshipFillEnabled?'關閉溫差鄉鎮填色':'開啟溫差鄉鎮填色'}
 function toggleDiurnalRangeTownshipFill(){diurnalRangeTownshipFillEnabled=!diurnalRangeTownshipFillEnabled;updateDiurnalRangeTownshipFillToggle();showMapToast('溫差鄉鎮填色已'+(diurnalRangeTownshipFillEnabled?'開啟':'關閉'));if(diurnalRangeTownshipFillEnabled)refreshTownshipDailyTemperatureRangeLayer();else if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer)}
 function townshipDailyTemperatureRangeStyle(feature,values){const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=values.get(county+'|'+town);if(!Number.isFinite(value))return {fillColor:'#FFFFFF',fillOpacity:.72,color:'transparent',opacity:0,weight:0,interactive:false};return {fillColor:dailyTemperatureRangeColor(value),fillOpacity:.62,color:'transparent',opacity:0,weight:0,interactive:false}}
-async function refreshTownshipDailyTemperatureRangeLayer(){if(!map||mapMetric!=='diurnal-range'||!diurnalRangeTownshipFillEnabled||!cwaStations.length){if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);return}const stats=new Map();cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName),value=dailyTemperatureRangeValue(station.WeatherElement||{});if(!county||!town||!Number.isFinite(value))return;const key=county+'|'+town,row=stats.get(key)||{sum:0,count:0};row.sum+=value;row.count++;stats.set(key,row)});const values=new Map();stats.forEach((row,key)=>{if(row.count)values.set(key,row.sum/row.count)});try{if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});const geojson=await townshipGeoJsonPromise;if(!map.getPane('dailyTemperatureRangePane'))map.createPane('dailyTemperatureRangePane');map.getPane('dailyTemperatureRangePane').style.zIndex='366';map.getPane('dailyTemperatureRangePane').style.pointerEvents='none';const style=feature=>townshipDailyTemperatureRangeStyle(feature,values);if(!townshipDailyTemperatureRangeLayer)townshipDailyTemperatureRangeLayer=L.geoJSON(geojson,{pane:'dailyTemperatureRangePane',style,interactive:false});else townshipDailyTemperatureRangeLayer.setStyle(style);if(mapMetric==='diurnal-range'&&diurnalRangeTownshipFillEnabled){if(!map.hasLayer(townshipDailyTemperatureRangeLayer))townshipDailyTemperatureRangeLayer.addTo(map);townshipDailyTemperatureRangeLayer.bringToBack()}else if(map.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);const status=$('map-status');if(status)status.textContent='日溫差鄉鎮分佈｜當日最高溫減最低溫後取鄉鎮測站平均｜'+values.size+' 個有資料鄉鎮'}catch(error){console.warn('[Xuan Weather] 日溫差鄉鎮圖層載入失敗',error);const status=$('map-status');if(status)status.textContent='日溫差鄉鎮圖層暫時無法載入：'+(error?.message||'資料錯誤')}}
+async function refreshTownshipDailyTemperatureRangeLayer(){
+ if(!map||mapMetric!=='diurnal-range'||!diurnalRangeTownshipFillEnabled||!cwaStations.length){
+  if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);
+  return;
+ }
+ // 有測站鄉鎮維持原本的日溫差平均；沒有測站的鄉鎮才使用周邊有效測站推估。
+ const stats=new Map(),interpolationSamples=[];
+ cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
+  const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
+  if(!county||!town)return;
+  const value=dailyTemperatureRangeValue(station.WeatherElement||{});
+  if(!Number.isFinite(value)||value<0||value>20)return;
+  const key=county+'|'+town,row=stats.get(key)||{sum:0,count:0};
+  row.sum+=value;row.count++;stats.set(key,row);
+  const point=cwaCoordinate(station);
+  if(point&&Number.isFinite(Number(point[0]))&&Number.isFinite(Number(point[1]))){
+   interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),value});
+  }
+ });
+ const values=new Map();
+ stats.forEach((row,key)=>{if(row.count)values.set(key,row.sum/row.count)});
+ let estimatedTownCount=0;
+ try{
+  if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
+  const geojson=await townshipGeoJsonPromise;
+  // 與氣溫填色相同：普通克利金，只補沒有本鄉鎮有效測站的行政區，不覆蓋實測平均。
+  if(interpolationSamples.length>=4){
+   const covariance=d=>Math.exp(-3*d/115);
+   const solve=(matrix,rhs)=>{
+    const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
+    for(let col=0;col<n;col++){
+     let pivot=col;
+     for(let row=col+1;row<n;row++)if(Math.abs(A[row][col])>Math.abs(A[pivot][col]))pivot=row;
+     if(Math.abs(A[pivot][col])<1e-10)return null;
+     if(pivot!==col)[A[pivot],A[col]]=[A[col],A[pivot]];
+     const div=A[col][col];
+     for(let k=col;k<=n;k++)A[col][k]/=div;
+     for(let row=0;row<n;row++){
+      if(row===col)continue;
+      const factor=A[row][col];
+      if(Math.abs(factor)<1e-14)continue;
+      for(let k=col;k<=n;k++)A[row][k]-=factor*A[col][k];
+     }
+    }
+    return A.map(row=>row[n]);
+   };
+   const geometryCenter=geometry=>{
+    const coords=[];
+    const walk=node=>{
+     if(!Array.isArray(node))return;
+     if(typeof node[0]==='number'&&typeof node[1]==='number'){coords.push(node);return}
+     node.forEach(walk);
+    };
+    walk(geometry?.coordinates);
+    if(!coords.length)return null;
+    const lons=coords.map(c=>c[0]),lats=coords.map(c=>c[1]);
+    return {lon:(Math.min(...lons)+Math.max(...lons))/2,lat:(Math.min(...lats)+Math.max(...lats))/2};
+   };
+   (geojson.features||[]).forEach(feature=>{
+    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(feature)),key=county+'|'+town;
+    if(!county||!town||values.has(key))return;
+    const center=geometryCenter(feature.geometry);
+    if(!center)return;
+    const cosLat=Math.cos(center.lat*Math.PI/180);
+    const nearest=interpolationSamples.map(st=>{
+     const dx=(center.lon-st.lon)*111.32*cosLat,dy=(center.lat-st.lat)*111.32;
+     return {distance:Math.hypot(dx,dy),value:st.value,lon:st.lon,lat:st.lat};
+    }).sort((a,b)=>a.distance-b.distance).slice(0,Math.min(8,interpolationSamples.length));
+    if(nearest.length<4||nearest[3].distance>180)return;
+    const n=nearest.length,matrix=Array.from({length:n+1},()=>new Array(n+1).fill(0)),rhs=new Array(n+1).fill(0);
+    for(let i=0;i<n;i++){
+     for(let j=0;j<n;j++){
+      const dx=(nearest[i].lon-nearest[j].lon)*111.32*cosLat,dy=(nearest[i].lat-nearest[j].lat)*111.32;
+      matrix[i][j]=covariance(Math.hypot(dx,dy))+(i===j?.035:0);
+     }
+     matrix[i][n]=1;matrix[n][i]=1;rhs[i]=covariance(nearest[i].distance);
+    }
+    rhs[n]=1;
+    const weights=solve(matrix,rhs);
+    if(!weights)return;
+    let estimate=0;
+    for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].value;
+    if(Number.isFinite(estimate)){
+     values.set(key,Math.max(0,Math.min(20,estimate)));
+     estimatedTownCount++;
+    }
+   });
+  }
+  if(!map.getPane('dailyTemperatureRangePane'))map.createPane('dailyTemperatureRangePane');
+  map.getPane('dailyTemperatureRangePane').style.zIndex='366';
+  map.getPane('dailyTemperatureRangePane').style.pointerEvents='none';
+  const style=feature=>townshipDailyTemperatureRangeStyle(feature,values);
+  if(!townshipDailyTemperatureRangeLayer)townshipDailyTemperatureRangeLayer=L.geoJSON(geojson,{pane:'dailyTemperatureRangePane',style,interactive:false});
+  else townshipDailyTemperatureRangeLayer.setStyle(style);
+  if(mapMetric==='diurnal-range'&&diurnalRangeTownshipFillEnabled){
+   if(!map.hasLayer(townshipDailyTemperatureRangeLayer))townshipDailyTemperatureRangeLayer.addTo(map);
+   townshipDailyTemperatureRangeLayer.bringToBack();
+  }else if(map.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);
+  const status=$('map-status');
+  if(status)status.textContent='日溫差鄉鎮分佈｜鄉鎮內測站平均；無測站鄉鎮採鄰近測站克利金推估｜實測 '+stats.size+' 個、推估 '+estimatedTownCount+' 個鄉鎮';
+ }catch(error){
+  console.warn('[Xuan Weather] 日溫差鄉鎮圖層載入失敗',error);
+  const status=$('map-status');
+  if(status)status.textContent='日溫差鄉鎮圖層暫時無法載入：'+(error?.message||'資料錯誤');
+ }
+}
 function townshipDailyWindStyle(feature,values){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
