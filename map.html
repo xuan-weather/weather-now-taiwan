@@ -7958,4 +7958,27 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .xuan-lightning-center-marker i{position:absolute!important;top:-1px!important;left:50%!important;width:9px!important;height:9px!important;border-radius:50%!important;background:#078e99!important;transform:translateX(-50%)!important;box-shadow:0 0 0 3px #e7f5f6!important}
 .xuan-lightning-ruler-row{display:flex!important;align-items:center!important;gap:7px!important}
 </style>
+
+<style id="xuan-lightning-card-position-refine-v1">
+/* 手機版微調：時間軸卡片稍微下移，刻度視窗縮短並收斂留白。 */
+@media(max-width:700px) and (orientation:portrait){
+ .leaflet-bottom.leaflet-left .lightning-timeline-control{
+  transform:translateY(8px)!important;
+  margin:0 0 0 7px!important;
+ }
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-history-head{margin-bottom:5px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-ruler-scroll{
+  min-height:62px!important;height:62px!important;margin:4px 0 7px!important;
+  border-radius:13px!important;
+ }
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-scroll{height:62px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-scroll .lightning-timeline-ticks{height:49px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-scroll .xuan-lightning-tick{top:8px!important;height:8px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-scroll .xuan-lightning-tick.hour-mark{height:14px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-scroll .xuan-lightning-tick.day-mark{height:19px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-scroll .xuan-lightning-tick small{top:24px!important;font-size:8px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-center-marker{top:5px!important;bottom:7px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-footer{margin-top:2px!important}
+}
+</style>
 </body></html>
