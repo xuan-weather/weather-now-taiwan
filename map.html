@@ -5352,7 +5352,8 @@ async function loadTownshipForecastDetail(feature,county,town,mapValue,mode,date
   }catch(error){console.warn('[Xuan Weather] 鄉鎮逐時卡片資料載入失敗',error)}
   if(cwaChart)cwaChart.innerHTML=cwaPoints.length?townshipForecastChartSvg([{color:'#178da5',points:cwaPoints}]):'<div style="padding:12px 4px;color:#718397;font-size:11px">氣象署目前尚未提供此日期的鄉鎮逐時氣溫資料。</div>';
   if(!point)throw Error('無法取得此鄉鎮的有效代表座標');
-  let modelData=townshipForecastDetailCache.get(cacheKey);
+  const cachedModelData=townshipForecastDetailCache.get(cacheKey);
+  let modelData=cachedModelData&&Date.now()-cachedModelData.fetchedAt<20*60*1000?cachedModelData.results:null;
   if(!modelData){
    if(townshipForecastDetailRequest.has(cacheKey))modelData=await townshipForecastDetailRequest.get(cacheKey);
    else{
@@ -5368,7 +5369,7 @@ async function loadTownshipForecastDetail(feature,county,town,mapValue,mode,date
       try{const response=await fetch(spec.url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const payload=await response.json();return {...spec,points:townshipForecastSeriesForDate(payload,dateKey,spec.median)}}
       catch(error){console.warn('[Xuan Weather] '+spec.label+' 鄉鎮預報載入失敗',error);return {...spec,points:[],error:error.message}}
      }));
-     townshipForecastDetailCache.set(cacheKey,results);return results;
+     townshipForecastDetailCache.set(cacheKey,{fetchedAt:Date.now(),results});return results;
     })();
     townshipForecastDetailRequest.set(cacheKey,request);
     try{modelData=await request}finally{townshipForecastDetailRequest.delete(cacheKey)}
