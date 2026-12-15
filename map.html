@@ -2904,6 +2904,7 @@ let lightningTimelineDragging=false;
 let lightningSnapshotCache=new Map();
 let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningReplaySnapshots=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineObservationAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=1440;
 function getLightningTimelineObservationTime(){return Number.isFinite(lightningTimelineObservationAt)&&lightningTimelineObservationAt>0?lightningTimelineObservationAt:0}
+function getLightningTimelineRangeStart(){const end=Math.floor(getLightningTimelineObservationTime()/300000)*300000;return end-lightningTimelineWindowMinutes*60000}
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 
 let radarTimelineDragging=false,temperatureTimelineDragging=false;
@@ -3070,7 +3071,7 @@ function refreshLightningOverlay(force=false){
   ]);
   if(listResult.status==='fulfilled'){
    const cutoff=Math.floor(Date.now()/1000)-24*60*60;
-   lightningReplayTimes=decodeLightningSnapshotTimes(listResult.value).filter(t=>t>=cutoff);
+   lightningReplayTimes=decodeLightningSnapshotTimes(listResult.value).sort((a,b)=>a-b);
    lightningReplaySnapshots=lightningReplayTimes.map(time=>({time:new Date(time*1000).toISOString(),eventCount:null,unixTime:time}));
   }else{
    console.warn('[Xuan Weather] 閃電歷史快照時間列表暫時無法取得',listResult.reason);
@@ -3098,13 +3099,14 @@ function refreshLightningOverlay(force=false){
    if(dataTime)dataTime.textContent='資料來源：中央氣象署閃電資料（ExpTech 歷史快照同步）｜最新快照 '+new Date(timelineEnd).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'｜最近快照 '+latestRows.length+' 筆';
    return true;
   }
-  lightningTimelineWindowMinutes=1440;
+  const oldestSnapshot=lightningReplayTimes.length?lightningReplayTimes[0]*1000:timelineEnd-5*60000;
+  lightningTimelineWindowMinutes=Math.max(5,Math.ceil((timelineEnd-oldestSnapshot)/300000)*5);
   const rangeStart=timelineEnd-lightningTimelineWindowMinutes*60000;
   const wasAtLatest=!previousObservationAt||Math.abs((Number(lightningTimelineSelectedAt)||previousObservationAt)-previousObservationAt)<=5*60000;
   if(wasAtLatest||!lightningTimelineSelectedAt||lightningTimelineSelectedAt<rangeStart||lightningTimelineSelectedAt>timelineEnd)lightningTimelineSelectedAt=timelineEnd;
   renderLightningTimelineEvents();updateLightningTimelineControl();lightningFetchedAt=Date.now();
   const dataTime=document.getElementById('map-data-time');
-  if(dataTime)dataTime.textContent='資料來源：中央氣象署閃電資料｜ExpTech 歷史快照（保留 3 天）｜最新快照 '+new Date(timelineEnd).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'｜目前快照 '+latestRows.length+' 筆';
+  if(dataTime)dataTime.textContent='資料來源：中央氣象署閃電資料｜ExpTech 歷史快照（目前可取得的全部紀錄）｜最新快照 '+new Date(timelineEnd).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'｜目前快照 '+latestRows.length+' 筆';
   return true;
  })().catch(error=>{
   console.warn('[Xuan Weather] 閃電即時／歷史快照載入失敗',error);
@@ -3134,7 +3136,7 @@ async function toggleLightningOverlay(){
  lightningEnabled=!lightningEnabled;updateLightningToggle();
  if(lightningEnabled){
   const ok=await refreshLightningOverlay(true);
-  showMapToast(ok?(lightningEvents.length?'閃電監測已開啟｜'+lightningEvents.length+' 筆事件':'閃電監測已開啟｜過去一小時沒有閃電紀錄'):'閃電資料暫時無法取得，將於下次更新重試');
+  showMapToast(ok?(lightningEvents.length?'閃電監測已開啟｜'+lightningEvents.length+' 筆事件':'閃電監測已開啟｜目前沒有可顯示的閃電事件'):'閃電資料暫時無法取得，將於下次更新重試');
  }else{
   clearLightningOverlay();showMapToast('閃電監測已關閉');
  }
@@ -3192,7 +3194,7 @@ async function renderLightningTimelineEvents(){
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){const latestLabel=lightningTimelineControl.querySelector('.lightning-timeline-latest');if(latestLabel)latestLabel.textContent='最新觀測 --:--';const selected=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(selected)selected.textContent='--:--';const startLabel=lightningTimelineControl.querySelector('.lightning-timeline-start');if(startLabel)startLabel.textContent='--:--';const count=lightningTimelineControl.querySelector('.lightning-timeline-count');if(count)count.textContent='等待官方資料';return;}const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
  if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
- const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時':'全部資料（近 24 小時）');
+ const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時' :'完整時間軸（全部可取得資料）');
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
  const dateLabel=lightningTimelineControl.querySelector('.lightning-timeline-date');if(dateLabel)dateLabel.textContent='觀測日期 '+new Date(lightningTimelineSelectedAt).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',calendar:'gregory',year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\\//g,'/');
@@ -3233,7 +3235,7 @@ function toggleLightningTimelinePlayback(){
 function addLightningTimelineControl(){
  if(!map||lightningTimelineControl)return;const control=L.control({position:'bottomleft'});
  control.onAdd=function(){const root=L.DomUtil.create('div','lightning-timeline-control');
- root.innerHTML='<div class="xuan-lightning-history-head"><div class="xuan-lightning-title"><span class="xuan-lightning-title-icon">⚡</span><span><strong>閃電監測</strong><small class="lightning-timeline-date">觀測日期 --/--/--</small></span></div><div class="xuan-lightning-time"><span class="xuan-lightning-history-tag">歷史</span><strong class="lightning-timeline-selected">--:--</strong><span class="xuan-lightning-range-tag">◷ 近 24 小時</span></div></div><div class="xuan-lightning-ruler-row"><button type="button" class="xuan-lightning-nudge lightning-timeline-back" aria-label="上一個 5 分鐘">‹</button><div class="xuan-lightning-ruler"><input class="radar-timeline-range lightning-timeline-range" type="range" min="0" max="1440" step="5" value="1440" aria-label="每 5 分鐘閃電歷史時間軸"><div class="radar-timeline-ticks lightning-timeline-ticks" aria-hidden="true"></div></div><button type="button" class="xuan-lightning-nudge lightning-timeline-forward" aria-label="下一個 5 分鐘">›</button></div><div class="xuan-lightning-footer"><button type="button" class="xuan-lightning-play lightning-timeline-play">▶ 播放</button><span class="lightning-timeline-count">目前・--筆</span><button type="button" class="xuan-lightning-current lightning-timeline-current">回到目前</button><div class="xuan-lightning-latest"><span>最新觀測</span><strong class="lightning-timeline-latest">--:--</strong></div></div><div class="xuan-lightning-time-labels"><span class="lightning-timeline-start">--:--</span><span>每 5 分鐘一筆</span></div>';
+ root.innerHTML='<div class="xuan-lightning-history-head"><div class="xuan-lightning-title"><span class="xuan-lightning-title-icon">⚡</span><span><strong>閃電監測</strong><small class="lightning-timeline-date">觀測日期 --/--/--</small></span></div><div class="xuan-lightning-time"><span class="xuan-lightning-history-tag">歷史</span><strong class="lightning-timeline-selected">--:--</strong><span class="xuan-lightning-range-tag">◷ 全部資料</span></div></div><div class="xuan-lightning-ruler-row"><button type="button" class="xuan-lightning-nudge lightning-timeline-back" aria-label="上一個 5 分鐘">‹</button><div class="xuan-lightning-ruler"><input class="radar-timeline-range lightning-timeline-range" type="range" min="0" max="1440" step="5" value="1440" aria-label="每 5 分鐘閃電歷史時間軸"><div class="radar-timeline-ticks lightning-timeline-ticks" aria-hidden="true"></div></div><button type="button" class="xuan-lightning-nudge lightning-timeline-forward" aria-label="下一個 5 分鐘">›</button></div><div class="xuan-lightning-footer"><button type="button" class="xuan-lightning-play lightning-timeline-play">▶ 播放</button><span class="lightning-timeline-count">目前・--筆</span><button type="button" class="xuan-lightning-current lightning-timeline-current">回到目前</button><div class="xuan-lightning-latest"><span>最新觀測</span><strong class="lightning-timeline-latest">--:--</strong></div></div><div class="xuan-lightning-time-labels"><span class="lightning-timeline-start">--:--</span><span>每 5 分鐘一筆</span></div>';
  lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
 
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
@@ -3249,7 +3251,7 @@ function addLightningTimelineControl(){
  lightningTimelineRange.addEventListener('input',e=>{
   if(lightningTimelineTimer){clearInterval(lightningTimelineTimer);lightningTimelineTimer=null}
   lightningTimelinePlaying=false;
-  const rangeStart=Math.floor(getLightningTimelineObservationTime()/300000)*300000-lightningTimelineWindowMinutes*60000;
+  const rangeStart=getLightningTimelineRangeStart();
   lightningTimelineSelectedAt=rangeStart+Math.round(Number(e.target.value)/5)*5*60000;
   updateLightningTimelineControl();
  });
@@ -3259,7 +3261,7 @@ function addLightningTimelineControl(){
   const dot=event.target.closest('.lightning-timeline-dot');
   if(!dot)return;
   stopLightningTimeline();
-  const rangeStart=Math.floor(getLightningTimelineObservationTime()/300000)*300000-lightningTimelineWindowMinutes*60000;
+  const rangeStart=getLightningTimelineRangeStart();
   const offset=Math.max(0,Math.min(lightningTimelineWindowMinutes,Number(dot.dataset.offsetMinutes)||0));
   lightningTimelineSelectedAt=rangeStart+Math.round(offset/5)*5*60000;
   renderLightningTimelineEvents();updateLightningTimelineControl();
