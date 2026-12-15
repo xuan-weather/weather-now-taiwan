@@ -4048,90 +4048,118 @@ async function refreshTownshipDailyTemperatureRangeLayer(){
   if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);
   return;
  }
- // 有測站鄉鎮維持原本的日溫差平均；沒有測站的鄉鎮才使用周邊有效測站推估。
+ // 平原鄉鎮採多站平均；海拔跨度大的山區先分海拔帶平均，再以各海拔帶等權代表鄉鎮，避免測站密集的高度帶壟斷結果。
  const stats=new Map(),interpolationSamples=[];
  cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
   const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
   if(!county||!town)return;
   const value=dailyTemperatureRangeValue(station.WeatherElement||{});
   if(!Number.isFinite(value)||value<0||value>20)return;
-  const key=county+'|'+town,row=stats.get(key)||{sum:0,count:0};
-  row.sum+=value;row.count++;stats.set(key,row);
+  const key=county+'|'+town,row=stats.get(key)||{items:[]};
+  const altitude=Number(geo.StationAltitude);
+  row.items.push({value,altitude:Number.isFinite(altitude)?altitude:null});
+  stats.set(key,row);
   const point=cwaCoordinate(station);
   if(point&&Number.isFinite(Number(point[0]))&&Number.isFinite(Number(point[1]))){
-   interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),value});
+   interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),value,altitude:Number.isFinite(altitude)?altitude:null,county});
   }
  });
  const values=new Map();
- stats.forEach((row,key)=>{if(row.count)values.set(key,row.sum/row.count)});
+ let mountainTownCount=0;
+ stats.forEach((row,key)=>{
+  const known=row.items.filter(item=>Number.isFinite(item.altitude));
+  const altitudes=known.map(item=>item.altitude);
+  const altitudeSpread=altitudes.length?Math.max(...altitudes)-Math.min(...altitudes):0;
+  if(row.items.length>=2&&altitudeSpread>=600&&known.length>=2){
+   const bands=new Map();
+   known.forEach(item=>{
+    const band=Math.floor(item.altitude/500),entry=bands.get(band)||{sum:0,count:0};
+    entry.sum+=item.value;entry.count++;bands.set(band,entry);
+   });
+   const bandMeans=[...bands.values()].map(entry=>entry.sum/entry.count).sort((a,b)=>a-b);
+   if(bandMeans.length>=2){
+    const mid=Math.floor(bandMeans.length/2);
+    values.set(key,bandMeans.length%2?bandMeans[mid]:(bandMeans[mid-1]+bandMeans[mid])/2);
+    mountainTownCount++;
+    return;
+   }
+  }
+  values.set(key,row.items.reduce((sum,item)=>sum+item.value,0)/row.items.length);
+ });
  let estimatedTownCount=0;
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const geojson=await townshipGeoJsonPromise;
-  // 與氣溫填色相同：普通克利金，只補沒有本鄉鎮有效測站的行政區，不覆蓋實測平均。
-  if(interpolationSamples.length>=4){
-   const covariance=d=>Math.exp(-3*d/115);
-   const solve=(matrix,rhs)=>{
-    const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
-    for(let col=0;col<n;col++){
-     let pivot=col;
-     for(let row=col+1;row<n;row++)if(Math.abs(A[row][col])>Math.abs(A[pivot][col]))pivot=row;
-     if(Math.abs(A[pivot][col])<1e-10)return null;
-     if(pivot!==col)[A[pivot],A[col]]=[A[col],A[pivot]];
-     const div=A[col][col];
-     for(let k=col;k<=n;k++)A[col][k]/=div;
-     for(let row=0;row<n;row++){
-      if(row===col)continue;
-      const factor=A[row][col];
-      if(Math.abs(factor)<1e-14)continue;
-      for(let k=col;k<=n;k++)A[row][k]-=factor*A[col][k];
-     }
+  // 只對同縣市、近距離且海拔相近的鄰站推估；不跨縣市、不跨大幅海拔落差外插。
+  const ringCentroid=ring=>{
+   if(!Array.isArray(ring)||ring.length<4)return null;
+   let area2=0,cx=0,cy=0;
+   for(let i=0;i<ring.length-1;i++){
+    const a=ring[i],b=ring[i+1],cross=a[0]*b[1]-b[0]*a[1];
+    area2+=cross;cx+=(a[0]+b[0])*cross;cy+=(a[1]+b[1])*cross;
+   }
+   if(Math.abs(area2)<1e-12)return null;
+   return {lon:cx/(3*area2),lat:cy/(3*area2),weight:Math.abs(area2)};
+  };
+  const geometryCenter=geometry=>{
+   if(!geometry)return null;
+   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
+   const centers=polygons.map(poly=>ringCentroid(poly?.[0])).filter(Boolean);
+   if(!centers.length)return null;
+   const total=centers.reduce((sum,item)=>sum+item.weight,0);
+   return {lon:centers.reduce((sum,item)=>sum+item.lon*item.weight,0)/total,lat:centers.reduce((sum,item)=>sum+item.lat*item.weight,0)/total};
+  };
+  const solve=(matrix,rhs)=>{
+   const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
+   for(let col=0;col<n;col++){
+    let pivot=col;
+    for(let row=col+1;row<n;row++)if(Math.abs(A[row][col])>Math.abs(A[pivot][col]))pivot=row;
+    if(Math.abs(A[pivot][col])<1e-10)return null;
+    if(pivot!==col)[A[pivot],A[col]]=[A[col],A[pivot]];
+    const div=A[col][col];
+    for(let k=col;k<=n;k++)A[col][k]/=div;
+    for(let row=0;row<n;row++){
+     if(row===col)continue;
+     const factor=A[row][col];
+     if(Math.abs(factor)<1e-14)continue;
+     for(let k=col;k<=n;k++)A[row][k]-=factor*A[col][k];
     }
-    return A.map(row=>row[n]);
-   };
-   const geometryCenter=geometry=>{
-    const coords=[];
-    const walk=node=>{
-     if(!Array.isArray(node))return;
-     if(typeof node[0]==='number'&&typeof node[1]==='number'){coords.push(node);return}
-     node.forEach(walk);
-    };
-    walk(geometry?.coordinates);
-    if(!coords.length)return null;
-    const lons=coords.map(c=>c[0]),lats=coords.map(c=>c[1]);
-    return {lon:(Math.min(...lons)+Math.max(...lons))/2,lat:(Math.min(...lats)+Math.max(...lats))/2};
-   };
-   (geojson.features||[]).forEach(feature=>{
-    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
-    const town=normalizeAdminJoinName(townshipFeatureName(feature)),key=county+'|'+town;
-    if(!county||!town||values.has(key))return;
-    const center=geometryCenter(feature.geometry);
-    if(!center)return;
-    const cosLat=Math.cos(center.lat*Math.PI/180);
-    const nearest=interpolationSamples.map(st=>{
-     const dx=(center.lon-st.lon)*111.32*cosLat,dy=(center.lat-st.lat)*111.32;
-     return {distance:Math.hypot(dx,dy),value:st.value,lon:st.lon,lat:st.lat};
-    }).sort((a,b)=>a.distance-b.distance).slice(0,Math.min(8,interpolationSamples.length));
-    if(nearest.length<4||nearest[3].distance>180)return;
-    const n=nearest.length,matrix=Array.from({length:n+1},()=>new Array(n+1).fill(0)),rhs=new Array(n+1).fill(0);
-    for(let i=0;i<n;i++){
-     for(let j=0;j<n;j++){
-      const dx=(nearest[i].lon-nearest[j].lon)*111.32*cosLat,dy=(nearest[i].lat-nearest[j].lat)*111.32;
-      matrix[i][j]=covariance(Math.hypot(dx,dy))+(i===j?.035:0);
-     }
-     matrix[i][n]=1;matrix[n][i]=1;rhs[i]=covariance(nearest[i].distance);
+   }
+   return A.map(row=>row[n]);
+  };
+  const covariance=d=>Math.exp(-3*d/30);
+  (geojson.features||[]).forEach(feature=>{
+   const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+   const town=normalizeAdminJoinName(townshipFeatureName(feature)),key=county+'|'+town;
+   if(!county||!town||values.has(key))return;
+   const center=geometryCenter(feature.geometry);
+   if(!center)return;
+   const cosLat=Math.cos(center.lat*Math.PI/180);
+   const nearest=interpolationSamples.filter(st=>st.county===county&&Number.isFinite(st.altitude)).map(st=>{
+    const dx=(center.lon-st.lon)*111.32*cosLat,dy=(center.lat-st.lat)*111.32;
+    return {distance:Math.hypot(dx,dy),value:st.value,altitude:st.altitude,lon:st.lon,lat:st.lat};
+   }).filter(item=>item.distance<=35).sort((a,b)=>a.distance-b.distance).slice(0,8);
+   if(nearest.length<4||nearest[3].distance>35)return;
+   const altitudes=nearest.map(item=>item.altitude);
+   if(Math.max(...altitudes)-Math.min(...altitudes)>700)return;
+   const n=nearest.length,matrix=Array.from({length:n+1},()=>new Array(n+1).fill(0)),rhs=new Array(n+1).fill(0);
+   for(let i=0;i<n;i++){
+    for(let j=0;j<n;j++){
+     const dx=(nearest[i].lon-nearest[j].lon)*111.32*cosLat,dy=(nearest[i].lat-nearest[j].lat)*111.32;
+     matrix[i][j]=covariance(Math.hypot(dx,dy))+(i===j?.035:0);
     }
-    rhs[n]=1;
-    const weights=solve(matrix,rhs);
-    if(!weights)return;
-    let estimate=0;
-    for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].value;
-    if(Number.isFinite(estimate)){
-     values.set(key,Math.max(0,Math.min(20,estimate)));
-     estimatedTownCount++;
-    }
-   });
-  }
+    matrix[i][n]=1;matrix[n][i]=1;rhs[i]=covariance(nearest[i].distance);
+   }
+   rhs[n]=1;
+   const weights=solve(matrix,rhs);
+   if(!weights)return;
+   let estimate=0;
+   for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].value;
+   if(Number.isFinite(estimate)){
+    values.set(key,Math.max(0,Math.min(20,estimate)));
+    estimatedTownCount++;
+   }
+  });
   if(!map.getPane('dailyTemperatureRangePane'))map.createPane('dailyTemperatureRangePane');
   map.getPane('dailyTemperatureRangePane').style.zIndex='366';
   map.getPane('dailyTemperatureRangePane').style.pointerEvents='none';
@@ -4143,7 +4171,7 @@ async function refreshTownshipDailyTemperatureRangeLayer(){
    townshipDailyTemperatureRangeLayer.bringToBack();
   }else if(map.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);
   const status=$('map-status');
-  if(status)status.textContent='日溫差鄉鎮分佈｜鄉鎮內測站平均；無測站鄉鎮採鄰近測站克利金推估｜實測 '+stats.size+' 個、推估 '+estimatedTownCount+' 個鄉鎮';
+  if(status)status.textContent='日溫差鄉鎮分佈｜平原多站平均、山區分海拔帶等權平均；無站鄉鎮限同縣市 35 公里及海拔差 700 公尺內推估｜實測 '+stats.size+' 個（山區分層 '+mountainTownCount+' 個）、推估 '+estimatedTownCount+' 個鄉鎮';
  }catch(error){
   console.warn('[Xuan Weather] 日溫差鄉鎮圖層載入失敗',error);
   const status=$('map-status');
