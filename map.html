@@ -1536,7 +1536,6 @@ body.light-mode .leaflet-control-basemap button.xuan-county-trigger:active{
  font:600 11px 'Noto Sans TC',sans-serif;text-align:left;cursor:pointer;
 }
 .leaflet-control-basemap .xuan-town-temp-toggle[hidden],
-.leaflet-control-basemap .xuan-diurnal-range-fill-toggle[hidden],
 .leaflet-control-basemap .xuan-town-daily-wind-toggle[hidden],
 .leaflet-control-basemap .xuan-town-daily-gust-toggle[hidden],
 .leaflet-control-basemap .xuan-town-recent-wind-toggle[hidden],
@@ -4041,13 +4040,7 @@ async function loadDailyWindData(force=false){
  if(!Array.isArray(payload.stations))throw Error('日最大風資料格式不正確');
  dailyWindData=payload;dailyWindDataFetchedAt=Date.now();return payload;
 }
-let townshipDailyTemperatureRangeLayer=null;
-let townshipDailyTemperatureRangeDetails=new Map();
-let diurnalRangeTownshipFillEnabled=false;
-let diurnalRangeStationDotsVisible=true;
-// 日溫差地圖不顯示鄉鎮填色；保留空函式以兼容舊版呼叫。
-function refreshTownshipDailyTemperatureRangeLayer(){if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer)}
-// 日溫差僅呈現測站圓點，不建立鄉鎮填色或點擊彈窗圖層。
+// 日溫差地圖僅顯示測站圓點，不使用鄉鎮填色圖層。
 function townshipDailyWindStyle(feature,values){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
@@ -6658,7 +6651,7 @@ async function renderWeatherAlerts(){
    :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
-function renderCwaStations(stations){if(!map)return;if(townshipDailyTemperatureRangeLayer&&map.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
