@@ -328,7 +328,7 @@ body.map-mode .mobile-nav{z-index:900}
  .temperature-legend-control.aqi-legend .aqi-legend-row span{font-size:9px}
 }
 .temperature-legend-control.wind-legend{width:max-content;max-width:calc(100vw - 28px);padding:9px 8px;border-radius:11px}
-.temperature-legend-control.wind-legend .temperature-legend-title{text-align:left;font-size:11px;line-height:1.4;margin:0 0 8px 0;white-space:nowrap}
+.temperature-legend-control.wind-legend .temperature-legend-title{text-align:left;font-size:11px;line-height:1.4;margin:0 0 8px 0;white-space:nowrap}.temperature-legend-control.wind-legend .temperature-legend-title small{display:block;margin-top:2px;font-size:9px;font-weight:500;line-height:1.35;white-space:nowrap;opacity:.78}
 .temperature-legend-control.wind-legend .temperature-legend-scale{display:grid;grid-template-columns:14px max-content;align-items:stretch;justify-content:start;gap:7px;height:220px;width:max-content;max-width:100%}
 .temperature-legend-control.wind-legend .temperature-legend-gradient{width:14px;height:220px;flex:none;display:flex;flex-direction:column;overflow:hidden;border-radius:5px}
 .temperature-legend-control.wind-legend .temperature-legend-gradient .wind-legend-swatch{display:block;flex:1 1 0;min-height:0;width:100%}
@@ -5736,7 +5736,7 @@ function updateMapMetricLegend(){
  temperatureLegendRoot.classList.toggle('aqi-legend',mapMetric==='aqi');
  temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階，單位 '+cfg.unit);
  const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
- title.textContent=mapMetric==='wind-direction'?'🧭 風向':(mapMetric==='radar'?'dBZ':(mapMetric==='rain'?rainAccumulationModeLabel()+'（mm）':(isWind?(mapMetric==='wind'?'風速（m/s）':(mapMetric==='gust'?'陣風（m/s）':'🧭 風向')):cfg.label)));
+ title.innerHTML=mapMetric==='wind-direction'?'🧭 風向（風速）':(mapMetric==='radar'?'dBZ':(mapMetric==='rain'?rainAccumulationModeLabel()+'（mm）':(isWind?(mapMetric==='wind'?'風速（m/s）':(mapMetric==='gust'?'陣風（m/s）':'🧭 風向（風速）')):cfg.label)));
  const rainScaleToggle=temperatureLegendRoot.querySelector('.rain-legend-scale-toggle');
  if(rainScaleToggle){rainScaleToggle.hidden=mapMetric!=='rain'||rainAccumulationMode==='now'||rainAccumulationMode==='10minutes';rainScaleToggle.querySelectorAll('button[data-rain-scale]').forEach(button=>{const active=button.dataset.rainScale===rainLegendIntervalMode;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active)})}
  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
@@ -5773,15 +5773,10 @@ function updateMapMetricLegend(){
    ['3級','3.4–5.4'],['2級','1.6–3.3'],['1級','0.3–1.5'],['0級','<0.3']
   ];
   gradient.innerHTML='';
-   const legendColors=[...CWA_WIND_COLOR_LEVELS,'#E5E7EB'];
-   const blockStops=[];
-   legendColors.forEach((color,index)=>{
-    const start=(index/legendColors.length*100).toFixed(4)+'%';
-    const end=((index+1)/legendColors.length*100).toFixed(4)+'%';
-    blockStops.push(color+' '+start,color+' '+end);
-   });
-   gradient.style.background='linear-gradient(to top,'+blockStops.join(',')+')';
-   labels.innerHTML='<div class="wind-legend-subtitle">箭頭顏色與大小代表風速</div><div class="wind-legend-row"><strong>無資料</strong><span>No Data</span></div>'+rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/^</,'<span class="wind-legend-less-than">&lt;</span>')+'</span></div>').join('');
+   const legendColors=[...CWA_WIND_COLOR_LEVELS].reverse().concat('#E5E7EB');
+   gradient.style.background='none';
+   gradient.innerHTML=legendColors.map(color=>'<span class="wind-legend-swatch" style="background:'+color+'"></span>').join('');
+   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/^</,'<span class="wind-legend-less-than">&lt;</span>')+'</span></div>').join('')+'<div class="wind-legend-row"><strong>無資料</strong><span>No Data</span></div>';
  }else{
   gradient.innerHTML='';
   if(mapMetric==='rain'){
