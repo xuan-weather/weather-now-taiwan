@@ -3228,7 +3228,7 @@ function updateLightningTimelineControl(){
   return;
  }if(lightningTimelineRange)lightningTimelineRange.disabled=false;const latestEnd=Math.floor(now/300000)*300000;if(!lightningTimelineViewEnd)lightningTimelineViewEnd=latestEnd;const end=Math.min(latestEnd,lightningTimelineViewEnd),start=end-lightningTimelineWindowMinutes*60000;
  if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
- const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測｜3 小時視窗，可左右滑動瀏覽歷史';
+ const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測｜全部可用歷史・每次顯示 3 小時，可左右滑動瀏覽';
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  const fmtDate=t=>new Date(t).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit'});
  const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
