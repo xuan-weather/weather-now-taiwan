@@ -1303,6 +1303,8 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
  .township-hourly-forecast-control button:focus{outline:2px solid #69cde0;outline-offset:1px}
  body.light-mode .township-hourly-forecast-control{background:rgba(255,255,255,.94)!important;color:#24465b!important;border-color:#b8d0dc!important}
  body.light-mode .township-hourly-forecast-control button{color:#24465b!important}
+
+.township-range-popup{min-width:210px;color:#18364d;font-size:13px;line-height:1.45}.township-range-popup>strong{display:block;font-size:15px;margin:0 0 7px}.township-range-popup-hero{font-size:25px;font-weight:800;color:#188b91;padding:2px 0 8px;border-bottom:1px solid #e6edf2;margin-bottom:5px}.township-range-popup-row,.township-range-popup-method{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:5px 0;border-bottom:1px solid #edf1f4}.township-range-popup-row span,.township-range-popup-method span{color:#637789}.township-range-popup-row b,.township-range-popup-method b{text-align:right;color:#18364d}.township-range-popup-method{display:block;border:0;padding-top:8px}.township-range-popup-method b{display:block;text-align:left;margin-top:3px;font-weight:600}.township-range-popup-empty{color:#718096;padding:8px 0}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -4039,13 +4041,15 @@ async function loadDailyWindData(force=false){
  dailyWindData=payload;dailyWindDataFetchedAt=Date.now();return payload;
 }
 let townshipDailyTemperatureRangeLayer=null;
+let townshipDailyTemperatureRangeDetails=new Map();
 let diurnalRangeTownshipFillEnabled=false;
 let diurnalRangeStationDotsVisible=true;
 function updateDiurnalRangeTownshipFillToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-diurnal-range-fill-toggle');if(!button)return;button.hidden=mapMetric!=='diurnal-range';button.setAttribute('aria-pressed',String(diurnalRangeTownshipFillEnabled));applyLayerToggleOutline(button,diurnalRangeTownshipFillEnabled);setMapToggleCopy(button,'溫差鄉鎮填色','以色彩呈現各鄉鎮目前的日溫差分布');button.title=diurnalRangeTownshipFillEnabled?'關閉溫差鄉鎮填色':'開啟溫差鄉鎮填色'}
 function toggleDiurnalRangeTownshipFill(){diurnalRangeTownshipFillEnabled=!diurnalRangeTownshipFillEnabled;updateDiurnalRangeTownshipFillToggle();showMapToast('溫差鄉鎮填色已'+(diurnalRangeTownshipFillEnabled?'開啟':'關閉'));if(diurnalRangeTownshipFillEnabled)refreshTownshipDailyTemperatureRangeLayer();else if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer)}
 function updateDiurnalRangeStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-diurnal-range-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='diurnal-range';button.setAttribute('aria-pressed',String(diurnalRangeStationDotsVisible));applyLayerToggleOutline(button,diurnalRangeStationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示氣象測站位置與即時觀測資訊');button.title=diurnalRangeStationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}
 function toggleDiurnalRangeStationDots(){diurnalRangeStationDotsVisible=!diurnalRangeStationDotsVisible;updateDiurnalRangeStationDotsToggle();showMapToast('日溫差測站圓點已'+(diurnalRangeStationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
-function townshipDailyTemperatureRangeStyle(feature,values){const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=values.get(county+'|'+town);if(!Number.isFinite(value))return {fillColor:'#FFFFFF',fillOpacity:.72,color:'transparent',opacity:0,weight:0,interactive:false};return {fillColor:dailyTemperatureRangeColor(value),fillOpacity:.62,color:'transparent',opacity:0,weight:0,interactive:false}}
+function townshipDailyTemperatureRangeStyle(feature,values){const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=values.get(county+'|'+town);if(!Number.isFinite(value))return {fillColor:'#FFFFFF',fillOpacity:.72,color:'transparent',opacity:0,weight:0,interactive:true};return {fillColor:dailyTemperatureRangeColor(value),fillOpacity:.62,color:'transparent',opacity:0,weight:0,interactive:true}}
+function townshipDailyTemperatureRangePopup(feature){const county=featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)||'',town=townshipFeatureName(feature),key=normalizeAdminJoinName(county)+'|'+normalizeAdminJoinName(town),detail=townshipDailyTemperatureRangeDetails.get(key),number=value=>Number.isFinite(value)?value.toFixed(1)+'°C':'--',title=escapeMapHtml(county+' '+town);if(!detail)return '<div class="township-range-popup"><strong>'+title+'</strong><div class="township-range-popup-empty">目前沒有足夠的日溫差資料</div></div>';const rows=[['鄉鎮代表日溫差',number(detail.value)],['最高測站日溫差',number(detail.max)],['最低測站日溫差',number(detail.min)],[detail.estimated?'參考鄰近測站數':'有效測站數',String(detail.count||0)+' 站']];return '<div class="township-range-popup"><strong>'+title+'</strong><div class="township-range-popup-hero">'+number(detail.value)+'</div>'+rows.map(([label,value])=>'<div class="township-range-popup-row"><span>'+label+'</span><b>'+value+'</b></div>').join('')+'<div class="township-range-popup-method"><span>計算方式</span><b>'+escapeMapHtml(detail.method||'資料不足')+'</b></div></div>'}
 async function refreshTownshipDailyTemperatureRangeLayer(){
  if(!map||mapMetric!=='diurnal-range'||!diurnalRangeTownshipFillEnabled||!cwaStations.length){
   if(townshipDailyTemperatureRangeLayer&&map?.hasLayer(townshipDailyTemperatureRangeLayer))map.removeLayer(townshipDailyTemperatureRangeLayer);
@@ -4067,7 +4071,7 @@ async function refreshTownshipDailyTemperatureRangeLayer(){
    interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),value,altitude:Number.isFinite(altitude)?altitude:null,county});
   }
  });
- const values=new Map();
+ const values=new Map(),details=new Map();
  let mountainTownCount=0;
  stats.forEach((row,key)=>{
   const known=row.items.filter(item=>Number.isFinite(item.altitude));
@@ -4082,12 +4086,16 @@ async function refreshTownshipDailyTemperatureRangeLayer(){
    const bandMeans=[...bands.values()].map(entry=>entry.sum/entry.count).sort((a,b)=>a-b);
    if(bandMeans.length>=2){
     const mid=Math.floor(bandMeans.length/2);
-    values.set(key,bandMeans.length%2?bandMeans[mid]:(bandMeans[mid-1]+bandMeans[mid])/2);
+    const representative=bandMeans.length%2?bandMeans[mid]:(bandMeans[mid-1]+bandMeans[mid])/2;
+    values.set(key,representative);
+    details.set(key,{value:representative,min:Math.min(...row.items.map(item=>item.value)),max:Math.max(...row.items.map(item=>item.value)),count:row.items.length,estimated:false,method:'山區海拔分層等權平均'});
     mountainTownCount++;
     return;
    }
   }
-  values.set(key,row.items.reduce((sum,item)=>sum+item.value,0)/row.items.length);
+  const representative=row.items.reduce((sum,item)=>sum+item.value,0)/row.items.length;
+  values.set(key,representative);
+  details.set(key,{value:representative,min:Math.min(...row.items.map(item=>item.value)),max:Math.max(...row.items.map(item=>item.value)),count:row.items.length,estimated:false,method:row.items.length===1?'單站實測':'多站算術平均'});
  });
  let estimatedTownCount=0;
  try{
@@ -4159,16 +4167,22 @@ async function refreshTownshipDailyTemperatureRangeLayer(){
    let estimate=0;
    for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].value;
    if(Number.isFinite(estimate)){
-    values.set(key,Math.max(0,Math.min(20,estimate)));
+    const representative=Math.max(0,Math.min(20,estimate));
+    values.set(key,representative);
+    details.set(key,{value:representative,min:Math.min(...nearest.map(item=>item.value)),max:Math.max(...nearest.map(item=>item.value)),count:nearest.length,estimated:true,method:'同縣市鄰近測站推估（35 公里內、海拔差 700 公尺內）'});
     estimatedTownCount++;
    }
   });
   if(!map.getPane('dailyTemperatureRangePane'))map.createPane('dailyTemperatureRangePane');
   map.getPane('dailyTemperatureRangePane').style.zIndex='366';
-  map.getPane('dailyTemperatureRangePane').style.pointerEvents='none';
+  map.getPane('dailyTemperatureRangePane').style.pointerEvents='auto';
+  townshipDailyTemperatureRangeDetails=details;
   const style=feature=>townshipDailyTemperatureRangeStyle(feature,values);
-  if(!townshipDailyTemperatureRangeLayer)townshipDailyTemperatureRangeLayer=L.geoJSON(geojson,{pane:'dailyTemperatureRangePane',style,interactive:false});
-  else townshipDailyTemperatureRangeLayer.setStyle(style);
+  if(!townshipDailyTemperatureRangeLayer){
+   townshipDailyTemperatureRangeLayer=L.geoJSON(geojson,{pane:'dailyTemperatureRangePane',style,interactive:true,onEachFeature:(feature,layer)=>{
+    layer.bindPopup(()=>townshipDailyTemperatureRangePopup(feature),{pane:'stationPopupPane',maxWidth:300,closeButton:true,autoPan:true,keepInView:true,className:'township-range-popup-container'});
+   }});
+  }else townshipDailyTemperatureRangeLayer.setStyle(style);
   if(mapMetric==='diurnal-range'&&diurnalRangeTownshipFillEnabled){
    if(!map.hasLayer(townshipDailyTemperatureRangeLayer))townshipDailyTemperatureRangeLayer.addTo(map);
    townshipDailyTemperatureRangeLayer.bringToBack();
