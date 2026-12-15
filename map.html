@@ -3778,15 +3778,55 @@ function updateTownshipWindLevelLabels(){
   if(level===null)return;
   const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast());
   if(Math.abs(ne.x-sw.x)<25||Math.abs(ne.y-sw.y)<22)return;
-  const center=map.latLngToContainerPoint(b.getCenter()),labelWidth=level.length>2?24:17,labelHeight=18;
+  const windLabelPoint=townshipPolygonInteriorPoint(layer.feature)||b.getCenter();
+  const center=map.latLngToContainerPoint(windLabelPoint),labelWidth=level.length>2?24:17,labelHeight=18;
   const rect={left:center.x-labelWidth/2-3,right:center.x+labelWidth/2+3,top:center.y-labelHeight/2-3,bottom:center.y+labelHeight/2+3};
   if(rect.left<2||rect.top<2||rect.right>size.x-2||rect.bottom>size.y-2)return;
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;
   occupied.push(rect);
   const fontSize=zoom>=14?13:12;
-  L.marker(b.getCenter(),{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(windLevelLabelLayer);
+  L.marker(windLabelPoint,{pane:'townshipWindNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="township-wind-level" style="font-size:'+fontSize+'px">'+level+'</span>',iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(windLevelLabelLayer);
  });
  windLevelLabelLayer.addTo(map);
+}
+// 以最大陸地主體的多邊形內部點放置鄉鎮標籤，避免多部件行政區的外接框中心落在海上。
+const townshipLabelPointCache=new WeakMap();
+function townshipPolygonInteriorPoint(feature){
+ if(feature&&townshipLabelPointCache.has(feature))return townshipLabelPointCache.get(feature);
+ const geometry=feature?.geometry;if(!geometry)return null;
+ const polygons=geometry.type==='Polygon'?[geometry.coordinates]:(geometry.type==='MultiPolygon'?geometry.coordinates:[]);
+ if(!polygons.length)return null;
+ const ringArea=ring=>{let area=0;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[j],b=ring[i],scale=Math.cos((a[1]+b[1])*Math.PI/360);area+=(a[0]*scale)*b[1]-(b[0]*scale)*a[1]}return Math.abs(area/2)};
+ let selected=null,largest=-1;
+ polygons.forEach(poly=>{const area=ringArea(poly[0]||[]);if(area>largest){largest=area;selected=poly}});
+ if(!selected?.[0]?.length)return null;
+ const outer=selected[0],holes=selected.slice(1),lat0=outer.reduce((v,p)=>v+p[1],0)/outer.length,scale=Math.max(.05,Math.cos(lat0*Math.PI/180));
+ const rings=[outer,...holes].map(r=>r.map(p=>[p[0]*scale,p[1]]));
+ let minX=Math.min(...rings[0].map(p=>p[0])),maxX=Math.max(...rings[0].map(p=>p[0]));
+ let minY=Math.min(...rings[0].map(p=>p[1])),maxY=Math.max(...rings[0].map(p=>p[1]));
+ const insideRing=(x,y,ring)=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[1]>y)!==(b[1]>y))&&(x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]))inside=!inside}return inside};
+ const inside=(x,y)=>insideRing(x,y,rings[0])&&!holes.some((_,i)=>insideRing(x,y,rings[i+1]));
+ const edgeDistance=(x,y,ring)=>{let best=Infinity;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[j],b=ring[i],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy,t=den?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/den)):0;best=Math.min(best,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy))}return best};
+ const clearance=(x,y)=>inside(x,y)?Math.min(...rings.map(r=>edgeDistance(x,y,r))):-1;
+ let best=null,bestD=-1;
+ for(let pass=0;pass<4;pass++){
+  const n=pass?11:27,stepX=(maxX-minX)/n,stepY=(maxY-minY)/n;
+  for(let ix=0;ix<=n;ix++)for(let iy=0;iy<=n;iy++){const x=minX+ix*stepX,y=minY+iy*stepY,d=clearance(x,y);if(d>bestD){bestD=d;best=[x,y]}}
+  if(!best||bestD<0)break;
+  const hx=(maxX-minX)/n,hy=(maxY-minY)/n;minX=best[0]-hx;maxX=best[0]+hx;minY=best[1]-hy;maxY=best[1]+hy;
+ }
+ const point=best&&bestD>=0?L.latLng(best[1],best[0]/scale):null;
+ if(feature&&point)townshipLabelPointCache.set(feature,point);
+ return point;
+}
+function townshipLabelPosition(feature,bounds,name){
+ const props=feature?.properties||{},keys=Object.keys(props),countyKey=keys.find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i.test(k));
+ const county=normalizeAdminJoinName(countyKey?props[countyKey]:'');
+ const town=normalizeAdminJoinName(name);
+ if(county==='基隆市'&&town==='中正區')return L.latLng(25.1430,121.7480);
+ if(county==='高雄市'&&town==='旗津區')return L.latLng(22.5740,120.2850);
+ if(town==='口湖鄉')return L.latLng(23.58056,120.16944);
+ return townshipPolygonInteriorPoint(feature)||bounds.getCenter();
 }
 function updateTownshipLabels(){
  if(!map)return;
@@ -3796,19 +3836,14 @@ function updateTownshipLabels(){
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
-  const name=townshipFeatureName(layer.feature);
-  const isKouhu=name.replace(/台/g,'臺')==='口湖鄉';
-  // 標準 OSM 已有其他鄉鎮名稱，只替口湖鄉重新定位；衛星與純白底圖則使用自訂標籤。
+  const name=townshipFeatureName(layer.feature),isKouhu=name.replace(/台/g,'臺')==='口湖鄉';
   if(activeBaseLayer==='標準地圖'&&!isKouhu)return;
-  // 口湖鄉標籤固定在鄉公所統計年報記載的鄉境中心地點（蚵寮村），避免落在鄉界線旁。
-  const labelLatLng=isKouhu?L.latLng(23.58056,120.16944):b.getCenter();
-  // OSM 原始地名是圖磚的一部分，於原鄉鎮中心加遮罩，再將口湖鄉名稱繪製到新座標。
+  const labelLatLng=townshipLabelPosition(layer.feature,b,name);
   if(isKouhu&&activeBaseLayer==='標準地圖'){
    const mask=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,zIndexOffset:10000,icon:L.divIcon({className:'kouhu-label-mask',html:'<span></span>',iconSize:[104,30],iconAnchor:[52,15]})});
    mask.addTo(map);townshipLabelMarkers.push(mask);
   }
-  const width=Math.max(48,Math.min(88,name.length*13+14)),height=24;
-  const center=map.latLngToContainerPoint(labelLatLng);
+  const width=Math.max(48,Math.min(88,name.length*13+14)),height=24,center=map.latLngToContainerPoint(labelLatLng);
   const rect={left:center.x-width/2-3,right:center.x+width/2+3,top:center.y-height/2-3,bottom:center.y+height/2+3};
   if(rect.left<0||rect.top<0||rect.right>size.x||rect.bottom>size.y)return;
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;
