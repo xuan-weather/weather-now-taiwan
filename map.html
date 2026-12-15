@@ -3208,21 +3208,25 @@ function updateLightningTimelineControl(){
  const p=lightningTimelineControl.querySelector('.lightning-timeline-play');if(p){p.textContent=lightningTimelinePlaying?'Ⅱ 暫停':'▶ 播放';p.classList.toggle('is-playing',lightningTimelinePlaying)}
  const tickRow=lightningTimelineControl.querySelector('.lightning-timeline-ticks');
  if(tickRow){
-  // C 款日期刻度：跨日位置顯示日期，其餘主要刻度顯示時間；滑桿仍可每 5 分鐘選取。
+  // C 款日期刻度：每 3 小時一個時間刻度，並額外插入台北時區每日 00:00 日期刻度。
+  const tickTimes=new Set([start,end]);
+  const stepMs=180*60000;
+  for(let t=Math.ceil(start/stepMs)*stepMs;t<end;t+=stepMs)tickTimes.add(t);
+  const taipeiOffset=8*60*60000;
+  const firstMidnight=Math.ceil((start+taipeiOffset)/86400000)*86400000-taipeiOffset;
+  for(let t=firstMidnight;t<end;t+=86400000)tickTimes.add(t);
   const marks=[];
-  const interval=180;
-  const totalSteps=Math.ceil(lightningTimelineWindowMinutes/interval);
-  for(let step=0;step<=totalSteps;step++){
-   const minute=Math.min(lightningTimelineWindowMinutes,step*interval);
-   const tickTime=start+minute*60000;
-   const taipeiDate=new Date(tickTime).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
-   const prevDate=step>0?new Date(start+Math.max(0,minute-interval)*60000).toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'}):'';
-   const isDayChange=step===0||taipeiDate!==prevDate||step===totalSteps;
+  [...tickTimes].sort((a,b)=>a-b).forEach(tickTime=>{
+   const minute=(tickTime-start)/60000;
+   const d=new Date(tickTime+taipeiOffset);
+   const isDayMark=d.getUTCHours()===0&&d.getUTCMinutes()===0;
+   const isEdge=tickTime===start||tickTime===end;
    const active=Math.abs(lightningTimelineSelectedAt-tickTime)<150000;
-   const label=isDayChange?fmtDate(tickTime)+' '+fmt(tickTime):fmt(tickTime);
-   marks.push('<span class="xuan-lightning-tick'+(active?' active':'')+(isDayChange?' day-mark':'')+'" style="left:'+(minute/lightningTimelineWindowMinutes*100)+'%"><i></i><small>'+label+'</small></span>');
-  }
+   const label=(isDayMark||isEdge?fmtDate(tickTime)+' ':'')+fmt(tickTime);
+   marks.push('<span class="xuan-lightning-tick'+(active?' active':'')+((isDayMark||isEdge)?' day-mark':'')+'" style="left:'+(minute/lightningTimelineWindowMinutes*100)+'%"><i></i><small>'+label+'</small></span>');
+  });
   tickRow.innerHTML=marks.join('');
+  tickRow.setAttribute('data-style','C-date-ticks');
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
@@ -7872,5 +7876,17 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 @media(max-width:600px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){.lightning-timeline-control{width:min(340px,calc(100vw - 88px))!important;max-width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important}.xuan-lightning-history-head{margin-bottom:4px!important}.xuan-lightning-footer{gap:4px!important;margin-top:3px!important}}
 @media(orientation:landscape){body.map-fullscreen .lightning-timeline-control{display:none!important}}
 @media(orientation:portrait){body.map-fullscreen .lightning-timeline-control.is-visible{display:block!important}}
+</style>
+
+<style id="xuan-lightning-c-visible-ticks-v2">
+/* 強制顯示 C 款刻度列：獨立佔位，不再被 range 滑桿或舊版絕對定位遮住。 */
+.leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-ruler{position:relative!important;display:block!important;overflow:visible!important;padding:0 3px 19px!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-range{display:block!important;width:100%!important;position:relative!important;z-index:2!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;left:3px!important;right:3px!important;bottom:0!important;height:17px!important;margin:0!important;overflow:visible!important;pointer-events:none!important;z-index:3!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:0!important;width:1px!important;height:6px!important;background:#9aafb8!important;transform:translateX(-50%)!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick.day-mark{height:9px!important;background:#168c99!important;width:2px!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick.active{height:11px!important;width:3px!important;background:#087f8b!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick small{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:11px!important;left:50%!important;transform:translateX(-50%)!important;font-size:6px!important;line-height:1!important;color:#526f7b!important;white-space:nowrap!important;font-weight:700!important;}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick.day-mark small{color:#087f8b!important;font-weight:900!important;}
 </style>
 </body></html>
