@@ -7795,10 +7795,10 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 </style>
 
 <style id="xuan-lightning-mobile-layout-fix-v2">
-/* 手機閃電時間軸：整張卡片上移，避開底部導覽列與瀏覽器安全區。 */
+/* 手機閃電時間軸：取消額外上移，恢復 Leaflet 左下角原始定位。 */
 @media(max-width:700px) and (orientation:portrait){
  .leaflet-bottom.leaflet-left .lightning-timeline-control{
-  transform:translateY(-88px)!important;
+  transform:translateY(0)!important;
   width:min(500px,calc(100vw - 104px))!important;
   max-width:calc(100vw - 104px)!important;
   margin:0 0 8px 7px!important;
