@@ -4320,7 +4320,7 @@ function addCwaDirectionArrow(station,point,direction,speed){
  const ratio=Math.max(0,Math.min(1,speed/25));
  const width=9+ratio*13,height=11+ratio*15;
  const color=windDistributionColor(speed)||CWA_WIND_COLOR_LEVELS[0];
- const marker=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-wind-direction-icon',html:'<span class="wind-flow-arrow" style="width:'+width.toFixed(1)+'px;height:'+height.toFixed(1)+'px;background:'+color+';transform:rotate('+(flowDegrees-90)+'deg)"></span>',iconSize:[Math.ceil(width+4),Math.ceil(height+4)],iconAnchor:[Math.ceil((width+4)/2),Math.ceil((height+4)/2)]})}).addTo(map);
+ const marker=L.marker(point,{pane:'stationDotsPane',keyboard:true,riseOnHover:false,bubblingMouseEvents:false,icon:L.divIcon({className:'cwa-wind-direction-icon',html:'<span class="wind-flow-arrow" style="width:'+width.toFixed(1)+'px;height:'+height.toFixed(1)+'px;background:'+color+';transform:rotate('+(flowDegrees+180)+'deg)"></span>',iconSize:[Math.ceil(width+4),Math.ceil(height+4)],iconAnchor:[Math.ceil((width+4)/2),Math.ceil((height+4)/2)]})}).addTo(map);
  marker.bindPopup(cwaPopup(station),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});
  marker.on('popupopen',()=>{const popup=marker.getPopup();requestAnimationFrame(()=>{loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});
  marker.on('click',event=>{if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);marker.openPopup()});
