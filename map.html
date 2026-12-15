@@ -5923,7 +5923,16 @@ function updateStationNameLabels(){
  const height=40;
  const occupied=[];
  const candidates=labelStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
-  .filter(item=>item.point&&Number.isFinite(item.value)&&bounds.contains(item.point))
+  .filter(item=>{
+   if(!item.point||!Number.isFinite(item.value)||!bounds.contains(item.point))return false;
+   // 陣風箭頭模式：陣風資料缺測時，整個測站標籤不顯示，不留下「-- m/s」。
+   if(mapMetric==='wind-direction'&&windDirectionUseGust){
+    const weather=item.station.WeatherElement||{};
+    const gustSpeed=cwaMapNumber(weather.GustInfo?.PeakGustSpeed??weather.PeakGustSpeed,0,120);
+    if(!Number.isFinite(gustSpeed))return false;
+   }
+   return true;
+  })
   .map(item=>({...item,anchor:map.latLngToContainerPoint(item.point)}));
  // 固定使用地理座標排序，拖曳地圖不會改變標籤優先順序。
  candidates.sort((a,b)=>{
