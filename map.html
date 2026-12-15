@@ -2902,9 +2902,11 @@ async function startAutomaticSync(){
 let radarEchoLayer=null,radarEchoPendingLayer=null,radarEchoPendingTime=null,radarEchoPendingHostIndex=0,radarEchoLastRefresh=0,radarEchoCurrentTime=null,radarEchoLoading=null,radarEchoTileErrorCount=0,radarEchoTileHostIndex=0;
 let lightningTimelineDragging=false;
 let lightningSnapshotCache=new Map();
-let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningReplaySnapshots=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineObservationAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=1440;
+let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFetchedAt=0,lightningEvents=[],lightningReplaySnapshots=[],lightningTimelineControl=null,lightningTimelineRange=null,lightningTimelineSelectedAt=Date.now(),lightningTimelineObservationAt=0,lightningTimelineTimer=null,lightningTimelinePlaying=false,lightningTimelineWindowMinutes=180,lightningTimelineViewEnd=0;
 function getLightningTimelineObservationTime(){return Number.isFinite(lightningTimelineObservationAt)&&lightningTimelineObservationAt>0?lightningTimelineObservationAt:0}
-function getLightningTimelineRangeStart(){const end=Math.floor(getLightningTimelineObservationTime()/300000)*300000;return end-lightningTimelineWindowMinutes*60000}
+function getLightningTimelineRangeEnd(){const latest=Math.floor(getLightningTimelineObservationTime()/300000)*300000;return Math.min(latest,lightningTimelineViewEnd||latest)}
+function getLightningTimelineRangeStart(){return getLightningTimelineRangeEnd()-lightningTimelineWindowMinutes*60000}
+function panLightningTimelineWindow(minutes){const latest=Math.floor(getLightningTimelineObservationTime()/300000)*300000||Math.floor((lightningReplayTimes[lightningReplayTimes.length-1]||Date.now()/1000)*1000/300000)*300000;const oldest=lightningReplayTimes.length?lightningReplayTimes[0]*1000:latest-lightningTimelineWindowMinutes*60000;const minEnd=Math.min(latest,oldest+lightningTimelineWindowMinutes*60000);lightningTimelineViewEnd=Math.max(minEnd,Math.min(latest,(lightningTimelineViewEnd||latest)+minutes*60000));const start=lightningTimelineViewEnd-lightningTimelineWindowMinutes*60000;lightningTimelineSelectedAt=Math.max(start,Math.min(lightningTimelineViewEnd,lightningTimelineSelectedAt));stopLightningTimeline();renderLightningTimelineEvents();updateLightningTimelineControl()}
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 
 let radarTimelineDragging=false,temperatureTimelineDragging=false;
@@ -3197,7 +3199,9 @@ async function renderLightningTimelineEvents(){
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){
   // 即使最新快照尚未同步完成，也先以最後一筆歷史快照（若有）或目前選取時間繪出 C 款刻度，避免整條刻度列空白。
-  const fallbackEnd=lightningReplayTimes.length?lightningReplayTimes[lightningReplayTimes.length-1]*1000:Math.floor((Number(lightningTimelineSelectedAt)||Date.now())/300000)*300000;
+  const latestFallback=lightningReplayTimes.length?lightningReplayTimes[lightningReplayTimes.length-1]*1000:Math.floor((Number(lightningTimelineSelectedAt)||Date.now())/300000)*300000;
+  if(!lightningTimelineViewEnd)lightningTimelineViewEnd=latestFallback;
+  const fallbackEnd=Math.min(latestFallback,lightningTimelineViewEnd);
   const fallbackStart=fallbackEnd-lightningTimelineWindowMinutes*60000;
   const fmtFallback=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
   const fmtFallbackDate=t=>new Date(t).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit'});
@@ -3222,9 +3226,9 @@ function updateLightningTimelineControl(){
   const play=lightningTimelineControl.querySelector('.lightning-timeline-play');if(play){play.disabled=!lightningReplayTimes.length;play.title=lightningReplayTimes.length?'播放歷史快照':'歷史快照尚未載入';}
   const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');if(back)back.disabled=!lightningReplayTimes.length;if(forward)forward.disabled=!lightningReplayTimes.length;
   return;
- }if(lightningTimelineRange)lightningTimelineRange.disabled=false;const end=Math.floor(now/300000)*300000,start=end-lightningTimelineWindowMinutes*60000;
+ }if(lightningTimelineRange)lightningTimelineRange.disabled=false;const latestEnd=Math.floor(now/300000)*300000;if(!lightningTimelineViewEnd)lightningTimelineViewEnd=latestEnd;const end=Math.min(latestEnd,lightningTimelineViewEnd),start=end-lightningTimelineWindowMinutes*60000;
  if(lightningTimelineRange&&!lightningTimelineDragging){lightningTimelineRange.min='0';lightningTimelineRange.max=String(lightningTimelineWindowMinutes);lightningTimelineRange.step='5';lightningTimelineRange.value=String(Math.max(0,Math.min(lightningTimelineWindowMinutes,Math.round((lightningTimelineSelectedAt-start)/300000)*5)));}
- const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測時間軸｜'+(lightningTimelineWindowMinutes===30?'近 30 分鐘':lightningTimelineWindowMinutes===60?'近 1 小時':lightningTimelineWindowMinutes===180?'近 3 小時' :'完整時間軸（全部可取得資料）');
+ const heading=lightningTimelineControl.querySelector('.lightning-timeline-heading');if(heading)heading.textContent='閃電監測｜3 小時視窗，可左右滑動瀏覽歷史';
  const fmt=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
  const fmtDate=t=>new Date(t).toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit'});
  const a=lightningTimelineControl.querySelector('.lightning-timeline-selected');if(a)a.textContent=fmt(lightningTimelineSelectedAt);
@@ -3259,13 +3263,14 @@ function updateLightningTimelineControl(){
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
  if(count){
   const snapshot=getLightningReplaySnapshotAt(lightningTimelineSelectedAt);
-  const atLatest=Math.abs(lightningTimelineSelectedAt-end)<=150000;
+  const atLatest=Math.abs(lightningTimelineSelectedAt-latestEnd)<=150000;
   const cached=snapshot?lightningReplaySnapshotCache.get(snapshot.unixTime):null;
   const label=cached?cached.events.length+'筆':'--筆';
   count.textContent=(atLatest?'目前':'回放')+'・'+label;
  }
- if(back)back.disabled=lightningTimelineSelectedAt<=start;
- if(forward)forward.disabled=lightningTimelineSelectedAt>=end;
+ const oldest=lightningReplayTimes.length?lightningReplayTimes[0]*1000:start;
+ if(back)back.disabled=start<=oldest;
+ if(forward)forward.disabled=end>=latestEnd;
 }
 function stopLightningTimeline(){if(lightningTimelineTimer)clearInterval(lightningTimelineTimer);lightningTimelineTimer=null;lightningTimelinePlaying=false;updateLightningTimelineControl()}
 function toggleLightningTimelinePlayback(){
@@ -3279,8 +3284,8 @@ function addLightningTimelineControl(){
  lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
 
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
- root.querySelector('.lightning-timeline-back').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.max(getLightningTimelineObservationTime()-lightningTimelineWindowMinutes*60000,lightningTimelineSelectedAt-5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
- root.querySelector('.lightning-timeline-forward').addEventListener('click',()=>{stopLightningTimeline();lightningTimelineSelectedAt=Math.min(Math.floor(getLightningTimelineObservationTime()/300000)*300000,lightningTimelineSelectedAt+5*60000);renderLightningTimelineEvents();updateLightningTimelineControl()});
+ root.querySelector('.lightning-timeline-back').addEventListener('click',()=>panLightningTimelineWindow(-180));
+ root.querySelector('.lightning-timeline-forward').addEventListener('click',()=>panLightningTimelineWindow(180));
  root.querySelector('.lightning-timeline-current').addEventListener('click',async()=>{
   stopLightningTimeline();
   const button=root.querySelector('.lightning-timeline-current');
@@ -3300,7 +3305,7 @@ function addLightningTimelineControl(){
     return;
    }
   }
-  lightningTimelineSelectedAt=Math.floor(getLightningTimelineObservationTime()/300000)*300000;
+  lightningTimelineSelectedAt=Math.floor(getLightningTimelineObservationTime()/300000)*300000;lightningTimelineViewEnd=lightningTimelineSelectedAt;
   renderLightningTimelineEvents();updateLightningTimelineControl();
  });
  lightningTimelineRange.style.touchAction='none';
@@ -3318,6 +3323,10 @@ function addLightningTimelineControl(){
  });
  lightningTimelineRange.addEventListener('change',()=>{lightningTimelineDragging=false;renderLightningTimelineEvents();updateLightningTimelineControl()});
  const tickRow=root.querySelector('.lightning-timeline-ticks');
+ let tickSwipeStart=null;
+ tickRow.addEventListener('pointerdown',event=>{tickSwipeStart={x:event.clientX,y:event.clientY};},{passive:true});
+ tickRow.addEventListener('pointerup',event=>{if(!tickSwipeStart)return;const dx=event.clientX-tickSwipeStart.x;tickSwipeStart=null;if(Math.abs(dx)>24)panLightningTimelineWindow(dx<0?60:-60);},{passive:true});
+ tickRow.addEventListener('pointercancel',()=>{tickSwipeStart=null;},{passive:true});
  tickRow.addEventListener('click',event=>{
   const dot=event.target.closest('.lightning-timeline-dot');
   if(!dot)return;
@@ -7915,5 +7924,13 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick.active{height:11px!important;width:3px!important;background:#087f8b!important;}
 .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick small{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;top:11px!important;left:50%!important;transform:translateX(-50%)!important;font-size:6px!important;line-height:1!important;color:#526f7b!important;white-space:nowrap!important;font-weight:700!important;}
 .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick.day-mark small{color:#087f8b!important;font-weight:900!important;}
+</style>
+
+<style id="xuan-lightning-scroll-history-v1">
+/* 閃電時間軸改為 3 小時可視視窗，左右箭頭及刻度列橫向滑動瀏覽完整歷史。 */
+.leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-ruler{overflow:visible!important;touch-action:pan-y!important}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks{touch-action:pan-y!important;cursor:grab!important}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick small{font-size:7px!important}
+.leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-nudge:disabled{opacity:.28!important}
 </style>
 </body></html>
