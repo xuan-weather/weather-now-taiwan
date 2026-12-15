@@ -2906,7 +2906,8 @@ let lightningEnabled=false,lightningLayer=null,lightningLoading=null,lightningFe
 function getLightningTimelineObservationTime(){return Number.isFinite(lightningTimelineObservationAt)&&lightningTimelineObservationAt>0?lightningTimelineObservationAt:0}
 function getLightningTimelineRangeEnd(){const latest=Math.floor(getLightningTimelineObservationTime()/300000)*300000;return Math.min(latest,lightningTimelineViewEnd||latest)}
 function getLightningTimelineRangeStart(){return getLightningTimelineRangeEnd()-lightningTimelineWindowMinutes*60000}
-function panLightningTimelineWindow(minutes){const latest=Math.floor(getLightningTimelineObservationTime()/300000)*300000||Math.floor((lightningReplayTimes[lightningReplayTimes.length-1]||Date.now()/1000)*1000/300000)*300000;const oldest=lightningReplayTimes.length?lightningReplayTimes[0]*1000:latest-lightningTimelineWindowMinutes*60000;const minEnd=Math.min(latest,oldest+lightningTimelineWindowMinutes*60000);lightningTimelineViewEnd=Math.max(minEnd,Math.min(latest,(lightningTimelineViewEnd||latest)+minutes*60000));const start=lightningTimelineViewEnd-lightningTimelineWindowMinutes*60000;lightningTimelineSelectedAt=Math.max(start,Math.min(lightningTimelineViewEnd,lightningTimelineSelectedAt));stopLightningTimeline();renderLightningTimelineEvents();updateLightningTimelineControl()}
+function panLightningTimelineWindow(minutes){const viewport=lightningTimelineControl?.querySelector('.lightning-timeline-scroll');if(!viewport)return;stopLightningTimeline();viewport.scrollBy({left:(Number(minutes)||0)/60*96,behavior:'smooth'});}
+
 const CWA_LIGHTNING_DATA_URL='./data/cwa-lightning.json';
 
 let radarTimelineDragging=false,temperatureTimelineDragging=false;
@@ -3204,14 +3205,19 @@ function renderLightningScrollableAxis(){
  if(!viewport||!tickRow)return;
  const latest=Math.floor((getLightningTimelineObservationTime()||((lightningReplayTimes[lightningReplayTimes.length-1]||Date.now()/1000)*1000))/300000)*300000;
  const oldest=lightningReplayTimes.length?lightningReplayTimes[0]*1000:latest-lightningTimelineWindowMinutes*60000;
- const span=Math.max(5*60000,latest-oldest),pxPerHour=64,totalWidth=Math.max(viewport.clientWidth,span/3600000*pxPerHour);
- tickRow.style.width=totalWidth+'px';tickRow.style.position='relative';tickRow.style.height='34px';tickRow.style.bottom='auto';tickRow.style.left='0';tickRow.style.right='auto';
- const step=180*60000,marks=[];
- for(let t=Math.ceil(oldest/step)*step;t<=latest;t+=step){const x=(t-oldest)/span*totalWidth,d=new Date(t+8*3600000),day=d.getUTCHours()===0;const label=day?d.toISOString().slice(5,10)+' 00:00':d.toISOString().slice(11,16);marks.push('<span class="xuan-lightning-tick'+(day?' day-mark':'')+'" style="left:'+x+'px"><small>'+label+'</small></span>')}
+ const span=Math.max(5*60000,latest-oldest),pxPerHour=96,pad=Math.max(40,viewport.clientWidth/2),contentWidth=Math.max(viewport.clientWidth,span/3600000*pxPerHour+pad*2);
+ tickRow.style.cssText='position:relative!important;display:block!important;left:0!important;right:auto!important;bottom:auto!important;width:'+contentWidth+'px!important;height:58px!important;margin:0!important;padding:0!important;overflow:visible!important;';
+ const marks=[];
+ const minor=15*60000,first=Math.ceil(oldest/minor)*minor;
+ for(let t=first;t<=latest;t+=minor){
+  const x=pad+(t-oldest)/3600000*pxPerHour,d=new Date(t+8*3600000),hour=d.getUTCHours(),minute=d.getUTCMinutes(),isMidnight=hour===0&&minute===0,isHour=minute===0;
+  const label=isMidnight?String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCDate()).padStart(2,'0')+' 00:00':isHour?String(hour).padStart(2,'0')+':00':'';
+  marks.push('<span class="xuan-lightning-tick'+(isMidnight?' day-mark':isHour?' hour-mark':'')+'" style="left:'+x+'px"><i></i>'+(label?'<small>'+label+'</small>':'')+'</span>');
+ }
  tickRow.innerHTML=marks.join('');
  const selected=Math.max(oldest,Math.min(latest,lightningTimelineSelectedAt));
- if(!lightningAxisScrolling){const x=(selected-oldest)/span*totalWidth;viewport.scrollLeft=Math.max(0,Math.min(totalWidth-viewport.clientWidth,x-viewport.clientWidth/2));}
- viewport.dataset.oldest=String(oldest);viewport.dataset.latest=String(latest);viewport.dataset.totalWidth=String(totalWidth);
+ if(!lightningAxisScrolling){const x=pad+(selected-oldest)/3600000*pxPerHour;viewport.scrollLeft=Math.max(0,Math.min(contentWidth-viewport.clientWidth,x-viewport.clientWidth/2));}
+ viewport.dataset.oldest=String(oldest);viewport.dataset.latest=String(latest);viewport.dataset.totalWidth=String(contentWidth);viewport.dataset.pad=String(pad);viewport.dataset.pxPerHour=String(pxPerHour);
 }
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){
@@ -3299,10 +3305,10 @@ function toggleLightningTimelinePlayback(){
 function addLightningTimelineControl(){
  if(!map||lightningTimelineControl)return;const control=L.control({position:'bottomleft'});
  control.onAdd=function(){const root=L.DomUtil.create('div','lightning-timeline-control');
- root.innerHTML='<div class="xuan-lightning-history-head"><div class="xuan-lightning-title"><span class="xuan-lightning-title-icon">⚡</span><span><strong>閃電監測</strong><small class="lightning-timeline-date">歷史資料載入中</small></span></div><div class="xuan-lightning-time"><span class="xuan-lightning-history-tag">完整紀錄</span><strong class="lightning-timeline-selected">載入中</strong></div><span class="xuan-lightning-range-tag">全部歷史</span></div><div class="xuan-lightning-ruler-row"><button type="button" class="xuan-lightning-nudge lightning-timeline-back" aria-label="上一個 5 分鐘">‹</button><div class="xuan-lightning-ruler"><input class="radar-timeline-range lightning-timeline-range" type="range" min="0" max="1440" step="5" value="1440" aria-label="每 5 分鐘閃電歷史時間軸"><div class="lightning-timeline-scroll" aria-label="左右滑動瀏覽全部閃電歷史"><div class="radar-timeline-ticks lightning-timeline-ticks"></div></div></div><button type="button" class="xuan-lightning-nudge lightning-timeline-forward" aria-label="下一個 5 分鐘">›</button></div><div class="xuan-lightning-footer"><button type="button" class="xuan-lightning-play lightning-timeline-play">▶ 播放</button><span class="lightning-timeline-count">歷史資料載入中</span><button type="button" class="xuan-lightning-current lightning-timeline-current">回到目前</button></div><div class="xuan-lightning-time-labels"><span class="lightning-timeline-start">載入中</span><span>每 5 分鐘一筆</span><span class="lightning-timeline-end">最新 載入中</span></div>';
- lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
+ root.innerHTML='<div class="xuan-lightning-history-head"><div class="xuan-lightning-title"><span class="xuan-lightning-title-icon">⚡</span><span><strong>閃電監測</strong><small class="lightning-timeline-date">歷史資料載入中</small></span></div><div class="xuan-lightning-time"><span class="xuan-lightning-history-tag">完整紀錄</span><strong class="lightning-timeline-selected">載入中</strong></div><span class="xuan-lightning-range-tag">全部歷史</span></div><div class="xuan-lightning-ruler-row"><button type="button" class="xuan-lightning-nudge lightning-timeline-back" aria-label="上一個 5 分鐘">‹</button><div class="xuan-lightning-ruler xuan-lightning-ruler-scroll"><div class="lightning-timeline-scroll" aria-label="左右滑動瀏覽全部閃電歷史"><div class="radar-timeline-ticks lightning-timeline-ticks"></div></div><div class="xuan-lightning-center-marker" aria-hidden="true"><i></i></div></div><button type="button" class="xuan-lightning-nudge lightning-timeline-forward" aria-label="下一個 5 分鐘">›</button></div><div class="xuan-lightning-footer"><button type="button" class="xuan-lightning-play lightning-timeline-play">▶ 播放</button><span class="lightning-timeline-count">歷史資料載入中</span><button type="button" class="xuan-lightning-current lightning-timeline-current">回到目前</button></div><div class="xuan-lightning-time-labels"><span class="lightning-timeline-start">載入中</span><span>每 5 分鐘一筆</span><span class="lightning-timeline-end">最新 載入中</span></div>';
+ lightningTimelineControl=root;lightningTimelineRange=null;
  const scrollAxis=lightningTimelineControl.querySelector('.lightning-timeline-scroll');
- if(scrollAxis&&!scrollAxis.dataset.bound){scrollAxis.dataset.bound='1';scrollAxis.addEventListener('scroll',()=>{lightningAxisScrolling=true;const oldest=Number(scrollAxis.dataset.oldest),latest=Number(scrollAxis.dataset.latest),width=Number(scrollAxis.dataset.totalWidth);if(width>0&&latest>oldest){const center=scrollAxis.scrollLeft+scrollAxis.clientWidth/2;lightningTimelineSelectedAt=oldest+Math.max(0,Math.min(1,center/width))*(latest-oldest);lightningTimelineSelectedAt=Math.round(lightningTimelineSelectedAt/300000)*300000;stopLightningTimeline();renderLightningTimelineEvents();updateLightningTimelineControl();}if(lightningAxisScrollTimer)clearTimeout(lightningAxisScrollTimer);lightningAxisScrollTimer=setTimeout(()=>{lightningAxisScrolling=false;renderLightningScrollableAxis()},180);},{passive:true});}
+ if(scrollAxis&&!scrollAxis.dataset.bound){scrollAxis.dataset.bound='1';scrollAxis.addEventListener('scroll',()=>{lightningAxisScrolling=true;const oldest=Number(scrollAxis.dataset.oldest),latest=Number(scrollAxis.dataset.latest),width=Number(scrollAxis.dataset.totalWidth);if(width>0&&latest>oldest){const pad=Number(scrollAxis.dataset.pad)||0,px=Number(scrollAxis.dataset.pxPerHour)||96,center=scrollAxis.scrollLeft+scrollAxis.clientWidth/2-pad;lightningTimelineSelectedAt=oldest+Math.max(0,Math.min((latest-oldest)/3600000,center/px))*3600000;lightningTimelineSelectedAt=Math.round(lightningTimelineSelectedAt/300000)*300000;stopLightningTimeline();renderLightningTimelineEvents();updateLightningTimelineControl();}if(lightningAxisScrollTimer)clearTimeout(lightningAxisScrollTimer);lightningAxisScrollTimer=setTimeout(()=>{lightningAxisScrolling=false;renderLightningScrollableAxis()},180);},{passive:true});}
 
 
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
@@ -3330,34 +3336,8 @@ function addLightningTimelineControl(){
   lightningTimelineSelectedAt=Math.floor(getLightningTimelineObservationTime()/300000)*300000;lightningTimelineViewEnd=lightningTimelineSelectedAt;
   renderLightningTimelineEvents();updateLightningTimelineControl();
  });
- lightningTimelineRange.style.touchAction='none';
- lightningTimelineRange.addEventListener('pointerdown',()=>{lightningTimelineDragging=true;stopLightningTimeline();},{passive:true});
- const finishLightningSliderDrag=()=>{if(!lightningTimelineDragging)return;lightningTimelineDragging=false;updateLightningTimelineControl()};
- lightningTimelineRange.addEventListener('pointerup',finishLightningSliderDrag,{passive:true});
- lightningTimelineRange.addEventListener('pointercancel',finishLightningSliderDrag,{passive:true});
- lightningTimelineRange.addEventListener('lostpointercapture',finishLightningSliderDrag,{passive:true});
- lightningTimelineRange.addEventListener('input',e=>{
-  if(lightningTimelineTimer){clearInterval(lightningTimelineTimer);lightningTimelineTimer=null}
-  lightningTimelinePlaying=false;
-  const rangeStart=getLightningTimelineRangeStart();
-  lightningTimelineSelectedAt=rangeStart+Math.round(Number(e.target.value)/5)*5*60000;
-  updateLightningTimelineControl();
- });
- lightningTimelineRange.addEventListener('change',()=>{lightningTimelineDragging=false;renderLightningTimelineEvents();updateLightningTimelineControl()});
- const tickRow=root.querySelector('.lightning-timeline-ticks');
- let tickSwipeStart=null;
- tickRow.addEventListener('pointerdown',event=>{tickSwipeStart={x:event.clientX,y:event.clientY};},{passive:true});
- tickRow.addEventListener('pointerup',event=>{if(!tickSwipeStart)return;const dx=event.clientX-tickSwipeStart.x;tickSwipeStart=null;if(Math.abs(dx)>24)panLightningTimelineWindow(dx<0?60:-60);},{passive:true});
- tickRow.addEventListener('pointercancel',()=>{tickSwipeStart=null;},{passive:true});
- tickRow.addEventListener('click',event=>{
-  const dot=event.target.closest('.lightning-timeline-dot');
-  if(!dot)return;
-  stopLightningTimeline();
-  const rangeStart=getLightningTimelineRangeStart();
-  const offset=Math.max(0,Math.min(lightningTimelineWindowMinutes,Number(dot.dataset.offsetMinutes)||0));
-  lightningTimelineSelectedAt=rangeStart+Math.round(offset/5)*5*60000;
-  renderLightningTimelineEvents();updateLightningTimelineControl();
- });
+ const scrollAxis=root.querySelector('.lightning-timeline-scroll');
+ scrollAxis.addEventListener('scroll',()=>{lightningAxisScrolling=true;const oldest=Number(scrollAxis.dataset.oldest),latest=Number(scrollAxis.dataset.latest),pad=Number(scrollAxis.dataset.pad)||0,px=Number(scrollAxis.dataset.pxPerHour)||96;if(latest>oldest){const center=scrollAxis.scrollLeft+scrollAxis.clientWidth/2-pad;lightningTimelineSelectedAt=Math.round((oldest+Math.max(0,Math.min((latest-oldest)/3600000,center/px))*3600000)/300000)*300000;stopLightningTimeline();renderLightningTimelineEvents();updateLightningTimelineControl();}if(lightningAxisScrollTimer)clearTimeout(lightningAxisScrollTimer);lightningAxisScrollTimer=setTimeout(()=>{lightningAxisScrolling=false;renderLightningScrollableAxis()},180);},{passive:true});
  L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);updateLightningTimelineControl();return root};control.addTo(map);
 }
 
@@ -7964,5 +7944,20 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .lightning-timeline-scroll .xuan-lightning-tick.day-mark{height:16px!important;width:2px!important;background:#078e99!important}
 .lightning-timeline-scroll .xuan-lightning-tick small{position:absolute!important;top:18px!important;left:0!important;transform:translateX(-50%)!important;font-size:8px!important;line-height:1!important;white-space:nowrap!important;color:#52717d!important}
 .lightning-timeline-scroll .xuan-lightning-tick.day-mark small{color:#078e99!important;font-weight:850!important}
+</style>
+
+<style id="xuan-lightning-native-ruler-v2">
+.xuan-lightning-ruler-scroll{position:relative!important;display:block!important;padding:0!important;margin:6px 0 10px!important;min-height:76px!important;overflow:hidden!important;border-radius:14px!important;background:linear-gradient(180deg,#f7fbfc,#edf6f7)!important;border:1px solid #e0edef!important;}
+.lightning-timeline-scroll{display:block!important;position:relative!important;width:100%!important;height:76px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;scrollbar-width:none!important;background:transparent!important;}
+.lightning-timeline-scroll::-webkit-scrollbar{display:none!important}
+.lightning-timeline-scroll .lightning-timeline-ticks{position:relative!important;height:58px!important;overflow:visible!important;pointer-events:none!important}
+.lightning-timeline-scroll .xuan-lightning-tick{position:absolute!important;top:10px!important;width:1px!important;height:9px!important;background:#a9c0c5!important;transform:translateX(-50%)!important}
+.lightning-timeline-scroll .xuan-lightning-tick.hour-mark{height:17px!important;background:#6d9aa2!important;width:1.5px!important}
+.lightning-timeline-scroll .xuan-lightning-tick.day-mark{height:23px!important;width:2px!important;background:#078e99!important}
+.lightning-timeline-scroll .xuan-lightning-tick small{position:absolute!important;top:27px!important;left:50%!important;transform:translateX(-50%)!important;font-size:9px!important;line-height:1!important;color:#557580!important;white-space:nowrap!important;font-weight:700!important}
+.lightning-timeline-scroll .xuan-lightning-tick.day-mark small{color:#078e99!important;font-weight:900!important}
+.xuan-lightning-center-marker{position:absolute!important;z-index:8!important;pointer-events:none!important;left:50%!important;top:7px!important;bottom:8px!important;width:2px!important;background:#078e99!important;border-radius:3px!important;transform:translateX(-50%)!important;box-shadow:0 0 0 3px rgba(7,142,153,.10)!important}
+.xuan-lightning-center-marker i{position:absolute!important;top:-1px!important;left:50%!important;width:9px!important;height:9px!important;border-radius:50%!important;background:#078e99!important;transform:translateX(-50%)!important;box-shadow:0 0 0 3px #e7f5f6!important}
+.xuan-lightning-ruler-row{display:flex!important;align-items:center!important;gap:7px!important}
 </style>
 </body></html>
