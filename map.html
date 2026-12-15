@@ -7826,30 +7826,36 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 </style>
 
 <style id="xuan-lightning-mobile-layout-fix-v2">
-/* 手機閃電時間軸：取消額外上移，恢復 Leaflet 左下角原始定位。 */
+/* 手機閃電時間軸：C 款樣式直接取代舊版大卡片設定；定位仍留在原本左下方。 */
 @media(max-width:700px) and (orientation:portrait){
  .leaflet-bottom.leaflet-left .lightning-timeline-control{
-  transform:translateY(0)!important;
-  width:min(500px,calc(100vw - 104px))!important;
-  max-width:calc(100vw - 104px)!important;
-  margin:0 0 8px 7px!important;
-  padding:9px 10px 8px!important;
-  border-radius:16px!important;
-  box-sizing:border-box!important;
+  transform:none!important;width:min(340px,calc(100vw - 88px))!important;
+  max-width:min(340px,calc(100vw - 88px))!important;
+  margin:0 0 8px 7px!important;padding:7px 9px 6px!important;
+  border-radius:12px!important;box-sizing:border-box!important;
  }
- .lightning-timeline-control .xuan-lightning-history-head{gap:4px;margin-bottom:7px}
- .lightning-timeline-control .xuan-lightning-time{gap:4px}
- .lightning-timeline-control .xuan-lightning-time .lightning-timeline-selected{font-size:20px}
- .lightning-timeline-control .xuan-lightning-range-tag{font-size:8px;padding:4px 5px}
- .lightning-timeline-control .xuan-lightning-ruler{padding-bottom:16px}
- .lightning-timeline-control .lightning-timeline-range{height:24px}
- .lightning-timeline-control .xuan-lightning-footer{display:grid;grid-template-columns:auto minmax(48px,1fr) auto;gap:5px;margin-top:7px;align-items:center}
- .lightning-timeline-control .xuan-lightning-play{padding:6px 9px;font-size:10px}
- .lightning-timeline-control .lightning-timeline-count{font-size:9px;min-width:0}
- .lightning-timeline-control .xuan-lightning-current{padding:5px 7px;font-size:8px}
- .lightning-timeline-control .xuan-lightning-latest{grid-column:1/-1;display:flex;flex-direction:row;gap:5px;justify-self:end;align-items:center;font-size:8px}
- .lightning-timeline-control .xuan-lightning-latest strong{font-size:9px}
- .lightning-timeline-control .xuan-lightning-time-labels{margin-top:4px;padding-top:4px;font-size:7px}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-history-head{display:flex!important;align-items:center!important;gap:5px!important;margin:0 0 4px!important;min-height:16px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-title{gap:4px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-title-icon{font-size:15px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-title strong{font-size:10px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-title small{font-size:7px!important;margin-top:0!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-time{gap:4px!important;margin-left:auto!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-history-tag{font-size:7px!important;padding:3px 5px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-selected{font-size:16px!important;letter-spacing:-.4px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-range-tag{font-size:7px!important;padding:3px 5px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-ruler-row{display:flex!important;align-items:center!important;gap:5px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-nudge{width:21px!important;height:20px!important;border-radius:8px!important;font-size:18px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-ruler{padding:0 3px 12px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-range{height:18px!important;margin:1px 0 0!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks{height:10px!important;left:3px!important;right:3px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick{height:5px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick.day-mark{height:7px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick small{top:7px!important;font-size:5px!important;line-height:1!important;white-space:nowrap!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-footer{display:flex!important;align-items:center!important;gap:5px!important;margin-top:3px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-play{padding:4px 7px!important;font-size:9px!important;border-radius:8px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-count{flex:1!important;min-width:0!important;font-size:8px!important;text-align:center!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-current{padding:4px 7px!important;font-size:8px!important}
+ .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-time-labels{display:flex!important;justify-content:space-between!important;gap:3px!important;margin-top:2px!important;padding-top:2px!important;font-size:5px!important;line-height:1.2!important;white-space:nowrap!important}
 }
 </style>
 
