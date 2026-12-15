@@ -3836,11 +3836,17 @@ function updateTownshipLabels(){
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
-  const name=townshipFeatureName(layer.feature),isKouhu=name.replace(/台/g,'臺')==='口湖鄉';
-  if(activeBaseLayer==='標準地圖'&&!isKouhu)return;
+  const name=townshipFeatureName(layer.feature),normalizedTown=name.replace(/台/g,'臺');
+  const props=layer.feature?.properties||{},countyKey=Object.keys(props).find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i.test(k));
+  const county=normalizeAdminJoinName(countyKey?props[countyKey]:'');
+  const isKouhu=normalizedTown==='口湖鄉';
+  const isKeelungZhongzheng=county==='基隆市'&&normalizedTown==='中正區';
+  const isKaohsiungQijin=county==='高雄市'&&normalizedTown==='旗津區';
+  const needsRelocatedLabel=isKouhu||isKeelungZhongzheng||isKaohsiungQijin;
+  if(activeBaseLayer==='標準地圖'&&!needsRelocatedLabel)return;
   const labelLatLng=townshipLabelPosition(layer.feature,b,name);
-  if(isKouhu&&activeBaseLayer==='標準地圖'){
-   const mask=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,zIndexOffset:10000,icon:L.divIcon({className:'kouhu-label-mask',html:'<span></span>',iconSize:[104,30],iconAnchor:[52,15]})});
+  if(needsRelocatedLabel&&activeBaseLayer==='標準地圖'){
+   const mask=L.marker(b.getCenter(),{pane:'townshipLabelsPane',interactive:false,keyboard:false,zIndexOffset:10000,icon:L.divIcon({className:'relocated-township-label-mask',html:'<span></span>',iconSize:[112,30],iconAnchor:[56,15]})});
    mask.addTo(map);townshipLabelMarkers.push(mask);
   }
   const width=Math.max(48,Math.min(88,name.length*13+14)),height=24,center=map.latLngToContainerPoint(labelLatLng);
