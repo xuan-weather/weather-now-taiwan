@@ -3196,6 +3196,23 @@ async function renderLightningTimelineEvents(){
  const count=lightningTimelineControl?.querySelector('.lightning-timeline-count');
  if(count&&!liveRadarMode){count.textContent='回放・'+visible.length+'筆'}
 }
+
+let lightningAxisScrolling=false,lightningAxisScrollTimer=null;
+function renderLightningScrollableAxis(){
+ const viewport=lightningTimelineControl?.querySelector('.lightning-timeline-scroll');
+ const tickRow=lightningTimelineControl?.querySelector('.lightning-timeline-ticks');
+ if(!viewport||!tickRow)return;
+ const latest=Math.floor((getLightningTimelineObservationTime()||((lightningReplayTimes[lightningReplayTimes.length-1]||Date.now()/1000)*1000))/300000)*300000;
+ const oldest=lightningReplayTimes.length?lightningReplayTimes[0]*1000:latest-lightningTimelineWindowMinutes*60000;
+ const span=Math.max(5*60000,latest-oldest),pxPerHour=64,totalWidth=Math.max(viewport.clientWidth,span/3600000*pxPerHour);
+ tickRow.style.width=totalWidth+'px';tickRow.style.position='relative';tickRow.style.height='34px';tickRow.style.bottom='auto';tickRow.style.left='0';tickRow.style.right='auto';
+ const step=180*60000,marks=[];
+ for(let t=Math.ceil(oldest/step)*step;t<=latest;t+=step){const x=(t-oldest)/span*totalWidth,d=new Date(t+8*3600000),day=d.getUTCHours()===0;const label=day?d.toISOString().slice(5,10)+' 00:00':d.toISOString().slice(11,16);marks.push('<span class="xuan-lightning-tick'+(day?' day-mark':'')+'" style="left:'+x+'px"><small>'+label+'</small></span>')}
+ tickRow.innerHTML=marks.join('');
+ const selected=Math.max(oldest,Math.min(latest,lightningTimelineSelectedAt));
+ if(!lightningAxisScrolling){const x=(selected-oldest)/span*totalWidth;viewport.scrollLeft=Math.max(0,Math.min(totalWidth-viewport.clientWidth,x-viewport.clientWidth/2));}
+ viewport.dataset.oldest=String(oldest);viewport.dataset.latest=String(latest);viewport.dataset.totalWidth=String(totalWidth);
+}
 function updateLightningTimelineControl(){
  if(!lightningTimelineControl)return;const now=getLightningTimelineObservationTime();if(!now){
   // 即使最新快照尚未同步完成，也先以最後一筆歷史快照（若有）或目前選取時間繪出 C 款刻度，避免整條刻度列空白。
@@ -3257,7 +3274,9 @@ function updateLightningTimelineControl(){
    marks.push('<span class="xuan-lightning-tick'+(active?' active':'')+((isDayMark||isEdge)?' day-mark':'')+'" style="left:'+(minute/lightningTimelineWindowMinutes*100)+'%"><i></i><small>'+label+'</small></span>');
   });
   tickRow.innerHTML=marks.join('');
+  renderLightningScrollableAxis();
   tickRow.setAttribute('data-style','C-date-ticks');
+  renderLightningScrollableAxis();
  }
  const back=lightningTimelineControl.querySelector('.lightning-timeline-back'),forward=lightningTimelineControl.querySelector('.lightning-timeline-forward');
  const count=lightningTimelineControl.querySelector('.lightning-timeline-count');
@@ -3280,8 +3299,11 @@ function toggleLightningTimelinePlayback(){
 function addLightningTimelineControl(){
  if(!map||lightningTimelineControl)return;const control=L.control({position:'bottomleft'});
  control.onAdd=function(){const root=L.DomUtil.create('div','lightning-timeline-control');
- root.innerHTML='<div class="xuan-lightning-history-head"><div class="xuan-lightning-title"><span class="xuan-lightning-title-icon">⚡</span><span><strong>閃電監測</strong><small class="lightning-timeline-date">歷史資料載入中</small></span></div><div class="xuan-lightning-time"><span class="xuan-lightning-history-tag">完整紀錄</span><strong class="lightning-timeline-selected">載入中</strong></div><span class="xuan-lightning-range-tag">全部歷史</span></div><div class="xuan-lightning-ruler-row"><button type="button" class="xuan-lightning-nudge lightning-timeline-back" aria-label="上一個 5 分鐘">‹</button><div class="xuan-lightning-ruler"><input class="radar-timeline-range lightning-timeline-range" type="range" min="0" max="1440" step="5" value="1440" aria-label="每 5 分鐘閃電歷史時間軸"><div class="radar-timeline-ticks lightning-timeline-ticks" aria-hidden="true"></div></div><button type="button" class="xuan-lightning-nudge lightning-timeline-forward" aria-label="下一個 5 分鐘">›</button></div><div class="xuan-lightning-footer"><button type="button" class="xuan-lightning-play lightning-timeline-play">▶ 播放</button><span class="lightning-timeline-count">歷史資料載入中</span><button type="button" class="xuan-lightning-current lightning-timeline-current">回到目前</button></div><div class="xuan-lightning-time-labels"><span class="lightning-timeline-start">載入中</span><span>每 5 分鐘一筆</span><span class="lightning-timeline-end">最新 載入中</span></div>';
+ root.innerHTML='<div class="xuan-lightning-history-head"><div class="xuan-lightning-title"><span class="xuan-lightning-title-icon">⚡</span><span><strong>閃電監測</strong><small class="lightning-timeline-date">歷史資料載入中</small></span></div><div class="xuan-lightning-time"><span class="xuan-lightning-history-tag">完整紀錄</span><strong class="lightning-timeline-selected">載入中</strong></div><span class="xuan-lightning-range-tag">全部歷史</span></div><div class="xuan-lightning-ruler-row"><button type="button" class="xuan-lightning-nudge lightning-timeline-back" aria-label="上一個 5 分鐘">‹</button><div class="xuan-lightning-ruler"><input class="radar-timeline-range lightning-timeline-range" type="range" min="0" max="1440" step="5" value="1440" aria-label="每 5 分鐘閃電歷史時間軸"><div class="lightning-timeline-scroll" aria-label="左右滑動瀏覽全部閃電歷史"><div class="radar-timeline-ticks lightning-timeline-ticks"></div></div></div><button type="button" class="xuan-lightning-nudge lightning-timeline-forward" aria-label="下一個 5 分鐘">›</button></div><div class="xuan-lightning-footer"><button type="button" class="xuan-lightning-play lightning-timeline-play">▶ 播放</button><span class="lightning-timeline-count">歷史資料載入中</span><button type="button" class="xuan-lightning-current lightning-timeline-current">回到目前</button></div><div class="xuan-lightning-time-labels"><span class="lightning-timeline-start">載入中</span><span>每 5 分鐘一筆</span><span class="lightning-timeline-end">最新 載入中</span></div>';
  lightningTimelineControl=root;lightningTimelineRange=root.querySelector('.lightning-timeline-range');
+ const scrollAxis=lightningTimelineControl.querySelector('.lightning-timeline-scroll');
+ if(scrollAxis&&!scrollAxis.dataset.bound){scrollAxis.dataset.bound='1';scrollAxis.addEventListener('scroll',()=>{lightningAxisScrolling=true;const oldest=Number(scrollAxis.dataset.oldest),latest=Number(scrollAxis.dataset.latest),width=Number(scrollAxis.dataset.totalWidth);if(width>0&&latest>oldest){const center=scrollAxis.scrollLeft+scrollAxis.clientWidth/2;lightningTimelineSelectedAt=oldest+Math.max(0,Math.min(1,center/width))*(latest-oldest);lightningTimelineSelectedAt=Math.round(lightningTimelineSelectedAt/300000)*300000;stopLightningTimeline();renderLightningTimelineEvents();updateLightningTimelineControl();}if(lightningAxisScrollTimer)clearTimeout(lightningAxisScrollTimer);lightningAxisScrollTimer=setTimeout(()=>{lightningAxisScrolling=false;renderLightningScrollableAxis()},180);},{passive:true});}
+
 
  root.querySelector('.lightning-timeline-play').addEventListener('click',toggleLightningTimelinePlayback);
  root.querySelector('.lightning-timeline-back').addEventListener('click',()=>panLightningTimelineWindow(-180));
@@ -7932,5 +7954,15 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks{touch-action:pan-y!important;cursor:grab!important;pointer-events:auto!important}
 .leaflet-bottom.leaflet-left .lightning-timeline-control .lightning-timeline-ticks .xuan-lightning-tick small{font-size:7px!important}
 .leaflet-bottom.leaflet-left .lightning-timeline-control .xuan-lightning-nudge:disabled{opacity:.28!important}
+</style>
+
+<style id="xuan-lightning-real-horizontal-scroll-v1">
+.lightning-timeline-range{display:none!important}
+.lightning-timeline-scroll{display:block!important;width:100%!important;height:36px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;scrollbar-width:thin;scrollbar-color:#8fcbd0 #edf5f6;border-radius:7px;background:linear-gradient(180deg,#f7fbfc,#eef6f7)}
+.lightning-timeline-scroll .lightning-timeline-ticks{display:block!important;height:34px!important;position:relative!important;overflow:visible!important;pointer-events:none!important}
+.lightning-timeline-scroll .xuan-lightning-tick{position:absolute!important;top:0!important;height:11px!important;width:1px!important;background:#9eb7bf!important;transform:none!important}
+.lightning-timeline-scroll .xuan-lightning-tick.day-mark{height:16px!important;width:2px!important;background:#078e99!important}
+.lightning-timeline-scroll .xuan-lightning-tick small{position:absolute!important;top:18px!important;left:0!important;transform:translateX(-50%)!important;font-size:8px!important;line-height:1!important;white-space:nowrap!important;color:#52717d!important}
+.lightning-timeline-scroll .xuan-lightning-tick.day-mark small{color:#078e99!important;font-weight:850!important}
 </style>
 </body></html>
