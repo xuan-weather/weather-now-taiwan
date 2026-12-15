@@ -5935,7 +5935,9 @@ function updateStationNameLabels(){
  });
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
-  const valueText=cfg.format(item.value);
+  const valueText=mapMetric==='wind-direction'
+   ?(()=>{const weather=item.station.WeatherElement||{};const speed=windDirectionUseGust?cwaMapNumber(weather.GustInfo?.PeakGustSpeed??weather.PeakGustSpeed,0,120):cwaMapNumber(weather.WindSpeed,0,100);return Number.isFinite(speed)?speed.toFixed(1)+' m/s':'-- m/s'})()
+   :cfg.format(item.value);
   // 依每個測站實際名稱長度估算標籤寬度，不再所有標籤都用固定大寬度；
   // 讓紅圈中有足夠空間的測站也能顯示，碰撞判斷更貼近實際文字範圍。
   const fontSize=10;
