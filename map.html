@@ -5292,7 +5292,7 @@ function updateTownshipHourlyForecastControl(){
 function updateForecastContinuousToggle(){
  const button=document.querySelector('[data-forecast-continuous-toggle]');
  if(!button)return;
- button.hidden=mapMetric!=='temperature-forecast'||townshipForecastMode!=='hourly';
+ button.hidden=mapMetric!=='temperature-forecast';
  button.setAttribute('aria-pressed',String(forecastContinuousEnabled));
 }
 function clearForecastContinuousLayer(){
@@ -5309,7 +5309,7 @@ function forecastFeatureSample(feature,value){
 }
 async function refreshForecastContinuousLayer(){
  const token=++forecastContinuousRenderToken;
- if(!map||!forecastContinuousEnabled||mapMetric!=='temperature-forecast'||townshipForecastMode!=='hourly'){
+ if(!map||!forecastContinuousEnabled||mapMetric!=='temperature-forecast'){
   if(forecastContinuousLayer&&map?.hasLayer(forecastContinuousLayer))map.removeLayer(forecastContinuousLayer);return false;
  }
  const status=document.getElementById('map-status');
@@ -5432,7 +5432,6 @@ function toggleTownshipForecastNumberLabels(){
 async function setTownshipForecastMode(mode){
  if(!['high','low','hourly'].includes(mode))return;
  townshipForecastMode=mode;
- if(mode!=='hourly'&&forecastContinuousEnabled){forecastContinuousEnabled=false;clearForecastContinuousLayer();}
  const requested=townshipForecastSelectedDateKey||todayTaiwanRange().key;
  townshipForecastSelectedDateKey=mode==='hourly'?requested:townshipForecastEffectiveDate(mode,requested);
  const dateInput=document.querySelector('[data-forecast-date]');
@@ -5526,7 +5525,7 @@ async function refreshTownshipForecastLayer(force=false){
    if(label)label.textContent='全台'+forecastName+'｜'+values.size+' 個鄉鎮有資料｜點選鄉鎮查看數值';
    const dataTime=document.getElementById('map-data-time');
    if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
-   if(forecastContinuousEnabled&&townshipForecastMode==='hourly')await refreshForecastContinuousLayer();
+   if(forecastContinuousEnabled)await refreshForecastContinuousLayer();
    return true;
   }catch(error){
    console.warn('[Xuan Weather] 鄉鎮氣溫預報載入失敗',error);
