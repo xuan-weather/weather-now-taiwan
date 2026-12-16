@@ -5618,7 +5618,7 @@ function feelsTemperatureColor(value){
  const a=rgb(c1),b=rgb(c2);
  return '#'+a.map((x,j)=>Math.round(x+(b[j]-x)*t).toString(16).padStart(2,'0')).join('');
 }
-const PRESSURE_COLOR_STOPS=[[800,'#54278f'],[850,'#3f51b5'],[900,'#2878bd'],[950,'#159bb2'],[980,'#20a77a'],[1000,'#75bd55'],[1010,'#c8d94a'],[1020,'#f2c94c'],[1030,'#f28e2b'],[1040,'#dc4b3e'],[1050,'#9e233f']];
+const PRESSURE_COLOR_STOPS=[[700,'#54278f'],[750,'#3f51b5'],[800,'#2878bd'],[850,'#159bb2'],[900,'#20a77a'],[950,'#75bd55'],[980,'#c8d94a'],[1000,'#f2c94c'],[1010,'#f28e2b'],[1020,'#dc4b3e'],[1050,'#9e233f']];
 const RAIN_INTENSITY_COLOR_STOPS=[[0,'#e5e7eb'],[0.1,'#b7f3ef'],[1,'#55d8e8'],[2,'#2498e8'],[5,'#2455c6'],[10,'#24a148'],[15,'#a8cf35'],[20,'#f3dc32'],[30,'#ef7b24'],[40,'#d52c2c'],[50,'#8b1c8c']];
 const VISIBILITY_COLOR_STOPS=[[0,'#8b1e3f'],[1,'#d94841'],[3,'#f28e2b'],[6,'#f3d34a'],[10,'#9fce62'],[15,'#42b883'],[20,'#27a6b5'],[30,'#3478b9']];
 function interpolateObservationStops(value,stops){
@@ -5669,7 +5669,7 @@ const mapMetricConfig={
  'diurnal-range':{label:'日溫差（°C）',icon:'🌡️',unit:'°C',min:0,max:20,ticks:[20,18,16,14,12,10,8,6,4,2,0],value:w=>dailyTemperatureRangeValue(w),format:v=>v.toFixed(1)+'°C'},
  rain:{label:'雨量（mm）',icon:'🌧️',unit:'mm',min:0,max:300,ticks:[300,200,150,130,110,90,70,50,40,30,20,15,10,6,2,1,0],value:(w,station)=>cwaRainfallPeriodValue(station),format:v=>v.toFixed(1)+' mm'},
  feels:{label:'體感溫度',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaFeelsTemperature(w),format:v=>v.toFixed(1)+'°C'},
- pressure:{label:'測站氣壓（hPa）',icon:'📈',unit:'hPa',min:800,max:1050,ticks:[1050,1030,1010,990,970,950,930,910,890,870,850,830,800],value:w=>cwaMapNumber(w.AirPressure,800,1100),format:v=>v.toFixed(1)+' hPa'},
+ pressure:{label:'測站氣壓（hPa）',icon:'📈',unit:'hPa',min:700,max:1050,ticks:[1050,1030,1010,990,970,950,930,910,890,870,850,830,810,790,770,750,730,710,700],value:w=>cwaMapNumber(w.AirPressure,700,1100),format:v=>v.toFixed(1)+' hPa'},
  humidity:{label:'相對濕度（%）',icon:'💧',unit:'%',min:0,max:100,ticks:[100,90,80,70,60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
  'rain-intensity':{label:'降雨強度（mm/hr）',icon:'🌧️',unit:'mm/hr',min:0,max:50,ticks:[50,40,30,20,10,5,2,1,0],value:(w,station)=>cwaRainIntensityValue(station),format:v=>v.toFixed(1)+' mm/hr'},
  visibility:{label:'能見度（km）',icon:'👁️',unit:'km',min:0,max:30,ticks:[30,20,10,5,1,0],value:w=>cwaVisibilityNumericValue(w.VisibilityDescription),format:v=>cwaVisibilityDisplayFromNumeric(v)},
