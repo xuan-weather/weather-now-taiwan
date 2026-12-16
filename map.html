@@ -617,6 +617,7 @@ body.map-mode .mobile-nav{
 .leaflet-control-basemap .forecast-temp-mode-controls .forecast-date-input{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;min-height:40px;padding:7px 10px;border:1px solid rgba(130,190,220,.35);border-radius:9px;background:rgba(255,255,255,.08);color:inherit;font:600 12px 'Noto Sans TC',sans-serif;color-scheme:dark}
 .leaflet-control-basemap .forecast-temp-mode-controls button[data-forecast-temp-mode="hourly"]{grid-column:1/-1}
 .leaflet-control-basemap .forecast-temp-mode-controls button.forecast-continuous-toggle{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;min-height:42px;text-align:left}
+.leaflet-control-basemap .forecast-temp-mode-controls button.forecast-continuous-toggle[hidden]{display:none!important}
 .leaflet-control-basemap .forecast-temp-mode-controls button.forecast-continuous-toggle[aria-pressed="true"]{background:rgba(66,198,210,.2);border-color:#42b9cb;color:#eaffff}
 .leaflet-control-basemap .forecast-continuous-toggle .toggle-track{position:relative;width:34px;height:19px;border-radius:20px;background:#65798a;flex:0 0 auto}
 .leaflet-control-basemap .forecast-continuous-toggle .toggle-track:after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .18s}
@@ -5431,6 +5432,7 @@ function toggleTownshipForecastNumberLabels(){
 async function setTownshipForecastMode(mode){
  if(!['high','low','hourly'].includes(mode))return;
  townshipForecastMode=mode;
+ if(mode!=='hourly'&&forecastContinuousEnabled){forecastContinuousEnabled=false;clearForecastContinuousLayer();}
  const requested=townshipForecastSelectedDateKey||todayTaiwanRange().key;
  townshipForecastSelectedDateKey=mode==='hourly'?requested:townshipForecastEffectiveDate(mode,requested);
  const dateInput=document.querySelector('[data-forecast-date]');
