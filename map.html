@@ -5594,11 +5594,11 @@ function cwaPopup(station){
  const occurred=value=>{if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)};
  const tempRows=[
   ['目前氣溫',cwaText(w.AirTemperature,' °C'),'temperature'],
+  ['今日溫差',Number.isFinite(high)&&Number.isFinite(low)&&high>=low?(high-low).toFixed(1)+' °C':'尚無資料','temperature'],
   ['今日最高氣溫',Number.isFinite(high)?high.toFixed(1)+' °C':'尚無資料','temperature'],
   ['最高溫時間',occurred(highInfo.Occurred_at?.DateTime||highInfo.Occurred_at?.Date)||'尚無資料','time'],
   ['今日最低氣溫',Number.isFinite(low)?low.toFixed(1)+' °C':'尚無資料','temperature'],
-  ['最低溫時間',occurred(lowInfo.Occurred_at?.DateTime||lowInfo.Occurred_at?.Date)||'尚無資料','time'],
-  ['今日溫差',Number.isFinite(high)&&Number.isFinite(low)&&high>=low?(high-low).toFixed(1)+' °C':'尚無資料','temperature']
+  ['最低溫時間',occurred(lowInfo.Occurred_at?.DateTime||lowInfo.Occurred_at?.Date)||'尚無資料','time']
  ];
  const windRows=[['平均風速',cwaText(w.WindSpeed,' m/s'),'wind'],['最大陣風',cwaText(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,' m/s'),'gust'],['最大陣風風向',cwaWindDirection(w.GustInfo?.PeakGustDirection??w.PeakGustDirection),'direction'],['風向',cwaWindDirection(w.WindDirection),'direction']];
  const humidityRows=[['相對濕度',cwaText(w.RelativeHumidity,'%'),'humidity']];
