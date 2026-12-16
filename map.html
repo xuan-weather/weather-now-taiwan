@@ -1359,7 +1359,7 @@ body.light-mode .xuan-township-forecast-sheet__panel{background:#fff;color:#1830
 .leaflet-townshipForecastNumbersPane-pane{z-index:900!important;pointer-events:auto!important;isolation:isolate}
 .leaflet-townshipForecastNumbersPane-pane .leaflet-marker-icon,
 .leaflet-townshipForecastNumbersPane-pane .township-forecast-number-icon{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;-webkit-tap-highlight-color:rgba(30,145,170,.22)}
-.township-forecast-number-icon{display:flex!important;align-items:center;justify-content:center;background:transparent!important;border:0!important;pointer-events:auto!important;touch-action:manipulation!important}
+.township-forecast-number-icon{display:flex!important;position:relative!important;z-index:2!important;align-items:center;justify-content:center;background:transparent!important;border:0!important;pointer-events:auto!important;touch-action:manipulation!important}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -5318,6 +5318,34 @@ function clearTownshipForecastNumberLabels(){
  if(townshipForecastNumberLayer&&map&&map.hasLayer(townshipForecastNumberLayer))map.removeLayer(townshipForecastNumberLayer);
  townshipForecastNumberLayer=null;
 }
+let townshipForecastTouchFallbackInstalled=false,townshipForecastLastTouchOpenAt=0;
+function installTownshipForecastLabelTouchFallback(){
+ if(!map||townshipForecastTouchFallbackInstalled)return;
+ const container=map.getContainer();if(!container)return;
+ townshipForecastTouchFallbackInstalled=true;
+ const hit=(clientX,clientY,event)=>{
+  if(!townshipForecastNumberLayer||!map.hasLayer(townshipForecastNumberLayer))return false;
+  let nearest=null,nearestDistance=Infinity;
+  townshipForecastNumberLayer.eachLayer(marker=>{
+   const el=marker.getElement(),item=marker._xuanForecastItem;if(!el||!item||!el.isConnected)return;
+   const r=el.getBoundingClientRect();
+   const left=r.left-12,right=r.right+12,top=r.top-12,bottom=r.bottom+12;
+   if(clientX<left||clientX>right||clientY<top||clientY>bottom)return;
+   const dx=clientX-(r.left+r.width/2),dy=clientY-(r.top+r.height/2),distance=dx*dx+dy*dy;
+   if(distance<nearestDistance){nearestDistance=distance;nearest={item,marker}}
+  });
+  if(!nearest)return false;
+  if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation()}
+  townshipForecastLastTouchOpenAt=Date.now();
+  const {county,town,value}=nearest.item;
+  openTownshipForecastSheet(county,town,value);
+  return true;
+ };
+ container.addEventListener('touchend',event=>{const t=event.changedTouches&&event.changedTouches[0];if(t)hit(t.clientX,t.clientY,event)},{capture:true,passive:false});
+ container.addEventListener('pointerup',event=>{if(event.pointerType==='touch'&&Date.now()-townshipForecastLastTouchOpenAt<800)return;hit(event.clientX,event.clientY,event)},{capture:true,passive:false});
+ container.addEventListener('click',event=>{if(Date.now()-townshipForecastLastTouchOpenAt<800){event.preventDefault();event.stopPropagation();return}hit(event.clientX,event.clientY,event)},{capture:true});
+ container.addEventListener('keydown',event=>{if(event.key!=='Enter'&&event.key!==' ')return;const el=event.target?.closest?.('.township-forecast-number-icon');if(!el)return;const markerItem=townshipForecastNumberLayer?(()=>{let found=null;townshipForecastNumberLayer.eachLayer(m=>{if(m.getElement()===el)found=m._xuanForecastItem});return found})():null;if(markerItem){event.preventDefault();openTownshipForecastSheet(markerItem.county,markerItem.town,markerItem.value)}},true);
+}
 function updateTownshipForecastNumberLabels(){
  if(!map)return;
  clearTownshipForecastNumberLabels();
@@ -5357,7 +5385,7 @@ function updateTownshipForecastNumberLabels(){
   const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:20px;padding:0 4px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+background+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 11px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap">'+text+'</span>';
   const marker=L.marker(map.containerPointToLatLng(item.center),{pane:'townshipForecastNumbersPane',interactive:true,keyboard:true,riseOnHover:true,title:'點擊查看鄉鎮氣溫預報',icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[48,36],iconAnchor:[24,18]})});marker._xuanForecastItem=item;marker.on('click',e=>{if(e?.originalEvent){L.DomEvent.preventDefault(e.originalEvent);L.DomEvent.stopPropagation(e.originalEvent)}openTownshipForecastSheet(item.county,item.town,item.value)});marker.addTo(townshipForecastNumberLayer);
  });
- if(townshipForecastNumberLayer.getLayers().length){townshipForecastNumberLayer.addTo(map);/* LayerGroup 加入地圖後才會建立 Marker DOM；此時再綁 iOS 觸控事件。 */townshipForecastNumberLayer.eachLayer(marker=>{const el=marker.getElement(),item=marker._xuanForecastItem;if(!el||!item)return;el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',(item.county||'')+(item.town||'')+'氣溫預報 '+Math.round(item.value)+'度');el.style.pointerEvents='auto';el.style.touchAction='manipulation';el.style.cursor='pointer';let lastTouch=0;const activate=e=>{if(e){e.preventDefault();e.stopPropagation()}openTownshipForecastSheet(item.county,item.town,item.value)};el.addEventListener('touchend',e=>{lastTouch=Date.now();activate(e)},{passive:false,capture:true});el.addEventListener('click',e=>{if(Date.now()-lastTouch<700){e.preventDefault();e.stopPropagation();return}activate(e)},true);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){activate(e)}},true);L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)})}
+ if(townshipForecastNumberLayer.getLayers().length){townshipForecastNumberLayer.addTo(map);/* 標籤 DOM 掛載後再補上輔助屬性；觸控主要由 map container capture hit-test 接管。 */townshipForecastNumberLayer.eachLayer(marker=>{const el=marker.getElement(),item=marker._xuanForecastItem;if(!el||!item)return;el.dataset.xuanForecastLabel='1';el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',(item.county||'')+(item.town||'')+'氣溫預報 '+Math.round(item.value)+'度');el.style.pointerEvents='auto';el.style.touchAction='manipulation';el.style.cursor='pointer'});installTownshipForecastLabelTouchFallback()}
 }
 
 const townshipForecastSheetState={county:'',town:'',key:'',value:null,mode:'high',daily:null,hourly:null};
