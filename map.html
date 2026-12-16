@@ -3817,6 +3817,7 @@ function updateTownshipWindLevelLabels(){
  windLevelLabelLayer.addTo(map);
 }
 // 以最大陸地主體的多邊形內部點放置鄉鎮標籤，避免多部件行政區的外接框中心落在海上。
+let atmosphereAnalysisLayer=null,atmosphereAnalysisData=null,atmosphereAnalysisFetchedAt=0,atmosphereAnalysisLoading=null,atmosphereAnalysisRenderToken=0;
 const townshipLabelPointCache=new WeakMap();
 function townshipPolygonInteriorPoint(feature){
  if(feature&&townshipLabelPointCache.has(feature))return townshipLabelPointCache.get(feature);
@@ -3845,6 +3846,118 @@ function townshipPolygonInteriorPoint(feature){
  const point=best&&bestD>=0?L.latLng(best[1],best[0]/scale):null;
  if(feature&&point)townshipLabelPointCache.set(feature,point);
  return point;
+}
+const ATMOSPHERE_CAPE_STOPS=[[0,'#e8eef5'],[100,'#4b9bd5'],[500,'#22a6a1'],[1000,'#63b65b'],[1500,'#d6d84b'],[2500,'#f39a38'],[4000,'#bd3038']];
+const ATMOSPHERE_FREEZING_STOPS=[[0,'#44358f'],[500,'#315bb9'],[1000,'#168cae'],[2000,'#24a879'],[3000,'#8dc34a'],[4000,'#e4cf43'],[5000,'#ee8b38'],[6000,'#c43d39']];
+function atmosphereColor(value,metric){
+ const stops=metric==='cape'?ATMOSPHERE_CAPE_STOPS:ATMOSPHERE_FREEZING_STOPS;
+ if(!Number.isFinite(value))return '#e8edf2';
+ const v=Math.max(stops[0][0],Math.min(stops[stops.length-1][0],value));let i=1;
+ while(i<stops.length&&stops[i][0]<v)i++;
+ const [v1,c1]=stops[i-1],[v2,c2]=stops[Math.min(i,stops.length-1)];
+ const t=v2===v1?0:(v-v1)/(v2-v1),rgb=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)),a=rgb(c1),b=rgb(c2);
+ return '#'+a.map((x,j)=>Math.round(x+(b[j]-x)*t).toString(16).padStart(2,'0')).join('');
+}
+function atmosphereGradient(metric){
+ const stops=metric==='cape'?ATMOSPHERE_CAPE_STOPS:ATMOSPHERE_FREEZING_STOPS,max=stops[stops.length-1][0];
+ return 'linear-gradient(to top,'+stops.map(([v,c])=>c+' '+(v/max*100).toFixed(2)+'%').join(',')+')';
+}
+function atmosphereFeatureKey(feature){
+ const props=feature?.properties||{},keys=Object.keys(props);
+ const countyKey=keys.find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY_N|COUNTY)$/i.test(k))||keys.find(k=>/county.*name|name.*county/i.test(k));
+ const county=normalizeAdminJoinName(countyKey?props[countyKey]:'');
+ const town=normalizeAdminJoinName(townshipFeatureName(feature));
+ return county+'|'+town;
+}
+function atmosphereNearestHour(hourly){
+ const times=hourly?.time||[];if(!times.length)return -1;
+ const now=Date.now();let best=-1,bestDelta=Infinity;
+ times.forEach((value,index)=>{const t=Date.parse(value);if(!Number.isFinite(t))return;const delta=Math.abs(t-now);if(delta<bestDelta){bestDelta=delta;best=index}});
+ return bestDelta<=3*3600000?best:-1;
+}
+async function fetchAtmosphereModelValues(features,token){
+ const points=features.map(feature=>{
+  const point=townshipPolygonInteriorPoint(feature);
+  return point?{key:atmosphereFeatureKey(feature),lat:point.lat,lng:point.lng}:null;
+ }).filter(item=>item&&item.key!=='|');
+ if(!points.length)throw Error('無法取得鄉鎮代表座標');
+ const values=new Map(),batchSize=35;
+ for(let start=0;start<points.length;start+=batchSize*3){
+  const batches=[];
+  for(let offset=start;offset<Math.min(points.length,start+batchSize*3);offset+=batchSize)batches.push(points.slice(offset,offset+batchSize));
+  const responses=await Promise.all(batches.map(async batch=>{
+   const lat=batch.map(p=>p.lat.toFixed(4)).join(','),lon=batch.map(p=>p.lng.toFixed(4)).join(',');
+   const url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=cape,freezing_level_height&forecast_hours=3&timezone=Asia%2FTaipei&models=best_match';
+   const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('模式資料 HTTP '+response.status);
+   const payload=await response.json();return Array.isArray(payload)?payload:[payload];
+  }));
+  for(let batchIndex=0;batchIndex<batches.length;batchIndex++){
+   const batch=batches[batchIndex],rows=responses[batchIndex];
+   batch.forEach((point,index)=>{
+    const hourly=rows[index]?.hourly||{},timeIndex=atmosphereNearestHour(hourly);
+    if(timeIndex<0)return;
+    const cape=Number(hourly.cape?.[timeIndex]),freezing=Number(hourly.freezing_level_height?.[timeIndex]);
+    const validCape=Number.isFinite(cape)&&cape>=0&&cape<=10000?cape:null;
+    const validFreezing=Number.isFinite(freezing)&&freezing>=0&&freezing<=20000?freezing:null;
+    if(validCape===null&&validFreezing===null)return;
+    values.set(point.key,{cape:validCape,freezingLevel:validFreezing,time:hourly.time?.[timeIndex]||''});
+   });
+  }
+  if(token!==atmosphereAnalysisRenderToken)return null;
+ }
+ return {values,pointCount:points.length};
+}
+async function refreshAtmosphereAnalysisLayer(force=false){
+ if(!map||!['cape','freezing-level'].includes(mapMetric))return false;
+ if(atmosphereAnalysisLoading)return atmosphereAnalysisLoading;
+ const metric=mapMetric,token=++atmosphereAnalysisRenderToken;
+ atmosphereAnalysisLoading=(async()=>{
+  const status=document.getElementById('map-status'),dataTime=document.getElementById('map-data-time');
+  if(status)status.textContent='正在載入全台大氣模式格點資料…';
+  try{
+   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
+   const geo=await townshipGeoJsonPromise;
+   if(!force&&atmosphereAnalysisData&&Date.now()-atmosphereAnalysisFetchedAt<30*60*1000){
+    // 使用最近 30 分鐘內成功取得的模式格點快取。
+   }else{
+    const result=await fetchAtmosphereModelValues(geo.features||[],token);
+    if(!result||token!==atmosphereAnalysisRenderToken)return false;
+    atmosphereAnalysisData=result;atmosphereAnalysisFetchedAt=Date.now();
+   }
+   if(token!==atmosphereAnalysisRenderToken||mapMetric!==metric)return false;
+   const values=atmosphereAnalysisData.values;
+   if(!values?.size)throw Error('目前沒有可用的大氣模式格點資料');
+   if(!map.getPane('atmosphereAnalysisPane')){map.createPane('atmosphereAnalysisPane');map.getPane('atmosphereAnalysisPane').style.zIndex='372';map.getPane('atmosphereAnalysisPane').style.pointerEvents='auto'}
+   if(atmosphereAnalysisLayer&&map.hasLayer(atmosphereAnalysisLayer))map.removeLayer(atmosphereAnalysisLayer);
+   const isCape=metric==='cape',field=isCape?'cape':'freezingLevel',label=isCape?'CAPE':'零度層高度';
+   atmosphereAnalysisLayer=L.geoJSON(geo,{
+    pane:'atmosphereAnalysisPane',
+    filter:feature=>selectedArea?.type!=='city'||atmosphereFeatureKey(feature).startsWith(normalizeAdminJoinName(selectedArea.name)+'|'),
+    style:feature=>{
+     const record=values.get(atmosphereFeatureKey(feature)),value=record?.[field];
+     return {fillColor:Number.isFinite(value)?atmosphereColor(value,metric):'#e8edf2',fillOpacity:Number.isFinite(value)?.72:.16,color:'#ffffff',opacity:.88,weight:.65};
+    },
+    onEachFeature:(feature,layer)=>{
+     const record=values.get(atmosphereFeatureKey(feature)),value=record?.[field],town=townshipFeatureName(feature),county=atmosphereFeatureKey(feature).split('|')[0];
+     const valueText=Number.isFinite(value)?(isCape?Math.round(value).toLocaleString('en-US')+' J/kg':Math.round(value).toLocaleString('en-US')+' m'):'尚無模式資料';
+     const timeText=record?.time?formatCwaMapTime(record.time):'時間未提供';
+     layer.bindPopup('<div style="min-width:175px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml(county+'・'+town)+'</b><div style="font-size:19px;font-weight:800;margin:6px 0;color:'+atmosphereColor(value,metric)+'">'+escapeMapHtml(valueText)+'</div><small>有效時間：'+escapeMapHtml(timeText)+'</small><br><small>資料來源：Open-Meteo 數值模式（best_match）</small><br><small>鄉鎮代表格點取樣，非地面測站實測</small></div>',{maxWidth:260,closeButton:true});
+    }
+   }).addTo(map);
+   if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();
+   const validCount=[...values.values()].filter(row=>Number.isFinite(row[field])).length;
+   if(status)status.textContent=(selectedArea?.type==='city'?selectedArea.name:'全台')+'｜'+label+'模式分佈｜'+validCount+' 個鄉鎮代表格點';
+   const latest=[...values.values()].map(row=>row.time).filter(Boolean).sort().slice(-1)[0];
+   if(dataTime)dataTime.textContent='資料來源：Open-Meteo best_match 數值模式｜有效時間 '+(latest?formatCwaMapTime(latest):'未提供')+'｜非地面測站實測';
+   return true;
+  }catch(error){
+   console.warn('[Xuan Weather] 大氣模式分佈載入失敗',error);
+   if(status)status.textContent='大氣模式資料暫時無法取得：'+(error?.message||'未知錯誤');
+   if(dataTime)dataTime.textContent='資料來源：Open-Meteo 數值模式｜目前沒有可用資料，未以測站或鄰近值補填';
+   return false;
+  }
+ })().finally(()=>{atmosphereAnalysisLoading=null});
+ return atmosphereAnalysisLoading;
 }
 function townshipLabelPosition(feature,bounds,name){
  const props=feature?.properties||{},keys=Object.keys(props),countyKey=keys.find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i.test(k));
@@ -5053,6 +5166,7 @@ const metricCategories=[
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風'],['wind-direction','🧭 風向']]},
  {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
+ {id:'atmosphere',label:'🌩️ 大氣分析',items:[['cape','🌩️ 大氣對流能量 CAPE'],['freezing-level','❄️ 零度層高度'],['radar-echo-top','⛈️ 雷達回波頂高度（資料源待串接）']]},
  {id:'forecast',label:'🌡️ 氣溫預報',items:[]}
 ];
 const metricCategoryFor=key=>metricCategories.find(group=>group.items.some(item=>item[0]===key));
@@ -5067,6 +5181,7 @@ metricCategories.forEach(group=>{
   const b=L.DomUtil.create('button','metric-option',options);
   b.type='button';b.dataset.metric=key;
   b.innerHTML='<span class="metric-option-label">'+label+'</span><span class="metric-current">目前</span>';
+  if(key==='radar-echo-top'){b.disabled=true;b.title='中央氣象署公開 3D 雷達分層格點資料介接完成後開放';b.setAttribute('aria-disabled','true')}
   L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);if(key==='rain'){if(mapMetric!=='rain'){rainAccumulationMode='now';selectMapMetric('rain')}const rainPeriods=options.querySelector('.rain-period-options');if(rainPeriods)rainPeriods.classList.toggle('expanded');root.classList.add('metric-open');metricTrigger.setAttribute('aria-expanded','true');return}await selectMapMetric(key);if(key==='temperature')showTemperatureOverviewIntro();root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')});
   if(key==='rain'){
    const periods=L.DomUtil.create('div','rain-period-options',options);
@@ -5672,6 +5787,8 @@ const mapMetricConfig={
  feels:{label:'體感溫度（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaFeelsTemperature(w),format:v=>v.toFixed(1)+'°C'},
  humidity:{label:'相對濕度（%）',icon:'💧',unit:'%',min:0,max:100,ticks:[100,90,80,70,60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
  pressure:{label:'測站氣壓（hPa）',icon:'🧭',unit:'hPa',min:850,max:1050,ticks:[1050,1030,1010,990,970,950,930,910,890,870,850],value:w=>cwaMapNumber(w.AirPressure,800,1100),format:v=>v.toFixed(1)+' hPa'},
+ cape:{label:'大氣對流能量 CAPE（J/kg）',icon:'🌩️',unit:'J/kg',min:0,max:4000,ticks:[4000,3000,2500,2000,1500,1000,500,0],value:()=>NaN,format:v=>Math.round(v)+' J/kg'},
+ 'freezing-level':{label:'零度層高度（m）',icon:'❄️',unit:'m',min:0,max:6000,ticks:[6000,5000,4000,3000,2000,1000,0],value:()=>NaN,format:v=>Math.round(v)+' m'},
  wind:{label:'風速',icon:'💨',unit:'m/s',min:0,max:61.3,ticks:[60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.WindSpeed,0,100),format:v=>v.toFixed(1)+' m/s'},
  gust:{label:'陣風',icon:'🌬️',unit:'m/s',min:0,max:61.3,ticks:[60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,0,120),format:v=>v.toFixed(1)+' m/s'},
  'wind-direction':{label:'風向',icon:'🧭',unit:'',min:0,max:360,ticks:[],value:w=>cwaMapNumber(w.WindDirection,0,360),format:v=>cwaWindDirection(v)},
@@ -5732,6 +5849,16 @@ function updateMapMetricLegend(){
   labels.classList.remove('rain-legend-labels');
   const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>')}else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}
   labels.innerHTML=parts.join('');
+  return;
+ }
+ if(mapMetric==='cape'||mapMetric==='freezing-level'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','wind-direction-legend');
+  const cfg=mapMetricConfig[mapMetric],labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
+  temperatureLegendRoot.setAttribute('aria-label',cfg.label+'模式分佈圖例，單位 '+cfg.unit);
+  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=mapMetric==='cape'?'🌩️ 大氣對流能量 CAPE（J/kg）':'❄️ 零度層高度（m）';
+  gradient.innerHTML='';gradient.style.background=atmosphereGradient(mapMetric);
+  labels.classList.remove('rain-legend-labels');
+  labels.innerHTML=cfg.ticks.map(value=>{const top=((cfg.max-value)/(cfg.max-cfg.min))*100,pos='top:'+top.toFixed(3)+'%';return '<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>'}).join('');
   return;
  }
  if(mapMetric==='lightning'){
@@ -6711,7 +6838,7 @@ async function renderWeatherAlerts(){
    :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
-function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+function renderCwaStations(stations){if(!map)return;if(mapMetric==='cape'||mapMetric==='freezing-level'){refreshAtmosphereAnalysisLayer();return;}if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
@@ -6821,6 +6948,7 @@ async function selectMapMetric(metric){
   weatherAlertLayer=null;
   if(map)map.closePopup();
  }
+ if(!['cape','freezing-level'].includes(metric)&&atmosphereAnalysisLayer&&map?.hasLayer(atmosphereAnalysisLayer)){map.removeLayer(atmosphereAnalysisLayer);atmosphereAnalysisLayer=null;atmosphereAnalysisRenderToken++;}
  if(metric!=='radar'){if(radarEchoLayer&&map&&map.hasLayer(radarEchoLayer))map.removeLayer(radarEchoLayer);if(radarEchoPendingLayer&&map&&map.hasLayer(radarEchoPendingLayer))map.removeLayer(radarEchoPendingLayer);radarEchoPendingLayer=null;radarEchoPendingTime=null;if(metric!=='lightning')clearLightningOverlay();}
  if(metric!=='radar'&&radarTimelineControl)radarTimelineControl.classList.remove('is-visible');
  // 切換至風速／陣風時，預設恢復各自的測站圓點；使用者仍可在設定中手動關閉。
@@ -6868,6 +6996,9 @@ async function selectMapMetric(metric){
  if(metric==='rain'&&continuousRainEnabled)refreshContinuousRainLayer();
  if(metric==='temperature-forecast'){
   await refreshTownshipForecastLayer(true);return;
+ }
+ if(metric==='cape'||metric==='freezing-level'){
+  await refreshAtmosphereAnalysisLayer(true);return;
  }
  if(metric==='aqi'){
   const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';
