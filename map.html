@@ -1354,6 +1354,12 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 body.light-mode .xuan-township-forecast-sheet__panel{background:#fff;color:#183044}
 @media(min-width:700px){.xuan-township-forecast-sheet{align-items:center;padding:20px}.xuan-township-forecast-sheet__panel{border-radius:20px;max-height:84dvh}}
 
+
+/* 修正 iOS Safari：鄉鎮預測數字標籤必須位於可點擊最上層 */
+.leaflet-townshipForecastNumbersPane-pane{z-index:700!important;pointer-events:auto!important}
+.leaflet-townshipForecastNumbersPane-pane .leaflet-marker-icon,
+.leaflet-townshipForecastNumbersPane-pane .township-forecast-number-icon{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;-webkit-tap-highlight-color:rgba(30,145,170,.22)}
+.township-forecast-number-icon{display:flex!important;align-items:center;justify-content:center;background:transparent!important;border:0!important;pointer-events:auto!important;touch-action:manipulation!important}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -5319,7 +5325,7 @@ function updateTownshipForecastNumberLabels(){
  const zoom=map.getZoom(),bounds=map.getBounds(),size=map.getSize(),candidates=[],occupied=[];
  if(!map.getPane('townshipForecastNumbersPane'))map.createPane('townshipForecastNumbersPane');
  const pane=map.getPane('townshipForecastNumbersPane');
- pane.style.zIndex='646';pane.style.pointerEvents='auto';
+ pane.style.zIndex='700';pane.style.pointerEvents='auto';
  townshipForecastLayer.eachLayer(layer=>{
   const b=layer.getBounds?.();
   if(!b||!bounds.intersects(b))return;
@@ -5349,7 +5355,7 @@ function updateTownshipForecastNumberLabels(){
   const text=Math.round(item.value)+'°';
   const background=townshipForecastMode==='high'?'rgba(174,77,39,.94)':'rgba(24,105,139,.94)';
   const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:20px;padding:0 4px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+background+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 11px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap">'+text+'</span>';
-  const marker=L.marker(map.containerPointToLatLng(item.center),{pane:'townshipForecastNumbersPane',interactive:true,keyboard:true,title:'點擊查看鄉鎮氣溫預報',icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[34,20],iconAnchor:[17,10]})}).addTo(townshipForecastNumberLayer);marker.on('click',()=>openTownshipForecastSheet(item.county,item.town,item.value));
+  const marker=L.marker(map.containerPointToLatLng(item.center),{pane:'townshipForecastNumbersPane',interactive:true,keyboard:true,riseOnHover:true,title:'點擊查看鄉鎮氣溫預報',icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[40,28],iconAnchor:[20,14]})}).addTo(townshipForecastNumberLayer);marker.on('add',()=>{const el=marker.getElement();if(!el||el.dataset.forecastTapBound==='1')return;el.dataset.forecastTapBound='1';el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',(item.county||'')+(item.town||'')+'氣溫預報 '+Math.round(item.value)+'度');el.style.pointerEvents='auto';el.style.touchAction='manipulation';const open=e=>{e.preventDefault();e.stopPropagation();openTownshipForecastSheet(item.county,item.town,item.value)};el.addEventListener('click',open,true);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){open(e)}},true)});
  });
  if(townshipForecastNumberLayer.getLayers().length)townshipForecastNumberLayer.addTo(map);
 }
