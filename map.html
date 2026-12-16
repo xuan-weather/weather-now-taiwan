@@ -5630,7 +5630,7 @@ function cwaPopup(station){
  const infoHTML=[['測站編號',id],['行政區',county+town||'--'],['海拔高度',elevation===undefined?'--':cwaText(elevation,' m')],['經緯度',coords?coords[0].toFixed(4)+'°, '+coords[1].toFixed(4)+'°':'--']].map(([label,value])=>'<div class="cwa-popup-info-row"><span>'+label+'</span><strong>'+escapeMapHtml(String(value))+'</strong></div>').join('');
  const heroValue=metric.value?metric.value(w,station):NaN;
  const heroText=rainPopup?(Number.isFinite(cwaRainfallPeriodValue(station))?cwaRainfallPeriodValue(station).toFixed(1):'--'):Number.isFinite(heroValue)?metric.format(heroValue):'--';
- const heroUnit=rainPopup?'mm':(temperatureGroup?'':metric.unit||'');
+ const heroUnit=rainPopup?'mm':((temperatureGroup||humidityGroup)?'':metric.unit||'');
  const heroTitle=rainPopup?rainAccumulationModeLabel():metricLabel;
  const tabTitle=rainPopup?'雨量觀測':metricLabel+'觀測';
  const timeLabel=rainPopup?'各雨量區間採用氣象署測站實際觀測資料':'觀測時間依氣象署各站發布';
