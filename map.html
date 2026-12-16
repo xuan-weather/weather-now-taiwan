@@ -268,6 +268,24 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.forecast-legend .temperature-legend-scale{width:max-content;justify-content:flex-start;gap:8px}
 .temperature-legend-control.forecast-legend .temperature-legend-labels{flex:0 0 32px;min-width:32px}
 .temperature-legend-title{font-size:11px;font-weight:700;letter-spacing:0;line-height:1.4;margin-bottom:8px;text-align:center;white-space:nowrap}
+/* 濕度與體感溫度：標題完整顯示，圖例卡片依文字寬度自動伸縮 */
+.temperature-legend-control.metric-text-legend{
+ width:max-content!important;min-width:0;max-width:calc(100vw - 28px);
+ padding:10px 12px;
+}
+.temperature-legend-control.metric-text-legend .temperature-legend-title{
+ display:block;width:max-content;max-width:100%;text-align:left;margin:0 0 8px;white-space:nowrap;
+}
+.temperature-legend-control.metric-text-legend .temperature-legend-scale{
+ width:max-content;max-width:100%;justify-content:flex-start;gap:8px;
+}
+.temperature-legend-control.metric-text-legend .temperature-legend-labels{
+ flex:0 0 34px;min-width:34px;
+}
+@media(max-width:700px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){
+ .temperature-legend-control.metric-text-legend{padding:9px 10px}
+ .temperature-legend-control.metric-text-legend .temperature-legend-title{font-size:11px}
+}
 .temperature-legend-scale{display:flex;align-items:stretch;justify-content:center;gap:8px;height:260px}
 .temperature-legend-gradient{width:17px;flex:none;display:block;border:0;border-radius:5px;outline:0;box-shadow:none;overflow:hidden;background:linear-gradient(to top,#1B7A90 0.00%,#3B93A7 5.00%,#5CA9BD 10.00%,#77BFCE 15.00%,#95D4E3 20.00%,#B3E9F7 25.00%,#1D9953 30.00%,#3FA95E 35.00%,#62BA6A 40.00%,#85C976 45.00%,#A7D984 50.00%,#CCE68D 55.00%,#ECEBAF 60.00%,#F5D473 65.00%,#EFB14C 70.00%,#E98C27 75.00%,#F34F45 80.00%,#A90A34 85.00%,#9963B1 90.00%,#6F3389 95.00%,#6F3389 100.00%)}
 .temperature-legend-labels{position:relative;display:block;flex:1;min-width:40px;height:100%;font-size:9px;line-height:1;color:#d6e4ef;font-variant-numeric:tabular-nums;padding:0}.temperature-legend-labels span{position:absolute;left:10px;white-space:nowrap;transform:translateY(-50%)}.temperature-legend-labels span.tick-label{transform:translateY(-50%)}.temperature-legend-labels i.tick-mark{position:absolute;left:-1px;width:6px;height:1px;background:#91a5b3;display:block;transform:translateY(-50%)}.temperature-legend-labels i.tick-mark.major{width:8px;left:-1px;height:1.25px;background:#8295a3}.temperature-legend-labels.rain-legend-labels{display:block;height:100%;min-width:40px}
@@ -5648,8 +5666,8 @@ const mapMetricConfig={
  temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
  'diurnal-range':{label:'日溫差（°C）',icon:'🌡️',unit:'°C',min:0,max:20,ticks:[20,18,16,14,12,10,8,6,4,2,0],value:w=>dailyTemperatureRangeValue(w),format:v=>v.toFixed(1)+'°C'},
  rain:{label:'雨量（mm）',icon:'🌧️',unit:'mm',min:0,max:300,ticks:[300,200,150,130,110,90,70,50,40,30,20,15,10,6,2,1,0],value:(w,station)=>cwaRainfallPeriodValue(station),format:v=>v.toFixed(1)+' mm'},
- feels:{label:'體感溫度',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaFeelsTemperature(w),format:v=>v.toFixed(1)+'°C'},
- humidity:{label:'濕度',icon:'💧',unit:'%',min:0,max:100,ticks:[100,90,80,70,60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
+ feels:{label:'體感溫度（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaFeelsTemperature(w),format:v=>v.toFixed(1)+'°C'},
+ humidity:{label:'相對濕度（%）',icon:'💧',unit:'%',min:0,max:100,ticks:[100,90,80,70,60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.RelativeHumidity,0,100),format:v=>Math.round(v)+'%'},
  wind:{label:'風速',icon:'💨',unit:'m/s',min:0,max:61.3,ticks:[60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.WindSpeed,0,100),format:v=>v.toFixed(1)+' m/s'},
  gust:{label:'陣風',icon:'🌬️',unit:'m/s',min:0,max:61.3,ticks:[60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,0,120),format:v=>v.toFixed(1)+' m/s'},
  'wind-direction':{label:'風向',icon:'🧭',unit:'',min:0,max:360,ticks:[],value:w=>cwaMapNumber(w.WindDirection,0,360),format:v=>cwaWindDirection(v)},
@@ -5731,6 +5749,7 @@ function updateMapMetricLegend(){
   return;
  }
  temperatureLegendRoot.classList.remove('lightning-legend');
+ temperatureLegendRoot.classList.toggle('metric-text-legend',mapMetric==='humidity'||mapMetric==='feels');
  if(mapMetric==='weather-alert'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','天氣警特報圖例');
