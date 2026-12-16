@@ -5358,6 +5358,97 @@ async function setTownshipForecastMode(mode){
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
 }
+
+const townshipForecastHourlySeriesCache=new Map();
+function townshipForecastTimeLabel(stamp){
+ return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(stamp));
+}
+function townshipForecastNearbyRows(feature,county,town){
+ const rows=[],origin=townshipPolygonInteriorPoint(feature)||L.geoJSON(feature).getBounds().getCenter();
+ townshipForecastLayer?.eachLayer(other=>{
+  if(other===null||other.feature===feature)return;
+  const otherFeature=other.feature||{},otherCounty=normalizeAdminJoinName(featurePropertyByPattern(otherFeature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+  const otherTown=normalizeAdminJoinName(townshipFeatureName(otherFeature));
+  const value=townshipForecastValues.get(otherCounty+'|'+otherTown);
+  if(!otherTown||!Number.isFinite(value))return;
+  const point=townshipPolygonInteriorPoint(otherFeature)||other.getBounds?.().getCenter();
+  if(!point)return;
+  const distance=cwaDistanceKm([origin.lat,origin.lng],[point.lat,point.lng]);
+  if(distance>45)return;
+  rows.push({county:otherCounty,town:otherTown,value,distance});
+ });
+ return rows.sort((a,b)=>a.distance-b.distance).slice(0,4);
+}
+async function loadTownshipForecastHourlySeries(county,town,dateKey){
+ const cacheKey=[county,town,dateKey].join('|');
+ const cached=townshipForecastHourlySeriesCache.get(cacheKey);
+ if(cached&&Date.now()-cached.fetchedAt<15*60*1000)return cached.series;
+ const groups=await loadCwaTownshipShortForecastData();
+ const group=groups.find(item=>normalizeAdminJoinName(item?.LocationsName||'')===county);
+ const location=(group?.Location||[]).find(item=>normalizeAdminJoinName(item?.LocationName||'')===town);
+ if(!location)throw Error('找不到該鄉鎮的氣象署逐時預報資料');
+ const element=(location?.WeatherElement||[]).find(item=>normalizeCwaPlace(item?.ElementName||'').includes('溫度'));
+ if(!element)throw Error('氣象署尚未提供該鄉鎮逐時氣溫欄位');
+ const range=taiwanRangeForKey(dateKey);
+ const series=(element.Time||[]).map(slot=>{
+  const stamp=Date.parse(slot?.DataTime||slot?.StartTime||'');
+  const raw=slot?.ElementValue||slot?.elementValue||[];
+  const first=Array.isArray(raw)?raw[0]:(raw||{});
+  const value=Number(first?.Temperature??first?.temperature??first?.value??first?.Value);
+  return {stamp,value};
+ }).filter(item=>Number.isFinite(item.stamp)&&item.stamp>=range.start&&item.stamp<range.end&&Number.isFinite(item.value)&&item.value>=-20&&item.value<=50).sort((a,b)=>a.stamp-b.stamp);
+ if(!series.length)throw Error('該日期沒有可用的逐時氣溫資料');
+ townshipForecastHourlySeriesCache.set(cacheKey,{series,fetchedAt:Date.now()});
+ return series;
+}
+function buildTownshipForecastAnalysisPopup(county,town,value,label,feature){
+ const nearby=townshipForecastNearbyRows(feature,county,town);
+ const metricName=townshipForecastMode==='high'?'預測最高溫':townshipForecastMode==='low'?'預測最低溫':'選取時段氣溫';
+ const mainColor=townshipForecastMode==='high'?'#d98243':'#398fc4';
+ const nearbyHtml=nearby.length?nearby.map(row=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #e9eff3"><span>'+escapeMapHtml(row.town)+'</span><b style="color:#24485c">'+row.value.toFixed(1)+'°C</b><small style="color:#8293a0">'+row.distance.toFixed(1)+' km</small></div>').join(''):'<div style="font-size:11px;color:#8495a3;padding:6px 0">目前附近沒有可比較的鄉鎮資料</div>';
+ return '<div class="township-forecast-analysis" style="width:100%;max-width:320px;color:#20394b;font-family:Noto Sans TC,sans-serif">'+
+  '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px"><div><div style="font-size:16px;font-weight:800">'+escapeMapHtml((county?county+'・':'')+town)+'</div><div style="font-size:10px;color:#8393a0;margin-top:3px">'+escapeMapHtml(townshipForecastDate||townshipForecastSelectedDateKey)+'｜中央氣象署鄉鎮預報</div></div><span style="font-size:9px;color:#168b98;background:#e7f6f5;border-radius:20px;padding:5px 8px;white-space:nowrap">'+escapeMapHtml(townshipForecastMode==='high'?'最高溫預報':townshipForecastMode==='low'?'最低溫預報':'逐時預報')+'</span></div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><div style="background:#f1f6f9;border-radius:12px;padding:11px"><div style="font-size:10px;color:#8293a0">'+metricName+'</div><div style="font-size:25px;font-weight:800;color:'+mainColor+';line-height:1.35">'+(Number.isFinite(value)?value.toFixed(1)+'°C':'--')+'</div><div style="font-size:9px;color:#8293a0">'+escapeMapHtml(label)+'</div></div><div style="background:#f1f6f9;border-radius:12px;padding:11px"><div style="font-size:10px;color:#8293a0">資料日期</div><div style="font-size:15px;font-weight:750;color:#24485c;margin-top:7px">'+escapeMapHtml(townshipForecastDate||townshipForecastSelectedDateKey)+'</div><div style="font-size:9px;color:#8293a0;margin-top:4px">實際提供時次</div></div></div>'+
+  '<div style="font-size:12px;font-weight:800;margin:13px 0 7px">逐時氣溫曲線</div><div data-forecast-analysis style="min-height:70px;font-size:10px;color:#8393a0;padding:8px 0">正在載入氣象署逐時資料…</div>'+
+  '<div style="font-size:12px;font-weight:800;margin:13px 0 6px">鄰近鄉鎮氣溫比較</div><div>'+nearbyHtml+'</div>'+
+  '<div style="font-size:9px;line-height:1.6;color:#93a1ad;margin-top:10px">資料來源：中央氣象署鄉鎮預報。曲線僅呈現官方實際提供時次，不進行插值。</div></div>';
+}
+async function renderTownshipForecastAnalysis(layer,county,town){
+ const popup=layer.getPopup?.(),root=popup?.getElement?.()?.querySelector('.township-forecast-analysis'),target=root?.querySelector('[data-forecast-analysis]');
+ if(!target)return;
+ target.textContent='正在載入氣象署逐時資料…';
+ try{
+  const dateKey=townshipForecastDate||townshipForecastSelectedDateKey||todayTaiwanRange().key;
+  const series=await loadTownshipForecastHourlySeries(county,town,dateKey);
+  const values=series.map(item=>item.value),min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),w=292,h=94,pad=12;
+  const points=series.map((item,index)=>({x:pad+(series.length===1?0:index*(w-pad*2)/(series.length-1)),y:h-pad-(item.value-min)*(h-pad*2)/span,...item}));
+  const polyline=points.map(point=>point.x.toFixed(1)+','+point.y.toFixed(1)).join(' ');
+  const minPoint=series.reduce((a,b)=>b.value<a.value?b:a),maxPoint=series.reduce((a,b)=>b.value>a.value?b:a);
+  const timeButtons=series.filter((item,index)=>index%Math.max(1,Math.ceil(series.length/8))===0||index===series.length-1).map(item=>'<button type="button" data-township-forecast-time="'+item.stamp+'" style="flex:0 0 auto;border:1px solid #d8e6ec;border-radius:7px;background:#f3f8fa;color:#28566d;padding:6px 8px;font:600 10px Noto Sans TC,sans-serif">'+townshipForecastTimeLabel(item.stamp)+'</button>').join('');
+  target.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:10px"><span style="color:#398fc4">最低 '+min.toFixed(1)+'°C · '+townshipForecastTimeLabel(minPoint.stamp)+'</span><span style="color:#d98243">最高 '+max.toFixed(1)+'°C · '+townshipForecastTimeLabel(maxPoint.stamp)+'</span></div>'+
+   '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="逐時氣溫曲線" style="display:block;width:100%;height:auto;overflow:visible"><line x1="'+pad+'" y1="'+(h-pad)+'" x2="'+(w-pad)+'" y2="'+(h-pad)+'" stroke="#dce6ec"/><line x1="'+pad+'" y1="'+(h/2)+'" x2="'+(w-pad)+'" y2="'+(h/2)+'" stroke="#e8eef2" stroke-dasharray="3 4"/><polyline points="'+polyline+'" fill="none" stroke="#3998bf" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+points.map((point,index)=>index%Math.max(1,Math.ceil(points.length/12))===0?'<circle cx="'+point.x+'" cy="'+point.y+'" r="3" fill="#fff" stroke="#3998bf" stroke-width="1.8"/>':'').join('')+'</svg>'+
+   '<div style="display:flex;justify-content:space-between;font-size:9px;color:#8a9aa6;margin:2px 0 8px"><span>'+townshipForecastTimeLabel(series[0].stamp)+'</span><span>'+townshipForecastTimeLabel(series[series.length-1].stamp)+'</span></div>'+
+   '<div style="font-size:10px;font-weight:700;color:#536d7e;margin-bottom:5px">選擇時間，地圖同步切換</div><div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:4px">'+timeButtons+'</div>';
+  target.querySelectorAll('[data-township-forecast-time]').forEach(button=>{
+   L.DomEvent.on(button,'click',async event=>{
+    L.DomEvent.stop(event);
+    const stamp=button.dataset.townshipForecastTime;
+    townshipForecastMode='hourly';townshipForecastSelectedDateKey=dateKey;townshipHourlyForecastSelectedTime=stamp;
+    const dateInput=document.querySelector('[data-forecast-date]');if(dateInput)dateInput.value=dateKey;
+    document.querySelectorAll('[data-forecast-temp-mode]').forEach(item=>item.classList.toggle('active',item.dataset.forecastTempMode==='hourly'));
+    townshipForecastValues=await buildTownshipHourlyForecast(stamp,dateKey);
+    if(townshipForecastLayer)townshipForecastLayer.setStyle(townshipForecastStyle);
+    updateTownshipForecastNumberLabels();updateTownshipHourlyForecastControl();updateMapMetricLegend();updateMapMetricControl();
+    const status=document.getElementById('map-status');if(status)status.textContent=dateKey+' 逐時氣溫預報｜'+townshipForecastTimeLabel(Number(stamp))+'｜'+townshipForecastValues.size+' 個鄉鎮有資料';
+    const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：中央氣象署 368 鄉鎮逐時預報｜'+dateKey+' '+townshipForecastTimeLabel(Number(stamp));
+    root.querySelectorAll('[data-township-forecast-time]').forEach(item=>{item.style.background=item===button?'#dff2f5':'#f3f8fa';item.style.borderColor=item===button?'#168b98':'#d8e6ec'});
+   });
+  });
+ }catch(error){
+  target.textContent=error?.message||'目前無法取得逐時氣溫資料';
+ }
+}
+
 async function refreshTownshipForecastLayer(force=false){
  if(!map||mapMetric!=='temperature-forecast')return false;
  townshipForecastSelectedDateKey=townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayTaiwanRange().key);
@@ -5409,8 +5500,9 @@ async function refreshTownshipForecastLayer(force=false){
     const town=normalizeAdminJoinName(townshipFeatureName(feature));
     const value=townshipForecastValues.get(county+'|'+town);
     const label=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
-    const content='<div style="min-width:145px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin-top:5px;color:#2679ad;font-size:18px;font-weight:800">'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</div><small style="color:#708398">'+label+'｜'+townshipForecastDate+'</small></div>';
-    layer.bindPopup(content,{maxWidth:230,closeButton:true});
+    const content=buildTownshipForecastAnalysisPopup(county,town,value,label,feature);
+    layer.bindPopup(content,{maxWidth:350,minWidth:280,closeButton:true,autoClose:false,closeOnClick:false,keepInView:true});
+    layer.on('popupopen',()=>{renderTownshipForecastAnalysis(layer,county,town)});
    }});
    townshipForecastLayer.addTo(map);
    if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();
