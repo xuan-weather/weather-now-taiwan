@@ -5317,7 +5317,7 @@ async function refreshForecastContinuousLayer(){
  if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
  clearTownshipForecastNumberLabels();
  try{
-  if(!townshipGeoJsonPromisetownshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
+  if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
   const geo=await townshipGeoJsonPromise;if(token!==forecastContinuousRenderToken)return false;
   const samples=[];
   (geo.features||[]).forEach(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));const town=normalizeAdminJoinName(townshipFeatureName(feature));const value=townshipForecastValues.get(county+'|'+town);if(Number.isFinite(value)){const sample=forecastFeatureSample(feature,value);if(sample)samples.push(sample)}});
