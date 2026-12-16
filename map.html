@@ -5313,8 +5313,11 @@ async function refreshForecastContinuousLayer(){
   if(forecastContinuousLayer&&map?.hasLayer(forecastContinuousLayer))map.removeLayer(forecastContinuousLayer);return false;
  }
  const status=document.getElementById('map-status');
+ if(status)status.textContent='正在繪製氣溫預報連續分佈圖…';
+ if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
+ clearTownshipForecastNumberLabels();
  try{
-  if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
+  if(!townshipGeoJsonPromisetownshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
   const geo=await townshipGeoJsonPromise;if(token!==forecastContinuousRenderToken)return false;
   const samples=[];
   (geo.features||[]).forEach(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));const town=normalizeAdminJoinName(townshipFeatureName(feature));const value=townshipForecastValues.get(county+'|'+town);if(Number.isFinite(value)){const sample=forecastFeatureSample(feature,value);if(sample)samples.push(sample)}});
@@ -5325,7 +5328,7 @@ async function refreshForecastContinuousLayer(){
   const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);west-=padLon;east+=padLon;south-=padLat;north+=padLat;
   const mercY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/360));
   const invY=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
-  const ySouth=mercY(south),yNorth=mercY(north),spanY=yNorth-ySouth,width=520,height=Math.max(390,Math.min(730,Math.round(width*spanY/((east-west)*Math.PI/180))));
+  const ySouth=mercY(south),yNorth=mercY(north),spanY=yNorth-ySouth,width=320,height=Math.max(240,Math.min(460,Math.round(width*spanY/((east-west)*Math.PI/180))));
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;const mctx=mask.getContext('2d',{willReadFrequently:true});
   const project=c=>[(c[0]-west)/(east-west)*width,(yNorth-mercY(c[1]))/spanY*height];
   const ringFill=ring=>{if(!Array.isArray(ring)||ring.length<4)return;mctx.beginPath();ring.forEach((c,i)=>{const q=project(c);if(i)mctx.lineTo(q[0],q[1]);else mctx.moveTo(q[0],q[1])});mctx.closePath();mctx.fill()};
@@ -5336,7 +5339,7 @@ async function refreshForecastContinuousLayer(){
    if(token!==forecastContinuousRenderToken||!forecastContinuousEnabled||mapMetric!=='temperature-forecast')return false;
    for(let x=0;x<width;x++){const p=(y*width+x)*4;if(maskPixels[p+3]<80)continue;const lat=invY(yNorth-(y+.5)/height*spanY),lon=west+(x+.5)/width*(east-west),cos=Math.cos(lat*Math.PI/180),near=[];
     for(const st of samples){const dx=(lon-st.lon)*111.32*cos,dy=(lat-st.lat)*111.32;near.push({d:Math.hypot(dx,dy),value:st.value})}
-    near.sort((a,b)=>a.d-b.d);const selected=near.slice(0,10);let value;
+    near.sort((a,b)=>a.d-b.d);const selected=near.slice(0,8);let value;
     if(selected[0].d<.08)value=selected[0].value;else{let sum=0,weight=0;selected.forEach(q=>{const w=1/Math.max(.15,q.d)**2;sum+=q.value*w;weight+=w});value=sum/weight}
     if(!Number.isFinite(value))continue;const color=continuousTemperatureRgb(value);pixels[p]=color[0];pixels[p+1]=color[1];pixels[p+2]=color[2];pixels[p+3]=Math.round(238*maskPixels[p+3]/255);
    }
@@ -5347,18 +5350,17 @@ async function refreshForecastContinuousLayer(){
   ctx.putImageData(image,0,0);
   if(!map.getPane('forecastContinuousPane'))map.createPane('forecastContinuousPane');
   map.getPane('forecastContinuousPane').style.zIndex='390';map.getPane('forecastContinuousPane').style.pointerEvents='none';
-  if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
   if(forecastContinuousLayer&&map.hasLayer(forecastContinuousLayer))map.removeLayer(forecastContinuousLayer);
   forecastContinuousLayer=L.imageOverlay(output.toDataURL('image/png'),[[south,west],[north,east]],{opacity:1,interactive:false,pane:'forecastContinuousPane'}).addTo(map);
   if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();
   if(status)status.textContent='氣溫預報連續分佈圖已更新｜'+townshipForecastDate+' '+samples.length+' 個鄉鎮預報值內插';
   return true;
- }catch(error){console.warn('[Xuan Weather] 氣溫預報連續分佈圖失敗',error);if(token===forecastContinuousRenderToken&&status)status.textContent='氣溫預報連續分佈圖無法繪製：'+(error?.message||'資料不足');return false}
+ }catch(error){console.warn('[Xuan Weather] 氣溫預報連續分佈圖失敗',error);if(token===forecastContinuousRenderToken){if(townshipForecastLayer&&!map.hasLayer(townshipForecastLayer))townshipForecastLayer.addTo(map);updateTownshipForecastNumberLabels();if(status)status.textContent='連續分佈圖繪製失敗：'+(error?.message||'資料不足')}return false}
 }
 async function toggleForecastContinuous(){
  forecastContinuousEnabled=!forecastContinuousEnabled;updateForecastContinuousToggle();
  if(forecastContinuousEnabled){if(!townshipForecastValues.size)await refreshTownshipForecastLayer(true);await refreshForecastContinuousLayer()}
- else{clearForecastContinuousLayer();if(townshipForecastLayer&&map&&!map.hasLayer(townshipForecastLayer))townshipForecastLayer.addTo(map);if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();const status=document.getElementById('map-status');if(status)status.textContent='已關閉氣溫預報連續分佈圖'}
+ else{clearForecastContinuousLayer();if(townshipForecastLayer&&map&&!map.hasLayer(townshipForecastLayer))townshipForecastLayer.addTo(map);updateTownshipForecastNumberLabels();if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();const status=document.getElementById('map-status');if(status)status.textContent='已關閉氣溫預報連續分佈圖'}
  showMapToast('氣溫預報連續分佈圖已'+(forecastContinuousEnabled?'開啟':'關閉'));
 }
 function townshipForecastStyle(feature){
