@@ -3896,7 +3896,8 @@ async function fetchAtmosphereModelValues(features,token){
    batch.forEach((point,index)=>{
     const hourly=rows[index]?.hourly||{},timeIndex=atmosphereNearestHour(hourly);
     if(timeIndex<0)return;
-    const cape=Number(hourly.cape?.[timeIndex]),freezing=Number(hourly.freezing_level_height?.[timeIndex]);
+    const capeRaw=hourly.cape?.[timeIndex],freezingRaw=hourly.freezing_level_height?.[timeIndex];
+    const cape=capeRaw===null||capeRaw===undefined?NaN:Number(capeRaw),freezing=freezingRaw===null||freezingRaw===undefined?NaN:Number(freezingRaw);
     const validCape=Number.isFinite(cape)&&cape>=0&&cape<=10000?cape:null;
     const validFreezing=Number.isFinite(freezing)&&freezing>=0&&freezing<=20000?freezing:null;
     if(validCape===null&&validFreezing===null)return;
