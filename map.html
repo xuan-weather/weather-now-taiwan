@@ -2307,6 +2307,16 @@ body:not(.light-mode) .temperature-anomaly-card p{color:#c5d8e6}
 @media(max-width:600px){.temperature-analysis-grid{grid-template-columns:1fr}.temperature-analysis-wide{grid-column:auto}.temperature-region-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
+<style id="xuan-emergency-map-controls-style">
+.xuan-emergency-map-controls{position:relative;z-index:1800;display:grid;gap:6px;margin:10px 10px 0 0;pointer-events:auto}
+.xuan-emergency-map-row{display:flex;gap:5px;justify-content:flex-end}
+.xuan-emergency-map-button{height:38px;padding:0 9px;border:1px solid rgba(66,198,210,.45);border-radius:11px;background:rgba(7,17,29,.95);color:#e8faff;font:700 11px 'Noto Sans TC',sans-serif;box-shadow:0 4px 16px #0006;white-space:nowrap}
+.xuan-emergency-map-panel{display:none;position:absolute;right:0;top:44px;width:176px;max-height:55vh;overflow:auto;padding:8px;border:1px solid rgba(130,190,220,.3);border-radius:12px;background:rgba(7,17,29,.97);box-shadow:0 8px 24px #0008;gap:4px}
+.xuan-emergency-map-heading{padding:5px 7px;color:#9fc5d8;font:700 11px 'Noto Sans TC',sans-serif}
+.xuan-emergency-map-option{padding:8px;border:1px solid rgba(130,190,220,.18);border-radius:8px;background:rgba(255,255,255,.06);color:#e8faff;text-align:left;font:500 11px 'Noto Sans TC',sans-serif}
+body.light-mode .xuan-emergency-map-button,body.light-mode .xuan-emergency-map-panel{background:rgba(255,255,255,.97);color:#18364d;border-color:#c8d9e5}
+body.light-mode .xuan-emergency-map-option{background:#f3f8fb;color:#29465c}
+</style>
 </head>
 <body class="map-only">
 <div class="layout">
@@ -7148,9 +7158,38 @@ const runMapInitStep=(name,fn)=>{
   console.error('[Xuan Weather] 地圖控制項初始化失敗：'+name,controlError);
   const status=document.getElementById('map-status');
   if(status)status.textContent='部分地圖工具載入失敗（'+name+'），其他地圖功能仍可使用。';
+  if(name==='圖層與地圖設定')runMapInitStep('備援地圖控制列',()=>addEmergencyMapControl());
   return null;
  }
 };
+function addEmergencyMapControl(){
+ if(!map||map.getContainer().querySelector('.xuan-emergency-map-controls'))return;
+ const control=L.control({position:'topright'});
+ control.onAdd=function(){
+  const root=L.DomUtil.create('div','xuan-emergency-map-controls');
+  const row=L.DomUtil.create('div','xuan-emergency-map-row',root);
+  const county=L.DomUtil.create('button','xuan-emergency-map-button',row);county.type='button';county.textContent='縣市';
+  const metric=L.DomUtil.create('button','xuan-emergency-map-button',row);metric.type='button';metric.textContent='觀測項目';
+  const settings=L.DomUtil.create('button','xuan-emergency-map-button',row);settings.type='button';settings.textContent='地圖設定';
+  const panel=L.DomUtil.create('div','xuan-emergency-map-panel',root);
+  const closePanel=()=>{panel.style.display='none';panel.innerHTML=''};
+  const openPanel=(title,items,onPick)=>{
+   panel.innerHTML='';
+   const heading=L.DomUtil.create('div','xuan-emergency-map-heading',panel);heading.textContent=title;
+   items.forEach(([label,value])=>{
+    const b=L.DomUtil.create('button','xuan-emergency-map-option',panel);b.type='button';b.textContent=label;
+    L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);try{await onPick(value)}catch(err){console.error('[Xuan Weather] 備援地圖控制操作失敗',err)}closePanel()});
+   });
+   panel.style.display='grid';
+  };
+  L.DomEvent.on(county,'click',e=>{L.DomEvent.stop(e);openPanel('選擇縣市',[['全台灣',''],...cities.map(c=>[c[0],c[0]])],selectMapCounty)});
+  const metrics=[['雷達回波','radar'],['氣溫','temperature'],['近時變溫分佈圖','temperature-change'],['日溫差','diurnal-range'],['雨量','rain'],['風速','wind'],['陣風','gust'],['風向','wind-direction'],['濕度','humidity'],['體感溫度','feels'],['空氣 AQI','aqi'],['天氣警特報','weather-alert'],['即時閃電監測','lightning']];
+  L.DomEvent.on(metric,'click',e=>{L.DomEvent.stop(e);openPanel('選擇觀測項目',metrics,value=>selectMapMetric(value))});
+  L.DomEvent.on(settings,'click',e=>{L.DomEvent.stop(e);openPanel('地圖設定',[['衛星影像','衛星影像'],['標準地圖','標準地圖'],['行政區界線','行政區界線']],value=>setBasemap(value))});
+  L.DomEvent.disableClickPropagation(root);return root;
+ };
+ control.addTo(map);
+}
 runMapInitStep('雷達點選資訊',()=>enableRadarClickInfo());
 runMapInitStep('圖層與地圖設定',()=>addBasemapControl());
 runMapInitStep('觀測圖例',()=>addTemperatureLegendControl());
