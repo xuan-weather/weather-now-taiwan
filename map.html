@@ -1331,7 +1331,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 /* Wind-flow arrow: filled notched arrowhead matching the user's reference image. */
 .wind-flow-arrow{display:block;width:12px;height:14px;background:linear-gradient(135deg,#f8ffff 0%,#c9fbff 38%,#82edf6 72%,#42d7e6 100%);clip-path:polygon(0 0,50% 27%,100% 0,50% 100%);filter:drop-shadow(-1.4px 1.4px 1px rgba(0,0,0,.88)) drop-shadow(.7px .7px .7px rgba(0,0,0,.65));transform-origin:50% 50%;will-change:transform;}
 .temperature-change-controls{display:none;gap:5px;align-items:center;flex-wrap:wrap;padding:7px 8px;margin:5px 4px 8px;border:1px solid rgba(130,190,220,.22);border-radius:9px;background:rgba(120,160,180,.07)}
-.metric-category[data-category="weather"].expanded .temperature-change-controls{display:flex}
+.metric-category[data-category="weather"].expanded .metric-option[data-metric="temperature-change"].active + .temperature-change-controls{display:flex}
 .temperature-change-controls>span{width:100%;font-size:9px;color:var(--muted,#a8bbcb)}
 .temperature-change-period{flex:1;min-width:0;padding:6px 5px;border:1px solid rgba(130,190,220,.3);border-radius:7px;background:rgba(120,160,180,.12);color:inherit;font:600 9px 'Noto Sans TC',sans-serif}
 .temperature-change-period[aria-pressed="true"]{background:#168b98;border-color:#168b98;color:#fff}
@@ -5088,7 +5088,7 @@ const metricTitleHint=L.DomUtil.create('span','metric-menu-title-hint-pill',metr
 metricTitleHint.innerHTML='<span aria-hidden="true">ⓘ</span> 點擊分類展開';
 const metricCategories=[
  {id:'alerts',label:'⚠️ 天氣警特報',items:[['weather-alert','天氣警特報']]},
- {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['temperature-change','🌡️ 近時變溫分佈圖'],['diurnal-range','🌡️ 日溫差'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
+ {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['temperature-change','📉 近時變溫分佈圖'],['diurnal-range','📈 日溫差'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風'],['wind-direction','🧭 風向']]},
  {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
@@ -5117,10 +5117,6 @@ metricCategories.forEach(group=>{
   }
  });
 
- if(group.id==='weather'){
-  const changeBox=L.DomUtil.create('div','temperature-change-controls',options);changeBox.innerHTML='<span>比較時段</span>';
-  [['1','近 1 小時'],['3','近 3 小時'],['6','近 6 小時']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-change-period',changeBox);button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureChangeHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);temperatureChangeHours=Number(hours);changeBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(mapMetric==='temperature-change'){temperatureChangeValues.clear();await loadTemperatureHistory(true);renderCwaStations(cwaStations)}})});
- }
  if(group.id==='forecast'){
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
   const dateLabel=L.DomUtil.create('label','forecast-date-label',modeBox);dateLabel.textContent='選擇預報日期';
@@ -5134,6 +5130,10 @@ metricCategories.forEach(group=>{
   [['high','最高溫'],['low','最低溫'],['hourly','逐時／逐3小時氣溫']].forEach(([mode,label])=>{
    const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
    L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);if(mode==='hourly'){townshipForecastSelectedDateKey=dateInput.value||todayTaiwanRange().key;dateInput.value=townshipForecastSelectedDateKey;townshipHourlyForecastSelectedTime=''}await setTownshipForecastMode(mode)});
+  if(key==='temperature-change'){
+   const changeBox=L.DomUtil.create('div','temperature-change-controls',options);changeBox.innerHTML='<span>比較時段</span>';
+   [['1','近 1 小時'],['3','近 3 小時'],['6','近 6 小時']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-change-period',changeBox);button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureChangeHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);temperatureChangeHours=Number(hours);changeBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(mapMetric==='temperature-change'){temperatureChangeValues.clear();await loadTemperatureHistory(true);renderCwaStations(cwaStations)}})});
+  }
   });
  }
  L.DomEvent.on(heading,'click',e=>{
