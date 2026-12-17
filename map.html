@@ -359,7 +359,7 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.temperature-change-legend .temperature-legend-scale{
  display:grid!important;
  grid-template-columns:14px 34px max-content!important;
- column-gap:5px!important;
+ column-gap:2px!important;
  width:max-content!important;min-width:0!important;max-width:100%!important;
  justify-content:start!important;height:220px!important;
 }
@@ -372,8 +372,8 @@ body.map-mode .mobile-nav{z-index:900}
 }
 .temperature-legend-control.temperature-change-legend .temperature-change-direction-legend{
  grid-column:3!important;
- flex:none!important;width:max-content!important;min-width:0!important;
- max-width:80px!important;height:220px!important;
+ flex:0 0 auto!important;width:max-content!important;min-width:0!important;
+ max-width:none!important;height:220px!important;
  display:flex!important;flex-direction:column!important;gap:0!important;
  margin-left:0!important;color:#24384b!important;
 }
@@ -397,8 +397,8 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-change-direction-legend .direction-copy small{font-size:8px;white-space:nowrap;color:#68798a}
 .temperature-change-direction-legend .direction-zone.steady .direction-arrow{font-size:17px;color:#8993a3}
 @media(max-width:700px){
- .temperature-legend-control.temperature-change-legend .temperature-change-direction-legend{flex-basis:82px!important;width:82px!important}
- .temperature-change-direction-legend .direction-zone{gap:3px;padding-left:6px}
+ .temperature-legend-control.temperature-change-legend .temperature-change-direction-legend{flex:0 0 auto!important;width:max-content!important;max-width:none!important}
+ .temperature-change-direction-legend .direction-zone{gap:3px;padding-left:4px}
  .temperature-change-direction-legend .direction-arrow{font-size:19px}
  .temperature-change-direction-legend .direction-copy strong{font-size:9px}
  .temperature-change-direction-legend .direction-copy small{font-size:7px}
@@ -6123,10 +6123,10 @@ function fitTemperatureChangeLegend(){
  title.style.setProperty('text-align','left','important');
  scale.style.setProperty('width','max-content','important');
  scale.style.setProperty('max-width','none','important');
- const direction=scale.querySelector('.temperature-change-direction-legend');
- const titleWidth=Math.ceil(title.getBoundingClientRect().width||title.scrollWidth||0);
- const directionWidth=direction?Math.ceil(direction.scrollWidth||direction.offsetWidth||0):0;
- const scaleWidth=Math.ceil(gradient.offsetWidth+labels.offsetWidth+(direction?directionWidth+9:8));
+ const titleWidth=Math.ceil(title.scrollWidth||title.getBoundingClientRect().width||0);
+ // Measure the rendered grid itself so the card follows the real text column,
+ // not a forced mobile flex-basis or a stale child width.
+ const scaleWidth=Math.ceil(scale.scrollWidth||scale.getBoundingClientRect().width||0);
  const padding=24;
  const desired=Math.max(titleWidth,scaleWidth)+padding;
  const viewport=Math.max(120,(window.innerWidth||320)-28);
