@@ -1330,6 +1330,11 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 /* Wind direction marker: Unicode U+27A4 Black Rightwards Arrow */
 /* Wind-flow arrow: filled notched arrowhead matching the user's reference image. */
 .wind-flow-arrow{display:block;width:12px;height:14px;background:linear-gradient(135deg,#f8ffff 0%,#c9fbff 38%,#82edf6 72%,#42d7e6 100%);clip-path:polygon(0 0,50% 27%,100% 0,50% 100%);filter:drop-shadow(-1.4px 1.4px 1px rgba(0,0,0,.88)) drop-shadow(.7px .7px .7px rgba(0,0,0,.65));transform-origin:50% 50%;will-change:transform;}
+.temperature-change-controls,.temperature-uncertainty-controls{display:none;gap:5px;align-items:center;flex-wrap:wrap;padding:7px 8px;margin:5px 4px 8px;border:1px solid rgba(130,190,220,.22);border-radius:9px;background:rgba(120,160,180,.07)}
+.metric-category[data-category="weather"].expanded .temperature-change-controls,.metric-category[data-category="forecast"].expanded .temperature-uncertainty-controls{display:flex}
+.temperature-change-controls>span,.temperature-uncertainty-controls>span{width:100%;font-size:9px;color:var(--muted,#a8bbcb)}
+.temperature-change-period,.temperature-uncertainty-period{flex:1;min-width:0;padding:6px 5px;border:1px solid rgba(130,190,220,.3);border-radius:7px;background:rgba(120,160,180,.12);color:inherit;font:600 9px 'Noto Sans TC',sans-serif}
+.temperature-change-period[aria-pressed="true"],.temperature-uncertainty-period[aria-pressed="true"]{background:#168b98;border-color:#168b98;color:#fff}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -2507,7 +2512,7 @@ window.addEventListener('message', event => {
  try { localStorage.setItem('xuan-weather-theme', event.data.mode); } catch(error) {}
 });
 const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新北市',25.0169,121.4628],['桃園市',24.9937,121.301],['新竹市',24.8138,120.9675],['新竹縣',24.8387,121.0177],['苗栗縣',24.5602,120.8214],['臺中市',24.1477,120.6736],['彰化縣',24.0518,120.5161],['南投縣',23.9609,120.9719],['雲林縣',23.7092,120.4313],['嘉義市',23.4801,120.4491],['嘉義縣',23.4589,120.2919],['臺南市',22.9999,120.2269],['高雄市',22.6273,120.3014],['屏東縣',22.5519,120.5487],['宜蘭縣',24.7021,121.7378],['花蓮縣',23.9911,121.6112],['臺東縣',22.7972,121.0714],['澎湖縣',23.5711,119.5793],['金門縣',24.4493,118.3767],['連江縣',26.1605,119.9517]];
-const $=id=>document.getElementById(id);let current={name:'全台灣',lat:23.7,lon:120.9},weatherData=null,airData=null,map=null,mapMarkers=[],stationLabelLayer=null,userLocationLayer=null,cwaStations=[],cwaLastUpdated=null,cwaStationsSyncedAt=null,cwaStationsOfficialObservationAt=null,mapMetric='temperature',stationAqiValues=new Map(),stationAqiRecords=[],stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
+const $=id=>document.getElementById(id);let current={name:'全台灣',lat:23.7,lon:120.9},weatherData=null,airData=null,map=null,mapMarkers=[],stationLabelLayer=null,userLocationLayer=null,cwaStations=[],cwaLastUpdated=null,cwaStationsSyncedAt=null,cwaStationsOfficialObservationAt=null,mapMetric='temperature',temperatureChangeHours=3,temperatureChangeValues=new Map(),temperatureUncertaintyLeadHours=24,temperatureUncertaintyLayer=null,temperatureUncertaintyFetchedAt=0,temperatureUncertaintyLoading=null,temperatureUncertaintyRecords=[],stationAqiValues=new Map(),stationAqiRecords=[],stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
 const codes={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],56:['凍毛毛雨','🌧️'],57:['凍毛毛雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],66:['凍雨','🌧️'],67:['凍雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],77:['雪粒','🌨️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],85:['陣雪','🌨️'],86:['強陣雪','🌨️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
 const wx=c=>codes[c]||['天氣資訊','🌡️'],v=(x,s='--')=>x===null||x===undefined||!Number.isFinite(Number(x))?s:x,clock=t=>t?String(t).slice(11,16):'--:--',dir=d=>['北','東北','東','東南','南','西南','西','西北'][Math.round((d%360)/45)%8]+'風',uvLabel=n=>n<3?'低':n<6?'中等':n<8?'高':n<11?'非常高':'極端',aqLabel=n=>n<=20?'良好':n<=40?'普通':n<=60?'中度污染':n<=80?'較差':n<=100?'很差':'嚴重';
 function buildCities(){
@@ -5083,11 +5088,11 @@ const metricTitleHint=L.DomUtil.create('span','metric-menu-title-hint-pill',metr
 metricTitleHint.innerHTML='<span aria-hidden="true">ⓘ</span> 點擊分類展開';
 const metricCategories=[
  {id:'alerts',label:'⚠️ 天氣警特報',items:[['weather-alert','天氣警特報']]},
- {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['diurnal-range','🌡️ 日溫差'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
+ {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['temperature-change','🌡️ 近時變溫分佈圖'],['diurnal-range','🌡️ 日溫差'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風'],['wind-direction','🧭 風向']]},
  {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
- {id:'forecast',label:'🌡️ 氣溫預報',items:[]}
+ {id:'forecast',label:'🌡️ 氣溫預報',items:[['temperature-uncertainty','📊 氣溫預報不確定性']]}
 ];
 const metricCategoryFor=key=>metricCategories.find(group=>group.items.some(item=>item[0]===key));
 metricCategories.forEach(group=>{
@@ -5112,7 +5117,13 @@ metricCategories.forEach(group=>{
   }
  });
 
+ if(group.id==='weather'){
+  const changeBox=L.DomUtil.create('div','temperature-change-controls',options);changeBox.innerHTML='<span>比較時段</span>';
+  [['1','近 1 小時'],['3','近 3 小時'],['6','近 6 小時']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-change-period',changeBox);button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureChangeHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);temperatureChangeHours=Number(hours);changeBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(mapMetric==='temperature-change'){temperatureChangeValues.clear();await loadTemperatureHistory(true);renderCwaStations(cwaStations)}})});
+ }
  if(group.id==='forecast'){
+  const uncertaintyBox=L.DomUtil.create('div','temperature-uncertainty-controls',options);uncertaintyBox.innerHTML='<span>預報時間</span>';
+  [['24','24 小時後'],['48','48 小時後'],['72','72 小時後']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-uncertainty-period',uncertaintyBox);button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureUncertaintyLeadHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);temperatureUncertaintyLeadHours=Number(hours);uncertaintyBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(mapMetric==='temperature-uncertainty')await refreshTemperatureUncertaintyLayer(true)})});
   const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls',options);
   const dateLabel=L.DomUtil.create('label','forecast-date-label',modeBox);dateLabel.textContent='選擇預報日期';
   const dateInput=L.DomUtil.create('input','forecast-date-input',modeBox);dateInput.type='date';dateInput.dataset.forecastDate='true';
@@ -5729,6 +5740,8 @@ function windDistributionGradient(){
 function temperatureDistributionGradient(){return 'linear-gradient(to top,'+CWA_TEMP_COLOR_STOPS.map(([v,c])=>c+' '+(v/40*100).toFixed(2)+'%').join(',')+')'}
 const mapMetricConfig={
  temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
+ 'temperature-change':{label:'近時變溫（°C）',icon:'🌡️',unit:'°C',min:-6,max:6,ticks:[6,4,2,0,-2,-4,-6],value:()=>NaN,format:v=>(v>0?'+':'')+v.toFixed(1)+'°C'},
+ 'temperature-uncertainty':{label:'氣溫預報不確定性（°C）',icon:'📊',unit:'°C',min:0,max:8,ticks:[8,6,4,2,0],value:()=>NaN,format:v=>v.toFixed(1)+'°C'},
  'diurnal-range':{label:'日溫差（°C）',icon:'🌡️',unit:'°C',min:0,max:20,ticks:[20,18,16,14,12,10,8,6,4,2,0],value:w=>dailyTemperatureRangeValue(w),format:v=>v.toFixed(1)+'°C'},
  rain:{label:'雨量（mm）',icon:'🌧️',unit:'mm',min:0,max:300,ticks:[300,200,150,130,110,90,70,50,40,30,20,15,10,6,2,1,0],value:(w,station)=>cwaRainfallPeriodValue(station),format:v=>v.toFixed(1)+' mm'},
  feels:{label:'體感溫度（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaFeelsTemperature(w),format:v=>v.toFixed(1)+'°C'},
@@ -5795,6 +5808,8 @@ function updateMapMetricLegend(){
   labels.innerHTML=parts.join('');
   return;
  }
+ if(mapMetric==='temperature-change'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.setAttribute('aria-label','近時變溫圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='近 '+temperatureChangeHours+' 小時變溫（°C）';const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2457c5 0%,#83c9f2 30%,#d7e0e8 50%,#ffd166 65%,#f28b35 82%,#d94841 100%)';labels.classList.remove('rain-legend-labels');labels.innerHTML='<i class="tick-mark major" style="top:0%"></i><span class="tick-label" style="top:0%">+6</span><i class="tick-mark major" style="top:25%"></i><span class="tick-label" style="top:25%">+3</span><i class="tick-mark major" style="top:50%"></i><span class="tick-label" style="top:50%">0</span><i class="tick-mark major" style="top:75%"></i><span class="tick-label" style="top:75%">−3</span><i class="tick-mark major" style="top:100%"></i><span class="tick-label" style="top:100%">−6</span>';return;}
+ if(mapMetric==='temperature-uncertainty'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.setAttribute('aria-label','氣溫預報不確定性圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='預報不確定性（P10–P90 °C）';const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2EAD83 0%,#D7C64A 35%,#F08B36 68%,#D94B55 100%)';labels.classList.remove('rain-legend-labels');labels.innerHTML='<i class="tick-mark major" style="top:0%"></i><span class="tick-label" style="top:0%">8</span><i class="tick-mark major" style="top:25%"></i><span class="tick-label" style="top:25%">6</span><i class="tick-mark major" style="top:50%"></i><span class="tick-label" style="top:50%">4</span><i class="tick-mark major" style="top:75%"></i><span class="tick-label" style="top:75%">2</span><i class="tick-mark major" style="top:100%"></i><span class="tick-label" style="top:100%">0</span>';return;}
  if(mapMetric==='lightning'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','即時閃電監測圖例');
@@ -5913,7 +5928,14 @@ function addContinuousAqiLegendControl(){
  control.addTo(map);
 }
 function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title"></div><div class="rain-legend-scale-toggle" hidden><button type="button" data-rain-scale="large" aria-pressed="true">大間距</button><button type="button" data-rain-scale="small" aria-pressed="false">小間距</button></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;const scaleToggle=root.querySelector('.rain-legend-scale-toggle');L.DomEvent.on(scaleToggle,'click',e=>{const button=e.target.closest('button[data-rain-scale]');if(!button)return;L.DomEvent.stop(e);const mode=button.dataset.rainScale;if(!['large','small'].includes(mode)||mode===rainLegendIntervalMode)return;rainLegendIntervalMode=mode;updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer()});updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
-function mapMetricColor(value,metric){const cfg=mapMetricConfig[metric];if(!Number.isFinite(value)||!cfg)return null;if(metric==='aqi')return cwaAqiColor(value);if(metric==='temperature')return temperatureDistributionColor(value);if(metric==='diurnal-range')return dailyTemperatureRangeColor(value);if(metric==='feels')return feelsTemperatureColor(value);if(metric==='humidity')return humidityDistributionColor(value);if(metric==='rain')return rainDistributionColor(value);if(metric==='wind'||metric==='gust')return windDistributionColor(value);const ratio=Math.max(0,Math.min(.9999,(value-cfg.min)/(cfg.max-cfg.min)));return genericMapMetricColors[Math.floor(ratio*genericMapMetricColors.length)]}
+function temperatureHistoryValueNear(station,targetTime,maxOffset=25*60*1000){const id=String(station?.StationId||station?.StationID||'');if(!id||!Number.isFinite(targetTime))return NaN;let best=null,bestDiff=Infinity;for(const frame of temperatureHistoryFrames){const stamp=Date.parse(frame.time),diff=Math.abs(stamp-targetTime);if(!Number.isFinite(stamp)||diff>maxOffset||diff>=bestDiff)continue;const row=(frame.stations||[]).find(x=>String(x.id||'')===id),value=Number(row?.temperature);if(Number.isFinite(value)&&value>=-20&&value<=50){best={value};bestDiff=diff}}return best?best.value:NaN}
+function buildTemperatureChangeValues(){const target=Date.now()-temperatureChangeHours*3600000,next=new Map();cwaStations.forEach(station=>{const now=cwaTemperatureValue(station?.WeatherElement?.AirTemperature),past=temperatureHistoryValueNear(station,target);if(Number.isFinite(now)&&Number.isFinite(past))next.set(String(station.StationId||station.StationID||''),Number((now-past).toFixed(1)))});temperatureChangeValues=next;return next}
+function temperatureChangeColor(v){if(!Number.isFinite(v))return null;if(v<=-4)return '#2457C5';if(v<=-2)return '#398BEA';if(v<=-.5)return '#83C9F2';if(v<.5)return '#D7E0E8';if(v<2)return '#FFD166';if(v<4)return '#F28B35';return '#D94841'}
+function temperatureUncertaintyColor(v){if(v<1.5)return '#2EAD83';if(v<3)return '#D7C64A';if(v<5)return '#F08B36';return '#D94B55'}
+function temperatureCountyCenters(){const grouped=new Map();cwaStations.forEach(station=>{const county=normalizeAdminJoinName(station?.GeoInfo?.CountyName||''),p=cwaCoordinate(station);if(!county||!p)return;if(!grouped.has(county))grouped.set(county,{lat:0,lon:0,count:0});const x=grouped.get(county);x.lat+=p.lat;x.lon+=p.lng;x.count++});return [...grouped.entries()].filter(([,v])=>v.count).map(([county,v])=>({county,lat:v.lat/v.count,lon:v.lon/v.count}))}
+async function loadTemperatureUncertainty(force=false){if(!force&&temperatureUncertaintyRecords.length&&Date.now()-temperatureUncertaintyFetchedAt<2700000)return temperatureUncertaintyRecords;if(temperatureUncertaintyLoading)return temperatureUncertaintyLoading;temperatureUncertaintyLoading=(async()=>{const centers=temperatureCountyCenters();if(!centers.length)throw Error('尚無可用測站座標');const lat=centers.map(x=>x.lat.toFixed(4)).join(','),lon=centers.map(x=>x.lon.toFixed(4)).join(','),url='https://ensemble-api.open-meteo.com/v1/ensemble?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&models=ecmwf_ifs025_ensemble&hourly=temperature_2m&forecast_days=7&timezone=Asia%2FTaipei&temperature_unit=celsius';const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('ECMWF IFS Ensemble HTTP '+response.status);const payload=await response.json(),locations=Array.isArray(payload)?payload:[payload],rows=[];locations.forEach((loc,i)=>{const hourly=loc?.hourly||{},times=hourly.time||[],members=Object.entries(hourly).filter(([k,v])=>/^temperature_2m_member/i.test(k)&&Array.isArray(v)).map(([,v])=>v);if(!centers[i]||!times.length||members.length<10)return;const target=Date.now()+temperatureUncertaintyLeadHours*3600000;let ti=0,best=Infinity;times.forEach((t,j)=>{const d=Math.abs(Date.parse(t)-target);if(Number.isFinite(d)&&d<best){best=d;ti=j}});const values=members.map(v=>Number(v[ti])).filter(v=>Number.isFinite(v)&&v>=-30&&v<=55).sort((a,b)=>a-b);if(values.length<10)return;const q=p=>values[Math.round((values.length-1)*p)],p10=q(.1),p50=q(.5),p90=q(.9);rows.push({...centers[i],time:times[ti],p10,p50,p90,spread:Number((p90-p10).toFixed(1)),members:values.length})});if(!rows.length)throw Error('沒有足夠有效集合成員');temperatureUncertaintyRecords=rows;temperatureUncertaintyFetchedAt=Date.now();return rows})().finally(()=>temperatureUncertaintyLoading=null);return temperatureUncertaintyLoading}
+async function refreshTemperatureUncertaintyLayer(force=false){if(!map||mapMetric!=='temperature-uncertainty')return false;const status=document.getElementById('map-status'),dataTime=document.getElementById('map-data-time');if(status)status.textContent='正在載入 ECMWF IFS 集合預報…';try{const rows=await loadTemperatureUncertainty(force);if(mapMetric!=='temperature-uncertainty')return false;if(temperatureUncertaintyLayer&&map.hasLayer(temperatureUncertaintyLayer))map.removeLayer(temperatureUncertaintyLayer);temperatureUncertaintyLayer=L.layerGroup().addTo(map);rows.filter(r=>selectedArea.type!=='city'||r.county===normalizeAdminJoinName(selectedArea.name)).forEach(r=>{const marker=L.circleMarker([r.lat,r.lon],{radius:Math.max(9,Math.min(23,8+r.spread*2)),color:'#fff',weight:2,fillColor:temperatureUncertaintyColor(r.spread),fillOpacity:.9});marker.bindTooltip(r.county+'｜P10–P90 '+r.spread.toFixed(1)+'°C',{direction:'top',sticky:true});marker.bindPopup('<b>'+r.county+' 氣溫預報不確定性</b><div>預報時次：'+r.time+'</div><div>中位數：'+r.p50.toFixed(1)+'°C</div><div>P10：'+r.p10.toFixed(1)+'°C</div><div>P90：'+r.p90.toFixed(1)+'°C</div><div>P10–P90 範圍：'+r.spread.toFixed(1)+'°C</div><small>ECMWF IFS 0.25° 集合預報｜'+r.members+' 個有效成員</small>');temperatureUncertaintyLayer.addLayer(marker)});if(status)status.textContent='ECMWF IFS 集合預報｜縣市尺度 P10–P90 不確定性';if(dataTime)dataTime.textContent='Open-Meteo ECMWF IFS Ensemble｜預報 '+temperatureUncertaintyLeadHours+' 小時後｜'+new Date(temperatureUncertaintyFetchedAt).toLocaleString('zh-TW',{hour12:false});return true}catch(e){console.warn('[Xuan Weather] 集合預報載入失敗',e);if(status)status.textContent='集合預報暫時無法取得';if(dataTime)dataTime.textContent='缺少集合成員時不會以單一預報值代替';return false}}
+function mapMetricColor(value,metric){const cfg=mapMetricConfig[metric];if(!Number.isFinite(value)||!cfg)return null;if(metric==='temperature-change')return temperatureChangeColor(value);if(metric==='aqi')return cwaAqiColor(value);if(metric==='temperature')return temperatureDistributionColor(value);if(metric==='diurnal-range')return dailyTemperatureRangeColor(value);if(metric==='feels')return feelsTemperatureColor(value);if(metric==='humidity')return humidityDistributionColor(value);if(metric==='rain')return rainDistributionColor(value);if(metric==='wind'||metric==='gust')return windDistributionColor(value);const ratio=Math.max(0,Math.min(.9999,(value-cfg.min)/(cfg.max-cfg.min)));return genericMapMetricColors[Math.floor(ratio*genericMapMetricColors.length)]}
 let recentGustHistory=null,recentGustHistoryFetchedAt=0,recentGustHistoryLoading=null,recentGustStationValues=new Map(),recentGustStationTimes=new Map(),recentWindStationValues=new Map(),recentWindStationTimes=new Map(),recentWindStationCounts=new Map(),recentGustStationCounts=new Map();
 const RECENT_GUST_HISTORY_URL='./data/cwa-wind-10min-gust-history.json';
 async function loadRecentGustHistory(force=false){
@@ -5984,6 +6006,7 @@ function isRecentWindStation(station,kind,now=Date.now()){
 }
 function mapMetricValue(station){
  const weather=station.WeatherElement||{},cfg=mapMetricConfig[mapMetric];
+ if(mapMetric==='temperature-change')return temperatureChangeValues.get(String(station.StationId||station.StationID||''))??NaN;
  // 最近一小時模式只顯示真正累積的歷史統計；沒有有效歷史值時回傳 NaN，
  // 讓測站圓點不顯示、鄉鎮維持白色，絕不以即時觀測值代替。
  if(mapMetric==='wind'&&recentTownWindEnabled)return windStationReading(station,'wind','recent').value;
@@ -6772,7 +6795,7 @@ async function renderWeatherAlerts(){
    :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
-function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature-uncertainty'){mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];refreshTemperatureUncertaintyLayer();return;}if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
@@ -6855,6 +6878,8 @@ async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  if(metric==='weather-alert'&&mapMetric!=='weather-alert')cwaAlertIntroPending=true;
  mapMetric=metric;
+ if(metric!=='temperature-uncertainty'&&temperatureUncertaintyLayer&&map?.hasLayer(temperatureUncertaintyLayer)){map.removeLayer(temperatureUncertaintyLayer);temperatureUncertaintyLayer=null;}
+ if(metric==='temperature-change'||metric==='temperature-uncertainty'){townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;if(townshipTemperatureLayer&&map?.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);if(continuousTemperatureLayer&&map?.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);updateTownshipTemperatureToggle();updateContinuousTemperatureToggle();}
  updateTownshipHourlyForecastControl();
  if(metric!=='temperature-forecast'){
   clearTownshipForecastNumberLabels();
@@ -6862,7 +6887,7 @@ async function selectMapMetric(metric){
  }
  syncMapBottomPanels();
  updateTemperatureTimelineControl();
- if(metric==='temperature')loadTemperatureHistory(true);else stopTemperaturePlayback();
+ if(metric==='temperature-change'){await loadTemperatureHistory(true);buildTemperatureChangeValues();}else if(metric==='temperature')loadTemperatureHistory(true);else stopTemperaturePlayback();
  if(map){
   const mapContainer=map.getContainer();
   mapContainer.classList.toggle('weather-alert-mode',metric==='weather-alert');
@@ -6930,6 +6955,7 @@ async function selectMapMetric(metric){
  if(metric==='temperature-forecast'){
   await refreshTownshipForecastLayer(true);return;
  }
+ if(metric==='temperature-uncertainty'){await refreshTemperatureUncertaintyLayer(true);return;}
  if(metric==='aqi'){
   const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';
   const ok=await loadStationAqi();if(!ok){stationAqiRecords=[];renderCwaStations([]);return}
@@ -6937,6 +6963,7 @@ async function selectMapMetric(metric){
  }
  // 若測站資料尚未完成載入，切換項目時主動補載，避免地圖只有底圖與行政區界線。
  if(cwaStations.length)renderCwaStations(cwaStations);else await loadCwaStations();
+ if(metric==='temperature-change'){const status=document.getElementById('map-status');if(status)status.textContent='近 '+temperatureChangeHours+' 小時實際測站氣溫變化｜僅顯示具備有效歷史資料的測站';}
 }
 function updateMapMarkers(){mapMarkers.forEach(m=>{if(m&&typeof m.setOpacity==='function')m.setOpacity(.95)})}
 let mainMapUserLocationMarker=null;
