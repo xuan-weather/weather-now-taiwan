@@ -289,6 +289,34 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.temperature-observation-legend .temperature-legend-labels{
  flex:0 0 34px!important;width:34px!important;min-width:34px!important;
 }
+/* 修正一般觀測圖例：刻度欄不可 flex:1 撐滿卡片，改用固定內容欄寬 */
+.temperature-legend-control.temperature-observation-legend{
+ display:inline-block!important;
+ width:fit-content!important;
+ min-width:0!important;
+ max-width:calc(100vw - 28px)!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-scale{
+ display:grid!important;
+ grid-template-columns:17px 34px!important;
+ column-gap:8px!important;
+ width:max-content!important;
+ min-width:0!important;
+ max-width:100%!important;
+ justify-content:start!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-gradient{
+ grid-column:1!important;
+ width:17px!important;
+ flex:none!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-labels{
+ grid-column:2!important;
+ width:34px!important;
+ min-width:34px!important;
+ max-width:34px!important;
+ flex:none!important;
+}
 /* 氣溫圖例 A 款：標題列收合；不套用近時變溫圖例 */
 .temperature-legend-control.temperature-legend-collapsible{position:relative}
 .temperature-legend-control.temperature-legend-collapsible .temperature-legend-title{padding-right:0;box-sizing:border-box;cursor:pointer;user-select:none}
