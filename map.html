@@ -297,6 +297,13 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.temperature-legend-collapsed .temperature-legend-title{width:max-content!important;max-width:100%!important;margin:0!important;padding:0!important;text-align:left!important}
 .temperature-legend-control.temperature-legend-collapsed .temperature-legend-scale,
 .temperature-legend-control.temperature-legend-collapsed .rain-legend-scale-toggle{display:none!important}
+/* 體感溫度與濕度圖例：標題和色階分開排版，避免頂端刻度貼住標題 */
+.temperature-legend-control.humidity-feels-legend{display:block!important;width:max-content!important;min-width:0!important;max-width:calc(100vw - 28px)!important;padding:12px 12px 10px!important;box-sizing:border-box!important}
+.temperature-legend-control.humidity-feels-legend .temperature-legend-title{display:block!important;width:max-content!important;max-width:100%!important;margin:0 0 16px!important;padding:0!important;line-height:1.5!important;text-align:left!important;white-space:nowrap!important}
+.temperature-legend-control.humidity-feels-legend .temperature-legend-scale{display:flex!important;width:max-content!important;max-width:100%!important;margin-top:0!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important}
+.temperature-legend-control.humidity-feels-legend .temperature-legend-labels{flex:0 0 40px!important;min-width:40px!important}
+.temperature-legend-control.humidity-feels-legend.temperature-legend-collapsed{padding:8px 10px!important}
+.temperature-legend-control.humidity-feels-legend.temperature-legend-collapsed .temperature-legend-title{margin:0!important}
 .temperature-legend-control.metric-text-legend{
  width:max-content!important;min-width:0;max-width:calc(100vw - 28px);
  padding:10px 12px;
@@ -5965,6 +5972,7 @@ function updateMapMetricLegend(){
  }
  temperatureLegendRoot.classList.remove('lightning-legend');
  temperatureLegendRoot.classList.toggle('metric-text-legend',mapMetric==='humidity'||mapMetric==='feels');
+ temperatureLegendRoot.classList.toggle('humidity-feels-legend',mapMetric==='humidity'||mapMetric==='feels');
  if(mapMetric==='weather-alert'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','天氣警特報圖例');
