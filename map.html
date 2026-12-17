@@ -7141,7 +7141,7 @@ baseLayers['衛星影像'].on('tileerror',()=>{
 });
 baseLayers['衛星影像'].addTo(map);
 map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','670','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';showTownshipBoundaries('satellite').then(()=>updateBasemapMenu()).catch(error=>console.warn('[Xuan Weather] 預設衛星影像行政區界線載入失敗',error));stationLabelLayer=L.layerGroup().addTo(map);
-enableRadarClickInfo();
+/* radar click-info initialization is isolated below */
 // 每個地圖控制項獨立初始化：單一新功能出錯時，不得中斷其他控制項與測站載入。
 const runMapInitStep=(name,fn)=>{
  try{return fn()}catch(controlError){
@@ -7151,6 +7151,7 @@ const runMapInitStep=(name,fn)=>{
   return null;
  }
 };
+runMapInitStep('雷達點選資訊',()=>enableRadarClickInfo());
 runMapInitStep('圖層與地圖設定',()=>addBasemapControl());
 runMapInitStep('觀測圖例',()=>addTemperatureLegendControl());
 runMapInitStep('雷達時間軸',()=>addRadarTimelineControl());
