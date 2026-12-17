@@ -368,8 +368,24 @@ body.map-mode .mobile-nav{z-index:900}
 /* 風速／陣風圖例沿用氣溫圖例的卡片尺寸、字級與留白 */
 /* AQI 圖例：依環境部六級分類由危害至良好排列，圓點標示，卡片寬度依文字自動伸縮 */
 .temperature-legend-control.aqi-legend{
- width:max-content!important;max-width:calc(100vw - 28px)!important;
+ display:inline-block!important;
+ box-sizing:border-box!important;
+ width:fit-content!important;
+ min-width:max-content!important;
+ max-width:calc(100vw - 28px)!important;
  padding:10px 12px!important;
+ overflow:visible!important;
+}
+.temperature-legend-control.aqi-legend .temperature-legend-scale,
+.temperature-legend-control.aqi-legend .temperature-legend-labels,
+.temperature-legend-control.aqi-legend .aqi-legend-rows{
+ width:max-content!important;
+ min-width:max-content!important;
+ max-width:none!important;
+}
+.temperature-legend-control.aqi-legend .aqi-legend-row{
+ width:max-content!important;
+ max-width:calc(100vw - 52px)!important;
 }
 .temperature-legend-control.aqi-legend .temperature-legend-title{
  text-align:left!important;margin:0 0 8px!important;
