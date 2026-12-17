@@ -6833,6 +6833,7 @@ async function renderWeatherAlerts(){
  }
 }
 
+let temperatureAnalysisHistoryRequested=false;
 function temperatureAnalysisNumber(value){if(value===null||value===undefined)return NaN;const raw=String(value).trim();if(!raw||['X','-99','-98','--','-'].includes(raw.toUpperCase()))return NaN;const n=Number(raw);return Number.isFinite(n)&&n>=-50&&n<=60?n:NaN}
 function temperatureHistoryMatch(stationId,targetTime,maxOffset=25*60*1000){
  let best=null,bestDiff=Infinity;
@@ -6848,6 +6849,7 @@ function temperatureHistoryMatch(stationId,targetTime,maxOffset=25*60*1000){
 function renderTemperatureAnalysis(stations){
  const warming=$('temperature-warming-ranking'),cooling=$('temperature-cooling-ranking'),rates=$('temperature-change-rate-ranking'),regions=$('temperature-regional-average'),timeLabel=$('temperature-analysis-time');
  if(!warming||!cooling||!rates||!regions)return;
+ if(!temperatureHistoryFrames.length&&!temperatureAnalysisHistoryRequested){temperatureAnalysisHistoryRequested=true;loadTemperatureHistory(true).then(()=>{if(cwaStations.length)renderTemperatureAnalysis(cwaStations)}).catch(()=>{temperatureAnalysisHistoryRequested=false})}
  const valid=(stations||[]).map(station=>{
   const id=String(station.StationId||station.StationID||'');
   const weather=station.WeatherElement||{};
