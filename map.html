@@ -8126,4 +8126,24 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
   .temperature-legend-control.metric-text-legend .temperature-legend-title{font-size:11px!important}
 }
 </style>
+
+<style id="xuan-legend-collapse-specificity-fix">
+/* All map legends, including humidity and feels-like temperature, collapse
+   the complete scale when the title is tapped. Keep title itself visible. */
+.temperature-legend-control.temperature-legend-collapsible.temperature-legend-collapsed .temperature-legend-scale,
+.temperature-legend-control.temperature-legend-collapsible.temperature-legend-collapsed .rain-legend-scale-toggle{
+ display:none!important;
+}
+.temperature-legend-control.temperature-legend-collapsible.temperature-legend-collapsed{
+ width:max-content!important;min-width:0!important;max-width:calc(100vw - 28px)!important;
+ padding:8px 10px!important;
+}
+.temperature-legend-control.temperature-legend-collapsible.temperature-legend-collapsed .temperature-legend-title{
+ display:block!important;width:max-content!important;max-width:calc(100vw - 48px)!important;
+ margin:0!important;padding:0!important;text-align:left!important;cursor:pointer!important;
+}
+.temperature-legend-control.temperature-legend-collapsible .temperature-legend-title{
+ cursor:pointer!important;pointer-events:auto!important;
+}
+</style>
 </body></html>
