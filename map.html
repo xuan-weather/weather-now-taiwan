@@ -5015,9 +5015,11 @@ function updateRainfallTop10MapLabels(){
  if(!rainfallTop10LabelsVisible||mapMetric!=='rain')return;
  const rows=getRainfallRankingRows();
  rows.forEach((row,index)=>{
-  const rank=index+1,value=row.value<1?row.value.toFixed(2):row.value.toFixed(1);
-  const html='<span class="xuan-rain-top10-label"><b>'+rank+'</b><strong>'+value+'<small> mm</small></strong></span>';
-  L.marker(row.point,{pane:'rainTop10LabelsPane',interactive:false,keyboard:false,riseOnHover:false,icon:L.divIcon({className:'xuan-rain-top10-label-wrap',html,iconSize:[74,25],iconAnchor:[37,30]})}).addTo(rainfallTop10LabelsLayer);
+  const rank=index+1;
+  // 與氣溫高低溫前十名一致：地圖只顯示圓形排名數字，不重複顯示雨量數值。
+  const name=escapeMapHtml(row.station.StationName||row.station.StationId||'測站');
+  const html='<span class="xuan-temp-rank-badge" title="雨量第'+rank+'名 '+name+'">'+rank+'</span>';
+  L.marker(row.point,{pane:'rainTop10LabelsPane',interactive:false,keyboard:false,riseOnHover:false,icon:L.divIcon({className:'xuan-temp-rank-badge-wrap',html,iconSize:[19,19],iconAnchor:[-7,19]})}).addTo(rainfallTop10LabelsLayer);
  });
 }
 function toggleRainfallTop10Labels(){
@@ -7209,11 +7211,7 @@ body:not(.light-mode) .xuan-temp-rank-tabs button{background:#20394d;border-colo
 body:not(.light-mode) .xuan-temp-rank-tabs button.active{background:#174a59;border-color:#258b9b;color:#9ceaf0}
 @media(max-width:600px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-temperature-ranking-panel{width:min(245px,calc(100vw - 30px));max-height:250px;margin:0 0 8px 7px;padding:8px}.xuan-temp-rank-list{max-height:145px}.xuan-temp-rank-row{padding:5px 2px}}
 .xuan-temp-rank-value.rain{color:#078ba8} body:not(.light-mode) .xuan-temp-rank-value.rain{color:#68cfe3}
-.xuan-rain-top10-label-wrap{background:transparent!important;border:0!important;pointer-events:none!important}
-.xuan-rain-top10-label{display:flex;align-items:center;gap:5px;width:max-content;max-width:110px;padding:4px 7px;border:1.5px solid #fff;border-radius:8px;background:#087f9c;color:#fff;box-shadow:0 2px 7px #102b3c88;font-family:'Noto Sans TC',sans-serif;font-size:10px;line-height:1.2;white-space:nowrap}
-.xuan-rain-top10-label b{display:grid;place-items:center;width:16px;height:16px;flex:none;border-radius:50%;background:#fff;color:#087f9c;font-size:9px}
-.xuan-rain-top10-label strong{font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
-.xuan-rain-top10-label small{font-size:8px;font-weight:600}
+
 /* Radar echo time scrubber */
 .radar-timeline-control{display:none!important;box-sizing:border-box;width:min(520px,calc(100vw - 108px));margin:0 0 12px 10px;padding:9px 11px 8px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:0 3px 14px rgba(29,55,73,.16);color:#29485b;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto}
 .radar-timeline-control.is-visible{display:block!important}
