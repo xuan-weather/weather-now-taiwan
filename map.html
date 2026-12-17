@@ -5736,7 +5736,7 @@ function cwaPopup(station){
  const validRows=rows=>rows.filter(([,value])=>value!==null&&value!==undefined&&!['--','-','X','尚無資料'].includes(String(value).trim())||String(value)==='尚無資料');
  const metricCard=([label,value,kind])=>'<div class="cwa-popup-metric"><span>'+escapeMapHtml(label)+'</span><strong class="'+kind+'">'+escapeMapHtml(String(value))+'</strong></div>';
  const primaryHTML='<div class="cwa-popup-metrics">'+validRows(primaryRows).map(metricCard).join('')+'</div>';
- const extraRainRows=[...rainRows.filter(([label])=>label==='10分鐘雨量'),...tempRows,...windRows,...humidityRows,...pressureRows];
+ const extraRainRows=[...tempRows,...windRows,...humidityRows,...pressureRows];
  const environment=[['能見度',cwaText(w.VisibilityDescription,' km'),'VisibilityDescription'],['日照時數',cwaText(w.SunshineDuration,' 小時'),'SunshineDuration'],['日射量',cwaText(w.SolarRadiation,' MJ/m²'),'SolarRadiation'],['天氣現象',w.Weather||'尚無資料','']];
  const envHTML=environment.map(([label,value,field])=>{
   const source=field?station.EnvironmentSources?.[field]:null;
