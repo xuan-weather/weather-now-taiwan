@@ -4267,7 +4267,7 @@ function typhoonPoints(raw,forecast=false){
  const list=Array.isArray(raw)?raw:[];
  return list.map(item=>{
   const lat=Number(item?.CoordinateLatitude??item?.coordinateLatitude??item?.lat),lon=Number(item?.CoordinateLongitude??item?.coordinateLongitude??item?.lon);
-  return {lat,lon,time:item?.DateTime||item?.dateTime||item?.InitialTime||item?.initialTime||'',hour:Number(item?.ForecastHour??item?.forecastHour??item?.tau),wind:Number(item?.MaxWindSpeed??item?.maxWindSpeed),gust:Number(item?.MaxGustSpeed??item?.maxGustSpeed),pressure:Number(item?.Pressure??item?.pressure),radius:Number(item?.Radius70PercentProbability??item?.radius70PercentProbability)};
+  const hour=Number(item?.ForecastHour??item?.forecastHour??item?.tau),initial=item?.InitialTime||item?.initialTime||'';const rawTime=item?.DateTime||item?.dateTime||'';const validTime=forecast&&initial&&Number.isFinite(hour)?new Date(Date.parse(initial)+hour*3600000).toISOString():rawTime||initial;return {lat,lon,time:validTime,hour,wind:Number(item?.MaxWindSpeed??item?.maxWindSpeed),gust:Number(item?.MaxGustSpeed??item?.maxGustSpeed),pressure:Number(item?.Pressure??item?.pressure),radius:Number(item?.Radius70PercentProbability??item?.radius70PercentProbability)};
  }).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&p.lat>=0&&p.lat<=60&&p.lon>=80&&p.lon<=200);
 }
 async function loadTyphoonForecast(force=false){
@@ -4276,7 +4276,7 @@ async function loadTyphoonForecast(force=false){
  typhoonForecastLoading=(async()=>{
   const response=await fetch(TYPHOON_FORECAST_URL+'?t='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw Error('中央氣象署熱帶氣旋資料快照 HTTP '+response.status);
-  const payload=await response.json(),storms=typhoonListFromPayload(payload),parsed=[];
+  const payload=await response.json(),storms=typhoonListFromPayload(payload),parsed=[],sourceModified=Date.parse(response.headers.get('last-modified')||'');
   storms.forEach(storm=>{
    const analysisRoot=storm?.AnalysisData||storm?.analysisData||storm?.analysis_data||{};
    const forecastRoot=storm?.ForecastData||storm?.forecastData||storm?.forecast_data||{};
@@ -4286,6 +4286,9 @@ async function loadTyphoonForecast(force=false){
    const last=analysis[analysis.length-1]||forecast[0],latest=analysis.map(x=>Date.parse(x.time)).filter(Number.isFinite).sort((a,b)=>b-a)[0];
    parsed.push({name:storm?.CwaTyphoonName||storm?.cwaTyphoonName||storm?.cwa_typhoon_name||storm?.TyphoonName||storm?.typhoonName||'熱帶氣旋',english:storm?.TyphoonName||storm?.typhoonName||'',number:storm?.CwaTyNo||storm?.cwaTyNo||storm?.cwa_ty_no||'',analysis,forecast,last,latest});
   });
+  const newestAnalysis=parsed.map(storm=>storm.latest).filter(Number.isFinite).sort((a,b)=>b-a)[0];
+  if(newestAnalysis&&Date.now()-newestAnalysis>18*60*60*1000)throw Error('上游熱帶氣旋資料超過 18 小時未更新，已停止顯示舊路徑');
+  if(!parsed.length&&Number.isFinite(sourceModified)&&Date.now()-sourceModified>18*60*60*1000)throw Error('上游颱風資料快照超過 18 小時未更新，暫不判定目前是否有活動系統');
   typhoonForecastData=parsed;typhoonForecastFetchedAt=Date.now();return parsed;
  })().finally(()=>{typhoonForecastLoading=null});
  return typhoonForecastLoading;
