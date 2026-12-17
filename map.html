@@ -5018,7 +5018,7 @@ function updateRainfallTop10MapLabels(){
   const rank=index+1;
   // 與氣溫高低溫前十名一致：地圖只顯示圓形排名數字，不重複顯示雨量數值。
   const name=escapeMapHtml(row.station.StationName||row.station.StationId||'測站');
-  const html='<span class="xuan-temp-rank-badge xuan-rain-top10-badge" title="雨量第'+rank+'名 '+name+'">'+rank+'</span>';
+  const html='<span class="xuan-temp-rank-badge xuan-rain-top10-badge xuan-rain-top10-rank-'+rank+'" title="雨量第'+rank+'名 '+name+'">'+rank+'</span>';
   L.marker(row.point,{pane:'rainTop10LabelsPane',interactive:false,keyboard:false,riseOnHover:false,icon:L.divIcon({className:'xuan-temp-rank-badge-wrap',html,iconSize:[19,19],iconAnchor:[-7,19]})}).addTo(rainfallTop10LabelsLayer);
  });
 }
@@ -7206,6 +7206,9 @@ body:not(.light-mode) .continuous-aqi-ticks span{background:rgba(13,29,45,.72)}
 .xuan-temp-rank-empty{padding:14px 4px;text-align:center;color:#8293a0;font-size:10px}
 .xuan-temp-rank-badge-wrap{background:transparent;border:0;pointer-events:none}.xuan-temp-rank-badge{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:19px;height:19px;border:2px solid #fff;border-radius:50%;background:#d94b43;color:#fff;box-shadow:0 1px 5px rgba(20,42,58,.38);font:800 10px 'DM Sans','Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}.xuan-temp-rank-badge.low{background:#247ec5}
 .xuan-temp-rank-badge.xuan-rain-top10-badge{background:#6842A6}
+.xuan-temp-rank-badge.xuan-rain-top10-rank-1{background:#E53935}
+.xuan-temp-rank-badge.xuan-rain-top10-rank-2{background:#FB8C00}
+.xuan-temp-rank-badge.xuan-rain-top10-rank-3{background:#FBC02D;color:#263238;text-shadow:0 1px 0 rgba(255,255,255,.25)}
 body:not(.light-mode) .xuan-temperature-ranking-panel{background:rgba(12,29,45,.96);border-color:rgba(112,166,190,.4);color:#e6f1f7}
 body:not(.light-mode) .xuan-temp-rank-row{color:#e6f1f7;border-color:rgba(180,210,225,.12)}
 body:not(.light-mode) .xuan-temp-rank-tabs button{background:#20394d;border-color:#34556b;color:#d8e8f2}
