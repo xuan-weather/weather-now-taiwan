@@ -5809,6 +5809,37 @@ const CWA_AQI_LEVELS=[
 ];
 function cwaAqiColor(value){const n=Number(value);if(!Number.isFinite(n)||n<0)return null;return (CWA_AQI_LEVELS.find(level=>n<=level.max)||CWA_AQI_LEVELS[5]).color}
 function cwaAqiLevel(value){const n=Number(value);return CWA_AQI_LEVELS.find(level=>n>=level.min&&n<=level.max)?.name||(n>=0?'危害':'資料暫缺')}
+function fitTemperatureChangeLegend(){
+ const root=temperatureLegendRoot;
+ if(!root||mapMetric!=='temperature-change')return;
+ const title=root.querySelector('.temperature-legend-title');
+ const scale=root.querySelector('.temperature-legend-scale');
+ const gradient=root.querySelector('.temperature-legend-gradient');
+ const labels=root.querySelector('.temperature-legend-labels');
+ if(!title||!scale||!gradient||!labels)return;
+ root.classList.add('temperature-change-legend','metric-text-legend');
+ // 解除舊版固定寬度，先讓標題以單行自然排版，再量測真實字寬。
+ root.style.setProperty('width','max-content','important');
+ root.style.setProperty('min-width','0','important');
+ root.style.setProperty('max-width','calc(100vw - 28px)','important');
+ title.style.setProperty('display','block','important');
+ title.style.setProperty('width','max-content','important');
+ title.style.setProperty('max-width','none','important');
+ title.style.setProperty('white-space','nowrap','important');
+ title.style.setProperty('text-align','left','important');
+ scale.style.setProperty('width','max-content','important');
+ scale.style.setProperty('max-width','none','important');
+ const titleWidth=Math.ceil(title.getBoundingClientRect().width||title.scrollWidth||0);
+ const scaleWidth=Math.ceil(Math.max(scale.scrollWidth,gradient.offsetWidth+labels.scrollWidth+8));
+ const padding=24;
+ const desired=Math.max(titleWidth,scaleWidth)+padding;
+ const viewport=Math.max(120,(window.innerWidth||320)-28);
+ const finalWidth=Math.min(desired,viewport);
+ root.style.setProperty('width',finalWidth+'px','important');
+ root.style.setProperty('box-sizing','border-box','important');
+ title.style.setProperty('max-width','100%','important');
+ title.style.setProperty('overflow','visible','important');
+}
 function syncTemperatureChangePeriodUI(hours=temperatureChangeHours){
  const value=[1,3,6].includes(Number(hours))?Number(hours):3;
  temperatureChangeHours=value;
@@ -5820,6 +5851,8 @@ function syncTemperatureChangePeriodUI(hours=temperatureChangeHours){
   temperatureLegendRoot.classList.add('temperature-change-legend','metric-text-legend');
   const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
   if(title)title.textContent='近 '+value+' 小時變溫（°C）';
+  fitTemperatureChangeLegend();
+  requestAnimationFrame(fitTemperatureChangeLegend);
  }
 }
 function updateMapMetricLegend(){
@@ -5842,7 +5875,7 @@ function updateMapMetricLegend(){
   labels.innerHTML=parts.join('');
   return;
  }
- if(mapMetric==='temperature-change'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.classList.add('metric-text-legend','temperature-change-legend');temperatureLegendRoot.setAttribute('aria-label','近時變溫圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='近 '+temperatureChangeHours+' 小時變溫（°C）';const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2457c5 0%,#83c9f2 30%,#d7e0e8 50%,#ffd166 65%,#f28b35 82%,#d94841 100%)';labels.classList.remove('rain-legend-labels');labels.innerHTML='<i class="tick-mark major" style="top:0%"></i><span class="tick-label" style="top:0%">+6</span><i class="tick-mark major" style="top:25%"></i><span class="tick-label" style="top:25%">+3</span><i class="tick-mark major" style="top:50%"></i><span class="tick-label" style="top:50%">0</span><i class="tick-mark major" style="top:75%"></i><span class="tick-label" style="top:75%">−3</span><i class="tick-mark major" style="top:100%"></i><span class="tick-label" style="top:100%">−6</span>';return;}
+ if(mapMetric==='temperature-change'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.classList.add('metric-text-legend','temperature-change-legend');temperatureLegendRoot.setAttribute('aria-label','近時變溫圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='近 '+temperatureChangeHours+' 小時變溫（°C）';fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend);const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2457c5 0%,#83c9f2 30%,#d7e0e8 50%,#ffd166 65%,#f28b35 82%,#d94841 100%)';labels.classList.remove('rain-legend-labels');labels.innerHTML='<i class="tick-mark major" style="top:0%"></i><span class="tick-label" style="top:0%">+6</span><i class="tick-mark major" style="top:25%"></i><span class="tick-label" style="top:25%">+3</span><i class="tick-mark major" style="top:50%"></i><span class="tick-label" style="top:50%">0</span><i class="tick-mark major" style="top:75%"></i><span class="tick-label" style="top:75%">−3</span><i class="tick-mark major" style="top:100%"></i><span class="tick-label" style="top:100%">−6</span>';return;}
  if(mapMetric==='lightning'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','即時閃電監測圖例');
@@ -5960,6 +5993,7 @@ function addContinuousAqiLegendControl(){
  };
  control.addTo(map);
 }
+window.addEventListener('resize',()=>{if(mapMetric==='temperature-change'){fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend)}},{passive:true});
 function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title"></div><div class="rain-legend-scale-toggle" hidden><button type="button" data-rain-scale="large" aria-pressed="true">大間距</button><button type="button" data-rain-scale="small" aria-pressed="false">小間距</button></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;const scaleToggle=root.querySelector('.rain-legend-scale-toggle');L.DomEvent.on(scaleToggle,'click',e=>{const button=e.target.closest('button[data-rain-scale]');if(!button)return;L.DomEvent.stop(e);const mode=button.dataset.rainScale;if(!['large','small'].includes(mode)||mode===rainLegendIntervalMode)return;rainLegendIntervalMode=mode;updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer()});updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
 function temperatureHistoryValueNear(station,targetTime,maxOffset=25*60*1000){const id=String(station?.StationId||station?.StationID||'');if(!id||!Number.isFinite(targetTime))return NaN;let best=null,bestDiff=Infinity;for(const frame of temperatureHistoryFrames){const stamp=Date.parse(frame.time),diff=Math.abs(stamp-targetTime);if(!Number.isFinite(stamp)||diff>maxOffset||diff>=bestDiff)continue;const row=(frame.stations||[]).find(x=>String(x.id||'')===id),value=Number(row?.temperature);if(Number.isFinite(value)&&value>=-20&&value<=50){best={value};bestDiff=diff}}return best?best.value:NaN}
 function buildTemperatureChangeValues(){const target=Date.now()-temperatureChangeHours*3600000,next=new Map();cwaStations.forEach(station=>{const now=cwaTemperatureValue(station?.WeatherElement?.AirTemperature),past=temperatureHistoryValueNear(station,target);if(Number.isFinite(now)&&Number.isFinite(past))next.set(String(station.StationId||station.StationID||''),Number((now-past).toFixed(1)))});temperatureChangeValues=next;return next}
