@@ -269,6 +269,26 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.forecast-legend .temperature-legend-labels{flex:0 0 32px;min-width:32px}
 .temperature-legend-title{font-size:11px;font-weight:700;letter-spacing:0;line-height:1.4;margin-bottom:8px;text-align:center;white-space:nowrap}
 /* 濕度與體感溫度：標題完整顯示，圖例卡片依文字寬度自動伸縮 */
+/* 一般氣溫圖例：卡片依標題與刻度文字自動收窄，不保留彈性空白；近時變溫圖例維持原樣 */
+.temperature-legend-control.temperature-observation-legend{
+ display:block!important;width:max-content!important;min-width:0!important;
+ max-width:calc(100vw - 28px)!important;padding:10px 12px!important;
+ box-sizing:border-box!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-title{
+ display:block!important;width:max-content!important;max-width:100%!important;
+ margin:0 0 8px!important;text-align:left!important;white-space:nowrap!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-scale{
+ display:flex!important;width:max-content!important;max-width:100%!important;
+ justify-content:flex-start!important;gap:8px!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-gradient{
+ flex:0 0 17px!important;width:17px!important;
+}
+.temperature-legend-control.temperature-observation-legend .temperature-legend-labels{
+ flex:0 0 34px!important;width:34px!important;min-width:34px!important;
+}
 .temperature-legend-control.metric-text-legend{
  width:max-content!important;min-width:0;max-width:calc(100vw - 28px);
  padding:10px 12px;
@@ -5895,6 +5915,7 @@ document.addEventListener('click',function(event){
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
  temperatureLegendRoot.classList.toggle('forecast-legend',mapMetric==='temperature-forecast');
+ temperatureLegendRoot.classList.toggle('temperature-observation-legend',mapMetric==='temperature');
  temperatureLegendRoot.classList.toggle('rain-10min-legend',mapMetric==='rain'&&rainAccumulationMode==='10minutes');
  temperatureLegendRoot.classList.toggle('metric-text-legend',mapMetric==='temperature-change'||mapMetric==='humidity'||mapMetric==='feels');
  temperatureLegendRoot.classList.toggle('temperature-change-legend',mapMetric==='temperature-change');
