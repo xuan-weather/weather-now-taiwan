@@ -6346,8 +6346,34 @@ function addContinuousAqiLegendControl(){
 window.addEventListener('resize',()=>{if(mapMetric==='temperature-change'){fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend)}},{passive:true});
 let temperatureLegendCollapsed=false;
 function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title" role="button" tabindex="0" aria-label="收合圖例" aria-expanded="true"></div><div class="rain-legend-scale-toggle" hidden><button type="button" data-rain-scale="large" aria-pressed="true">大間距</button><button type="button" data-rain-scale="small" aria-pressed="false">小間距</button></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;const legendTitle=root.querySelector('.temperature-legend-title');const toggleTemperatureLegend=()=>{temperatureLegendCollapsed=!temperatureLegendCollapsed;root.classList.toggle('temperature-legend-collapsed',temperatureLegendCollapsed);legendTitle.setAttribute('aria-expanded',String(!temperatureLegendCollapsed));legendTitle.setAttribute('aria-label',temperatureLegendCollapsed?'展開圖例':'收合圖例')};L.DomEvent.on(legendTitle,'click',e=>{L.DomEvent.stop(e);toggleTemperatureLegend()});L.DomEvent.on(legendTitle,'keydown',e=>{if(e.key==='Enter'||e.key===' '){L.DomEvent.stop(e);e.preventDefault();toggleTemperatureLegend()}});const scaleToggle=root.querySelector('.rain-legend-scale-toggle');L.DomEvent.on(scaleToggle,'click',e=>{const button=e.target.closest('button[data-rain-scale]');if(!button)return;L.DomEvent.stop(e);const mode=button.dataset.rainScale;if(!['large','small'].includes(mode)||mode===rainLegendIntervalMode)return;rainLegendIntervalMode=mode;updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer()});updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
-function temperatureHistoryValueNear(station,targetTime,maxOffset=25*60*1000){const id=String(station?.StationId||station?.StationID||'');if(!id||!Number.isFinite(targetTime))return NaN;let best=null,bestDiff=Infinity;for(const frame of temperatureHistoryFrames){const stamp=Date.parse(frame.time),diff=Math.abs(stamp-targetTime);if(!Number.isFinite(stamp)||diff>maxOffset||diff>=bestDiff)continue;const row=(frame.stations||[]).find(x=>String(x.id||'')===id),value=Number(row?.temperature);if(Number.isFinite(value)&&value>=-20&&value<=50){best={value};bestDiff=diff}}return best?best.value:NaN}
-function buildTemperatureChangeValues(){const target=Date.now()-temperatureChangeHours*3600000,next=new Map();cwaStations.forEach(station=>{const now=cwaTemperatureValue(station?.WeatherElement?.AirTemperature),past=temperatureHistoryValueNear(station,target);if(Number.isFinite(now)&&Number.isFinite(past))next.set(String(station.StationId||station.StationID||''),Number((now-past).toFixed(1)))});temperatureChangeValues=next;return next}
+function temperatureHistoryValueNear(station,targetTime,maxOffset=25*60*1000){
+ const id=String(station?.StationId||station?.StationID||'');
+ if(!id||!Number.isFinite(targetTime))return NaN;
+ let bestValue=NaN,bestDiff=Infinity;
+ for(const frame of temperatureHistoryFrames){
+  const stamp=Date.parse(frame.time),diff=Math.abs(stamp-targetTime);
+  if(!Number.isFinite(stamp)||stamp>targetTime+maxOffset||diff>maxOffset||diff>=bestDiff)continue;
+  const row=(frame.stations||[]).find(item=>String(item.id||'')===id);
+  const value=Number(row?.temperature);
+  if(Number.isFinite(value)&&value>=-20&&value<=50){bestValue=value;bestDiff=diff}
+ }
+ return bestValue;
+}
+function buildTemperatureChangeValues(){
+ const next=new Map(),hours=Number(temperatureChangeHours)||3;
+ cwaStations.forEach(station=>{
+  const id=String(station?.StationId||station?.StationID||'');
+  const now=cwaTemperatureValue(station?.WeatherElement?.AirTemperature);
+  const observationTime=Date.parse(station?.ObsTime?.DateTime||station?.ObsTime?.Date||'');
+  if(!id||!Number.isFinite(now)||now< -20||now>50||!Number.isFinite(observationTime))return;
+  // 每站以自己的實際觀測時間回推，避免整點站被拿去和全域時鐘的錯誤時刻比較。
+  const target=observationTime-hours*3600000;
+  const past=temperatureHistoryValueNear(station,target);
+  if(Number.isFinite(past))next.set(id,Number((now-past).toFixed(1)));
+ });
+ temperatureChangeValues=next;
+ return next;
+}
 function temperatureChangeColor(v){if(!Number.isFinite(v))return null;if(v<=-8)return '#2457C5';if(v<=-5)return '#398BEA';if(v<=-2)return '#83C9F2';if(v<2)return '#D7E0E8';if(v<5)return '#FFD166';if(v<8)return '#F28B35';return '#D94841'}
 function mapMetricColor(value,metric){const cfg=mapMetricConfig[metric];if(!Number.isFinite(value)||!cfg)return null;if(metric==='temperature-change')return temperatureChangeColor(value);if(metric==='daily-high'||metric==='daily-low')return temperatureDistributionColor(value);if(metric==='aqi')return cwaAqiColor(value);if(metric==='temperature'||metric==='daily-high'||metric==='daily-low')return temperatureDistributionColor(value);if(metric==='diurnal-range')return dailyTemperatureRangeColor(value);if(metric==='feels')return feelsTemperatureColor(value);if(metric==='humidity')return humidityDistributionColor(value);if(metric==='rain')return rainDistributionColor(value);if(metric==='wind'||metric==='gust')return windDistributionColor(value);const ratio=Math.max(0,Math.min(.9999,(value-cfg.min)/(cfg.max-cfg.min)));return genericMapMetricColors[Math.floor(ratio*genericMapMetricColors.length)]}
 let temperatureTrendArrowsEnabled=false,temperatureTrendArrowMarkers=[],regionalTemperatureControl=null,regionalTemperatureRoot=null,regionalTemperatureEnabled=false;
@@ -6449,7 +6475,8 @@ function updateStationNameLabels(){
  const occupied=[];
  const candidates=labelStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>{
-   if(!item.point||!Number.isFinite(item.value)||!bounds.contains(item.point))return false;
+   const missingChange=mapMetric==='temperature-change'&&!Number.isFinite(item.value)&&Number.isFinite(cwaTemperatureValue(item.station?.WeatherElement?.AirTemperature));
+   if(!item.point||(!Number.isFinite(item.value)&&!missingChange)||!bounds.contains(item.point))return false;
    // 陣風箭頭模式：陣風資料缺測時，整個測站標籤不顯示，不留下「-- m/s」。
    if(mapMetric==='wind-direction'&&windDirectionUseGust){
     const weather=item.station.WeatherElement||{};
@@ -6469,9 +6496,11 @@ function updateStationNameLabels(){
  });
  for(const item of candidates){
   const name=String(item.station.StationName||item.station.StationId||'氣象測站');
-  const valueText=mapMetric==='wind-direction'
-   ?(()=>{const weather=item.station.WeatherElement||{};const speed=windDirectionUseGust?cwaMapNumber(weather.GustInfo?.PeakGustSpeed??weather.PeakGustSpeed,0,120):cwaMapNumber(weather.WindSpeed,0,100);return Number.isFinite(speed)?speed.toFixed(1)+' m/s':'-- m/s'})()
-   :cfg.format(item.value);
+  const valueText=mapMetric==='temperature-change'&&!Number.isFinite(item.value)
+   ?'尚無資料'
+   :mapMetric==='wind-direction'
+    ?(()=>{const weather=item.station.WeatherElement||{};const speed=windDirectionUseGust?cwaMapNumber(weather.GustInfo?.PeakGustSpeed??weather.PeakGustSpeed,0,120):cwaMapNumber(weather.WindSpeed,0,100);return Number.isFinite(speed)?speed.toFixed(1)+' m/s':'-- m/s'})()
+    :cfg.format(item.value);
   // 依每個測站實際名稱長度估算標籤寬度，不再所有標籤都用固定大寬度；
   // 讓紅圈中有足夠空間的測站也能顯示，碰撞判斷更貼近實際文字範圍。
   const fontSize=10;
