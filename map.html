@@ -264,6 +264,9 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control{position:fixed;z-index:1000;left:10px;top:10px;transform:none;width:76px;max-width:24vw;padding:9px 8px;box-sizing:border-box;border:1px solid rgba(160,205,225,.4);border-radius:11px;background:rgba(7,17,29,.93);box-shadow:0 5px 20px #0008;backdrop-filter:blur(10px);color:#edf5fc;font-family:'Noto Sans TC',sans-serif}
 .temperature-legend-control.satellite-legend{width:178px;max-width:calc(100vw - 28px);padding:10px 12px}
 .temperature-legend-control.forecast-legend{display:inline-block;width:max-content;min-width:0;max-width:calc(100vw - 28px);padding:9px 10px;box-sizing:border-box}
+ .temperature-legend-control.temperature-change-legend{display:inline-block;width:max-content;min-width:0;max-width:calc(100vw - 28px);padding:9px 10px;box-sizing:border-box}
+ .temperature-legend-control.temperature-change-legend .temperature-legend-title{display:block;width:max-content;max-width:100%;margin:0 0 8px;text-align:left;white-space:nowrap}
+ .temperature-legend-control.temperature-change-legend .temperature-legend-scale{width:max-content;justify-content:flex-start;gap:8px}
 .temperature-legend-control.forecast-legend .temperature-legend-title{display:block;width:max-content;max-width:100%;margin:0 0 8px;text-align:left;white-space:nowrap}
 .temperature-legend-control.forecast-legend .temperature-legend-scale{width:max-content;justify-content:flex-start;gap:8px}
 .temperature-legend-control.forecast-legend .temperature-legend-labels{flex:0 0 32px;min-width:32px}
@@ -5132,7 +5135,7 @@ metricCategories.forEach(group=>{
    L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);if(mode==='hourly'){townshipForecastSelectedDateKey=dateInput.value||todayTaiwanRange().key;dateInput.value=townshipForecastSelectedDateKey;townshipHourlyForecastSelectedTime=''}await setTownshipForecastMode(mode)});
   if(key==='temperature-change'){
    const changeBox=L.DomUtil.create('div','temperature-change-controls',options);changeBox.innerHTML='<span>比較時段</span>';
-   [['1','近 1 小時'],['3','近 3 小時'],['6','近 6 小時']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-change-period',changeBox);button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureChangeHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);temperatureChangeHours=Number(hours);changeBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(mapMetric==='temperature-change'){temperatureChangeValues.clear();await loadTemperatureHistory(true);renderCwaStations(cwaStations)}})});
+   [['1','近 1 小時'],['3','近 3 小時'],['6','近 6 小時']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-change-period',changeBox);button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureChangeHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);temperatureChangeHours=Number(hours);changeBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(mapMetric==='temperature-change'){updateMapMetricLegend();temperatureChangeValues.clear();await loadTemperatureHistory(true);renderCwaStations(cwaStations)}})});
   }
   });
  }
@@ -5790,6 +5793,7 @@ function cwaAqiLevel(value){const n=Number(value);return CWA_AQI_LEVELS.find(lev
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
  temperatureLegendRoot.classList.toggle('forecast-legend',mapMetric==='temperature-forecast');
+  temperatureLegendRoot.classList.toggle('temperature-change-legend',mapMetric==='temperature-change');
  temperatureLegendRoot.classList.toggle('rain-10min-legend',mapMetric==='rain'&&rainAccumulationMode==='10minutes');
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='temperature-forecast'){
