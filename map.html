@@ -6165,6 +6165,28 @@ document.addEventListener('click',function(event){
 },true);
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
+ // 從「近時變溫」切換到其他觀測項目時，清除 fitTemperatureChangeLegend()
+ // 寫入的 inline 固定像素寬度；否則後續圖例會沿用變溫圖例的寬卡片尺寸。
+ if(mapMetric!=='temperature-change'){
+  temperatureLegendRoot.style.removeProperty('width');
+  temperatureLegendRoot.style.removeProperty('min-width');
+  temperatureLegendRoot.style.removeProperty('max-width');
+  temperatureLegendRoot.style.removeProperty('box-sizing');
+  const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
+  const scale=temperatureLegendRoot.querySelector('.temperature-legend-scale');
+  if(title){
+   title.style.removeProperty('width');
+   title.style.removeProperty('max-width');
+   title.style.removeProperty('white-space');
+   title.style.removeProperty('display');
+   title.style.removeProperty('text-align');
+   title.style.removeProperty('overflow');
+  }
+  if(scale){
+   scale.style.removeProperty('width');
+   scale.style.removeProperty('max-width');
+  }
+ }
  temperatureLegendRoot.classList.toggle('forecast-legend',mapMetric==='temperature-forecast');
  temperatureLegendRoot.classList.toggle('temperature-observation-legend',mapMetric==='temperature');
  temperatureLegendRoot.classList.add('temperature-legend-collapsible');
