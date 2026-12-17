@@ -6144,6 +6144,10 @@ function updateMapMetricLegend(){
  temperatureLegendRoot.classList.toggle('rain-10min-legend',mapMetric==='rain'&&rainAccumulationMode==='10minutes');
  temperatureLegendRoot.classList.toggle('metric-text-legend',mapMetric==='temperature-change'||mapMetric==='humidity'||mapMetric==='feels');
  temperatureLegendRoot.classList.toggle('temperature-change-legend',mapMetric==='temperature-change');
+ // B款升溫／持平／下降標示只屬於「近時變溫」圖例；切換其他觀測項目時立即移除，避免殘留。
+ if(mapMetric!=='temperature-change'){
+  temperatureLegendRoot.querySelector('.temperature-change-direction-legend')?.remove();
+ }
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
