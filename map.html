@@ -4456,8 +4456,8 @@ async function drawContinuousRainCanvas(geojson,token){
  if(!Number.isFinite(west)||!Number.isFinite(east)||!Number.isFinite(south)||!Number.isFinite(north)||east<=west||north<=south)throw Error('行政區圖資沒有有效座標');
  const padLon=Math.max(.015,(east-west)*.012),padLat=Math.max(.015,(north-south)*.012);west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
  const mercatorY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/360)),inverseMercatorY=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
- const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY,width=380,height=Math.max(330,Math.min(620,Math.round(380*spanY/((east-west)*Math.PI/180))));
- const maskKey=['township-union-mask-v12-kriging-hd2',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY,width=520,height=Math.max(440,Math.min(850,Math.round(520*spanY/((east-west)*Math.PI/180))));
+ const maskKey=['township-union-mask-v13-rain-hd',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;const ctx=mask.getContext('2d',{willReadFrequently:true});
   const project=coord=>[(coord[0]-west)/(east-west)*width,(northY-mercatorY(coord[1]))/spanY*height];
@@ -4467,13 +4467,13 @@ async function drawContinuousRainCanvas(geojson,token){
  }
  const latest=cwaStations.map(station=>station.ObsTime?.DateTime||'').sort().at(-1)||'',sampleKey=samples.map(item=>[item.lat.toFixed(4),item.lon.toFixed(4),item.value.toFixed(2)].join(',')).join(';'),dataKey=rainAccumulationMode+'|'+rainLegendIntervalMode+'|'+rainDistributionScaleMax()+'|'+latest+'|'+selectedArea.type+'|'+selectedArea.name+'|'+maskKey+'|'+sampleKey;
  if(!continuousRainImageUrl||continuousRainDataKey!==dataKey){
-  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d'),image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width,neighbors=8,power=2,maxDistanceKm=180;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d'),image=ctx.createImageData(width,height),pixels=image.data,lonStep=(east-west)/width,neighbors=6,power=2.6,maxDistanceKm=100;
   for(let y0=0;y0<height;y0+=4){
    if(token!==continuousRainRenderToken||!continuousRainEnabled||mapMetric!=='rain')return;
    for(let y=y0;y<Math.min(height,y0+4);y++){const lat=inverseMercatorY(northY-(y+.5)/height*spanY),cosLat=Math.cos(lat*Math.PI/180);
     for(let x=0;x<width;x++){const pixel=(y*width+x)*4,maskAlpha=continuousTemperatureMaskPixels[pixel+3];if(maskAlpha<80)continue;const lon=west+(x+.5)*lonStep,nearest=[];
      for(const station of samples){const dx=(lon-station.lon)*111.32*cosLat,dy=(lat-station.lat)*111.32,distance=Math.hypot(dx,dy);if(distance>maxDistanceKm)continue;if(nearest.length<neighbors){nearest.push({distance,value:station.value});nearest.sort((a,b)=>a.distance-b.distance)}else if(distance<nearest[nearest.length-1].distance){nearest[nearest.length-1]={distance,value:station.value};nearest.sort((a,b)=>a.distance-b.distance)}}
-     if(!nearest.length)continue;let estimate=0,weightSum=0;if(nearest[0].distance<.08)estimate=nearest[0].value;else{for(const item of nearest){const weight=1/Math.pow(Math.max(.15,item.distance),power);estimate+=item.value*weight;weightSum+=weight}estimate=weightSum?estimate/weightSum:NaN}if(!Number.isFinite(estimate))continue;const rgb=continuousRainRgb(estimate);pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];pixels[pixel+3]=Math.round(232*maskAlpha/255);
+     if(!nearest.length)continue;let estimate=0,weightSum=0;if(nearest[0].distance<.08)estimate=nearest[0].value;else{for(const item of nearest){const weight=1/Math.pow(Math.max(.35,item.distance),power);estimate+=item.value*weight;weightSum+=weight}estimate=weightSum?estimate/weightSum:NaN}if(!Number.isFinite(estimate))continue;const rgb=continuousRainRgb(estimate);pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];pixels[pixel+3]=Math.round(232*maskAlpha/255);
     }
    }await new Promise(resolve=>(window.requestAnimationFrame||((fn)=>setTimeout(fn,0)))(resolve));
   }
@@ -4523,7 +4523,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
  west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
  const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY;
  const width=520,height=Math.max(390,Math.min(730,Math.round(width*spanY/((east-west)*Math.PI/180))));
- const maskKey=['township-union-mask-v12-kriging-hd2',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const maskKey=['township-union-mask-v13-rain-hd',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const ctx=mask.getContext('2d',{willReadFrequently:true});
