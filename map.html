@@ -5686,7 +5686,7 @@ function updateTownshipForecastNumberToggle(){
  const root=document.querySelector('.leaflet-control-basemap');
  const button=root?.querySelector('.xuan-forecast-number-toggle');
  if(!button)return;
- button.hidden=mapMetric!=='temperature-forecast';
+ button.hidden=mapMetric!=='temperature-forecast'||!['high','low','hourly'].includes(townshipForecastMode);
  button.setAttribute('aria-pressed',String(townshipForecastNumberLabelsEnabled));
  button.innerHTML='<span>氣溫預測標籤</span><span class="toggle-track" aria-hidden="true"></span>';
  button.title=townshipForecastNumberLabelsEnabled?'隱藏鄉鎮氣溫預測數字':'顯示鄉鎮氣溫預測數字';
@@ -6245,13 +6245,27 @@ function updateMapMetricLegend(){
  const cfg=mapMetricConfig[mapMetric];
  if(mapMetric==='temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
-  temperatureLegendRoot.setAttribute('aria-label','未來一週鄉鎮氣溫預報色階，單位攝氏度');
   const forecastLegendDate=townshipForecastSelectedDateKey||todayTaiwanRange().key;
+  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
+  gradient.innerHTML='';labels.classList.remove('rain-legend-labels');
+  if(townshipForecastMode==='rain-prob'){
+   temperatureLegendRoot.setAttribute('aria-label','鄉鎮12小時降雨機率預報色階，單位百分比');
+   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=forecastLegendDate.slice(5).replace('-','/')+' 12小時降雨機率（%）';
+   gradient.style.background='linear-gradient(to top,#d9eef4 0%,#9be2e8 20%,#49b8df 40%,#2879d0 60%,#3452b7 80%,#663c9b 100%)';
+   labels.innerHTML=[100,80,60,40,20,0].map(value=>{const top=(100-value)+'%';return '<i class="tick-mark major" style="top:'+top+'"></i><span class="tick-label" style="top:'+top+'">'+value+'</span>'}).join('');
+   return;
+  }
+  if(townshipForecastMode==='thunder'){
+   temperatureLegendRoot.setAttribute('aria-label','雷雨潛勢預報訊號圖例');
+   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=forecastLegendDate.slice(5).replace('-','/')+' 雷雨潛勢（官方訊號）';
+   gradient.style.background='linear-gradient(to top,#dfe5eb 0%,#dfe5eb 49%,#a33bb5 50%,#a33bb5 100%)';
+   labels.innerHTML='<div style="position:absolute;top:8%;left:0;right:0;font-size:10px;color:var(--legend-text,#43576b)">有雷雨訊號</div><div style="position:absolute;bottom:8%;left:0;right:0;font-size:10px;color:var(--legend-text,#43576b)">未見雷雨訊號</div>';
+   return;
+  }
+  temperatureLegendRoot.setAttribute('aria-label','未來一週鄉鎮氣溫預報色階，單位攝氏度');
   const forecastLegendLabel=townshipForecastMode==='hourly'?'逐時氣溫':(townshipForecastMode==='high'?'最高溫':'最低溫');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=forecastLegendDate.slice(5).replace('-','/')+' '+forecastLegendLabel+'（°C）';
-  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
-  gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient();
-  labels.classList.remove('rain-legend-labels');
+  gradient.style.background=temperatureDistributionGradient();
   const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>')}else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}
   labels.innerHTML=parts.join('');
   return;
