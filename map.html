@@ -2277,6 +2277,36 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;border-color:#65b9d2!important}
 </style>
 
+<style id="temperature-analysis-dashboard">
+.temperature-analysis-panel{margin-top:16px}
+.temperature-analysis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.temperature-analysis-card{min-width:0;padding:14px;border:1px solid var(--line,#dce7ee);border-radius:14px;background:var(--card,#fff);box-shadow:0 4px 16px rgba(20,50,70,.05)}
+.temperature-analysis-wide{grid-column:1/-1}
+.temperature-analysis-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.temperature-analysis-card-head b{font-size:13px;color:var(--text,#183044)}
+.temperature-analysis-card-head>span{font-size:10px;color:var(--muted,#71889a);white-space:nowrap}
+.temperature-analysis-list{display:grid;gap:7px}
+.temperature-analysis-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;background:var(--surface,#f3f7fa)}
+.temperature-analysis-row-main{min-width:0}
+.temperature-analysis-row-main b{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text,#183044)}
+.temperature-analysis-row-main small{display:block;margin-top:2px;font-size:9px;color:var(--muted,#71889a)}
+.temperature-analysis-value{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.temperature-analysis-value.up{color:#d66a27}.temperature-analysis-value.down{color:#287fc1}.temperature-analysis-value.neutral{color:#71889a}
+.temperature-analysis-empty{padding:12px 8px;color:var(--muted,#71889a);font-size:11px;text-align:center}
+.temperature-region-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.temperature-region-item{padding:9px 7px;border-radius:9px;background:var(--surface,#f3f7fa);text-align:center;min-width:0}
+.temperature-region-item b{display:block;font-size:10px;color:var(--muted,#71889a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.temperature-region-item strong{display:block;margin-top:4px;font-size:14px;color:var(--text,#183044);font-variant-numeric:tabular-nums}
+.temperature-region-item small{display:block;margin-top:2px;font-size:9px;color:var(--muted,#71889a)}
+.temperature-anomaly-card p{font-size:11px;line-height:1.7;color:var(--text,#38556b);margin:0 0 7px}
+.temperature-anomaly-card>small{font-size:9px;line-height:1.5;color:var(--muted,#71889a)}
+body:not(.light-mode) .temperature-analysis-card{background:rgba(12,29,44,.92);border-color:rgba(125,170,195,.22)}
+body:not(.light-mode) .temperature-analysis-card-head b,body:not(.light-mode) .temperature-analysis-row-main b,body:not(.light-mode) .temperature-region-item strong{color:#e8f4fb}
+body:not(.light-mode) .temperature-analysis-row,body:not(.light-mode) .temperature-region-item{background:rgba(110,150,175,.12)}
+body:not(.light-mode) .temperature-anomaly-card p{color:#c5d8e6}
+@media(max-width:600px){.temperature-analysis-grid{grid-template-columns:1fr}.temperature-analysis-wide{grid-column:auto}.temperature-region-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
@@ -2421,6 +2451,17 @@ body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;bor
 <div class="map-toolbar"><span class="map-layer-label">●　中央氣象署測站</span></div>
 <div class="card map-stage"><div class="map-stage-head"><div><b>台灣全境測站分布</b><span id="map-status">正在載入中央氣象署測站資料…</span></div><div class="map-key"><i></i>有效觀測測站</div></div><div id="weather-map"></div><div class="map-stage-foot"><span>資料來源：中央氣象署 O-A0003-001</span><span id="map-data-time">更新頻率：每 10 分鐘</span></div></div>
 <div class="card map-selected section"><div><small>目前選取縣市</small><b id="map-place">臺北市</b></div><div><small>目前氣溫</small><b id="map-temp">--°C</b></div><div><small>天氣狀態</small><b id="map-condition">載入中</b></div><button class="btn primary" data-page="current">查看即時天氣　→</button></div>
+ 
+ <section class="module-block temperature-analysis-panel" id="temperature-analysis-panel">
+  <div class="module-section-title"><div><span class="module-kicker">TEMPERATURE ANALYSIS</span><h3>🌡️ 氣溫分析</h3><p>依中央氣象署測站即時觀測與歷史紀錄統計</p></div><span class="module-time" id="temperature-analysis-time">等待測站資料</span></div>
+  <div class="temperature-analysis-grid">
+   <article class="temperature-analysis-card"><div class="temperature-analysis-card-head"><b>📈 升溫最快測站</b><span>近 1 小時</span></div><div id="temperature-warming-ranking" class="temperature-analysis-list"><div class="temperature-analysis-empty">等待歷史資料</div></div></article>
+   <article class="temperature-analysis-card"><div class="temperature-analysis-card-head"><b>📉 降溫最快測站</b><span>近 1 小時</span></div><div id="temperature-cooling-ranking" class="temperature-analysis-list"><div class="temperature-analysis-empty">等待歷史資料</div></div></article>
+   <article class="temperature-analysis-card temperature-analysis-wide"><div class="temperature-analysis-card-head"><b>🗺️ 各縣市平均氣溫</b><span>有效測站算術平均</span></div><div id="temperature-regional-average" class="temperature-region-grid"><div class="temperature-analysis-empty">等待測站資料</div></div></article>
+   <article class="temperature-analysis-card"><div class="temperature-analysis-card-head"><b>⚡ 每小時升降溫速率</b><span>°C/h</span></div><div id="temperature-change-rate-ranking" class="temperature-analysis-list"><div class="temperature-analysis-empty">等待歷史資料</div></div></article>
+   <article class="temperature-analysis-card temperature-analysis-wide temperature-anomaly-card"><div class="temperature-analysis-card-head"><b>🌡️ 氣溫距平分佈圖</b><span>氣候常年值比較</span></div><p>距平需以測站對應的 1991–2020 年同月份氣候平均值為基準。目前網站尚未載入完整且可核對的測站常年值，因此暫不以短時間平均代替氣候常年值，避免產生錯誤距平。</p><small>資料基準：中央氣象署 1991–2020 氣候平均值；待完成測站常年值資料串接後啟用分佈圖。</small></article>
+  </div>
+ </section>
 <p class="notice">地圖圓點代表中央氣象署實際觀測站位置；點選圓點可查看該站觀測時間、氣溫、雨量、風向風速、濕度與氣壓。無有效座標或缺測資料的測站不會以假數值呈現。</p>
 </section>
 
@@ -6791,7 +6832,51 @@ async function renderWeatherAlerts(){
    :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
-function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+
+function temperatureAnalysisNumber(value){if(value===null||value===undefined)return NaN;const raw=String(value).trim();if(!raw||['X','-99','-98','--','-'].includes(raw.toUpperCase()))return NaN;const n=Number(raw);return Number.isFinite(n)&&n>=-50&&n<=60?n:NaN}
+function temperatureHistoryMatch(stationId,targetTime,maxOffset=25*60*1000){
+ let best=null,bestDiff=Infinity;
+ for(const frame of temperatureHistoryFrames){
+  const stamp=Date.parse(frame.time),diff=Math.abs(stamp-targetTime);
+  if(!Number.isFinite(stamp)||diff>maxOffset||diff>=bestDiff)continue;
+  const row=(frame.stations||[]).find(item=>String(item.id||'')===String(stationId));
+  const value=temperatureAnalysisNumber(row?.temperature);
+  if(Number.isFinite(value)){best={value,time:stamp};bestDiff=diff}
+ }
+ return best;
+}
+function renderTemperatureAnalysis(stations){
+ const warming=$('temperature-warming-ranking'),cooling=$('temperature-cooling-ranking'),rates=$('temperature-change-rate-ranking'),regions=$('temperature-regional-average'),timeLabel=$('temperature-analysis-time');
+ if(!warming||!cooling||!rates||!regions)return;
+ const valid=(stations||[]).map(station=>{
+  const id=String(station.StationId||station.StationID||'');
+  const weather=station.WeatherElement||{};
+  const temp=temperatureAnalysisNumber(weather.AirTemperature);
+  const observedAt=Date.parse(station.ObsTime?.DateTime||weather.ObsTime?.DateTime||'');
+  const currentTime=Number.isFinite(observedAt)?observedAt:Date.now();
+  const previous=temperatureHistoryMatch(id,currentTime-3600000,28*60*1000);
+  const elapsed=previous?(currentTime-previous.time)/3600000:NaN;
+  const delta=previous&&Number.isFinite(temp)&&elapsed>0?temp-previous.value:NaN;
+  const rate=Number.isFinite(delta)&&elapsed>0?delta/elapsed:NaN;
+  return {id,name:station.StationName||id,county:station.GeoInfo?.CountyName||'',temp,delta,rate,observedAt:currentTime};
+ }).filter(row=>Number.isFinite(row.temp));
+ const fmtDelta=value=>(value>0?'+':'')+value.toFixed(1)+'°C';
+ const renderRank=(target,rows,key,unit)=>{
+  if(!target)return;
+  const chosen=rows.filter(row=>Number.isFinite(row[key])).slice(0,8);
+  target.innerHTML=chosen.length?chosen.map((row,index)=>'<div class="temperature-analysis-row"><div class="temperature-analysis-row-main"><b>'+String(index+1).padStart(2,'0')+'　'+escapeMapHtml(row.name)+'</b><small>'+escapeMapHtml(row.county||'')+' · '+row.temp.toFixed(1)+'°C</small></div><strong class="temperature-analysis-value '+(row[key]>0?'up':row[key]<0?'down':'neutral')+'">'+(row[key]>0?'+':'')+row[key].toFixed(1)+unit+'</strong></div>').join(''):'<div class="temperature-analysis-empty">目前沒有足夠的逐時歷史資料</div>';
+ };
+ renderRank(warming,[...valid].sort((a,b)=>b.delta-a.delta),'delta','°C');
+ renderRank(cooling,[...valid].sort((a,b)=>a.delta-b.delta),'delta','°C');
+ renderRank(rates,[...valid].sort((a,b)=>Math.abs(b.rate)-Math.abs(a.rate)),'rate','°C/h');
+ const countyMap=new Map();
+ valid.forEach(row=>{if(!row.county)return;const entry=countyMap.get(row.county)||{sum:0,count:0};entry.sum+=row.temp;entry.count++;countyMap.set(row.county,entry)});
+ const countyOrder=['基隆市','臺北市','新北市','桃園市','新竹市','新竹縣','苗栗縣','臺中市','彰化縣','南投縣','雲林縣','嘉義市','嘉義縣','臺南市','高雄市','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣'];
+ regions.innerHTML=countyOrder.filter(name=>countyMap.has(name)).map(name=>{const entry=countyMap.get(name);return '<div class="temperature-region-item"><b>'+name+'</b><strong>'+ (entry.sum/entry.count).toFixed(1)+'°C</strong><small>'+entry.count+' 站</small></div>'}).join('')||'<div class="temperature-analysis-empty">目前沒有縣市平均資料</div>';
+ if(timeLabel){const times=valid.map(row=>row.observedAt).filter(Number.isFinite);timeLabel.textContent='有效測站 '+valid.length+' 站 · '+(times.length?new Date(Math.max(...times)).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'觀測時間未提供')}
+}
+
+function renderCwaStations(stations){if(!map)return;renderTemperatureAnalysis(stations);if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
