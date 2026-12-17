@@ -5731,7 +5731,7 @@ async function setTownshipForecastMode(mode){
 }
 async function refreshTownshipForecastLayer(force=false){
  if(!map||mapMetric!=='temperature-forecast')return false;
- townshipForecastSelectedDateKey=townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayTaiwanRange().key);
+ townshipForecastSelectedDateKey=['rain-prob','thunder','hourly'].includes(townshipForecastMode)?(townshipForecastSelectedDateKey||todayTaiwanRange().key):townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayTaiwanRange().key);
  const dateInput=document.querySelector('[data-forecast-date]');
  if(dateInput&&townshipForecastMode!=='hourly')dateInput.value=townshipForecastSelectedDateKey;
  if(townshipForecastMode==='high'&&townshipForecastHighExpired(townshipForecastSelectedDateKey)){
@@ -5784,7 +5784,8 @@ async function refreshTownshipForecastLayer(force=false){
        return Number.isFinite(start)&&start===selected.start&&(!Number.isFinite(end)||!Number.isFinite(selected.end)||end===selected.end);
       });
       const raw=matchingWeather?.ElementValue||matchingWeather?.elementValue||[],first=Array.isArray(raw)?raw[0]:(raw||{});
-      const wx=String(first?.Weather??first?.weather??'');
+      const wx=String(first?.Weather??first?.weather??'').trim();
+      if(!wx)return;
       values.set(county+'|'+town,/雷/.test(wx)?1:0);
       return;
      }
