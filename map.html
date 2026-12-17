@@ -271,8 +271,8 @@ body.map-mode .mobile-nav{z-index:900}
 /* 濕度與體感溫度：標題完整顯示，圖例卡片依文字寬度自動伸縮 */
 /* 一般氣溫圖例：卡片依標題與刻度文字自動收窄，不保留彈性空白；近時變溫圖例維持原樣 */
 .temperature-legend-control.temperature-observation-legend{
- display:block!important;width:max-content!important;min-width:0!important;
- max-width:calc(100vw - 28px)!important;padding:10px 12px!important;
+ display:inline-block!important;width:fit-content!important;min-width:0!important;
+ max-width:calc(100vw - 28px)!important;padding:8px 10px!important;
  box-sizing:border-box!important;
 }
 .temperature-legend-control.temperature-observation-legend .temperature-legend-title{
@@ -359,7 +359,7 @@ body.map-mode .mobile-nav{z-index:900}
 .temperature-legend-control.temperature-change-legend .temperature-legend-scale{
  display:grid!important;
  grid-template-columns:14px 34px max-content!important;
- column-gap:2px!important;
+ column-gap:0!important;
  width:max-content!important;min-width:0!important;max-width:100%!important;
  justify-content:start!important;height:220px!important;
 }
@@ -379,7 +379,7 @@ body.map-mode .mobile-nav{z-index:900}
 }
 .temperature-change-direction-legend .direction-zone{
  position:relative;display:flex;align-items:center;gap:5px;
- box-sizing:border-box;padding:0 3px 0 8px;min-height:0;
+ box-sizing:border-box;padding:0 2px 0 4px;min-height:0;
  border-left:2px solid currentColor;
 }
 .temperature-change-direction-legend .direction-zone::before,
@@ -6124,10 +6124,11 @@ function fitTemperatureChangeLegend(){
  scale.style.setProperty('width','max-content','important');
  scale.style.setProperty('max-width','none','important');
  const titleWidth=Math.ceil(title.scrollWidth||title.getBoundingClientRect().width||0);
- // Measure the rendered grid itself so the card follows the real text column,
- // not a forced mobile flex-basis or a stale child width.
- const scaleWidth=Math.ceil(scale.scrollWidth||scale.getBoundingClientRect().width||0);
- const padding=24;
+ const direction=scale.querySelector('.temperature-change-direction-legend');
+ const directionWidth=direction?Math.ceil(direction.getBoundingClientRect().width||direction.scrollWidth||0):0;
+ // Calculate the card from the three real columns, not the grid's stretched scrollWidth.
+ const scaleWidth=Math.ceil(14+34+directionWidth);
+ const padding=20;
  const desired=Math.max(titleWidth,scaleWidth)+padding;
  const viewport=Math.max(120,(window.innerWidth||320)-28);
  const finalWidth=Math.min(desired,viewport);
