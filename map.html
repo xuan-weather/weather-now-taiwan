@@ -336,7 +336,38 @@ body.map-mode .mobile-nav{z-index:900}
  width:14px!important;flex:0 0 14px!important;
 }
 .temperature-legend-control.temperature-change-legend .temperature-legend-labels{
- flex:1 1 auto!important;min-width:34px!important;width:auto!important;
+ flex:0 0 34px!important;min-width:34px!important;width:34px!important;
+}
+.temperature-legend-control.temperature-change-legend .temperature-change-direction-legend{
+ flex:0 0 88px!important;width:88px!important;height:220px!important;
+ display:flex!important;flex-direction:column!important;gap:0!important;
+ margin-left:3px!important;color:#24384b!important;
+}
+.temperature-change-direction-legend .direction-zone{
+ position:relative;display:flex;align-items:center;gap:5px;
+ box-sizing:border-box;padding:0 3px 0 8px;min-height:0;
+ border-left:2px solid currentColor;
+}
+.temperature-change-direction-legend .direction-zone::before,
+.temperature-change-direction-legend .direction-zone::after{
+ content:"";position:absolute;left:-2px;width:8px;height:2px;background:currentColor;
+}
+.temperature-change-direction-legend .direction-zone::before{top:0}
+.temperature-change-direction-legend .direction-zone::after{bottom:0}
+.temperature-change-direction-legend .direction-zone.up{height:42%;color:#D94841;border-radius:0}
+.temperature-change-direction-legend .direction-zone.steady{height:16%;color:#8993a3;border-left-style:dashed}
+.temperature-change-direction-legend .direction-zone.down{height:42%;color:#2468D8}
+.temperature-change-direction-legend .direction-arrow{font-size:21px;line-height:1;font-weight:900;flex:none}
+.temperature-change-direction-legend .direction-copy{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.2}
+.temperature-change-direction-legend .direction-copy strong{font-size:10px;white-space:nowrap;color:currentColor}
+.temperature-change-direction-legend .direction-copy small{font-size:8px;white-space:nowrap;color:#68798a}
+.temperature-change-direction-legend .direction-zone.steady .direction-arrow{font-size:17px;color:#8993a3}
+@media(max-width:700px){
+ .temperature-legend-control.temperature-change-legend .temperature-change-direction-legend{flex-basis:82px!important;width:82px!important}
+ .temperature-change-direction-legend .direction-zone{gap:3px;padding-left:6px}
+ .temperature-change-direction-legend .direction-arrow{font-size:19px}
+ .temperature-change-direction-legend .direction-copy strong{font-size:9px}
+ .temperature-change-direction-legend .direction-copy small{font-size:7px}
 }
 
 @media(max-width:700px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){
@@ -6058,8 +6089,9 @@ function fitTemperatureChangeLegend(){
  title.style.setProperty('text-align','left','important');
  scale.style.setProperty('width','max-content','important');
  scale.style.setProperty('max-width','none','important');
+ const direction=scale.querySelector('.temperature-change-direction-legend');
  const titleWidth=Math.ceil(title.getBoundingClientRect().width||title.scrollWidth||0);
- const scaleWidth=Math.ceil(Math.max(scale.scrollWidth,gradient.offsetWidth+labels.scrollWidth+8));
+ const scaleWidth=Math.ceil(Math.max(scale.scrollWidth,gradient.offsetWidth+labels.scrollWidth+(direction?direction.offsetWidth+12:8)));
  const padding=24;
  const desired=Math.max(titleWidth,scaleWidth)+padding;
  const viewport=Math.max(120,(window.innerWidth||320)-28);
@@ -6127,7 +6159,11 @@ function updateMapMetricLegend(){
   return;
  }
  if(['daily-high','daily-low'].includes(mapMetric)){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-change-legend');temperatureLegendRoot.classList.remove('metric-text-legend');temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=cfg.label;const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient();labels.classList.remove('rain-legend-labels');const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0)parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>');else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=parts.join('');return;}
- if(mapMetric==='temperature-change'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.classList.add('metric-text-legend','temperature-change-legend');temperatureLegendRoot.setAttribute('aria-label','近時變溫圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='近 '+temperatureChangeHours+' 小時變溫（°C）';fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend);const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2457C5 0%,#398BEA 20%,#83C9F2 35%,#D7E0E8 50%,#FFD166 65%,#F28B35 80%,#D94841 100%)';labels.classList.remove('rain-legend-labels');const tickParts=[];for(let value=10;value>=-10;value--){const top=((10-value)/20)*100,pos='top:'+top.toFixed(2)+'%';if(value%5===0){const label=value>0?'+'+value:(value<0?'−'+Math.abs(value):'0');tickParts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+label+'</span>')}else tickParts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=tickParts.join('');return;}
+ if(mapMetric==='temperature-change'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.classList.add('metric-text-legend','temperature-change-legend');temperatureLegendRoot.setAttribute('aria-label','近時變溫圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='近 '+temperatureChangeHours+' 小時變溫（°C）';fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend);const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2457C5 0%,#398BEA 20%,#83C9F2 35%,#D7E0E8 50%,#FFD166 65%,#F28B35 80%,#D94841 100%)';labels.classList.remove('rain-legend-labels');const tickParts=[];for(let value=10;value>=-10;value--){const top=((10-value)/20)*100,pos='top:'+top.toFixed(2)+'%';if(value%5===0){const label=value>0?'+'+value:(value<0?'−'+Math.abs(value):'0');tickParts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+label+'</span>')}else tickParts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=tickParts.join('');
+ let direction=temperatureLegendRoot.querySelector('.temperature-change-direction-legend');
+ if(!direction){direction=document.createElement('div');direction.className='temperature-change-direction-legend';scale.appendChild(direction)}
+ direction.innerHTML='<div class="direction-zone up"><span class="direction-arrow">↑</span><span class="direction-copy"><strong>上升</strong><small>變暖</small></span></div><div class="direction-zone steady"><span class="direction-arrow">—</span><span class="direction-copy"><strong>持平</strong><small>變化小</small></span></div><div class="direction-zone down"><span class="direction-arrow">↓</span><span class="direction-copy"><strong>下降</strong><small>變冷</small></span></div>';
+ fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend);return;}
  if(mapMetric==='lightning'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','wind-direction-legend');
   temperatureLegendRoot.setAttribute('aria-label','即時閃電監測圖例');
