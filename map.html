@@ -357,19 +357,25 @@ body.map-mode .mobile-nav{z-index:900}
  font-size:11px!important;line-height:1.4!important;
 }
 .temperature-legend-control.temperature-change-legend .temperature-legend-scale{
- display:flex!important;width:100%!important;max-width:100%!important;
- justify-content:flex-start!important;gap:8px!important;height:220px!important;
+ display:grid!important;
+ grid-template-columns:14px 34px max-content!important;
+ column-gap:5px!important;
+ width:max-content!important;min-width:0!important;max-width:100%!important;
+ justify-content:start!important;height:220px!important;
 }
 .temperature-legend-control.temperature-change-legend .temperature-legend-gradient{
- width:14px!important;flex:0 0 14px!important;
+ grid-column:1!important;width:14px!important;flex:none!important;
 }
 .temperature-legend-control.temperature-change-legend .temperature-legend-labels{
- flex:0 0 34px!important;min-width:34px!important;width:34px!important;
+ grid-column:2!important;flex:none!important;min-width:34px!important;
+ width:34px!important;max-width:34px!important;
 }
 .temperature-legend-control.temperature-change-legend .temperature-change-direction-legend{
- flex:0 0 88px!important;width:88px!important;height:220px!important;
+ grid-column:3!important;
+ flex:none!important;width:max-content!important;min-width:0!important;
+ max-width:80px!important;height:220px!important;
  display:flex!important;flex-direction:column!important;gap:0!important;
- margin-left:3px!important;color:#24384b!important;
+ margin-left:0!important;color:#24384b!important;
 }
 .temperature-change-direction-legend .direction-zone{
  position:relative;display:flex;align-items:center;gap:5px;
@@ -6119,7 +6125,8 @@ function fitTemperatureChangeLegend(){
  scale.style.setProperty('max-width','none','important');
  const direction=scale.querySelector('.temperature-change-direction-legend');
  const titleWidth=Math.ceil(title.getBoundingClientRect().width||title.scrollWidth||0);
- const scaleWidth=Math.ceil(Math.max(scale.scrollWidth,gradient.offsetWidth+labels.scrollWidth+(direction?direction.offsetWidth+12:8)));
+ const directionWidth=direction?Math.ceil(direction.scrollWidth||direction.offsetWidth||0):0;
+ const scaleWidth=Math.ceil(gradient.offsetWidth+labels.offsetWidth+(direction?directionWidth+9:8));
  const padding=24;
  const desired=Math.max(titleWidth,scaleWidth)+padding;
  const viewport=Math.max(120,(window.innerWidth||320)-28);
