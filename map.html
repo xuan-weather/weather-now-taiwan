@@ -4990,7 +4990,7 @@ function syncMapMetricToggleVisibility(){
  });
 }
 function selectRainAccumulationMode(mode){if(!['now','10minutes','1hour','3hours','6hours','12hours','24hours','2days','3days'].includes(mode))return;rainAccumulationMode=mode;if(mapMetric!=='rain'){selectMapMetric('rain');return}updateMapMetricControl();updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer();updateRainfallRankingPanel();showMapToast(rainAccumulationModeLabel()+'已切換')}
-function updateMapMetricControl(){updateRegionalTemperatureToggle();updateTemperatureTrendArrowToggle();updateWindDirectionGustToggle();updateLightningToggle();updateRadarRainCountyToggle();updateContinuousAqiToggle();updateContinuousRainToggle();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();updateTownshipDailyWindStationDotsToggles();updateBeaufortLevelToggle();const root=document.querySelector('.leaflet-control-basemap');if(!root)return;const cfg=mapMetricConfig[mapMetric],trigger=root.querySelector('.metric-trigger');if(trigger){const triggerLabel=mapMetric==='temperature-forecast'&&townshipForecastMode==='feels'?'體感溫度':mapMetric==='rain'?rainAccumulationModeLabel():cfg.label.replace(/[（(].*?[）)]/g,'').trim();trigger.innerHTML=triggerLabel+' <span class="metric-caret">⌄</span>';trigger.setAttribute('aria-label','觀測項目：'+triggerLabel);trigger.title='切換地圖觀測項目'} const tempForecastControls=root.querySelector('.forecast-temperature-controls');if(tempForecastControls)tempForecastControls.style.display=mapMetric==='temperature-forecast'?'flex':'none';
+function updateMapMetricControl(){updateRegionalTemperatureToggle();updateTemperatureTrendArrowToggle();updateWindDirectionGustToggle();updateLightningToggle();updateRadarRainCountyToggle();updateContinuousAqiToggle();updateContinuousRainToggle();updateTownshipDailyWindToggles();updateTownshipRecentWindToggles();updateTownshipRealtimeWindToggles();updateTownshipDailyWindStationDotsToggles();updateBeaufortLevelToggle();const root=document.querySelector('.leaflet-control-basemap');if(!root)return;const cfg=mapMetricConfig[mapMetric],trigger=root.querySelector('.metric-trigger');if(trigger){const triggerLabel=mapMetric==='temperature-forecast'&&townshipForecastMode==='feels'?'體感溫度':mapMetric==='rain'?rainAccumulationModeLabel():cfg.label.replace(/[（(].*?[）)]/g,'').trim();trigger.innerHTML=triggerLabel+' <span class="metric-caret">⌄</span>';trigger.setAttribute('aria-label','觀測項目：'+triggerLabel);trigger.title='切換地圖觀測項目'} const tempForecastControls=root.querySelector('.forecast-temperature-controls');if(tempForecastControls)tempForecastControls.style.display=mapMetric==='temperature-forecast'&&townshipForecastMode!=='feels'?'grid':'none';const feelsForecastControls=root.querySelector('.feels-forecast-controls');if(feelsForecastControls)feelsForecastControls.style.display=mapMetric==='temperature-forecast'&&townshipForecastMode==='feels'?'grid':'none';
  root.querySelectorAll('[data-forecast-temp-mode]').forEach(b=>{const active=mapMetric==='temperature-forecast'&&townshipForecastMode!=='feels'&&b.dataset.forecastTempMode===townshipForecastMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});const feelsControls=root.querySelector('.feels-forecast-mode-controls');if(feelsControls)feelsControls.style.display=mapMetric==='temperature-forecast'&&townshipForecastMode==='feels'?'grid':'none';root.querySelectorAll('[data-feels-forecast-mode]').forEach(b=>{const active=mapMetric==='temperature-forecast'&&townshipForecastMode==='feels'&&b.dataset.feelsForecastMode===townshipFeelsMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));b.style.background=active?'rgba(55,174,195,.22)':'rgba(255,255,255,.08)';b.style.borderColor=active?'#55b6c9':'rgba(130,190,220,.35)'});root.querySelectorAll('.metric-category[data-category="weather"]').forEach(section=>section.classList.toggle('show-temperature-change-controls',mapMetric==='temperature-change'));root.querySelectorAll('.metric-option').forEach(b=>{const metricActive=b.dataset.metric==='feels-forecast'?mapMetric==='temperature-forecast'&&townshipForecastMode==='feels':b.dataset.metric==='temperature-forecast'?mapMetric==='temperature-forecast'&&townshipForecastMode!=='feels':b.dataset.metric===mapMetric;b.classList.toggle('active',metricActive);b.setAttribute('aria-pressed',String(metricActive));const current=b.querySelector('.metric-current');if(current){if(b.dataset.metric==='rain')current.textContent=rainAccumulationMode==='now'?'日雨量':rainAccumulationMode==='10minutes'?'10分鐘':rainAccumulationMode==='1hour'?'1小時':rainAccumulationMode==='3hours'?'3小時':rainAccumulationMode==='6hours'?'6小時':rainAccumulationMode==='12hours'?'12小時':rainAccumulationMode==='24hours'?'24小時':rainAccumulationMode==='2days'?'2日':'3日';else if(['temperature-forecast','feels-forecast'].includes(b.dataset.metric))current.textContent=metricActive?'目前':'';}});root.querySelectorAll('.rain-period-option').forEach(b=>{const active=b.dataset.rainPeriod===rainAccumulationMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));const current=b.querySelector('.rain-period-current');if(current)current.textContent=active?'目前':''});root.querySelectorAll('.metric-category').forEach(section=>{const active=!!section.querySelector('.metric-option[data-metric="'+mapMetric+'"]');section.classList.toggle('has-active',active);section.classList.toggle('expanded',active);const heading=section.querySelector('.metric-category-trigger');if(heading)heading.setAttribute('aria-expanded',String(active))});updateTownshipTemperatureToggle();updateStationDotsToggle();updateRainStationDotsToggle();updateContinuousRainToggle();updateContinuousTemperatureToggle();updateTownshipForecastNumberToggle();updateTemperatureRankingToggles();updateRainfallRankingToggles();updateRainfallTop10LabelsToggle();updateRainfallRankingPanel();updateRainfallTop10MapLabels();syncMapMetricToggleVisibility();updateCwaAlertToggleButtons()}
 function updateContinuousAqiToggle(){
  updateContinuousAqiLegend();
@@ -5351,7 +5351,7 @@ metricCategories.forEach(group=>{
   const b=L.DomUtil.create('button','metric-option',options);
   b.type='button';b.dataset.metric=key;
   b.innerHTML='<span class="metric-option-label">'+label+'</span><span class="metric-current">目前</span>';
-  L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);if(key==='feels-forecast'){await setTownshipForecastMode('feels');updateMapMetricControl();return}if(key==='rain'){if(mapMetric!=='rain'){rainAccumulationMode='now';selectMapMetric('rain')}const rainPeriods=options.querySelector('.rain-period-options');if(rainPeriods)rainPeriods.classList.toggle('expanded');root.classList.add('metric-open');metricTrigger.setAttribute('aria-expanded','true');return}await selectMapMetric(key);if(key==='temperature')showTemperatureOverviewIntro();root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')});
+  L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);if(key==='feels-forecast'){await setTownshipForecastMode('feels');updateMapMetricControl();return}if(key==='temperature-forecast'){await setTownshipForecastMode('high');updateMapMetricControl();return}if(key==='rain'){if(mapMetric!=='rain'){rainAccumulationMode='now';selectMapMetric('rain')}const rainPeriods=options.querySelector('.rain-period-options');if(rainPeriods)rainPeriods.classList.toggle('expanded');root.classList.add('metric-open');metricTrigger.setAttribute('aria-expanded','true');return}await selectMapMetric(key);if(key==='temperature')showTemperatureOverviewIntro();root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')});
   if(key==='rain'){
    const periods=L.DomUtil.create('div','rain-period-options',options);
    [['10minutes','10分鐘雨量'],['1hour','1小時累積雨量'],['3hours','3小時累積雨量'],['6hours','6小時累積雨量'],['12hours','12小時累積雨量'],['24hours','24小時累積雨量'],['2days','2日累積雨量'],['3days','3日累積雨量']].forEach(([mode,label])=>{
@@ -5367,21 +5367,18 @@ metricCategories.forEach(group=>{
   [['1','近 1 小時'],['3','近 3 小時'],['6','近 6 小時']].forEach(([hours,label])=>{const button=L.DomUtil.create('button','temperature-change-period',changeBox);button.type='button';button.dataset.hours=hours;button.textContent=label;button.setAttribute('aria-pressed',String(Number(hours)===temperatureChangeHours));L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);syncTemperatureChangePeriodUI(Number(hours));if(mapMetric==='temperature-change'){temperatureChangeValues.clear();await loadTemperatureHistory(true);if(temperatureChangeHours===Number(hours)){buildTemperatureChangeValues();updateMapMetricLegend();const title=temperatureLegendRoot?.querySelector('.temperature-legend-title');if(title)title.textContent='近 '+Number(hours)+' 小時變溫（°C）';fitTemperatureChangeLegend();renderCwaStations(cwaStations)}}})});
  }
  if(group.id==='forecast'){
-  const modeBox=L.DomUtil.create('div','forecast-temp-mode-controls forecast-temperature-controls',options);
-  const dateLabel=L.DomUtil.create('label','forecast-date-label',modeBox);dateLabel.textContent='選擇預報日期';
-  const dateInput=L.DomUtil.create('input','forecast-date-input',modeBox);dateInput.type='date';dateInput.dataset.forecastDate='true';
-  const todayKey=taiwanDateParts(new Date()).key;
-  const maxParts=todayKey.split('-').map(Number),maxDate=new Date(Date.UTC(maxParts[0],maxParts[1]-1,maxParts[2]+6));
-  dateInput.min=todayKey;dateInput.max=taiwanDateParts(new Date(maxDate.getTime()+8*3600000)).key;
-  dateInput.value=townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayKey);
-  if(!['hourly','feels'].includes(townshipForecastMode))townshipForecastSelectedDateKey=dateInput.value;
-  dateInput.addEventListener('change',async e=>{e.stopPropagation();townshipForecastSelectedDateKey=dateInput.value;townshipHourlyForecastSelectedTime='';await setTownshipForecastMode(townshipForecastMode==='feels'?'feels':townshipForecastMode==='hourly'?'hourly':townshipForecastMode==='low'?'low':'high')});
-  [['high','最高溫'],['low','最低溫'],['hourly','逐時／逐3小時氣溫']].forEach(([mode,label])=>{
-   const button=L.DomUtil.create('button','',modeBox);button.type='button';button.dataset.forecastTempMode=mode;button.textContent=label;
-   L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);if(['hourly','feels'].includes(mode)){townshipForecastSelectedDateKey=dateInput.value||todayTaiwanRange().key;dateInput.value=townshipForecastEffectiveDate(mode,townshipForecastSelectedDateKey);townshipHourlyForecastSelectedTime=''}await setTownshipForecastMode(mode)});
-  });
-  const feelsBox=L.DomUtil.create('div','feels-forecast-mode-controls',modeBox);feelsBox.style.cssText='display:none;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%';
-  [['high','體感最高溫'],['low','體感最低溫'],['hourly','逐時體感溫度']].forEach(([mode,label])=>{const button=L.DomUtil.create('button','',feelsBox);button.type='button';button.dataset.feelsForecastMode=mode;button.textContent=label;button.style.cssText='min-height:40px;border:1px solid rgba(130,190,220,.35);border-radius:9px;background:rgba(255,255,255,.08);color:inherit;font:600 12px Noto Sans TC,sans-serif';L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);townshipFeelsMode=mode;townshipHourlyForecastSelectedTime='';updateMapMetricControl();await refreshTownshipForecastLayer(true);updateMapMetricLegend()})});
+  const todayKey=taiwanDateParts(new Date()).key,maxParts=todayKey.split('-').map(Number),maxDate=new Date(Date.UTC(maxParts[0],maxParts[1]-1,maxParts[2]+6)),maxKey=taiwanDateParts(new Date(maxDate.getTime()+8*3600000)).key;
+  const makeForecastPanel=(kind,buttons)=>{
+   const panel=L.DomUtil.create('div','forecast-temp-mode-controls '+(kind==='feels'?'feels-forecast-controls':'forecast-temperature-controls'),options);
+   panel.dataset.forecastPanel=kind;
+   const dateLabel=L.DomUtil.create('label','forecast-date-label',panel);dateLabel.textContent='選擇預報日期';
+   const dateInput=L.DomUtil.create('input','forecast-date-input',panel);dateInput.type='date';dateInput.dataset.forecastDate=kind;dateInput.min=todayKey;dateInput.max=maxKey;
+   dateInput.value=kind==='feels'?townshipForecastEffectiveDate('feels',townshipFeelsSelectedDateKey||todayKey):townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayKey);
+   dateInput.addEventListener('change',async e=>{e.stopPropagation();townshipHourlyForecastSelectedTime='';if(kind==='feels'){townshipFeelsSelectedDateKey=dateInput.value;await setTownshipForecastMode('feels')}else{townshipForecastSelectedDateKey=dateInput.value;await setTownshipForecastMode(townshipForecastMode==='hourly'?'hourly':townshipForecastMode==='low'?'low':'high')}});
+   buttons.forEach(([mode,label])=>{const button=L.DomUtil.create('button','',panel);button.type='button';if(kind==='feels'){button.dataset.feelsForecastMode=mode;button.textContent=label}else{button.dataset.forecastTempMode=mode;button.textContent=label}L.DomEvent.on(button,'click',async e=>{L.DomEvent.stop(e);townshipHourlyForecastSelectedTime='';if(kind==='feels'){townshipFeelsMode=mode;await setTownshipForecastMode('feels')}else{townshipForecastSelectedDateKey=dateInput.value||todayTaiwanRange().key;await setTownshipForecastMode(mode)}})});
+  };
+  makeForecastPanel('temperature',[['high','最高溫'],['low','最低溫'],['hourly','逐時／逐3小時氣溫']]);
+  makeForecastPanel('feels',[['high','體感最高溫'],['low','體感最低溫'],['hourly','逐時體感溫度']]);
  }
  L.DomEvent.on(heading,'click',e=>{
   L.DomEvent.stop(e);
@@ -5409,7 +5406,7 @@ function escapeMapHtml(value){
 function cwaCoordinate(station){const coords=station?.GeoInfo?.Coordinates||[];const c=coords.find(x=>String(x.CoordinateName||'').toUpperCase()==='WGS84')||coords.find(x=>Number.isFinite(Number(x.StationLatitude))&&Number.isFinite(Number(x.StationLongitude)));if(!c)return null;const lat=Number(c.StationLatitude),lon=Number(c.StationLongitude);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130?[lat,lon]:null}
 const stationRainProbabilityCache=new Map();
 let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedAt=0;
-let townshipForecastLayer=null,townshipForecastNumberLayer=null,townshipForecastNumberLabelsEnabled=false,townshipForecastValues=new Map(),townshipForecastFetchedAt=0,townshipForecastLoading=null,townshipForecastMode='high',townshipFeelsMode='hourly',townshipForecastDate='',townshipForecastSelectedDateKey='';
+let townshipForecastLayer=null,townshipForecastNumberLayer=null,townshipForecastNumberLabelsEnabled=false,townshipForecastValues=new Map(),townshipForecastFetchedAt=0,townshipForecastLoading=null,townshipForecastMode='high',townshipFeelsMode='hourly',townshipForecastDate='',townshipForecastSelectedDateKey='',townshipFeelsSelectedDateKey='';
 
 const CWA_TOWNSHIP_FORECAST_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
 // 兩日逐時預報：各縣市資料集由上游 xuan-weather 工作流程每 6 小時同步。
@@ -5568,7 +5565,7 @@ function updateTownshipHourlyForecastControl(){
  townshipHourlyForecastControl.onAdd=()=>{
   const box=L.DomUtil.create('div','township-hourly-forecast-control');
   box.style.cssText='width:min(86vw,760px);max-width:min(86vw,760px);box-sizing:border-box;padding:7px 9px;border:1px solid rgba(130,190,220,.35);border-radius:11px;background:rgba(7,17,29,.9);color:#edf5fc;backdrop-filter:blur(9px);box-shadow:0 4px 16px #0005;font:10px Noto Sans TC,sans-serif';
-  const selectedDate=townshipForecastSelectedDateKey||townshipForecastDate||todayTaiwanRange().key;
+  const selectedDate=(townshipForecastMode==='feels'?townshipFeelsSelectedDateKey:townshipForecastSelectedDateKey)||townshipForecastDate||todayTaiwanRange().key;
   const title=L.DomUtil.create('div','',box);title.textContent=selectedDate+(townshipForecastMode==='feels'?' 體感溫度預報｜選擇預報時間':' 氣溫預報｜選擇預報時間');title.style.cssText='font-weight:700;margin-bottom:5px';
   if(!townshipHourlyForecastTimes.length){const empty=L.DomUtil.create('div','',box);empty.textContent=townshipForecastMode==='feels'?'此日期目前沒有氣象署官方體感溫度資料，請選擇未來三天內其他日期。':'此日期目前沒有氣象署提供的逐時／逐3小時氣溫資料，請選擇有官方資料的日期。';empty.style.cssText='font-size:10px;line-height:1.7;color:#f2c879;padding:5px 0';L.DomEvent.disableClickPropagation(box);return box;}
   const note=L.DomUtil.create('div','',box);const latest=townshipHourlyForecastTimes[townshipHourlyForecastTimes.length-1];const latestLabel=latest?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(latest)):'--:--';note.textContent='未來24小時逐時、之後每3小時｜僅顯示氣象署實際提供時次，不插值｜本日最後時次 '+latestLabel;note.style.cssText='font-size:9px;line-height:1.5;color:#a8bbcB;margin-bottom:7px';
@@ -5691,10 +5688,10 @@ function toggleTownshipForecastNumberLabels(){
 async function setTownshipForecastMode(mode){
  if(!['high','low','hourly','feels'].includes(mode))return;
  townshipForecastMode=mode;
- const requested=townshipForecastSelectedDateKey||todayTaiwanRange().key;
- townshipForecastSelectedDateKey=townshipForecastEffectiveDate(mode,requested);
- const dateInput=document.querySelector('[data-forecast-date]');
- if(dateInput)dateInput.value=townshipForecastSelectedDateKey;
+ const requested=mode==='feels'?(townshipFeelsSelectedDateKey||todayTaiwanRange().key):(townshipForecastSelectedDateKey||todayTaiwanRange().key);
+ if(mode==='feels')townshipFeelsSelectedDateKey=townshipForecastEffectiveDate('feels',requested);else townshipForecastSelectedDateKey=townshipForecastEffectiveDate(mode,requested);
+ const dateInput=document.querySelector('[data-forecast-date="temperature"]');if(dateInput&&mode!=='feels')dateInput.value=townshipForecastSelectedDateKey;
+ const feelsDateInput=document.querySelector('[data-forecast-date="feels"]');if(feelsDateInput&&mode==='feels')feelsDateInput.value=townshipFeelsSelectedDateKey;
  updateTownshipHourlyForecastControl();
  document.querySelectorAll('[data-forecast-temp-mode]').forEach(button=>button.classList.toggle('active',button.dataset.forecastTempMode===mode));
  if(mapMetric!=='temperature-forecast'){
@@ -5707,7 +5704,7 @@ async function setTownshipForecastMode(mode){
  }
  updateMapMetricLegend();
  updateMapMetricControl();
- const selectedLabel=townshipForecastSelectedDateKey||todayTaiwanRange().key;
+ const selectedLabel=mode==='feels'?(townshipFeelsSelectedDateKey||todayTaiwanRange().key):(townshipForecastSelectedDateKey||todayTaiwanRange().key);
  const forecastName=mode==='feels'?selectedLabel+' '+(townshipFeelsMode==='high'?'體感最高溫':townshipFeelsMode==='low'?'體感最低溫':'逐時體感溫度'):mode==='hourly'?selectedLabel+' 逐時／逐3小時氣溫':selectedLabel+' '+(mode==='high'?'最高溫':'最低溫');
  const status=document.getElementById('map-status');
  if(mode==='high'&&townshipForecastHighExpired(selectedLabel)){
@@ -5722,9 +5719,9 @@ async function setTownshipForecastMode(mode){
 }
 async function refreshTownshipForecastLayer(force=false){
  if(!map||mapMetric!=='temperature-forecast')return false;
- townshipForecastSelectedDateKey=townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayTaiwanRange().key);
- const dateInput=document.querySelector('[data-forecast-date]');
- if(dateInput&&townshipForecastMode!=='hourly')dateInput.value=townshipForecastSelectedDateKey;
+ if(townshipForecastMode==='feels')townshipFeelsSelectedDateKey=townshipForecastEffectiveDate('feels',townshipFeelsSelectedDateKey||todayTaiwanRange().key);else townshipForecastSelectedDateKey=townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayTaiwanRange().key);
+ const dateInput=document.querySelector('[data-forecast-date="temperature"]');if(dateInput&&townshipForecastMode!=='hourly'&&townshipForecastMode!=='feels')dateInput.value=townshipForecastSelectedDateKey;
+ const feelsDateInput=document.querySelector('[data-forecast-date="feels"]');if(feelsDateInput&&townshipForecastMode==='feels')feelsDateInput.value=townshipFeelsSelectedDateKey;
  if(townshipForecastMode==='high'&&townshipForecastHighExpired(townshipForecastSelectedDateKey)){
   if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
   townshipForecastLayer=null;townshipForecastValues=new Map();clearTownshipForecastNumberLabels();
@@ -5740,7 +5737,7 @@ async function refreshTownshipForecastLayer(force=false){
   const status=document.getElementById('map-status');
   if(status)status.textContent='正在載入中央氣象署鄉鎮氣溫預報…';
   try{
-   const range=taiwanRangeForKey(townshipForecastSelectedDateKey||todayTaiwanRange().key);
+   const range=taiwanRangeForKey((townshipForecastMode==='feels'?townshipFeelsSelectedDateKey:townshipForecastSelectedDateKey)||todayTaiwanRange().key);
    let values=new Map();
    if(townshipForecastMode==='feels'){
     values=await buildTownshipFeelsForecast(townshipHourlyForecastSelectedTime,range.key);
