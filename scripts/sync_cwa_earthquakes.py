@@ -61,6 +61,58 @@ def pick(values, *keys):
             return value
     return None
 
+def intensity_number(value):
+    if value is None:
+        return None
+    text = str(value).strip()
+    match = re.search(r"([0-7](?:\.\d+)?)\s*(?:級|度)?", text)
+    if not match:
+        return None
+    try:
+        number = float(match.group(1))
+    except ValueError:
+        return None
+    return number if 0 <= number <= 7 else None
+
+def collect_max_intensity(obj):
+    candidates = []
+    def visit(node):
+        if isinstance(node, dict):
+            normalized = {norm(key): value for key, value in node.items()}
+            county = normalized.get("countyname") or normalized.get("areadesc") or normalized.get("areaname")
+            for key in ("areaintensity", "seismicintensity", "intscalevalue", "maxintensity", "maximumintensity"):
+                if key in normalized:
+                    raw = normalized[key]
+                    values = raw if isinstance(raw, list) else [raw]
+                    for value in values:
+                        if isinstance(value, dict):
+                            visit(value)
+                        else:
+                            number = intensity_number(value)
+                            if number is not None:
+                                candidates.append((number, str(county or "").strip()))
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    visit(value)
+        elif isinstance(node, list):
+            for value in node:
+                visit(value)
+    visit(obj)
+    if not candidates:
+        values = values_for(obj)
+        report_content = pick(values, "ReportContent")
+        if report_content:
+            match = re.search(r"(?:最大震度|各地最大震度)[^0-7]{0,8}([0-7])\s*級", str(report_content))
+            if match:
+                return match.group(1) + "級"
+        return ""
+    maximum = max(item[0] for item in candidates)
+    counties = sorted({county for number, county in candidates if number == maximum and county})
+    label = f"{int(maximum) if maximum.is_integer() else maximum}級"
+    if counties:
+        label += "（" + "、".join(counties[:3]) + ("等" if len(counties) > 3 else "") + "）"
+    return label
+
 def parse_event(container, dataset):
     values = values_for(container)
     lat = pick(values, "EpicenterLatitude", "Latitude", "lat")
@@ -70,7 +122,7 @@ def parse_event(container, dataset):
     depth = pick(values, "FocalDepth", "Depth")
     location = pick(values, "Location", "EpicenterLocation", "Epicenter")
     number = pick(values, "EarthquakeNo", "ReportNo", "EventNo")
-    intensity = pick(values, "最大震度", "MaxIntensity", "MaximumIntensity")
+    intensity = collect_max_intensity(container)
     try:
         lat, lon, magnitude = float(lat), float(lon), float(magnitude)
     except (TypeError, ValueError):
