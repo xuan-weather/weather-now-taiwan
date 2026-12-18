@@ -4147,7 +4147,7 @@ async function loadAdvancedForecastData(force=false){
    });
    const batchAvailableModels=Object.keys(modelItems);
    batchAvailableModels.forEach(key=>availableModels.add(key));
-   if(!batchAvailableModels.length)throw Error('ECMWF、GFS、ICON 三種模式目前都無法取得有效逐時資料');
+   if(!batchAvailableModels.length&&!baseItems.some(item=>item?.hourly?.time?.length))throw Error('一般預報與 ECMWF、GFS、ICON 都沒有取得有效逐時資料');
    batch.forEach((entry,index)=>{
     const modelFallback=modelEndpoints.map(model=>modelItems[model.key]?.[index]).find(item=>item?.hourly?.time?.length);
     const item=baseItems[index]?.hourly?.time?.length?baseItems[index]:modelFallback;
@@ -4230,9 +4230,17 @@ function advancedForecastModelRain(record,modelKey){
 }
 function advancedForecastRainComparison(record){
  const entries=[['ecmwf','ECMWF IFS'],['gfs','NOAA GFS'],['icon','DWD ICON']].map(([key,name])=>({key,name,value:advancedForecastModelRain(record,key)})).filter(x=>Number.isFinite(x.value));
- if(!entries.length)return {value:null,entries,min:null,max:null};
- const values=entries.map(x=>x.value).sort((a,b)=>a-b),mid=Math.floor(values.length/2),median=values.length%2?values[mid]:(values[mid-1]+values[mid])/2;
- return {value:median,entries,min:values[0],max:values[values.length-1]};
+ if(entries.length){
+  const values=entries.map(x=>x.value).sort((a,b)=>a-b),mid=Math.floor(values.length/2),median=values.length%2?values[mid]:(values[mid-1]+values[mid])/2;
+  return {value:median,entries,min:values[0],max:values[values.length-1],fallback:false};
+ }
+ const hourly=record?.hourly||{},selectedTime=advancedForecastTimes[advancedForecastHourIndex],index=(hourly.time||[]).indexOf(selectedTime);
+ const fallbackValue=index>=0?advancedForecastSum(hourly.precipitation,index,advancedForecastPeriodHours):null;
+ if(Number.isFinite(fallbackValue)){
+  const fallback={key:'best-match',name:'Open-Meteo 一般預報備援',value:fallbackValue};
+  return {value:fallbackValue,entries:[fallback],min:fallbackValue,max:fallbackValue,fallback:true};
+ }
+ return {value:null,entries:[],min:null,max:null,fallback:true};
 }
 function advancedForecastValue(record,metric){
  const h=record?.hourly||{},i=advancedForecastDataStartIndex+advancedForecastHourIndex;
@@ -4281,7 +4289,7 @@ function advancedForecastPopup(record){
  const modelLines=comparison.entries.map(item=>escapeMapHtml(item.name)+'：'+item.value.toFixed(1)+' mm').join('<br>');
  const spread=comparison.entries.length>1?'<br>模式範圍：'+comparison.min.toFixed(1)+'–'+comparison.max.toFixed(1)+' mm':'';
  const detail='統計區間：截至所選預報時間，往前累計 '+advancedForecastPeriodHours+' 小時'+(prob===null?'':'<br>該時段降雨機率：'+Math.round(prob)+'%');
- return '<div style="min-width:190px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#1689a6;font-size:19px;font-weight:800">'+escapeMapHtml(valueText)+'</div><small style="color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+detail+'<br><b>多模式中位數（'+comparison.entries.length+'/3）</b><br>'+modelLines+spread+'<br>來源：Open-Meteo 多模式數值預報</small></div>';
+ return '<div style="min-width:190px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#1689a6;font-size:19px;font-weight:800">'+escapeMapHtml(valueText)+'</div><small style="color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+detail+''+(comparison.fallback?'<br><b>目前使用一般預報備援</b>':'<br><b>多模式中位數（'+comparison.entries.length+'/3）</b>')+'<br>'+modelLines+spread+'<br>來源：Open-Meteo 數值預報</small></div>';
 }
 function updateAdvancedForecastLayerStyle(){
  if(!advancedForecastLayer||!map?.hasLayer(advancedForecastLayer))return;
