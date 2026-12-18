@@ -1,0 +1,23 @@
+name: Diagnose official CWA QPF CSV ZIP access
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-qpf-csv-diagnostic.yml"
+      - "scripts/diagnose_cwa_qpf_csv.py"
+permissions:
+  contents: read
+concurrency:
+  group: cwa-qpf-csv-diagnostic
+  cancel-in-progress: true
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe official QPF file download endpoint
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: python scripts/diagnose_cwa_qpf_csv.py
