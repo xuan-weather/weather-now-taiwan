@@ -7,7 +7,7 @@ KEY=os.environ.get("CWA_API_KEY","").strip()
 if not KEY:
     raise SystemExit("CWA_API_KEY secret is missing")
 IDS=["F-C0035-015","F-C0035-017","F-C0035-023","F-C0035-024"]
-BASE="https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/{}"
+BASE="https://opendata.cwa.gov.tw/fileapi/v2/opendataapi/{}"
 found=False
 for dataid in IDS:
     url=BASE.format(dataid)+"?"+urlencode({"Authorization":KEY,"format":"ZIP"})
