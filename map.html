@@ -8827,5 +8827,7 @@ body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{
 @media(max-width:600px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{width:min(340px,calc(100vw - 88px))!important;max-width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-heading{font-size:10px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-range{height:23px!important;margin:2px 0 0!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{font-size:8px!important}}
 @media(orientation:landscape){body.map-fullscreen .xuan-advanced-forecast-control{display:none!important}}
 @media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
+/* 手機底部導覽列為 fixed overlay，將預報時間軸上移，避免被導覽列蓋住。 */
+@media(max-width:700px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){body:not(.map-fullscreen) .xuan-advanced-forecast-control{transform:translateY(-104px)!important;position:relative!important;z-index:1200!important}}
 </style>
 </body></html>
