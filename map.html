@@ -5571,7 +5571,7 @@ function updateTownshipHourlyForecastControl(){
    const b=L.DomUtil.create('button','',rail);b.type='button';b.dataset.hourlyForecastTime=String(stamp);
    const d=new Date(stamp);b.textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
    b.style.cssText='flex:0 0 auto;padding:6px 8px;border:1px solid rgba(130,190,220,.3);border-radius:7px;background:'+(String(stamp)===townshipHourlyForecastSelectedTime?'#167b96':'rgba(120,160,180,.12)')+';color:#fff;font:600 10px Noto Sans TC,sans-serif';
-   L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);townshipHourlyForecastSelectedTime=String(stamp);townshipForecastValues=townshipForecastMode==='feels'?await buildTownshipFeelsForecast(stamp,selectedDate):await buildTownshipHourlyForecast(stamp,selectedDate);if(townshipForecastLayer)townshipForecastLayer.setStyle(townshipForecastStyle);updateTownshipForecastNumberLabels();rail.querySelectorAll('button[data-hourly-forecast-time]').forEach(item=>{const active=item.dataset.hourlyForecastTime===townshipHourlyForecastSelectedTime;item.style.background=active?'#167b96':'rgba(120,160,180,.12)';item.setAttribute('aria-pressed',active?'true':'false')});const status=document.getElementById('map-status');if(status)status.textContent=townshipForecastDate+' 逐時氣溫預報｜'+b.textContent+'｜'+townshipForecastValues.size+' 個鄉鎮有資料';const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：中央氣象署 368 鄉鎮逐時預報｜'+townshipForecastDate+' '+b.textContent});
+   L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);townshipHourlyForecastSelectedTime=String(stamp);townshipForecastValues=townshipForecastMode==='feels'?await buildTownshipFeelsForecast(stamp,selectedDate):await buildTownshipHourlyForecast(stamp,selectedDate);if(townshipForecastLayer)townshipForecastLayer.setStyle(townshipForecastStyle);updateTownshipForecastNumberLabels();rail.querySelectorAll('button[data-hourly-forecast-time]').forEach(item=>{const active=item.dataset.hourlyForecastTime===townshipHourlyForecastSelectedTime;item.style.background=active?'#167b96':'rgba(120,160,180,.12)';item.setAttribute('aria-pressed',active?'true':'false')});const status=document.getElementById('map-status');if(status)status.textContent=townshipForecastDate+(townshipForecastMode==='feels'?' 體感溫度預報｜':' 逐時氣溫預報｜')+b.textContent+'｜'+townshipForecastValues.size+' 個鄉鎮有資料';const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：中央氣象署 368 鄉鎮'+(townshipForecastMode==='feels'?'體感溫度':'逐時氣溫')+'預報｜'+townshipForecastDate+' '+b.textContent});
   });
   L.DomEvent.disableClickPropagation(box);return box;
  };
@@ -5780,14 +5780,14 @@ async function refreshTownshipForecastLayer(force=false){
    updateTownshipForecastNumberLabels();
    updateTownshipHourlyForecastControl();
    const label=document.getElementById('map-status');
-   const forecastName=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
+   const forecastName=townshipForecastMode==='feels'?townshipForecastDate+' 體感溫度預報':townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
    if(label)label.textContent='全台'+forecastName+'｜'+values.size+' 個鄉鎮有資料｜點選鄉鎮查看數值';
    const dataTime=document.getElementById('map-data-time');
    if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
    return true;
   }catch(error){
    console.warn('[Xuan Weather] 鄉鎮氣溫預報載入失敗',error);
-   if(townshipForecastMode==='hourly'){
+   if(['hourly','feels'].includes(townshipForecastMode)){
     townshipHourlyForecastTimes=[];townshipHourlyForecastSelectedTime='';townshipForecastValues=new Map();
     if(townshipForecastLayer&&map?.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
     townshipForecastLayer=null;updateTownshipHourlyForecastControl();
