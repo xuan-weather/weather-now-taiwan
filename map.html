@@ -4106,19 +4106,8 @@ async function loadAdvancedForecastData(force=false){
   const features=(advancedForecastGeoJson.features||[]).map(feature=>({feature,point:advancedForecastPoint(feature)})).filter(x=>x.point);
   if(!features.length)throw Error('無法取得鄉鎮預報取樣位置');
   const records=[];
-  const availableModels=new Set();
-  const modelEndpoints=[
-   {key:'ecmwf',name:'ECMWF IFS',url:'https://api.open-meteo.com/v1/ecmwf'},
-   {key:'gfs',name:'NOAA GFS',url:'https://api.open-meteo.com/v1/gfs'},
-   {key:'icon',name:'DWD ICON',url:'https://api.open-meteo.com/v1/dwd-icon'}
-  ];
-  const normalizeItems=(payload,batchLength)=>{
-   if(Array.isArray(payload))return payload;
-   return batchLength===1&&payload&&typeof payload==='object'?[payload]:[];
-  };
   const requestJson=async(url,label)=>{
-   const controller=new AbortController();
-   const timeoutId=setTimeout(()=>controller.abort(),18000);
+   const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),18000);
    try{
     const response=await fetch(url,{cache:'no-store',signal:controller.signal});
     if(!response.ok)throw Error(label+' HTTP '+response.status);
@@ -4126,51 +4115,29 @@ async function loadAdvancedForecastData(force=false){
    }catch(error){
     const reason=error?.name==='AbortError'?'連線逾時（18 秒）':(error?.message||'網路連線失敗');
     console.warn('[Xuan Weather] '+label+' 取得失敗：'+reason,error);
-    return null;
-   }finally{
-    clearTimeout(timeoutId);
-   }
+    throw Error(label+'：'+reason);
+   }finally{clearTimeout(timeoutId)}
   };
+  const normalizeItems=(payload,batchLength)=>Array.isArray(payload)?payload:(batchLength===1&&payload&&typeof payload==='object'?[payload]:[]);
+  // 先只載入一般逐時預報，讓時間軸和鄉鎮底圖不必等待三個模式 API。
   for(let start=0;start<features.length;start+=72){
    const batch=features.slice(start,start+72),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
    const query='?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&past_hours=24&forecast_days=7&timezone=Asia%2FTaipei';
-   const [basePayload,...modelPayloads]=await Promise.all([
-    requestJson(ADVANCED_FORECAST_URL+query,'Open-Meteo 綜合預報'),
-    ...modelEndpoints.map(model=>requestJson(model.url+query,model.name))
-   ]);
-   const baseItems=normalizeItems(basePayload,batch.length);
-   const modelItems={};
-   modelEndpoints.forEach((model,index)=>{
-    const items=normalizeItems(modelPayloads[index],batch.length);
-    if(items.length===batch.length&&items.some(item=>item?.hourly?.time?.length))modelItems[model.key]=items;
-    else if(modelPayloads[index])console.warn('[Xuan Weather] '+model.name+' 回傳位置數量或逐時資料不完整',items.length,batch.length);
-   });
-   const batchAvailableModels=Object.keys(modelItems);
-   batchAvailableModels.forEach(key=>availableModels.add(key));
-   if(!batchAvailableModels.length&&!baseItems.some(item=>item?.hourly?.time?.length))throw Error('一般預報與 ECMWF、GFS、ICON 都沒有取得有效逐時資料');
-   batch.forEach((entry,index)=>{
-    const modelFallback=modelEndpoints.map(model=>modelItems[model.key]?.[index]).find(item=>item?.hourly?.time?.length);
-    const item=baseItems[index]?.hourly?.time?.length?baseItems[index]:modelFallback;
-    if(!item?.hourly?.time?.length){
-     console.warn('[Xuan Weather] 略過缺少逐時資料的鄉鎮',entry.feature?.properties);
-     return;
-    }
-    const county=normalizeAdminJoinName(featurePropertyByPattern(entry.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
-    const town=normalizeAdminJoinName(townshipFeatureName(entry.feature));
-    const models={};
-    modelEndpoints.forEach(model=>{
-     const modelItem=modelItems[model.key]?.[index];
-     if(modelItem?.hourly?.time?.length)models[model.key]={name:model.name,hourly:modelItem.hourly};
-    });
-    records.push({feature:entry.feature,key:county+'|'+town,hourly:item.hourly,daily:item.daily||{},models});
+   const payload=await requestJson(ADVANCED_FORECAST_URL+query,'一般逐時預報');
+   const items=normalizeItems(payload,batch.length);
+   if(items.length!==batch.length)throw Error('一般預報回傳位置數量不完整：'+items.length+'/'+batch.length);
+   items.forEach((item,index)=>{
+    if(!item?.hourly?.time?.length)throw Error('部分鄉鎮缺少逐時預報資料');
+    const feature=batch[index].feature;
+    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(feature));
+    records.push({feature,key:county+'|'+town,hourly:item.hourly,daily:item.daily||{},models:{}});
    });
   }
   if(!records.length)throw Error('沒有可用的鄉鎮數值預報資料');
-  const referenceRecord=records.find(record=>record.hourly?.time?.length);
-  const allTimes=referenceRecord?.hourly?.time||[];
+  const referenceRecord=records.find(record=>record.hourly?.time?.length),allTimes=referenceRecord?.hourly?.time||[];
   if(!allTimes.length)throw Error('數值預報沒有有效時間軸');
-  const now=Date.now();
-  const firstFuture=allTimes.findIndex(t=>new Date(t).getTime()>=now);
+  const now=Date.now(),firstFuture=allTimes.findIndex(t=>new Date(t).getTime()>=now);
   advancedForecastDataStartIndex=firstFuture>=0?firstFuture:Math.max(0,allTimes.length-1);
   advancedForecastTimes=allTimes.slice(advancedForecastDataStartIndex);
   if(!advancedForecastTimes.length)throw Error('數值預報沒有有效未來時間軸');
@@ -4178,15 +4145,36 @@ async function loadAdvancedForecastData(force=false){
   const next=advancedForecastTimes.findIndex(t=>new Date(t).getTime()>=now);
   advancedForecastHourIndex=next>=0?Math.min(advancedForecastTimes.length-1,next+5):0;
   advancedForecastFetchedAt=Date.now();
-  console.info('[Xuan Weather] 鄉鎮預報載入完成',records.length,'個鄉鎮；有效模式：',Array.from(availableModels).join(', '),'；預報時次：',advancedForecastTimes.length);
+  // ECMWF／GFS／ICON 改為背景補齊，不阻塞預報時間軸與第一版填色。
+  const models=[{key:'ecmwf',name:'ECMWF IFS',url:'https://api.open-meteo.com/v1/ecmwf'},{key:'gfs',name:'NOAA GFS',url:'https://api.open-meteo.com/v1/gfs'},{key:'icon',name:'DWD ICON',url:'https://api.open-meteo.com/v1/dwd-icon'}];
+  loadAdvancedForecastModels(features,records,models,requestJson,normalizeItems).catch(error=>console.warn('[Xuan Weather] 多模式背景補齊失敗',error));
+  console.info('[Xuan Weather] 一般預報時間軸已載入',records.length,'個鄉鎮；預報時次：',advancedForecastTimes.length);
   return records;
  })().catch(error=>{
-  advancedForecastTimes=[];
-  advancedForecastRecords=[];
-  advancedForecastFetchedAt=0;
+  advancedForecastTimes=[];advancedForecastRecords=[];advancedForecastFetchedAt=0;
   throw error;
  }).finally(()=>{advancedForecastLoading=null});
  return advancedForecastLoading;
+}
+async function loadAdvancedForecastModels(features,records,models,requestJson,normalizeItems){
+ const available=new Set();
+ for(let start=0;start<features.length;start+=72){
+  const batch=features.slice(start,start+72),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
+  const query='?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation&past_hours=24&forecast_days=7&timezone=Asia%2FTaipei';
+  const payloads=await Promise.all(models.map(model=>requestJson(model.url+query,model.name).catch(()=>null)));
+  models.forEach((model,modelIndex)=>{
+   const items=normalizeItems(payloads[modelIndex],batch.length);
+   if(items.length!==batch.length)return;
+   items.forEach((item,index)=>{
+    if(item?.hourly?.time?.length){
+     const record=records[start+index];
+     if(record){record.models[model.key]={name:model.name,hourly:item.hourly};available.add(model.key)}
+    }
+   });
+  });
+ }
+ console.info('[Xuan Weather] 多模式背景補齊完成',Array.from(available).join(', ')||'目前無可用模式');
+ if(advancedForecastRecords===records&&advancedForecastLayer&&ADVANCED_FORECAST_METRICS.includes(mapMetric))updateAdvancedForecastLayerStyle();
 }
 function advancedForecastNumber(array,index){
  const raw=array?.[index];
