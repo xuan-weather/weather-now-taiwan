@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch official CWA earthquake reports
         env:
-          CWA_API_KEY: \${{ secrets.CWA_API_KEY }}
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
         run: python scripts/sync_cwa_earthquakes.py
       - name: Publish earthquake snapshot
         run: |
