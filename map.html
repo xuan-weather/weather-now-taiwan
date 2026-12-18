@@ -4293,6 +4293,8 @@ async function refreshAdvancedForecastLayer(force=false){
  if(!map||!ADVANCED_FORECAST_METRICS.includes(mapMetric))return false;
  const token=++advancedForecastRenderToken;
  const status=document.getElementById('map-status');if(status)status.textContent='正在載入鄉鎮數值預報…';
+ // 先顯示時間軸，不讓資料載入失敗或延遲時整個控制項消失。
+ updateAdvancedForecastControl();
  try{
   await loadAdvancedForecastData(force);
   if(token!==advancedForecastRenderToken||!ADVANCED_FORECAST_METRICS.includes(mapMetric))return false;
@@ -4323,6 +4325,8 @@ async function refreshAdvancedForecastLayer(force=false){
   updateAdvancedForecastLayerStyle();
   return true;
  }catch(error){
+  // 保留預報時間軸，讓使用者仍可操作/確認預報時段並看到載入狀態。
+  updateAdvancedForecastControl();
   console.warn('[Xuan Weather] 鄉鎮數值預報載入失敗',error);
   if(status)status.textContent='數值預報暫時無法取得：'+(error?.message||'未知錯誤');
   const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='預報資料載入失敗，請稍後重試；不以即時觀測值代替預報';
@@ -8786,7 +8790,9 @@ body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-timelin
 body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{color:#b8cad8!important}
 body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{background:#102b40!important;color:#edf5fc!important;border-color:rgba(130,190,220,.35)!important}
 @media(max-width:600px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{width:min(340px,calc(100vw - 88px))!important;max-width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-heading{font-size:10px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-range{height:23px!important;margin:2px 0 0!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{font-size:8px!important}}
-@media(orientation:landscape){body.map-fullscreen .xuan-advanced-forecast-control{display:none!important}}
+/* 時間軸獨立固定於地圖視窗左下方，不依賴 Leaflet 左下角控制容器的高度與裁切。 */
+.xuan-advanced-forecast-control{position:fixed!important;left:10px!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;z-index:1200!important;margin:0!important;transform:none!important;pointer-events:auto!important}
+@media(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{display:none!important}}
 @media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
 </style>
 </body></html>
