@@ -62,36 +62,24 @@ def pick(values, *keys):
             return value
     return None
 
-def intensity_number(value):
+def intensity_rank(value):
     if value is None:
         return None
-    text = str(value).strip()
-    match = re.search(r"([0-7](?:\.\d+)?)\s*(?:級|度)?", text)
-    if not match:
-        return None
-    try:
-        number = float(match.group(1))
-    except ValueError:
-        return None
-    return number if 0 <= number <= 7 else None
+    text = str(value).strip().replace("級", "")
+    ranks = {"0": 0, "1": 1, "2": 2, "3": 3, "4": 4,
+             "5弱": 5.1, "5強": 5.2, "6弱": 6.1, "6強": 6.2, "7": 7}
+    return ranks.get(text)
 
 def collect_max_intensity(obj):
     candidates = []
     def visit(node):
         if isinstance(node, dict):
             normalized = {norm(key): value for key, value in node.items()}
-            county = normalized.get("countyname") or normalized.get("areadesc") or normalized.get("areaname")
-            for key in ("areaintensity", "seismicintensity", "intscalevalue", "maxintensity", "maximumintensity"):
-                if key in normalized:
-                    raw = normalized[key]
-                    values = raw if isinstance(raw, list) else [raw]
-                    for value in values:
-                        if isinstance(value, dict):
-                            visit(value)
-                        else:
-                            number = intensity_number(value)
-                            if number is not None:
-                                candidates.append((number, str(county or "").strip()))
+            raw = normalized.get("areaintensity")
+            rank = intensity_rank(raw)
+            if rank is not None:
+                county = normalized.get("countyname") or normalized.get("areadesc") or normalized.get("areaname") or ""
+                candidates.append((rank, str(raw).strip().replace("級", ""), str(county).strip()))
             for value in node.values():
                 if isinstance(value, (dict, list)):
                     visit(value)
@@ -99,20 +87,22 @@ def collect_max_intensity(obj):
             for value in node:
                 visit(value)
     visit(obj)
-    if not candidates:
-        values = values_for(obj)
-        report_content = pick(values, "ReportContent")
-        if report_content:
-            match = re.search(r"(?:最大震度|各地最大震度)[^0-7]{0,8}([0-7])\s*級", str(report_content))
-            if match:
-                return match.group(1) + "級"
-        return ""
-    maximum = max(item[0] for item in candidates)
-    counties = sorted({county for number, county in candidates if number == maximum and county})
-    label = f"{int(maximum) if maximum.is_integer() else maximum}級"
-    if counties:
-        label += "（" + "、".join(counties[:3]) + ("等" if len(counties) > 3 else "") + "）"
-    return label
+    if candidates:
+        maximum = max(item[0] for item in candidates)
+        top = [item for item in candidates if item[0] == maximum]
+        intensity = top[0][1]
+        counties = sorted({item[2] for item in top if item[2]})
+        label = intensity + "級"
+        if counties:
+            label += "（" + "、".join(counties[:3]) + ("等" if len(counties) > 3 else "") + "）"
+        return label
+    values = values_for(obj)
+    report_content = pick(values, "ReportContent")
+    if report_content:
+        match = re.search(r"(?:各地區最大震度|地區最大震度|最大震度)[：:\s]*([0-7](?:弱|強)?)\s*級", str(report_content))
+        if match:
+            return match.group(1) + "級"
+    return ""
 
 def parse_event(container, dataset):
     values = values_for(container)
