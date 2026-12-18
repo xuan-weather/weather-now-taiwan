@@ -4106,19 +4106,31 @@ async function loadAdvancedForecastData(force=false){
   const features=(advancedForecastGeoJson.features||[]).map(feature=>({feature,point:advancedForecastPoint(feature)})).filter(x=>x.point);
   if(!features.length)throw Error('無法取得鄉鎮預報取樣位置');
   const records=[];
+  const modelEndpoints=[
+   {key:'ecmwf',name:'ECMWF IFS',url:'https://api.open-meteo.com/v1/ecmwf'},
+   {key:'gfs',name:'NOAA GFS',url:'https://api.open-meteo.com/v1/gfs'},
+   {key:'icon',name:'DWD ICON',url:'https://api.open-meteo.com/v1/dwd-icon'}
+  ];
   for(let start=0;start<features.length;start+=72){
    const batch=features.slice(start,start+72),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
-   const url=ADVANCED_FORECAST_URL+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&past_hours=24&forecast_days=7&timezone=Asia%2FTaipei';
-   const response=await fetch(url,{cache:'no-store'});
-   if(!response.ok)throw Error('數值預報資料 HTTP '+response.status);
-   const payload=await response.json(),items=Array.isArray(payload)?payload:[payload];
-   if(items.length!==batch.length)throw Error('數值預報回傳位置數量不完整：'+items.length+'/'+batch.length);
-   items.forEach((item,index)=>{
-    if(!item?.hourly?.time?.length)throw Error('部分鄉鎮缺少逐時預報資料');
+   const query='?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&past_hours=24&forecast_days=7&timezone=Asia%2FTaipei';
+   const results=await Promise.all([
+    fetch(ADVANCED_FORECAST_URL+query,{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error('綜合預報 HTTP '+response.status);return response.json()}),
+    ...modelEndpoints.map(model=>fetch(model.url+query,{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error(model.name+' HTTP '+response.status);return response.json()}).catch(error=>{console.warn('[Xuan Weather] '+model.name+' 暫時無法取得',error);return null}))
+   ]);
+   const basePayload=results[0],baseItems=Array.isArray(basePayload)?basePayload:[basePayload];
+   if(baseItems.length!==batch.length)throw Error('綜合預報回傳位置數量不完整：'+baseItems.length+'/'+batch.length);
+   const modelItems={};
+   modelEndpoints.forEach((model,modelIndex)=>{const payload=results[modelIndex+1];if(payload){const items=Array.isArray(payload)?payload:[payload];if(items.length===batch.length)modelItems[model.key]=items;else console.warn('[Xuan Weather] '+model.name+' 回傳筆數不完整',items.length,batch.length)}});
+   if(!Object.keys(modelItems).length)throw Error('ECMWF、GFS、ICON 三種模式目前都無法取得，無法進行交叉比對');
+   baseItems.forEach((item,index)=>{
+    if(!item?.hourly?.time?.length)throw Error('部分鄉鎮缺少逐時綜合預報資料');
     const props=batch[index].feature?.properties||{};
     const county=normalizeAdminJoinName(featurePropertyByPattern(batch[index].feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
     const town=normalizeAdminJoinName(townshipFeatureName(batch[index].feature));
-    records.push({feature:batch[index].feature,key:county+'|'+town,hourly:item.hourly,daily:item.daily||{}});
+    const models={};
+    modelEndpoints.forEach(model=>{const modelItem=modelItems[model.key]?.[index];if(modelItem?.hourly?.time?.length)models[model.key]={name:model.name,hourly:modelItem.hourly}});
+    records.push({feature:batch[index].feature,key:county+'|'+town,hourly:item.hourly,daily:item.daily||{},models});
    });
   }
   if(!records.length)throw Error('沒有可用的鄉鎮數值預報資料');
@@ -4170,9 +4182,21 @@ function advancedForecastSunWindow(record,index){
 function advancedForecastClockText(minutes){
  return Number.isFinite(minutes)?String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'):'資料不足';
 }
+function advancedForecastModelRain(record,modelKey){
+ const model=record?.models?.[modelKey],hourly=model?.hourly;if(!hourly?.time?.length)return null;
+ const selectedTime=advancedForecastTimes[advancedForecastHourIndex],index=hourly.time.indexOf(selectedTime);
+ if(index<0)return null;
+ return advancedForecastSum(hourly.precipitation,index,advancedForecastPeriodHours);
+}
+function advancedForecastRainComparison(record){
+ const entries=[['ecmwf','ECMWF IFS'],['gfs','NOAA GFS'],['icon','DWD ICON']].map(([key,name])=>({key,name,value:advancedForecastModelRain(record,key)})).filter(x=>Number.isFinite(x.value));
+ if(!entries.length)return {value:null,entries,min:null,max:null};
+ const values=entries.map(x=>x.value).sort((a,b)=>a-b),mid=Math.floor(values.length/2),median=values.length%2?values[mid]:(values[mid-1]+values[mid])/2;
+ return {value:median,entries,min:values[0],max:values[values.length-1]};
+}
 function advancedForecastValue(record,metric){
  const h=record?.hourly||{},i=advancedForecastDataStartIndex+advancedForecastHourIndex;
- if(metric==='rain-forecast')return advancedForecastSum(h.precipitation,i,advancedForecastPeriodHours);
+ if(metric==='rain-forecast')return advancedForecastRainComparison(record).value;
  if(metric==='sunset-cloud-forecast'){
   const low=advancedForecastNumber(h.cloud_cover_low,i),mid=advancedForecastNumber(h.cloud_cover_mid,i),high=advancedForecastNumber(h.cloud_cover_high,i),rain=advancedForecastNumber(h.precipitation,i),prob=advancedForecastNumber(h.precipitation_probability,i);
   if([low,mid,high].some(v=>v===null))return null;
@@ -4212,10 +4236,12 @@ function advancedForecastPopup(record){
   const details='當地日出 '+advancedForecastClockText(sun?.sunrise)+'｜日落 '+advancedForecastClockText(sun?.sunset)+'<br>目前時段：'+relative+'<br>高雲 '+(high===null?'--':Math.round(high)+'%')+'｜中雲 '+(mid===null?'--':Math.round(mid)+'%')+'｜低雲 '+(low===null?'--':Math.round(low)+'%')+'<br>降雨 '+(rain===null?'--':rain.toFixed(1)+' mm')+'｜降雨機率 '+(prob===null?'--':Math.round(prob)+'%');
   return '<div style="min-width:190px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#e87532;font-size:19px;font-weight:800">'+(score===null?'--':score+' / 100')+'</div><b>'+level+'</b><small style="display:block;margin-top:6px;color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+details+'<br><b>潛勢推估，不代表已觀測到火燒雲。</b></small></div>';
  }
- const amount=advancedForecastValue(record,'rain-forecast');
+ const comparison=advancedForecastRainComparison(record),amount=comparison.value;
  const valueText=amount===null?'尚無預報資料':amount.toFixed(1)+' mm';
+ const modelLines=comparison.entries.map(item=>escapeMapHtml(item.name)+'：'+item.value.toFixed(1)+' mm').join('<br>');
+ const spread=comparison.entries.length>1?'<br>模式範圍：'+comparison.min.toFixed(1)+'–'+comparison.max.toFixed(1)+' mm':'';
  const detail='統計區間：截至所選預報時間，往前累計 '+advancedForecastPeriodHours+' 小時'+(prob===null?'':'<br>該時段降雨機率：'+Math.round(prob)+'%');
- return '<div style="min-width:160px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#1689a6;font-size:19px;font-weight:800">'+escapeMapHtml(valueText)+'</div><small style="color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+detail+'<br>來源：Open-Meteo 數值預報</small></div>';
+ return '<div style="min-width:190px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#1689a6;font-size:19px;font-weight:800">'+escapeMapHtml(valueText)+'</div><small style="color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+detail+'<br><b>多模式中位數（'+comparison.entries.length+'/3）</b><br>'+modelLines+spread+'<br>來源：Open-Meteo 多模式數值預報</small></div>';
 }
 function updateAdvancedForecastLayerStyle(){
  if(!advancedForecastLayer||!map?.hasLayer(advancedForecastLayer))return;
@@ -4230,7 +4256,7 @@ function updateAdvancedForecastLayerStyle(){
  });
  updateMapMetricLegend();
  const status=document.getElementById('map-status');
- if(status)status.textContent=mapMetric==='sunset-cloud-forecast'?'火燒雲潛勢預報｜限日出、日落附近時段｜依雲層與降雨條件估算｜'+advancedForecastRecords.length+' 個鄉鎮':'未來降雨預報｜截至所選預報時間往前累計 '+advancedForecastPeriodHours+' 小時｜'+advancedForecastRecords.length+' 個鄉鎮';
+ if(status)status.textContent=mapMetric==='sunset-cloud-forecast'?'火燒雲潛勢預報｜限日出、日落附近時段｜依雲層與降雨條件估算｜'+advancedForecastRecords.length+' 個鄉鎮':'未來降雨預報｜多模式中位數（ECMWF／GFS／ICON）｜截至所選預報時間往前累計 '+advancedForecastPeriodHours+' 小時｜'+advancedForecastRecords.length+' 個鄉鎮';
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='資料來源：Open-Meteo 數值預報｜'+advancedForecastTimeLabel()+'｜火燒雲為天氣條件潛勢估算，非官方預報產品';
 }
