@@ -1,0 +1,8 @@
+{
+  "source": "中央氣象署定量降水預報（官方QPF）",
+  "updatedAt": null,
+  "products": {
+    "0-12h": {"dataId":"F-C0035-015","label":"未來 0–12 小時","url":null,"status":"pending"},
+    "12-24h": {"dataId":"F-C0035-017","label":"未來 12–24 小時","url":null,"status":"pending"}
+  }
+}
