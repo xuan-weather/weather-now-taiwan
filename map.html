@@ -4190,6 +4190,10 @@ function advancedForecastModelRain(record,modelKey){
 }
 function advancedForecastRainComparison(record){
  const entries=[['ecmwf','ECMWF IFS'],['gfs','NOAA GFS'],['icon','DWD ICON']].map(([key,name])=>({key,name,value:advancedForecastModelRain(record,key)})).filter(x=>Number.isFinite(x.value));
+ if(!entries.length){
+  const i=advancedForecastDataStartIndex+advancedForecastHourIndex,fallback=advancedForecastSum(record?.hourly?.precipitation,i,advancedForecastPeriodHours);
+  if(Number.isFinite(fallback))entries.push({key:'best_match',name:'Open-Meteo Best Match（備援）',value:fallback});
+ }
  if(!entries.length)return {value:null,entries,min:null,max:null};
  const values=entries.map(x=>x.value).sort((a,b)=>a-b),mid=Math.floor(values.length/2),median=values.length%2?values[mid]:(values[mid-1]+values[mid])/2;
  return {value:median,entries,min:values[0],max:values[values.length-1]};
