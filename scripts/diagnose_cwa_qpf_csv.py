@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Safely probe whether documented CWA QPF product IDs expose CSV ZIP files."""
 import os, sys, urllib.request, urllib.error, zipfile, io
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 KEY=os.environ.get("CWA_API_KEY","").strip()
 if not KEY:
@@ -17,7 +17,7 @@ for dataid in IDS:
             body=r.read()
             status=r.status
             ctype=r.headers.get("Content-Type","")
-            final_host=urllib.request.urlparse(r.geturl()).netloc
+            final_host=urlparse(r.geturl()).netloc
         is_zip=body[:4] in (b"PK\x03\x04",b"PK\x05\x06",b"PK\x07\x08")
         print(f"{dataid}: HTTP {status}; type={ctype}; bytes={len(body)}; zip={is_zip}; final_host={final_host}")
         if is_zip:
