@@ -1,0 +1,23 @@
+name: Diagnose official CWA 5 km QPF XML
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-qpf-xml-diagnostic.yml"
+      - "scripts/diagnose_cwa_qpf_xml.py"
+permissions:
+  contents: read
+concurrency:
+  group: cwa-qpf-xml-diagnostic
+  cancel-in-progress: true
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe official F-C0041 XML products
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: python scripts/diagnose_cwa_qpf_xml.py
