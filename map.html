@@ -7495,7 +7495,7 @@ async function renderWeatherAlerts(){
  }
 }
 /* CWA 地震報告圖層：瀏覽器只讀取已快取資料，不暴露 API Key。 */
-let earthquakeEvents=[],earthquakeFetchedAt=0,earthquakeLoading=null,earthquakeLayer=null,earthquakeControl=null,earthquakeRangeHours=24;
+let earthquakeEvents=[],earthquakeFetchedAt=0,earthquakeLoading=null,earthquakeLayer=null,earthquakeControl=null,earthquakeRangeHours=168;
 function earthquakeTimeValue(value){const text=String(value||'').trim();if(!text)return NaN;const normalized=text.includes('T')?text.replace(/Z$/,''):text.replace(' ','T');const time=Date.parse(normalized);return Number.isFinite(time)?time:NaN}
 function earthquakeColor(m){return m>=6?'#a91e3b':m>=5?'#e85b43':m>=4?'#f3a33d':m>=3?'#2f9de0':'#8b98a5'}
 function earthquakePopup(e){const t=earthquakeTimeValue(e.time),when=Number.isFinite(t)?new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):e.time;const depth=Number.isFinite(Number(e.depthKm))?Number(e.depthKm).toFixed(1)+' 公里':'資料未提供';return '<div style=\"min-width:190px;color:#243d50;font-family:inherit\"><b style=\"font-size:15px\">🌏 '+escapeMapHtml(e.sourceType||'地震報告')+'</b><div style=\"font-size:22px;font-weight:850;color:'+earthquakeColor(Number(e.magnitude))+';margin:6px 0\">規模 '+Number(e.magnitude).toFixed(1)+'</div><div>發震時間：'+escapeMapHtml(when)+'</div><div>震央位置：'+escapeMapHtml(e.location||'未提供')+'</div><div>震源深度：'+depth+'</div><div>最大震度：'+escapeMapHtml(e.maxIntensity||'資料未提供')+'</div><small style=\"display:block;margin-top:7px;color:#71869a\">資料來源：中央氣象署</small></div>'}
