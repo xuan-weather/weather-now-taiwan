@@ -4254,13 +4254,25 @@ async function refreshAdvancedForecastLayer(force=false){
   await loadAdvancedForecastData(force);
   if(token!==advancedForecastRenderToken||!ADVANCED_FORECAST_METRICS.includes(mapMetric))return false;
   if(!advancedForecastLayer||!map.hasLayer(advancedForecastLayer)){
-   if(!map.getPane('advancedForecastPane')){map.createPane('advancedForecastPane');map.getPane('advancedForecastPane').style.zIndex='376';map.getPane('advancedForecastPane').style.pointerEvents='auto'}
-   advancedForecastLayer=L.geoJSON(advancedForecastGeoJson,{pane:'advancedForecastPane',style:feature=>{
+   if(!map.getPane('advancedForecastPane'))map.createPane('advancedForecastPane');
+   // 預報鄉鎮填色必須位於一般行政區界線上方，否則透明邊界圖層會攔截點擊。
+   map.getPane('advancedForecastPane').style.zIndex='450';
+   map.getPane('advancedForecastPane').style.pointerEvents='auto';
+   advancedForecastLayer=L.geoJSON(advancedForecastGeoJson,{pane:'advancedForecastPane',interactive:true,bubblingMouseEvents:false,style:feature=>{
     const record=advancedForecastRecords.find(x=>x.feature===feature),value=record?advancedForecastValue(record,mapMetric):null;
-    return {fillColor:advancedForecastColor(value,mapMetric),fillOpacity:value===null?.12:.78,color:'#ffffff',opacity:.88,weight:.65};
+    return {interactive:true,fillColor:advancedForecastColor(value,mapMetric),fillOpacity:value===null?.12:.78,color:'#ffffff',opacity:.88,weight:.65};
    },onEachFeature:(feature,layer)=>{
     const record=advancedForecastRecords.find(x=>x.feature===feature);
-    if(record)layer.bindPopup(()=>advancedForecastPopup(record),{maxWidth:250,closeButton:true});
+    if(record){
+     const popupOptions={pane:'popupPane',maxWidth:280,closeButton:true,autoPan:true,keepInView:true};
+     layer.bindPopup(()=>advancedForecastPopup(record),popupOptions);
+     // 明確處理點擊事件，避免部分手機瀏覽器未觸發 GeoJSON 綁定的 popup。
+     layer.on('click',event=>{
+      if(!ADVANCED_FORECAST_METRICS.includes(mapMetric))return;
+      if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+      map.openPopup(advancedForecastPopup(record),event.latlng,popupOptions);
+     });
+    }
    }});
    advancedForecastLayer.addTo(map);
   }
