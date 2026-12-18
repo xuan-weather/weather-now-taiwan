@@ -1,0 +1,49 @@
+name: Sync CWA earthquake reports
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-earthquakes.yml"
+      - "scripts/sync_cwa_earthquakes.py"
+      - "map.html"
+permissions:
+  contents: write
+concurrency:
+  group: cwa-earthquake-reports
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch official CWA earthquake reports
+        env:
+          CWA_API_KEY: \${{ secrets.CWA_API_KEY }}
+        run: python scripts/sync_cwa_earthquakes.py
+      - name: Publish earthquake snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp data/cwa-earthquakes.json /tmp/cwa-earthquakes.json
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/cwa-earthquakes.json data/cwa-earthquakes.json
+            git add data/cwa-earthquakes.json
+            if git diff --cached --quiet; then
+              echo "Earthquake snapshot unchanged."
+              exit 0
+            fi
+            git commit -m "chore: refresh CWA earthquake reports"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push race on attempt $attempt; retrying."
+            sleep $((attempt * 2))
+          done
+          echo "Unable to publish earthquake snapshot."
+          exit 1
