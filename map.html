@@ -5597,10 +5597,10 @@ function renderTownshipCwaPopup(panel,result){
  const dayCards=result.days.map(day=>'<div class="township-cwa-day"><span>'+townshipCwaDateLabel(day.date)+'</span><b>'+(day.high===null?'—':day.high.toFixed(0)+'°')+'</b><small>'+(day.low===null?'—':day.low.toFixed(0)+'°')+'</small></div>').join('');
  panel.innerHTML='<section class="township-cwa-section"><div class="township-cwa-head"><b>氣象署未來24小時溫度曲線</b><span>°C</span></div><div class="township-cwa-legend"><i></i>氣象署逐時預報</div>'+townshipCwa24HourSvg(result.points)+(valid.length?'<div class="township-cwa-range">未來24小時：最低 '+min.toFixed(1)+'°C　／　最高 '+max.toFixed(1)+'°C</div>':'')+'</section><section class="township-cwa-section"><div class="township-cwa-head"><b>氣象署未來7天氣溫</b><span>最高溫 / 最低溫</span></div><div class="township-cwa-week">'+dayCards+'</div></section><div class="township-cwa-foot">資料來源：交通部中央氣象署｜未來24小時採鄉鎮逐時／逐3小時預報；未來7天採官方逐12小時最高溫及最低溫預報。僅呈現官方提供時次，不以其他模式補值。</div>';
 }
-async function loadTownshipMultiModelPopup(panel,lat,lon,county,town){
+async function loadTownshipCwaPopup(panel,lat,lon,county,town){
  if(panel.dataset.loaded==='true'||panel.dataset.loading==='true')return;panel.dataset.loading='true';
  try{const result=await loadTownshipCwaPopupData(county,town);if(!panel.isConnected)return;renderTownshipCwaPopup(panel,result);panel.dataset.loaded='true'}
- catch(error){if(panel.isConnected)panel.innerHTML='<div class="township-cwa-error">氣象署預報暫時無法載入：'+escapeMapHtml(error?.message||'未知錯誤')+'<button type="button" onclick="this.closest(\'.township-multi-model-panel\').dataset.loaded=\'false\';this.closest(\'.township-multi-model-panel\').dataset.loading=\'false\';loadTownshipMultiModelPopup(this.closest(\'.township-multi-model-panel\'),0,0,'+JSON.stringify(county)+','+JSON.stringify(town)+')">重新載入</button></div>'}
+ catch(error){if(panel.isConnected)panel.innerHTML='<div class="township-cwa-error">氣象署預報暫時無法載入：'+escapeMapHtml(error?.message||'未知錯誤')+'<button type="button" onclick="this.closest(\'.township-cwa-popup-panel\').dataset.loaded=\'false\';this.closest(\'.township-cwa-popup-panel\').dataset.loading=\'false\';loadTownshipCwaPopup(this.closest(\'.township-cwa-popup-panel\'),0,0,'+JSON.stringify(county)+','+JSON.stringify(town)+')">重新載入</button></div>'}
  finally{panel.dataset.loading='false'}
 }
 function townshipForecastStyle(feature){
@@ -5754,9 +5754,9 @@ async function refreshTownshipForecastLayer(force=false){
     const value=townshipForecastValues.get(county+'|'+town);
     const label=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
     const point=townshipPolygonInteriorPoint(feature)||layer.getBounds().getCenter();
-    const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label+'｜'+townshipForecastDate)+'</small><div class="township-multi-model-panel" data-lat="'+point.lat.toFixed(5)+'" data-lon="'+point.lng.toFixed(5)+'"><div class="township-model-loading">正在載入 ECMWF、AIFS、GFS、ICON 多模式預報…</div></div></div>';
+    const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label+'｜'+townshipForecastDate)+'</small><div class="township-cwa-popup-panel" data-lat="'+point.lat.toFixed(5)+'" data-lon="'+point.lng.toFixed(5)+'"><div class="township-cwa-loading">正在載入中央氣象署鄉鎮氣溫預報…</div></div></div>';
     layer.bindPopup(content,{maxWidth:390,minWidth:300,closeButton:true,autoPan:true});
-    layer.on('popupopen',()=>{const popup=layer.getPopup()?.getElement(),panel=popup?.querySelector('.township-multi-model-panel');if(panel)loadTownshipMultiModelPopup(panel,point.lat,point.lng,county,town)});
+    layer.on('popupopen',()=>{const popup=layer.getPopup()?.getElement(),panel=popup?.querySelector('.township-cwa-popup-panel');if(panel)loadTownshipCwaPopup(panel,point.lat,point.lng,county,town)});
    }});
    townshipForecastLayer.addTo(map);
    // 預報填色層使用高於行政界線的獨立 pane；界線保留在下層，避免攔截鄉鎮點擊。
