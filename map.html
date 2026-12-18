@@ -6369,6 +6369,7 @@ function updateMapMetricLegend(){
   gradient.style.display='block';gradient.style.height='220px';
   gradient.style.background='linear-gradient(to top,#c2c2c2,#a0fffa,#00cdff,#0096ff,#0069ff,#329600,#32ff00,#ffff00,#ffc800,#ff9600,#ff0000,#b40000)';
   labels.style.height='220px';
+  labels.classList.add('rain-forecast-labels');
   labels.innerHTML=(cfg.ticks||[]).map(v=>'<i class="tick-mark major" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%"></i><span class="tick-label" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%">'+v+'</span>').join('');
   return;
  }
@@ -8640,5 +8641,11 @@ body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{
 @media(max-width:600px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{width:min(340px,calc(100vw - 88px))!important;max-width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-heading{font-size:10px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-range{height:23px!important;margin:2px 0 0!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{font-size:8px!important}}
 @media(orientation:landscape){body.map-fullscreen .xuan-advanced-forecast-control{display:none!important}}
 @media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
+</style>
+<style id="xuan-rain-forecast-legend-tick-spacing-v1">
+/* 降雨預報 5、1、0 mm 刻度位置過近：只錯開文字標籤，刻度線仍維持實際數值位置。 */
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels span:nth-of-type(7){transform:translateY(-150%)!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels span:nth-of-type(8){transform:translateY(-50%)!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels span:nth-of-type(9){transform:translateY(-100%)!important}
 </style>
 </body></html>
