@@ -4092,7 +4092,7 @@ async function loadAdvancedForecastData(force=false){
   const records=[];
   for(let start=0;start<features.length;start+=72){
    const batch=features.slice(start,start+72),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
-   const url=ADVANCED_FORECAST_URL+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_days=7&timezone=Asia%2FTaipei';
+   const url=ADVANCED_FORECAST_URL+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&forecast_days=7&timezone=Asia%2FTaipei';
    const response=await fetch(url,{cache:'no-store'});
    if(!response.ok)throw Error('數值預報資料 HTTP '+response.status);
    const payload=await response.json(),items=Array.isArray(payload)?payload:[payload];
@@ -4102,7 +4102,7 @@ async function loadAdvancedForecastData(force=false){
     const props=batch[index].feature?.properties||{};
     const county=normalizeAdminJoinName(featurePropertyByPattern(batch[index].feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
     const town=normalizeAdminJoinName(townshipFeatureName(batch[index].feature));
-    records.push({feature:batch[index].feature,key:county+'|'+town,hourly:item.hourly});
+    records.push({feature:batch[index].feature,key:county+'|'+town,hourly:item.hourly,daily:item.daily||{}});
    });
   }
   if(!records.length)throw Error('沒有可用的鄉鎮數值預報資料');
@@ -4125,16 +4125,42 @@ function advancedForecastSum(array,index,hours){
  for(let i=Math.max(0,index-hours+1);i<=index;i++){const n=advancedForecastNumber(array,i);if(n!==null){sum+=n;count++}}
  return count?sum:null;
 }
+function advancedForecastLocalMinutes(value){
+ if(!value)return null;
+ const match=String(value).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+ if(!match)return null;
+ return Number(match[4])*60+Number(match[5]);
+}
+function advancedForecastSunWindow(record,index){
+ const time=record?.hourly?.time?.[index]||'',date=String(time).slice(0,10),minute=advancedForecastLocalMinutes(time);
+ if(!date||minute===null)return null;
+ const daily=record.daily||{},dates=daily.time||[],dayIndex=dates.indexOf(date);
+ if(dayIndex<0)return null;
+ const sunrise=advancedForecastLocalMinutes(daily.sunrise?.[dayIndex]),sunset=advancedForecastLocalMinutes(daily.sunset?.[dayIndex]);
+ const windows=[];
+ if(sunrise!==null){const delta=minute-sunrise,start=-35,end=65,peak=20;if(delta>=start&&delta<=end)windows.push({type:'日出',sunrise,sunset,delta,factor:Math.max(0,1-Math.abs(delta-peak)/(delta<peak?peak-start:end-peak))})}
+ if(sunset!==null){const delta=minute-sunset,start=-75,end=35,peak=-20;if(delta>=start&&delta<=end)windows.push({type:'日落',sunrise,sunset,delta,factor:Math.max(0,1-Math.abs(delta-peak)/(delta<peak?peak-start:end-peak))})}
+ if(!windows.length)return {sunrise,sunset,type:'非晨昏時段',factor:0};
+ return {...windows.sort((a,b)=>b.factor-a.factor)[0],sunrise,sunset};
+}
+function advancedForecastClockText(minutes){
+ return Number.isFinite(minutes)?String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'):'資料不足';
+}
 function advancedForecastValue(record,metric){
  const h=record?.hourly||{},i=advancedForecastHourIndex;
  if(metric==='rain-forecast')return advancedForecastSum(h.precipitation,i,advancedForecastPeriodHours);
  if(metric==='sunset-cloud-forecast'){
   const low=advancedForecastNumber(h.cloud_cover_low,i),mid=advancedForecastNumber(h.cloud_cover_mid,i),high=advancedForecastNumber(h.cloud_cover_high,i),rain=advancedForecastNumber(h.precipitation,i),prob=advancedForecastNumber(h.precipitation_probability,i);
   if([low,mid,high].some(v=>v===null))return null;
-  const layered=high*.65+mid*.35;
-  const cloudScore=Math.max(0,100-Math.abs(layered-55)*1.45);
-  const lowPenalty=low*.85,rainPenalty=(prob??0)*.55+Math.max(0,(rain??0)-.2)*12;
-  return Math.round(Math.max(0,Math.min(100,cloudScore-lowPenalty-rainPenalty)));
+  const sun=advancedForecastSunWindow(record,i);
+  if(!sun)return null;
+  if(sun.factor<=0)return 0;
+  const highMid=high*.6+mid*.4;
+  const upperCloudScore=Math.max(0,100-Math.abs(highMid-55)*1.65);
+  const lowPenalty=Math.max(0,low-18)*1.35;
+  const rainPenalty=Math.max(0,(prob??0)-20)*.65+Math.max(0,(rain??0)-.1)*18;
+  const cloudPotential=Math.max(0,Math.min(100,upperCloudScore-lowPenalty-rainPenalty));
+  return Math.round(cloudPotential*sun.factor);
  }
  return null;
 }
@@ -4156,11 +4182,10 @@ function advancedForecastPopup(record){
  const town=normalizeAdminJoinName(townshipFeatureName(record.feature));
  const prob=advancedForecastNumber(h.precipitation_probability,i);
  if(mapMetric==='sunset-cloud-forecast'){
-  const score=advancedForecastValue(record,mapMetric),low=advancedForecastNumber(h.cloud_cover_low,i),mid=advancedForecastNumber(h.cloud_cover_mid,i),high=advancedForecastNumber(h.cloud_cover_high,i),rain=advancedForecastNumber(h.precipitation,i);
-  const level=score===null?'資料不足':score>=80?'火燒雲潛勢高':score>=60?'潛勢偏高':score>=40?'潛勢普通':'潛勢偏低';
-  const details='高雲 '+(high===null?'--':Math.round(high)+'%')+'｜中雲 '+(mid===null?'--':Math.round(mid)+'%')+'｜低雲 '+(low===null?'--':Math.round(low)+'%')+'<br>降雨 '+(rain===null?'--':rain.toFixed(1)+' mm')+'｜降雨機率 '+(prob===null?'--':Math.round(prob)+'%');
-  return '<div style="min-width:180px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#e87532;font-size:19px;font-weight:800">'+(score===null?'--':score+' / 100')+'</div><b>'+level+'</b><small style="display:block;margin-top:6px;color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+details+'<br>依雲層與降雨條件估算；不代表必然出現火燒雲。</small></div>';
- }
+  const score=advancedForecastValue(record,mapMetric),low=advancedForecastNumber(h.cloud_cover_low,i),mid=advancedForecastNumber(h.cloud_cover_mid,i),high=advancedForecastNumber(h.cloud_cover_high,i),rain=advancedForecastNumber(h.precipitation,i),sun=advancedForecastSunWindow(record,i);
+  const level=score===null?'資料不足':sun?.factor===0?'非晨昏時段':score>=80?'火燒雲潛勢高':score>=60?'潛勢偏高':score>=40?'潛勢普通':'潛勢偏低';
+  const details='日出 '+advancedForecastClockText(sun?.sunrise)+'｜日落 '+advancedForecastClockText(sun?.sunset)+'<br>高雲 '+(high===null?'--':Math.round(high)+'%')+'｜中雲 '+(mid===null?'--':Math.round(mid)+'%')+'｜低雲 '+(low===null?'--':Math.round(low)+'%')+'<br>降雨 '+(rain===null?'--':rain.toFixed(1)+' mm')+'｜降雨機率 '+(prob===null?'--':Math.round(prob)+'%');
+  return '<div style="min-width:180px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#e87532;font-size:19px;font-weight:800">'+(score===null?'--':score+' / 100')+'</div><b>'+level+'</b><small style="display:block;margin-top:6px;color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+details+'<br>僅於日出、日落附近時段評估；分數為雲況潛勢估算。</small></div>';
  const amount=advancedForecastValue(record,'rain-forecast');
  const valueText=amount===null?'尚無預報資料':amount.toFixed(1)+' mm';
  const detail='累積區間：近 '+advancedForecastPeriodHours+' 小時'+(prob===null?'':'<br>該時段降雨機率：'+Math.round(prob)+'%');
