@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Probe the official CWA 5 km typhoon QPF XML products without publishing map data."""
 import os, sys, urllib.request, urllib.error
+from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 from urllib.parse import urlencode
 
@@ -52,14 +53,27 @@ def probe(dataid):
         widths = [len(line.split(",")) for line in lines]
         shape = f"{len(lines)} rows x {widths[0] if widths else 0} columns"
         matrix_ok = bool(lines and widths and all(w == widths[0] for w in widths))
-    print(f"{dataid}: HTTP {status}, content-type={ctype}, Dataid={dataset_id or 'unknown'}, IssueTime={issue or 'unknown'}, Update={update or 'unknown'}, interval={start or '?'} to {end or '?'}, matrix={shape}, rectangular={matrix_ok}")
-    return bool(text_nodes and matrix_ok and dataset_id)
+    stamp = update or issue
+    fresh = False
+    age_hours = None
+    if stamp:
+        try:
+            parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age_hours = (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds() / 3600
+            fresh = -1 <= age_hours <= 24
+        except ValueError:
+            pass
+    age_label = f"{age_hours:.1f}h" if age_hours is not None else "unknown"
+    print(f"{dataid}: HTTP {status}, content-type={ctype}, Dataid={dataset_id or 'unknown'}, IssueTime={issue or 'unknown'}, Update={update or 'unknown'}, age={age_label}, fresh24h={fresh}, interval={start or '?'} to {end or '?'}, matrix={shape}, rectangular={matrix_ok}")
+    return bool(text_nodes and matrix_ok and dataset_id and fresh)
 
 ok = 0
 for i in range(1, 9):
     if probe(f"F-C0041-{i:03d}"):
         ok += 1
-print(f"Valid XML matrix products: {ok}/8")
+print(f"Fresh XML matrix products (updated within 24h): {ok}/8")
 print("Diagnostic only: no files, map data, or forecast layers were changed.")
 if ok == 0:
-    raise SystemExit("No usable official XML product returned; integration remains disabled.")
+    raise SystemExit("No fresh official XML product returned; integration remains disabled.")
