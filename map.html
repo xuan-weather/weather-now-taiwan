@@ -1509,6 +1509,18 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 
 
 .township-forecast-popup{font-family:'Noto Sans TC',sans-serif;color:#18364d;min-width:270px;max-width:350px}.township-forecast-popup-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.township-forecast-popup-head b{font-size:14px}.township-forecast-popup-head strong{font-size:21px;color:#167b96;white-space:nowrap}.township-forecast-popup>small{display:block;color:#718397;font-size:10px;margin:2px 0 9px}.township-multi-model-panel{border-top:1px solid #e1e9ef;margin-top:8px;padding-top:8px}.township-model-loading,.township-model-empty{padding:18px 8px;text-align:center;color:#64798a;font-size:11px}.township-model-section{margin:0 0 11px}.township-model-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}.township-model-section-head b{font-size:12px;color:#25445a}.township-model-section-head span{font-size:9px;color:#8092a0}.township-model-legend{display:flex;gap:10px;flex-wrap:wrap;margin:5px 0}.township-model-legend span{font-size:9px;color:#526b7c;display:inline-flex;align-items:center;gap:4px}.township-model-legend i,.township-model-row i{width:7px;height:7px;border-radius:50%;display:inline-block}.township-model-trend{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 10px;border-radius:9px;background:#eef6f8;margin:8px 0 11px;color:#31566b}.township-model-trend strong{font-size:16px}.township-model-trend small{grid-column:1/-1;font-size:9px;color:#748999}.township-model-trend.up{background:#fff4e7;color:#a65b16}.township-model-trend.down{background:#eaf3ff;color:#2866a0}.township-model-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.township-model-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 1px;border-radius:7px;background:#f1f6f8}.township-model-day span{font-size:8px;color:#758999}.township-model-day b{font-size:11px;color:#d97706}.township-model-day small{font-size:10px;color:#2185a0}.township-model-rows{display:grid;gap:4px}.township-model-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:6px 7px;border-radius:7px;background:#f4f7f9}.township-model-row>span{display:grid;grid-template-columns:9px auto;align-items:center;column-gap:5px}.township-model-row>span small{grid-column:2;font-size:8px;color:#8494a0}.township-model-row b{font-size:10px;color:#304e62}.township-model-row strong{font-size:11px;color:#284d65}.township-model-row em{font-style:normal;font-size:9px;color:#758999}.township-model-foot{font-size:8px;line-height:1.55;color:#8797a3;border-top:1px solid #e5edf1;padding-top:7px}.township-model-error{font-size:10px;color:#a34c4c;line-height:1.6;padding:12px}.township-model-error button{display:block;margin-top:7px;padding:5px 9px;border:0;border-radius:6px;background:#167b96;color:white;font-size:10px}
+/* 氣溫預報鄉鎮填色：明確啟用 Leaflet SVG 與觸控命中，避免手機 CSS 將向量圖層設為不可點擊 */
+.leaflet-container .leaflet-townshipForecastPane,
+.leaflet-container .leaflet-townshipForecastPane .leaflet-zoom-animated,
+.leaflet-container .leaflet-townshipForecastPane svg{
+ pointer-events:auto!important;
+}
+.leaflet-container .leaflet-townshipForecastPane path.leaflet-interactive,
+.leaflet-container .leaflet-townshipForecastPane path.township-forecast-clickable{
+ pointer-events:all!important;
+ cursor:pointer!important;
+ touch-action:manipulation!important;
+}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -5825,7 +5837,7 @@ async function refreshTownshipForecastLayer(force=false){
    if(!map.getPane('townshipForecastPane'))map.createPane('townshipForecastPane');{const pane=map.getPane('townshipForecastPane');pane.style.zIndex='620';pane.style.pointerEvents='auto'}
    clearTownshipForecastNumberLabels();
    if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
-   townshipForecastLayer=L.geoJSON(geo,{pane:'townshipForecastPane',style:townshipForecastStyle,onEachFeature:(feature,layer)=>{
+   townshipForecastLayer=L.geoJSON(geo,{pane:'townshipForecastPane',interactive:true,bubblingMouseEvents:true,style:feature=>({...townshipForecastStyle(feature),interactive:true,className:'township-forecast-clickable'}),onEachFeature:(feature,layer)=>{
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
     const town=normalizeAdminJoinName(townshipFeatureName(feature));
     const value=townshipForecastValues.get(county+'|'+town);
