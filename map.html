@@ -6367,7 +6367,7 @@ function updateMapMetricLegend(){
   const title=temperatureLegendRoot.querySelector('.temperature-legend-title'),labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   title.textContent='降雨預報｜近 '+advancedForecastPeriodHours+' 小時（mm）';
   gradient.style.display='block';gradient.style.height='220px';
-  gradient.style.background='linear-gradient(to top,#c2c2c2,#a0fffa,#00cdff,#0096ff,#0069ff,#329600,#32ff00,#ffff00,#ffc800,#ff9600,#ff0000,#b40000)';
+  gradient.style.background='linear-gradient(to top,#c2c2c2 0%,#a0fffa 1%,#00cdff 2%,#0096ff 6%,#0069ff 10%,#329600 15%,#32ff00 20%,#ffff00 30%,#ffc800 40%,#ff9600 50%,#ff0000 70%,#c80000 90%,#b40000 100%)';
   labels.style.height='220px';
   labels.classList.add('rain-forecast-labels');
   labels.innerHTML=(cfg.ticks||[]).map(v=>'<i class="tick-mark major" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%"></i><span class="tick-label rain-tick-'+String(v).replace(/[^0-9]/g,'')+'" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%">'+v+'</span>').join('');
@@ -8648,6 +8648,6 @@ body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{
 .temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-10{transform:translateY(calc(-50% - 10px))!important}
 .temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-5{transform:translateY(calc(-50% - 10px))!important}
 .temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-1{transform:translateY(calc(-50% - 7px))!important}
-.temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-0{transform:translateY(calc(-50% + 3px))!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-0{transform:translateY(-100%)!important}
 </style>
 </body></html>
