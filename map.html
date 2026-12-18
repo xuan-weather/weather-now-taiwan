@@ -4184,8 +4184,9 @@ function advancedForecastPopup(record){
  if(mapMetric==='sunset-cloud-forecast'){
   const score=advancedForecastValue(record,mapMetric),low=advancedForecastNumber(h.cloud_cover_low,i),mid=advancedForecastNumber(h.cloud_cover_mid,i),high=advancedForecastNumber(h.cloud_cover_high,i),rain=advancedForecastNumber(h.precipitation,i),sun=advancedForecastSunWindow(record,i);
   const level=score===null?'資料不足':sun?.factor===0?'非晨昏時段':score>=80?'火燒雲潛勢高':score>=60?'潛勢偏高':score>=40?'潛勢普通':'潛勢偏低';
-  const details='日出 '+advancedForecastClockText(sun?.sunrise)+'｜日落 '+advancedForecastClockText(sun?.sunset)+'<br>高雲 '+(high===null?'--':Math.round(high)+'%')+'｜中雲 '+(mid===null?'--':Math.round(mid)+'%')+'｜低雲 '+(low===null?'--':Math.round(low)+'%')+'<br>降雨 '+(rain===null?'--':rain.toFixed(1)+' mm')+'｜降雨機率 '+(prob===null?'--':Math.round(prob)+'%');
-  return '<div style="min-width:180px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#e87532;font-size:19px;font-weight:800">'+(score===null?'--':score+' / 100')+'</div><b>'+level+'</b><small style="display:block;margin-top:6px;color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+details+'<br>僅於日出、日落附近時段評估；分數為雲況潛勢估算。</small></div>';
+  const relative=sun?.type==='日出'?(sun.delta>=0?'日出後 ':'日出前 ')+Math.abs(sun.delta)+' 分鐘':sun?.type==='日落'?(sun.delta>=0?'日落後 ':'日落前 ')+Math.abs(sun.delta)+' 分鐘':'非晨昏時段';
+  const details='當地日出 '+advancedForecastClockText(sun?.sunrise)+'｜日落 '+advancedForecastClockText(sun?.sunset)+'<br>目前時段：'+relative+'<br>高雲 '+(high===null?'--':Math.round(high)+'%')+'｜中雲 '+(mid===null?'--':Math.round(mid)+'%')+'｜低雲 '+(low===null?'--':Math.round(low)+'%')+'<br>降雨 '+(rain===null?'--':rain.toFixed(1)+' mm')+'｜降雨機率 '+(prob===null?'--':Math.round(prob)+'%');
+  return '<div style="min-width:190px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#e87532;font-size:19px;font-weight:800">'+(score===null?'--':score+' / 100')+'</div><b>'+level+'</b><small style="display:block;margin-top:6px;color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+details+'<br><b>潛勢推估，不代表已觀測到火燒雲。</b></small></div>';
  }
  const amount=advancedForecastValue(record,'rain-forecast');
  const valueText=amount===null?'尚無預報資料':amount.toFixed(1)+' mm';
@@ -4222,15 +4223,17 @@ function updateAdvancedForecastControl(){
   const footer=L.DomUtil.create('div','advanced-forecast-timeline-bottom',box);
   const start=L.DomUtil.create('span','',footer);start.textContent=advancedForecastTimes[0]?advancedForecastTimes[0].slice(5,16).replace('T',' '):'';
   const end=L.DomUtil.create('span','',footer);end.textContent=advancedForecastTimes.length?advancedForecastTimes[advancedForecastTimes.length-1].slice(5,16).replace('T',' '):'';
-  const periodWrap=L.DomUtil.create('div','advanced-forecast-period-wrap',box);
-  periodWrap.style.display=mapMetric==='sunset-cloud-forecast'?'none':'flex';
-  const periodLabel=L.DomUtil.create('span','',periodWrap);periodLabel.textContent='累積區間';
-  const period=L.DomUtil.create('select','advanced-forecast-period',periodWrap);
-  [[1,'1 小時'],[3,'3 小時'],[6,'6 小時'],[12,'12 小時'],[24,'24 小時']].forEach(item=>{const option=document.createElement('option');option.value=String(item[0]);option.textContent=item[1];period.appendChild(option)});
-  period.value=String(advancedForecastPeriodHours);
+  let period=null;
+  if(mapMetric!=='sunset-cloud-forecast'){
+   const periodWrap=L.DomUtil.create('div','advanced-forecast-period-wrap',box);
+   const periodLabel=L.DomUtil.create('span','',periodWrap);periodLabel.textContent='累積區間';
+   period=L.DomUtil.create('select','advanced-forecast-period',periodWrap);
+   [[1,'1 小時'],[3,'3 小時'],[6,'6 小時'],[12,'12 小時'],[24,'24 小時']].forEach(item=>{const option=document.createElement('option');option.value=String(item[0]);option.textContent=item[1];period.appendChild(option)});
+   period.value=String(advancedForecastPeriodHours);
+  }
   L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
   range.addEventListener('input',()=>{advancedForecastHourIndex=Number(range.value);title.textContent='預報時間　'+advancedForecastTimeLabel();updateAdvancedForecastLayerStyle()});
-  period.addEventListener('change',()=>{advancedForecastPeriodHours=Number(period.value);updateAdvancedForecastLayerStyle()});
+  if(period)period.addEventListener('change',()=>{advancedForecastPeriodHours=Number(period.value);updateAdvancedForecastLayerStyle()});
   return box;
  };
  advancedForecastControl.addTo(map);
