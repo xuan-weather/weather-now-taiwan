@@ -4106,6 +4106,7 @@ async function loadAdvancedForecastData(force=false){
   const features=(advancedForecastGeoJson.features||[]).map(feature=>({feature,point:advancedForecastPoint(feature)})).filter(x=>x.point);
   if(!features.length)throw Error('無法取得鄉鎮預報取樣位置');
   const records=[];
+  const availableModels=new Set();
   const modelEndpoints=[
    {key:'ecmwf',name:'ECMWF IFS',url:'https://api.open-meteo.com/v1/ecmwf'},
    {key:'gfs',name:'NOAA GFS',url:'https://api.open-meteo.com/v1/gfs'},
@@ -4144,8 +4145,9 @@ async function loadAdvancedForecastData(force=false){
     if(items.length===batch.length&&items.some(item=>item?.hourly?.time?.length))modelItems[model.key]=items;
     else if(modelPayloads[index])console.warn('[Xuan Weather] '+model.name+' 回傳位置數量或逐時資料不完整',items.length,batch.length);
    });
-   const availableModels=Object.keys(modelItems);
-   if(!availableModels.length)throw Error('ECMWF、GFS、ICON 三種模式目前都無法取得有效逐時資料');
+   const batchAvailableModels=Object.keys(modelItems);
+   batchAvailableModels.forEach(key=>availableModels.add(key));
+   if(!batchAvailableModels.length)throw Error('ECMWF、GFS、ICON 三種模式目前都無法取得有效逐時資料');
    batch.forEach((entry,index)=>{
     const modelFallback=modelEndpoints.map(model=>modelItems[model.key]?.[index]).find(item=>item?.hourly?.time?.length);
     const item=baseItems[index]?.hourly?.time?.length?baseItems[index]:modelFallback;
@@ -4176,7 +4178,7 @@ async function loadAdvancedForecastData(force=false){
   const next=advancedForecastTimes.findIndex(t=>new Date(t).getTime()>=now);
   advancedForecastHourIndex=next>=0?Math.min(advancedForecastTimes.length-1,next+5):0;
   advancedForecastFetchedAt=Date.now();
-  console.info('[Xuan Weather] 鄉鎮預報載入完成',records.length,'個鄉鎮；有效模式：',availableModels.join(', '),'；預報時次：',advancedForecastTimes.length);
+  console.info('[Xuan Weather] 鄉鎮預報載入完成',records.length,'個鄉鎮；有效模式：',Array.from(availableModels).join(', '),'；預報時次：',advancedForecastTimes.length);
   return records;
  })().catch(error=>{
   advancedForecastTimes=[];
