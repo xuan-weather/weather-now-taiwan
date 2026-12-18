@@ -4074,7 +4074,7 @@ const ADVANCED_FORECAST_METRICS=['rain-forecast','sunset-cloud-forecast'];
 const ADVANCED_FORECAST_URL='https://api.open-meteo.com/v1/forecast';
 let advancedForecastGeoJson=null,advancedForecastGeoJsonPromise=null,advancedForecastRecords=[],advancedForecastTimes=[];
 let advancedForecastFetchedAt=0,advancedForecastLoading=null,advancedForecastLayer=null,advancedForecastControl=null;
-let advancedForecastHourIndex=0,advancedForecastPeriodHours=3,advancedForecastRenderToken=0;
+let advancedForecastHourIndex=0,advancedForecastDataStartIndex=0,advancedForecastPeriodHours=3,advancedForecastRenderToken=0;
 function advancedForecastPoint(feature){
  const p=townshipPolygonInteriorPoint(feature);
  if(p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)))return {lat:Number(p.lat),lon:Number(p.lng)};
@@ -4092,7 +4092,7 @@ async function loadAdvancedForecastData(force=false){
   const records=[];
   for(let start=0;start<features.length;start+=72){
    const batch=features.slice(start,start+72),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
-   const url=ADVANCED_FORECAST_URL+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&forecast_days=7&timezone=Asia%2FTaipei';
+   const url=ADVANCED_FORECAST_URL+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&past_hours=24&forecast_days=7&timezone=Asia%2FTaipei';
    const response=await fetch(url,{cache:'no-store'});
    if(!response.ok)throw Error('數值預報資料 HTTP '+response.status);
    const payload=await response.json(),items=Array.isArray(payload)?payload:[payload];
@@ -4107,9 +4107,13 @@ async function loadAdvancedForecastData(force=false){
   }
   if(!records.length)throw Error('沒有可用的鄉鎮數值預報資料');
   advancedForecastRecords=records;
-  advancedForecastTimes=records[0].hourly.time||[];
-  if(!advancedForecastTimes.length)throw Error('數值預報沒有有效時間軸');
-  const now=Date.now(),next=advancedForecastTimes.findIndex(t=>new Date(t).getTime()>=now);
+  const allTimes=records[0].hourly.time||[];
+  if(!allTimes.length)throw Error('數值預報沒有有效時間軸');
+  const now=Date.now(),firstFuture=allTimes.findIndex(t=>new Date(t).getTime()>=now);
+  advancedForecastDataStartIndex=firstFuture>=0?firstFuture:Math.max(0,allTimes.length-1);
+  advancedForecastTimes=allTimes.slice(advancedForecastDataStartIndex);
+  if(!advancedForecastTimes.length)throw Error('數值預報沒有有效未來時間軸');
+  const next=advancedForecastTimes.findIndex(t=>new Date(t).getTime()>=now);
   advancedForecastHourIndex=next>=0?Math.min(advancedForecastTimes.length-1,next+5):0;
   advancedForecastFetchedAt=Date.now();
   return records;
@@ -4117,13 +4121,17 @@ async function loadAdvancedForecastData(force=false){
  return advancedForecastLoading;
 }
 function advancedForecastNumber(array,index){
- const n=Number(array?.[index]);
+ const raw=array?.[index];
+ if(raw===null||raw===undefined||raw==='')return null;
+ const n=Number(raw);
  return Number.isFinite(n)?n:null;
 }
 function advancedForecastSum(array,index,hours){
  let sum=0,count=0;
- for(let i=Math.max(0,index-hours+1);i<=index;i++){const n=advancedForecastNumber(array,i);if(n!==null){sum+=n;count++}}
- return count?sum:null;
+ const start=index-hours+1;
+ if(start<0)return null;
+ for(let i=start;i<=index;i++){const n=advancedForecastNumber(array,i);if(n!==null){sum+=n;count++}}
+ return count===hours?sum:null;
 }
 function advancedForecastLocalMinutes(value){
  if(!value)return null;
@@ -4147,7 +4155,7 @@ function advancedForecastClockText(minutes){
  return Number.isFinite(minutes)?String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'):'資料不足';
 }
 function advancedForecastValue(record,metric){
- const h=record?.hourly||{},i=advancedForecastHourIndex;
+ const h=record?.hourly||{},i=advancedForecastDataStartIndex+advancedForecastHourIndex;
  if(metric==='rain-forecast')return advancedForecastSum(h.precipitation,i,advancedForecastPeriodHours);
  if(metric==='sunset-cloud-forecast'){
   const low=advancedForecastNumber(h.cloud_cover_low,i),mid=advancedForecastNumber(h.cloud_cover_mid,i),high=advancedForecastNumber(h.cloud_cover_high,i),rain=advancedForecastNumber(h.precipitation,i),prob=advancedForecastNumber(h.precipitation_probability,i);
@@ -4177,7 +4185,7 @@ function advancedForecastTimeLabel(){
  return raw?raw.replace('T',' ').slice(5,16):'預報時間未提供';
 }
 function advancedForecastPopup(record){
- const h=record.hourly||{},i=advancedForecastHourIndex;
+ const h=record.hourly||{},i=advancedForecastDataStartIndex+advancedForecastHourIndex;
  const county=normalizeAdminJoinName(featurePropertyByPattern(record.feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(record.feature));
  const prob=advancedForecastNumber(h.precipitation_probability,i);
