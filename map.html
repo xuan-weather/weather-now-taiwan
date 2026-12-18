@@ -4255,7 +4255,7 @@ function advancedForecastColor(value,metric){
 }
 function advancedForecastTimeLabel(){
  const raw=advancedForecastTimes[advancedForecastHourIndex]||'';
- return raw?raw.replace('T',' ').slice(5,16):'預報時間未提供';
+ return raw?raw.replace('T',' ').slice(5,16):'預報時間載入中…';
 }
 function advancedForecastPopup(record){
  const h=record.hourly||{},i=advancedForecastDataStartIndex+advancedForecastHourIndex;
