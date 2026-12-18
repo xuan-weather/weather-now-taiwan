@@ -1508,6 +1508,7 @@ body.light-mode .cwa-popup-weather-label{color:#71808e}
 
 
 
+.township-forecast-popup{font-family:'Noto Sans TC',sans-serif;color:#18364d;min-width:270px;max-width:350px}.township-forecast-popup-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.township-forecast-popup-head b{font-size:14px}.township-forecast-popup-head strong{font-size:21px;color:#167b96;white-space:nowrap}.township-forecast-popup>small{display:block;color:#718397;font-size:10px;margin:2px 0 9px}.township-multi-model-panel{border-top:1px solid #e1e9ef;margin-top:8px;padding-top:8px}.township-model-loading,.township-model-empty{padding:18px 8px;text-align:center;color:#64798a;font-size:11px}.township-model-section{margin:0 0 11px}.township-model-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}.township-model-section-head b{font-size:12px;color:#25445a}.township-model-section-head span{font-size:9px;color:#8092a0}.township-model-legend{display:flex;gap:10px;flex-wrap:wrap;margin:5px 0}.township-model-legend span{font-size:9px;color:#526b7c;display:inline-flex;align-items:center;gap:4px}.township-model-legend i,.township-model-row i{width:7px;height:7px;border-radius:50%;display:inline-block}.township-model-trend{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 10px;border-radius:9px;background:#eef6f8;margin:8px 0 11px;color:#31566b}.township-model-trend strong{font-size:16px}.township-model-trend small{grid-column:1/-1;font-size:9px;color:#748999}.township-model-trend.up{background:#fff4e7;color:#a65b16}.township-model-trend.down{background:#eaf3ff;color:#2866a0}.township-model-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.township-model-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 1px;border-radius:7px;background:#f1f6f8}.township-model-day span{font-size:8px;color:#758999}.township-model-day b{font-size:11px;color:#d97706}.township-model-day small{font-size:10px;color:#2185a0}.township-model-rows{display:grid;gap:4px}.township-model-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:6px 7px;border-radius:7px;background:#f4f7f9}.township-model-row>span{display:grid;grid-template-columns:9px auto;align-items:center;column-gap:5px}.township-model-row>span small{grid-column:2;font-size:8px;color:#8494a0}.township-model-row b{font-size:10px;color:#304e62}.township-model-row strong{font-size:11px;color:#284d65}.township-model-row em{font-style:normal;font-size:9px;color:#758999}.township-model-foot{font-size:8px;line-height:1.55;color:#8797a3;border-top:1px solid #e5edf1;padding-top:7px}.township-model-error{font-size:10px;color:#a34c4c;line-height:1.6;padding:12px}.township-model-error button{display:block;margin-top:7px;padding:5px 9px;border:0;border-radius:6px;background:#167b96;color:white;font-size:10px}
 </style>
 <!-- 全站新版樣式：只需修改 assets/css/xuan-weather-redesign.css 即可調整版面 -->
 <link rel="stylesheet" href="./assets/css/xuan-weather-redesign.css?v=2">
@@ -5415,6 +5416,13 @@ const CWA_TOWNSHIP_SHORT_FORECAST_BASE='https://raw.githubusercontent.com/xuan-w
 const CWA_TOWNSHIP_SHORT_FORECAST_IDS=['001','005','009','013','017','021','025','029','033','037','041','045','049','053','057','061','065','069','073','077','081','085'];
 let cwaTownshipShortForecastData=null,cwaTownshipShortForecastPromise=null,cwaTownshipShortForecastFetchedAt=0;
 let townshipHourlyForecastTimes=[],townshipHourlyForecastSelectedTime='',townshipHourlyForecastControl=null;
+const townshipMultiModelCache=new Map();
+const TOWNSHIP_TEMPERATURE_MODELS=[
+ {id:'ecmwf_ifs',name:'ECMWF IFS',short:'IFS',color:'#f59e0b',detail:'HRES 9 km'},
+ {id:'ecmwf_aifs025_single',name:'AIFS',short:'AIFS',color:'#a78bfa',detail:'AI 0.25°'},
+ {id:'ncep_gfs_global',name:'GFS',short:'GFS',color:'#38bdf8',detail:'Global'},
+ {id:'icon_global',name:'ICON',short:'ICON',color:'#34d399',detail:'Global'}
+];
 
 function normalizeCwaPlace(value){
  return String(value??'').replace(/[台臺]/g,'台').replace(/\s+/g,'').trim();
@@ -5564,6 +5572,112 @@ function updateTownshipHourlyForecastControl(){
   L.DomEvent.disableClickPropagation(box);return box;
  };
  townshipHourlyForecastControl.addTo(map);
+}
+
+
+function townshipModelDateLabel(value){
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?String(value||''):new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric'}).format(d);
+}
+function townshipModelHourLabel(value){
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?'--':new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
+}
+async function fetchTownshipTemperatureModel(lat,lon,model){
+ const params=new URLSearchParams({latitude:String(lat),longitude:String(lon),hourly:'temperature_2m',daily:'temperature_2m_max,temperature_2m_min',forecast_days:'7',timezone:'Asia/Taipei',models:model.id});
+ const response=await fetch('https://api.open-meteo.com/v1/forecast?'+params.toString(),{cache:'no-store'});
+ if(!response.ok)throw Error(model.name+' 資料讀取失敗（HTTP '+response.status+'）');
+ const data=await response.json();
+ if(!Array.isArray(data?.hourly?.time)||!Array.isArray(data?.hourly?.temperature_2m))throw Error(model.name+' 沒有逐時氣溫資料');
+ return {model,hourly:data.hourly,daily:data.daily||{}};
+}
+async function getTownshipTemperatureModels(lat,lon){
+ const key=lat.toFixed(2)+','+lon.toFixed(2),cached=townshipMultiModelCache.get(key);
+ if(cached&&Date.now()-cached.time<30*60*1000)return cached.promise;
+ const promise=Promise.allSettled(TOWNSHIP_TEMPERATURE_MODELS.map(model=>fetchTownshipTemperatureModel(lat,lon,model))).then(results=>{
+  const models=results.filter(x=>x.status==='fulfilled').map(x=>x.value);
+  const errors=results.filter(x=>x.status==='rejected').map(x=>x.reason?.message||'模式資料暫時無法取得');
+  if(!models.length)throw Error(errors.join('；')||'目前沒有可用的模式資料');
+  return {models,errors,updatedAt:Date.now()};
+ });
+ townshipMultiModelCache.set(key,{time:Date.now(),promise});
+ try{return await promise}catch(error){townshipMultiModelCache.delete(key);throw error}
+}
+function townshipModelAverageAt(models,timeIndex){
+ const values=models.map(item=>Number(item.hourly.temperature_2m[timeIndex])).filter(Number.isFinite);
+ return values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+}
+function townshipModelTrend(models){
+ const first=townshipModelAverageAt(models,0);
+ if(first===null)return {label:'資料不足',delta:null,cls:'neutral'};
+ let target=null;
+ const base=models[0],baseTime=new Date(base.hourly.time[0]).getTime()+6*3600000;
+ const vals=models.map(item=>{
+  const idx=item.hourly.time.findIndex(t=>Math.abs(new Date(t).getTime()-baseTime)<90*60000);
+  return idx>=0?Number(item.hourly.temperature_2m[idx]):NaN;
+ }).filter(Number.isFinite);
+ if(vals.length)target=vals.reduce((a,b)=>a+b,0)/vals.length;
+ if(target===null)return {label:'資料不足',delta:null,cls:'neutral'};
+ const delta=target-first;
+ return {label:delta>=0.5?'未來6小時升溫':delta<=-0.5?'未來6小時降溫':'未來6小時大致持平',delta,cls:delta>=0.5?'up':delta<=-0.5?'down':'neutral'};
+}
+function townshipModelChartSvg(models){
+ const base=models[0],times=base.hourly.time||[],now=Date.now(),start=times.findIndex(t=>new Date(t).getTime()>=now-3600000);
+ const startIndex=Math.max(0,start),sampleHours=[0,4,8,12,16,20,24],rows=[];
+ models.forEach(item=>{
+  const vals=sampleHours.map(h=>{
+   const target=new Date(new Date(times[startIndex]||now).getTime()+h*3600000);
+   let best=-1,diff=Infinity;
+   item.hourly.time.forEach((t,i)=>{const d=Math.abs(new Date(t).getTime()-target.getTime());if(d<diff){diff=d;best=i}});
+   return diff<=3*3600000?Number(item.hourly.temperature_2m[best]):NaN;
+  });
+  rows.push({item,vals});
+ });
+ const all=rows.flatMap(r=>r.vals).filter(Number.isFinite);
+ if(!all.length)return '<div class="township-model-empty">目前沒有可繪製的逐時資料</div>';
+ const min=Math.floor(Math.min(...all)-1),max=Math.ceil(Math.max(...all)+1),range=Math.max(2,max-min);
+ const x=i=>34+i*42,y=v=>112-(v-min)/range*82;
+ const grid=[0,1,2].map(i=>{const v=min+(range*i/2);return '<line x1="29" y1="'+y(v).toFixed(1)+'" x2="300" y2="'+y(v).toFixed(1)+'" stroke="#dbe5ec" stroke-dasharray="3 4"/><text x="24" y="'+(y(v)+3).toFixed(1)+'" text-anchor="end" fill="#718397" font-size="9">'+v.toFixed(0)+'°</text>'}).join('');
+ const lines=rows.map(r=>{
+  const pts=r.vals.map((v,i)=>Number.isFinite(v)?x(i).toFixed(1)+','+y(v).toFixed(1):null).filter(Boolean).join(' ');
+  return pts?'<polyline points="'+pts+'" fill="none" stroke="'+r.item.model.color+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>':'';
+ }).join('');
+ const labels=sampleHours.map((h,i)=>'<text x="'+x(i)+'" y="130" text-anchor="middle" fill="#718397" font-size="9">'+(h===24?'+24h':(h===0?'現在':'+'+h+'h'))+'</text>').join('');
+ return '<svg viewBox="0 0 316 138" role="img" aria-label="未來24小時多模式氣溫曲線" style="width:100%;height:auto;display:block">'+grid+lines+labels+'</svg>';
+}
+function townshipModelLegend(models){
+ return '<div class="township-model-legend">'+models.map(item=>'<span><i style="background:'+item.model.color+'"></i>'+item.model.short+'</span>').join('')+'</div>';
+}
+function renderTownshipMultiModelPopup(panel,result){
+ const models=result.models,trend=townshipModelTrend(models),base=models[0],nowIndex=Math.max(0,base.hourly.time.findIndex(t=>new Date(t).getTime()>=Date.now()-3600000));
+ const nowAvg=townshipModelAverageAt(models,nowIndex),next24=models.map(item=>item.hourly.temperature_2m.slice(nowIndex,nowIndex+24).map(Number).filter(Number.isFinite)).flat();
+ const min24=next24.length?Math.min(...next24):null,max24=next24.length?Math.max(...next24):null;
+ const dates=base.daily.time||[],days=dates.map((date,i)=>{
+  const highs=models.map(item=>Number(item.daily.temperature_2m_max?.[i])).filter(Number.isFinite),lows=models.map(item=>Number(item.daily.temperature_2m_min?.[i])).filter(Number.isFinite);
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  return {date,high:avg(highs),low:avg(lows)};
+ });
+ const dayCards=days.map(day=>'<div class="township-model-day"><span>'+townshipModelDateLabel(day.date)+'</span><b>'+(day.high===null?'—':day.high.toFixed(0)+'°')+'</b><small>'+(day.low===null?'—':day.low.toFixed(0)+'°')+'</small></div>').join('');
+ const comparison=models.map(item=>{
+  const vals=item.hourly.temperature_2m.slice(nowIndex,nowIndex+24).map(Number).filter(Number.isFinite),mean=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  return '<div class="township-model-row"><span><i style="background:'+item.model.color+'"></i><b>'+item.model.name+'</b><small>'+item.model.detail+'</small></span><strong>'+(mean===null?'—':mean.toFixed(1)+'°')+'</strong><em>'+(vals.length?Math.min(...vals).toFixed(0)+'° / '+Math.max(...vals).toFixed(0)+'°':'—')+'</em></div>';
+ }).join('');
+ panel.innerHTML='<section class="township-model-section"><div class="township-model-section-head"><b>未來24小時氣溫曲線</b><span>°C</span></div>'+townshipModelLegend(models)+townshipModelChartSvg(models)+'</section>'+
+ '<section class="township-model-trend '+trend.cls+'"><span>'+trend.label+'</span><strong>'+(trend.delta===null?'—':(trend.delta>0?'+':'')+trend.delta.toFixed(1)+'°C')+'</strong><small>依可用模式平均，與目前起始時段比較</small></section>'+
+ '<section class="township-model-section"><div class="township-model-section-head"><b>未來7天氣溫</b><span>多模式平均｜高溫 / 低溫</span></div><div class="township-model-week">'+dayCards+'</div></section>'+
+ '<section class="township-model-section"><div class="township-model-section-head"><b>多模式比較</b><span>未來24小時均溫｜最低 / 最高</span></div><div class="township-model-rows">'+comparison+'</div></section>'+
+ '<div class="township-model-foot">資料來源：Open-Meteo 各模式獨立預報。曲線與7日高低溫以成功取得的模式計算；模式解析度及更新頻率不同。'+(result.errors.length?'部分模式暫不可用：'+result.errors.join('、'):'')+'</div>';
+}
+async function loadTownshipMultiModelPopup(panel,lat,lon){
+ if(panel.dataset.loaded==='true'||panel.dataset.loading==='true')return;
+ panel.dataset.loading='true';
+ try{
+  const result=await getTownshipTemperatureModels(lat,lon);
+  if(!panel.isConnected)return;
+  renderTownshipMultiModelPopup(panel,result);panel.dataset.loaded='true';
+ }catch(error){
+  if(panel.isConnected)panel.innerHTML='<div class="township-model-error">多模式預報暫時無法載入：'+escapeMapHtml(error?.message||'未知錯誤')+'<button type="button" onclick="this.closest(\'.township-multi-model-panel\').dataset.loaded=\'false\';this.closest(\'.township-multi-model-panel\').dataset.loading=\'false\';loadTownshipMultiModelPopup(this.closest(\'.township-multi-model-panel\'),'+Number(lat)+','+Number(lon)+')">重新載入</button></div>';
+ }finally{panel.dataset.loading='false'}
 }
 
 function townshipForecastStyle(feature){
@@ -5716,8 +5830,10 @@ async function refreshTownshipForecastLayer(force=false){
     const town=normalizeAdminJoinName(townshipFeatureName(feature));
     const value=townshipForecastValues.get(county+'|'+town);
     const label=townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
-    const content='<div style="min-width:145px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin-top:5px;color:#2679ad;font-size:18px;font-weight:800">'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</div><small style="color:#708398">'+label+'｜'+townshipForecastDate+'</small></div>';
-    layer.bindPopup(content,{maxWidth:230,closeButton:true});
+    const point=townshipPolygonInteriorPoint(feature)||layer.getBounds().getCenter();
+    const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label+'｜'+townshipForecastDate)+'</small><div class="township-multi-model-panel" data-lat="'+point.lat.toFixed(5)+'" data-lon="'+point.lng.toFixed(5)+'"><div class="township-model-loading">正在載入 ECMWF、AIFS、GFS、ICON 多模式預報…</div></div></div>';
+    layer.bindPopup(content,{maxWidth:390,minWidth:300,closeButton:true,autoPan:true});
+    layer.on('popupopen',()=>{const popup=layer.getPopup()?.getElement(),panel=popup?.querySelector('.township-multi-model-panel');if(panel)loadTownshipMultiModelPopup(panel,point.lat,point.lng)});
    }});
    townshipForecastLayer.addTo(map);
    if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();
