@@ -5822,7 +5822,7 @@ async function refreshTownshipForecastLayer(force=false){
    townshipForecastValues=values;townshipForecastFetchedAt=Date.now();townshipForecastDate=range.key;
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮界線圖資 HTTP '+response.status);return response.json()});
    const geo=await townshipGeoJsonPromise;
-   if(!map.getPane('townshipForecastPane')){map.createPane('townshipForecastPane');map.getPane('townshipForecastPane').style.zIndex='375';map.getPane('townshipForecastPane').style.pointerEvents='auto'}
+   if(!map.getPane('townshipForecastPane'))map.createPane('townshipForecastPane');{const pane=map.getPane('townshipForecastPane');pane.style.zIndex='620';pane.style.pointerEvents='auto'}
    clearTownshipForecastNumberLabels();
    if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
    townshipForecastLayer=L.geoJSON(geo,{pane:'townshipForecastPane',style:townshipForecastStyle,onEachFeature:(feature,layer)=>{
@@ -5836,8 +5836,10 @@ async function refreshTownshipForecastLayer(force=false){
     layer.on('popupopen',()=>{const popup=layer.getPopup()?.getElement(),panel=popup?.querySelector('.township-multi-model-panel');if(panel)loadTownshipMultiModelPopup(panel,point.lat,point.lng)});
    }});
    townshipForecastLayer.addTo(map);
-   if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();
-   if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();
+   // 預報填色層使用高於行政界線的獨立 pane；界線保留在下層，避免攔截鄉鎮點擊。
+   if(townshipBoundaryLayer){townshipBoundaryLayer.eachLayer(layer=>{layer.options.interactive=false;});townshipBoundaryLayer.bringToFront();}
+   if(countyOutlineTopLayer){countyOutlineTopLayer.eachLayer(layer=>{layer.options.interactive=false;});countyOutlineTopLayer.bringToFront();}
+   townshipForecastLayer.bringToFront();
    updateTownshipForecastNumberLabels();
    updateTownshipHourlyForecastControl();
    const label=document.getElementById('map-status');
