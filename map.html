@@ -4214,7 +4214,7 @@ function advancedForecastPopup(record){
  }
  const amount=advancedForecastValue(record,'rain-forecast');
  const valueText=amount===null?'尚無預報資料':amount.toFixed(1)+' mm';
- const detail='累積區間：近 '+advancedForecastPeriodHours+' 小時'+(prob===null?'':'<br>該時段降雨機率：'+Math.round(prob)+'%');
+ const detail='統計區間：截至所選預報時間，往前累計 '+advancedForecastPeriodHours+' 小時'+(prob===null?'':'<br>該時段降雨機率：'+Math.round(prob)+'%');
  return '<div style="min-width:160px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#1689a6;font-size:19px;font-weight:800">'+escapeMapHtml(valueText)+'</div><small style="color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+detail+'<br>來源：Open-Meteo 數值預報</small></div>';
 }
 function updateAdvancedForecastLayerStyle(){
@@ -4230,7 +4230,7 @@ function updateAdvancedForecastLayerStyle(){
  });
  updateMapMetricLegend();
  const status=document.getElementById('map-status');
- if(status)status.textContent=mapMetric==='sunset-cloud-forecast'?'火燒雲潛勢預報｜限日出、日落附近時段｜依雲層與降雨條件估算｜'+advancedForecastRecords.length+' 個鄉鎮':'未來降雨預報｜近 '+advancedForecastPeriodHours+' 小時累積｜'+advancedForecastRecords.length+' 個鄉鎮';
+ if(status)status.textContent=mapMetric==='sunset-cloud-forecast'?'火燒雲潛勢預報｜限日出、日落附近時段｜依雲層與降雨條件估算｜'+advancedForecastRecords.length+' 個鄉鎮':'未來降雨預報｜截至所選預報時間往前累計 '+advancedForecastPeriodHours+' 小時｜'+advancedForecastRecords.length+' 個鄉鎮';
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='資料來源：Open-Meteo 數值預報｜'+advancedForecastTimeLabel()+'｜火燒雲為天氣條件潛勢估算，非官方預報產品';
 }
@@ -4247,10 +4247,11 @@ function updateAdvancedForecastControl(){
   const footer=L.DomUtil.create('div','advanced-forecast-timeline-bottom',box);
   const start=L.DomUtil.create('span','',footer);start.textContent=advancedForecastTimes[0]?advancedForecastTimes[0].slice(5,16).replace('T',' '):'';
   const end=L.DomUtil.create('span','',footer);end.textContent=advancedForecastTimes.length?advancedForecastTimes[advancedForecastTimes.length-1].slice(5,16).replace('T',' '):'';
+  const explanation=L.DomUtil.create('div','advanced-forecast-period-note',box);explanation.textContent='雨量統計截至所選預報時間，往前累計所選時長。';explanation.style.cssText='margin:7px 0 5px;color:#718397;font-size:10px;line-height:1.45;';
   let period=null;
   if(mapMetric!=='sunset-cloud-forecast'){
    const periodWrap=L.DomUtil.create('div','advanced-forecast-period-wrap',box);
-   const periodLabel=L.DomUtil.create('span','',periodWrap);periodLabel.textContent='累積區間';
+   const periodLabel=L.DomUtil.create('span','',periodWrap);periodLabel.textContent='累積時長';
    period=L.DomUtil.create('select','advanced-forecast-period',periodWrap);
    [[1,'1 小時'],[3,'3 小時'],[6,'6 小時'],[12,'12 小時'],[24,'24 小時']].forEach(item=>{const option=document.createElement('option');option.value=String(item[0]);option.textContent=item[1];period.appendChild(option)});
    period.value=String(advancedForecastPeriodHours);
