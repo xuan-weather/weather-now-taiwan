@@ -4090,6 +4090,7 @@ const ADVANCED_FORECAST_METRICS=['rain-forecast','sunset-cloud-forecast'];
 const ADVANCED_FORECAST_URL='https://api.open-meteo.com/v1/forecast';
 let advancedForecastGeoJson=null,advancedForecastGeoJsonPromise=null,advancedForecastRecords=[],advancedForecastTimes=[];
 let advancedForecastFetchedAt=0,advancedForecastLoading=null,advancedForecastLayer=null,advancedForecastControl=null;
+let cwaQpfControl=null,cwaQpfMetadataPromise=null,cwaQpfMetadata=null;
 let advancedForecastHourIndex=0,advancedForecastDataStartIndex=0,advancedForecastPeriodHours=3,advancedForecastRenderToken=0;
 function advancedForecastPoint(feature){
  const p=townshipPolygonInteriorPoint(feature);
@@ -4264,6 +4265,39 @@ function updateAdvancedForecastLayerStyle(){
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='資料來源：Open-Meteo 數值預報｜'+advancedForecastTimeLabel()+'｜火燒雲為天氣條件潛勢估算，非官方預報產品';
 }
+async function loadCwaQpfMetadata(){
+ if(cwaQpfMetadata)return cwaQpfMetadata;
+ if(cwaQpfMetadataPromise)return cwaQpfMetadataPromise;
+ cwaQpfMetadataPromise=fetch('data/cwa-qpf.json?t='+Date.now(),{cache:'no-store'}).then(response=>{if(!response.ok)throw Error('官方QPF快取 HTTP '+response.status);return response.json()}).then(data=>(cwaQpfMetadata=data)).finally(()=>{cwaQpfMetadataPromise=null});
+ return cwaQpfMetadataPromise;
+}
+async function updateCwaQpfControl(){
+ if(!map)return;
+ if(cwaQpfControl){map.removeControl(cwaQpfControl);cwaQpfControl=null}
+ if(mapMetric!=='rain-forecast')return;
+ cwaQpfControl=L.control({position:'topright'});
+ cwaQpfControl.onAdd=()=>{
+  const box=L.DomUtil.create('div','xuan-cwa-qpf-control');
+  box.style.cssText='box-sizing:border-box;width:188px;max-width:44vw;padding:9px 10px;border:1px solid rgba(120,151,169,.38);border-radius:13px;background:rgba(255,255,255,.97);color:#29485b;box-shadow:0 3px 14px rgba(29,55,73,.16);font:10px Noto Sans TC,sans-serif';
+  const title=L.DomUtil.create('div','',box);title.textContent='中央氣象署官方 QPF';title.style.cssText='font-weight:800;font-size:11px;margin-bottom:5px';
+  const note=L.DomUtil.create('div','',box);note.textContent='官方定量降水預報圖（非逐時資料）';note.style.cssText='font-size:9px;color:#718397;line-height:1.4;margin-bottom:6px';
+  const body=L.DomUtil.create('div','',box);body.textContent='載入官方預報中…';body.style.cssText='color:#718397;font-size:10px';
+  loadCwaQpfMetadata().then(data=>{
+   if(!box.isConnected)return;
+   body.innerHTML='';
+   const products=data.products||{};
+   [['0-12h','未來 0–12 小時'],['12-24h','未來 12–24 小時']].forEach(([key,label])=>{
+    const product=products[key];if(!product?.url)return;
+    const link=L.DomUtil.create('a','',body);link.href=product.url;link.target='_blank';link.rel='noopener';link.style.cssText='display:block;margin:5px 0;padding:6px 7px;border-radius:8px;background:#edf6f9;color:#176f89;text-decoration:none;font-weight:700';link.textContent=label+' 官方圖 ↗';
+   });
+   const stamp=L.DomUtil.create('div','',body);stamp.style.cssText='font-size:9px;color:#8a98a6;margin-top:5px';stamp.textContent=data.updatedAt?'快取更新：'+data.updatedAt:'等待首次同步';
+   if(!body.querySelector('a'))body.textContent='官方圖暫時無法取得，稍後自動重試。';
+  }).catch(error=>{console.warn('[Xuan Weather] CWA QPF metadata unavailable',error);if(box.isConnected)body.textContent='官方QPF暫時無法取得';});
+  L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
+  return box;
+ };
+ cwaQpfControl.addTo(map);
+}
 function updateAdvancedForecastControl(){
  if(!map)return;
  if(advancedForecastControl){map.removeControl(advancedForecastControl);advancedForecastControl=null}
@@ -4292,6 +4326,7 @@ function updateAdvancedForecastControl(){
   return box;
  };
  advancedForecastControl.addTo(map);
+ updateCwaQpfControl();
 }
 async function refreshAdvancedForecastLayer(force=false){
  if(!map||!ADVANCED_FORECAST_METRICS.includes(mapMetric))return false;
