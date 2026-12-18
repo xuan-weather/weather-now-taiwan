@@ -4168,15 +4168,15 @@ function updateAdvancedForecastControl(){
  advancedForecastControl=L.control({position:'bottomleft'});
  advancedForecastControl.onAdd=()=>{
   const box=L.DomUtil.create('div','xuan-advanced-forecast-control');
-  box.style.cssText='width:min(88vw,430px);box-sizing:border-box;padding:9px 11px;border:1px solid rgba(130,190,220,.35);border-radius:11px;background:rgba(7,17,29,.92);color:#edf5fc;backdrop-filter:blur(10px);box-shadow:0 4px 16px #0005;font:10px Noto Sans TC,sans-serif';
-  const title=L.DomUtil.create('div','',box);title.style.cssText='font-weight:700;margin-bottom:6px';title.textContent='預報時間　'+advancedForecastTimeLabel();
-  const range=L.DomUtil.create('input','',box);range.type='range';range.min='0';range.max=String(Math.max(0,advancedForecastTimes.length-1));range.step='1';range.value=String(advancedForecastHourIndex);range.style.cssText='width:100%;accent-color:#42c6d2;display:block';
-  const footer=L.DomUtil.create('div','',box);footer.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;color:#b8cad8';
+  box.style.cssText='box-sizing:border-box;padding:9px 11px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);color:#29485b;backdrop-filter:blur(10px);box-shadow:0 3px 14px rgba(29,55,73,.16);font:10px Noto Sans TC,sans-serif';
+  const title=L.DomUtil.create('div','advanced-forecast-timeline-heading',box);title.style.cssText='font-weight:800;margin-bottom:6px';title.textContent='預報時間　'+advancedForecastTimeLabel();
+  const range=L.DomUtil.create('input','advanced-forecast-timeline-range',box);range.type='range';range.min='0';range.max=String(Math.max(0,advancedForecastTimes.length-1));range.step='1';range.value=String(advancedForecastHourIndex);
+  const footer=L.DomUtil.create('div','advanced-forecast-timeline-bottom',box);
   const start=L.DomUtil.create('span','',footer);start.textContent=advancedForecastTimes[0]?advancedForecastTimes[0].slice(5,16).replace('T',' '):'';
   const end=L.DomUtil.create('span','',footer);end.textContent=advancedForecastTimes.length?advancedForecastTimes[advancedForecastTimes.length-1].slice(5,16).replace('T',' '):'';
-  const periodWrap=L.DomUtil.create('div','',box);periodWrap.style.cssText='display:flex;align-items:center;gap:7px;margin-top:7px';
+  const periodWrap=L.DomUtil.create('div','advanced-forecast-period-wrap',box);
   const periodLabel=L.DomUtil.create('span','',periodWrap);periodLabel.textContent='累積區間';
-  const period=L.DomUtil.create('select','',periodWrap);period.style.cssText='border:1px solid rgba(130,190,220,.35);border-radius:7px;background:#102b40;color:#edf5fc;padding:5px 8px;font:10px Noto Sans TC,sans-serif';
+  const period=L.DomUtil.create('select','advanced-forecast-period',periodWrap);
   [[1,'1 小時'],[3,'3 小時'],[6,'6 小時'],[12,'12 小時'],[24,'24 小時']].forEach(item=>{const option=document.createElement('option');option.value=String(item[0]);option.textContent=item[1];period.appendChild(option)});
   period.value=String(advancedForecastPeriodHours);
   L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
@@ -8625,5 +8625,20 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .temperature-legend-control.temperature-legend-collapsible .temperature-legend-title{
  cursor:pointer!important;pointer-events:auto!important;
 }
+</style>
+<style id="xuan-rain-forecast-timeline-theme-width-v1">
+.xuan-advanced-forecast-control{box-sizing:border-box!important;width:min(520px,calc(100vw - 108px))!important;max-width:min(520px,calc(100vw - 108px))!important;margin:0 0 12px 10px!important;padding:9px 11px 8px!important;border:1px solid rgba(120,151,169,.35)!important;border-radius:15px!important;background:rgba(255,255,255,.96)!important;color:#29485b!important;box-shadow:0 3px 14px rgba(29,55,73,.16)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:auto!important}
+.xuan-advanced-forecast-control .advanced-forecast-timeline-heading{color:#29485b!important;font-size:12px!important;font-weight:800!important;white-space:nowrap}
+.xuan-advanced-forecast-control .advanced-forecast-timeline-range{display:block!important;position:relative;z-index:5;width:100%!important;height:32px!important;margin:5px 0 1px!important;padding:0!important;accent-color:#168c99!important;cursor:grab;touch-action:none;pointer-events:auto}
+.xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-top:4px!important;color:#80919d!important;font-size:10px!important;font-variant-numeric:tabular-nums}
+.xuan-advanced-forecast-control .advanced-forecast-period-wrap{display:flex!important;align-items:center!important;gap:7px!important;margin-top:7px!important;color:#29485b!important;font-size:10px!important}
+.xuan-advanced-forecast-control .advanced-forecast-period{border:1px solid rgba(120,151,169,.35)!important;border-radius:7px!important;background:#fff!important;color:#29485b!important;padding:5px 8px!important;font:10px 'Noto Sans TC',sans-serif!important}
+body:not(.light-mode) .xuan-advanced-forecast-control{background:rgba(7,17,29,.94)!important;color:#edf5fc!important;border-color:rgba(130,190,220,.35)!important;box-shadow:0 4px 16px #0005!important}
+body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-timeline-heading,body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period-wrap{color:#edf5fc!important}
+body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{color:#b8cad8!important}
+body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{background:#102b40!important;color:#edf5fc!important;border-color:rgba(130,190,220,.35)!important}
+@media(max-width:600px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{width:min(340px,calc(100vw - 88px))!important;max-width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-heading{font-size:10px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-range{height:23px!important;margin:2px 0 0!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{font-size:8px!important}}
+@media(orientation:landscape){body.map-fullscreen .xuan-advanced-forecast-control{display:none!important}}
+@media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
 </style>
 </body></html>
