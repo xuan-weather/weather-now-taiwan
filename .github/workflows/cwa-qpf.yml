@@ -1,0 +1,45 @@
+name: Sync official CWA quantitative precipitation forecast
+on:
+  schedule:
+    - cron: "15 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-qpf.yml"
+      - "scripts/sync_cwa_qpf.py"
+permissions:
+  contents: write
+concurrency:
+  group: cwa-qpf
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch official CWA QPF products
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: python scripts/sync_cwa_qpf.py
+      - name: Publish official QPF metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp data/cwa-qpf.json /tmp/cwa-qpf.json
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/cwa-qpf.json data/cwa-qpf.json
+            git add data/cwa-qpf.json
+            if git diff --cached --quiet; then
+              echo "Official QPF metadata unchanged."
+              exit 0
+            fi
+            git commit -m "chore: refresh official CWA QPF metadata"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep $((attempt * 2))
+          done
+          echo "Unable to publish official QPF metadata."
+          exit 1
