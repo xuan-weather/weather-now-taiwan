@@ -5617,6 +5617,7 @@ const metricCategories=[
  {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['temperature-change','🌡️ 近時變溫分佈圖'],['diurnal-range','🌡️ 日溫差'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風'],['wind-direction','🧭 風向']]},
  {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
+ {id:'earthquake',label:'🌏 地震監測',items:[['earthquake','🌏 地震分佈圖']]},
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
  {id:'forecast',label:'🧭 數值預報',items:[['temperature-forecast','🌡️ 氣溫預報'],['rain-forecast','🌧️ 降雨預報分佈圖'],['sunset-cloud-forecast','🌇 火燒雲潛勢預報']]}
 ];
@@ -6273,6 +6274,7 @@ function toggleRegionalTemperature(){regionalTemperatureEnabled=!regionalTempera
 function updateRegionalTemperaturePanel(stations){if(!map)return;const stats=REGION_TEMP_GROUPS.map(group=>{const values=stations.filter(station=>group.counties.includes(String(station.GeoInfo?.CountyName||'').replace(/台/g,'臺'))).map(station=>cwaTemperatureValue(station.WeatherElement?.AirTemperature)).filter(Number.isFinite);return {...group,count:values.length,average:values.length?values.reduce((a,b)=>a+b,0)/values.length:NaN,high:values.length?Math.max(...values):NaN,low:values.length?Math.min(...values):NaN}});const valid=stats.filter(x=>x.count&&Number.isFinite(x.average));const spread=valid.length?Math.max(...valid.map(x=>x.average))-Math.min(...valid.map(x=>x.average)):NaN;if(!regionalTemperatureControl){regionalTemperatureControl=L.control({position:'bottomleft'});regionalTemperatureControl.onAdd=()=>{regionalTemperatureRoot=L.DomUtil.create('div','regional-temperature-panel');L.DomEvent.disableClickPropagation(regionalTemperatureRoot);return regionalTemperatureRoot};regionalTemperatureControl.addTo(map)}if(!regionalTemperatureRoot)return;regionalTemperatureRoot.innerHTML='<div class="regional-temperature-head"><strong>區域平均氣溫</strong><span>有效測站統計</span></div><div class="regional-temperature-spread">區域平均溫差 <b>'+(Number.isFinite(spread)?spread.toFixed(1)+'°C':'--')+'</b></div>'+stats.map(x=>'<div class="regional-temperature-row"><span>'+x.name+'</span><b>'+(Number.isFinite(x.average)?x.average.toFixed(1)+'°C':'--')+'</b><small>'+x.count+'站</small></div>').join('')+'<div class="regional-temperature-foot">依各區有效氣象署測站算術平均；缺測不補值</div>'}
 function removeRegionalTemperaturePanel(){if(regionalTemperatureControl&&map){map.removeControl(regionalTemperatureControl);regionalTemperatureControl=null;regionalTemperatureRoot=null}}
 const mapMetricConfig={
+ earthquake:{label:'地震分佈圖',icon:'🌏',unit:'規模',min:0,max:8,ticks:[8,7,6,5,4,3,2,1,0],value:()=>NaN,format:v=>'規模 '+v.toFixed(1)},
  temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
  'daily-high':{label:'今日最高氣溫（°C）',icon:'🔥',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>dailyExtremeTemperatureValue(w,'high'),format:v=>v.toFixed(1)+'°C'},
  'daily-low':{label:'今日最低氣溫（°C）',icon:'❄️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>dailyExtremeTemperatureValue(w,'low'),format:v=>v.toFixed(1)+'°C'},
@@ -6399,6 +6401,15 @@ document.addEventListener('click',function(event){
 },true);
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
+ if(mapMetric==='earthquake'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-observation-legend','forecast-legend','metric-text-legend');
+  temperatureLegendRoot.setAttribute('aria-label','地震規模圖例');
+  const title=temperatureLegendRoot.querySelector('.temperature-legend-title'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient'),labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
+  if(title)title.textContent='地震規模（ML）';
+  if(gradient){gradient.style.display='block';gradient.style.height='180px';gradient.style.width='14px';gradient.style.borderRadius='10px';gradient.style.background='linear-gradient(to top,#8b98a5 0%,#2f9de0 35%,#f3b33d 65%,#e85b43 82%,#a91e3b 100%)'}
+  if(labels){labels.style.height='180px';labels.innerHTML=[8,7,6,5,4,3].map((v,i)=>'<i class="tick-mark major" style="top:'+((i/5)*100)+'%"></i><span class="tick-label" style="top:'+((i/5)*100)+'%">'+v+'</span>').join('')}
+  return;
+ }
  // 從「近時變溫」切換到其他觀測項目時，清除 fitTemperatureChangeLegend()
  // 寫入的 inline 固定像素寬度；否則後續圖例會沿用變溫圖例的寬卡片尺寸。
  if(mapMetric!=='temperature-change'){
@@ -7483,7 +7494,17 @@ async function renderWeatherAlerts(){
    :'資料來源：中央氣象署 CAP｜等待資料恢復';
  }
 }
-function renderCwaStations(stations){if(!map)return;if(mapMetric==='temperature-change'||(mapMetric==='temperature'&&temperatureTrendArrowsEnabled))buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(ADVANCED_FORECAST_METRICS.includes(mapMetric)){refreshAdvancedForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+/* CWA 地震報告圖層：瀏覽器只讀取已快取資料，不暴露 API Key。 */
+let earthquakeEvents=[],earthquakeFetchedAt=0,earthquakeLoading=null,earthquakeLayer=null,earthquakeControl=null,earthquakeRangeHours=24;
+function earthquakeTimeValue(value){const text=String(value||'').trim();if(!text)return NaN;const normalized=text.includes('T')?text.replace(/Z$/,''):text.replace(' ','T');const time=Date.parse(normalized);return Number.isFinite(time)?time:NaN}
+function earthquakeColor(m){return m>=6?'#a91e3b':m>=5?'#e85b43':m>=4?'#f3a33d':m>=3?'#2f9de0':'#8b98a5'}
+function earthquakePopup(e){const t=earthquakeTimeValue(e.time),when=Number.isFinite(t)?new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):e.time;const depth=Number.isFinite(Number(e.depthKm))?Number(e.depthKm).toFixed(1)+' 公里':'資料未提供';return '<div style=\"min-width:190px;color:#243d50;font-family:inherit\"><b style=\"font-size:15px\">🌏 '+escapeMapHtml(e.sourceType||'地震報告')+'</b><div style=\"font-size:22px;font-weight:850;color:'+earthquakeColor(Number(e.magnitude))+';margin:6px 0\">規模 '+Number(e.magnitude).toFixed(1)+'</div><div>發震時間：'+escapeMapHtml(when)+'</div><div>震央位置：'+escapeMapHtml(e.location||'未提供')+'</div><div>震源深度：'+depth+'</div><div>最大震度：'+escapeMapHtml(e.maxIntensity||'資料未提供')+'</div><small style=\"display:block;margin-top:7px;color:#71869a\">資料來源：中央氣象署</small></div>'}
+function renderEarthquakeLayer(){if(!map||mapMetric!=='earthquake')return;if(!earthquakeLayer)earthquakeLayer=L.layerGroup();earthquakeLayer.clearLayers();const cutoff=Date.now()-earthquakeRangeHours*3600000,visible=earthquakeEvents.filter(e=>{const t=earthquakeTimeValue(e.time),lat=Number(e.latitude),lon=Number(e.longitude),m=Number(e.magnitude);return Number.isFinite(t)&&t>=cutoff&&t<=Date.now()+600000&&Number.isFinite(lat)&&Number.isFinite(lon)&&Number.isFinite(m)});visible.forEach(e=>{const m=Number(e.magnitude),color=earthquakeColor(m),marker=L.circleMarker([Number(e.latitude),Number(e.longitude)],{pane:'earthquakePane',radius:Math.max(5,Math.min(18,4+m*1.65)),color:'#fff',weight:1.6,opacity:.98,fillColor:color,fillOpacity:.88,bubblingMouseEvents:false,keyboard:true});marker.bindPopup(earthquakePopup(e),{maxWidth:280,autoPan:true,closeButton:true});marker.addTo(earthquakeLayer)});if(!map.hasLayer(earthquakeLayer))earthquakeLayer.addTo(map);earthquakeLayer.eachLayer(layer=>layer.bringToFront?.());const status=document.getElementById('map-status');if(status)status.textContent='地震分佈圖｜近 '+(earthquakeRangeHours===24?'24 小時':earthquakeRangeHours/24+' 天')+'｜'+visible.length+' 筆官方地震報告';const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署顯著有感及小區域有感地震報告｜資料同步：'+(earthquakeFetchedAt?new Date(earthquakeFetchedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'尚未同步');if(earthquakeControl){const count=earthquakeControl.querySelector('.earthquake-count');if(count)count.textContent='顯示 '+visible.length+' 筆';earthquakeControl.querySelectorAll('[data-earthquake-range]').forEach(b=>{const active=Number(b.dataset.earthquakeRange)===earthquakeRangeHours;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}}
+async function refreshEarthquakeLayer(force=false){if(!map||mapMetric!=='earthquake')return false;if(earthquakeLoading)return earthquakeLoading;if(!force&&earthquakeEvents.length&&Date.now()-earthquakeFetchedAt<4*60*1000){renderEarthquakeLayer();return true}earthquakeLoading=(async()=>{const response=await fetch('data/cwa-earthquakes.json?t='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('地震資料快取 HTTP '+response.status);const payload=await response.json();if(!Array.isArray(payload.events))throw Error('地震資料格式不正確');earthquakeEvents=payload.events;earthquakeFetchedAt=Date.now();renderEarthquakeLayer();return true})().catch(error=>{console.warn('[Xuan Weather] 地震資料載入失敗',error);const status=document.getElementById('map-status');if(status)status.textContent='地震資料暫時無法取得，將自動重試';const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署地震報告快取｜'+(error?.message||'資料載入失敗');return false}).finally(()=>{earthquakeLoading=null});return earthquakeLoading}
+function addEarthquakeControl(){if(!map||earthquakeControl)return;earthquakeControl=L.control({position:'bottomleft'});earthquakeControl.onAdd=()=>{const root=L.DomUtil.create('div','xuan-earthquake-control');root.style.cssText='display:none;box-sizing:border-box;padding:9px 11px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);color:#29485b;backdrop-filter:blur(10px);box-shadow:0 3px 14px rgba(29,55,73,.16);font:12px/1.5 system-ui,-apple-system,sans-serif;min-width:230px;max-width:min(88vw,340px)';root.innerHTML='<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px\"><b>地震時間範圍</b><span class=\"earthquake-count\">顯示 -- 筆</span></div><div style=\"display:flex;gap:6px\"><button type=\"button\" data-earthquake-range=\"24\">近 24 小時</button><button type=\"button\" data-earthquake-range=\"168\">近 7 天</button><button type=\"button\" data-earthquake-range=\"720\">近 30 天</button></div><small style=\"display:block;margin-top:7px;color:#6b8295\">圓點大小代表規模；點擊震央查看詳細資訊</small>';root.querySelectorAll('button').forEach(b=>{b.style.cssText='flex:1;min-height:32px;border:1px solid #cad8e2;border-radius:9px;background:#f4f8fb;color:#36556b;font:inherit;font-weight:700;padding:4px 6px';L.DomEvent.on(b,'click',event=>{L.DomEvent.stop(event);earthquakeRangeHours=Number(b.dataset.earthquakeRange);renderEarthquakeLayer()})});L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};earthquakeControl.addTo(map)}
+function updateEarthquakeControlVisibility(){if(earthquakeControl)earthquakeControl.getContainer().style.display=mapMetric==='earthquake'?'block':'none';if(earthquakeLayer&&map&&mapMetric!=='earthquake'&&map.hasLayer(earthquakeLayer))map.removeLayer(earthquakeLayer)}
+
+function renderCwaStations(stations){if(!map)return;if(mapMetric==='earthquake'){refreshEarthquakeLayer();return;}if(mapMetric==='temperature-change'||(mapMetric==='temperature'&&temperatureTrendArrowsEnabled))buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(ADVANCED_FORECAST_METRICS.includes(mapMetric)){refreshAdvancedForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
@@ -7610,7 +7631,7 @@ async function selectMapMetric(metric){
  }
  updateContinuousAqiToggle();
  mapMarkers.forEach(marker=>map.removeLayer(marker));mapMarkers=[];
- updateMapMetricLegend();updateCwaAlertLegendVisibility();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();
+ updateMapMetricLegend();updateCwaAlertLegendVisibility();updateMapMetricControl();updateTownshipDailyWindStationDotsToggles();updateEarthquakeControlVisibility();
  if(metric==='radar'){
   townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;
   if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
@@ -7634,6 +7655,11 @@ async function selectMapMetric(metric){
   if(dataTime&&!ok)dataTime.textContent='中央氣象署 O-A0039-001 閃電資料暫時無法取得';
   if(status)status.textContent=ok?(lightningEvents.length?'即時閃電監測｜過去 1 小時 '+lightningEvents.length+' 筆事件':'即時閃電監測｜過去 1 小時目前沒有閃電紀錄'):'即時閃電資料暫時無法取得，將自動重試';
   return;
+ }
+ if(metric==='earthquake'){
+  addEarthquakeControl();updateEarthquakeControlVisibility();
+  const status=document.getElementById('map-status');if(status)status.textContent='正在載入中央氣象署地震報告…';
+  await refreshEarthquakeLayer(true);return;
  }
  if(metric==='radar'){
   refreshRadarEchoLayer(true);
@@ -7726,6 +7752,7 @@ function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:tr
   const popup=event?.popup,classes=String(popup?.options?.className||'');
   if(classes.includes('cwa-alert-town-leaflet-popup')&&mapMetric!=='weather-alert')map.closePopup(popup);
  });
+map.createPane('earthquakePane');map.getPane('earthquakePane').style.zIndex='640';map.getPane('earthquakePane').style.pointerEvents='auto';addEarthquakeControl();setInterval(()=>{if(mapMetric==='earthquake'&&document.visibilityState==='visible')refreshEarthquakeLayer(true)},5*60*1000);
 map.createPane('radarEchoPane');map.getPane('radarEchoPane').style.zIndex='365';map.getPane('radarEchoPane').style.pointerEvents='none';map.createPane('lightningPane');map.getPane('lightningPane').style.zIndex='575';map.getPane('lightningPane').style.pointerEvents='auto';addLightningTimelineControl();setInterval(()=>{if(mapMetric==='radar')refreshRadarEchoLayer(true);if(lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning')&&document.visibilityState==='visible'&&document.querySelector('#page-radar.active'))refreshLightningOverlay(true)},30*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lightningEnabled&&(mapMetric==='radar'||mapMetric==='lightning'))refreshLightningOverlay(true)});
 // CWA 天氣特報每分鐘同步最新 CAP：不沿用上次鄉鎮清單；以官方目前回傳的 CAP 為準。
 let cwaAlertRefreshInFlight=false;
