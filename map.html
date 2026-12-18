@@ -4186,6 +4186,7 @@ function advancedForecastPopup(record){
   const level=score===null?'資料不足':sun?.factor===0?'非晨昏時段':score>=80?'火燒雲潛勢高':score>=60?'潛勢偏高':score>=40?'潛勢普通':'潛勢偏低';
   const details='日出 '+advancedForecastClockText(sun?.sunrise)+'｜日落 '+advancedForecastClockText(sun?.sunset)+'<br>高雲 '+(high===null?'--':Math.round(high)+'%')+'｜中雲 '+(mid===null?'--':Math.round(mid)+'%')+'｜低雲 '+(low===null?'--':Math.round(low)+'%')+'<br>降雨 '+(rain===null?'--':rain.toFixed(1)+' mm')+'｜降雨機率 '+(prob===null?'--':Math.round(prob)+'%');
   return '<div style="min-width:180px;font-family:Noto Sans TC,sans-serif"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><div style="margin:6px 0 4px;color:#e87532;font-size:19px;font-weight:800">'+(score===null?'--':score+' / 100')+'</div><b>'+level+'</b><small style="display:block;margin-top:6px;color:#708398">'+escapeMapHtml(advancedForecastTimeLabel())+'<br>'+details+'<br>僅於日出、日落附近時段評估；分數為雲況潛勢估算。</small></div>';
+ }
  const amount=advancedForecastValue(record,'rain-forecast');
  const valueText=amount===null?'尚無預報資料':amount.toFixed(1)+' mm';
  const detail='累積區間：近 '+advancedForecastPeriodHours+' 小時'+(prob===null?'':'<br>該時段降雨機率：'+Math.round(prob)+'%');
@@ -4204,7 +4205,7 @@ function updateAdvancedForecastLayerStyle(){
  });
  updateMapMetricLegend();
  const status=document.getElementById('map-status');
- if(status)status.textContent=mapMetric==='sunset-cloud-forecast'?'火燒雲潛勢預報｜依高、中、低雲量與降雨條件估算｜'+advancedForecastRecords.length+' 個鄉鎮':'未來降雨預報｜近 '+advancedForecastPeriodHours+' 小時累積｜'+advancedForecastRecords.length+' 個鄉鎮';
+ if(status)status.textContent=mapMetric==='sunset-cloud-forecast'?'火燒雲潛勢預報｜限日出、日落附近時段｜依雲層與降雨條件估算｜'+advancedForecastRecords.length+' 個鄉鎮':'未來降雨預報｜近 '+advancedForecastPeriodHours+' 小時累積｜'+advancedForecastRecords.length+' 個鄉鎮';
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='資料來源：Open-Meteo 數值預報｜'+advancedForecastTimeLabel()+'｜火燒雲為天氣條件潛勢估算，非官方預報產品';
 }
