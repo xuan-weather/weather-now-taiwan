@@ -5608,10 +5608,11 @@ function townshipModelAverageAt(models,timeIndex){
  return values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 }
 function townshipModelTrend(models){
- const first=townshipModelAverageAt(models,0);
+ const base=models[0],baseIndex=Math.max(0,base.hourly.time.findIndex(t=>new Date(t).getTime()>=Date.now()-3600000));
+ const first=townshipModelAverageAt(models,baseIndex);
  if(first===null)return {label:'資料不足',delta:null,cls:'neutral'};
  let target=null;
- const base=models[0],baseTime=new Date(base.hourly.time[0]).getTime()+6*3600000;
+ const baseTime=new Date(base.hourly.time[baseIndex]).getTime()+6*3600000;
  const vals=models.map(item=>{
   const idx=item.hourly.time.findIndex(t=>Math.abs(new Date(t).getTime()-baseTime)<90*60000);
   return idx>=0?Number(item.hourly.temperature_2m[idx]):NaN;
@@ -5623,7 +5624,7 @@ function townshipModelTrend(models){
 }
 function townshipModelChartSvg(models){
  const base=models[0],times=base.hourly.time||[],now=Date.now(),start=times.findIndex(t=>new Date(t).getTime()>=now-3600000);
- const startIndex=Math.max(0,start),sampleHours=[0,4,8,12,16,20,24],rows=[];
+ const startIndex=Math.max(0,start),sampleHours=[0,6,12,18,24],rows=[];
  models.forEach(item=>{
   const vals=sampleHours.map(h=>{
    const target=new Date(new Date(times[startIndex]||now).getTime()+h*3600000);
@@ -5636,7 +5637,7 @@ function townshipModelChartSvg(models){
  const all=rows.flatMap(r=>r.vals).filter(Number.isFinite);
  if(!all.length)return '<div class="township-model-empty">目前沒有可繪製的逐時資料</div>';
  const min=Math.floor(Math.min(...all)-1),max=Math.ceil(Math.max(...all)+1),range=Math.max(2,max-min);
- const x=i=>34+i*42,y=v=>112-(v-min)/range*82;
+ const x=i=>34+i*66.5,y=v=>112-(v-min)/range*82;
  const grid=[0,1,2].map(i=>{const v=min+(range*i/2);return '<line x1="29" y1="'+y(v).toFixed(1)+'" x2="300" y2="'+y(v).toFixed(1)+'" stroke="#dbe5ec" stroke-dasharray="3 4"/><text x="24" y="'+(y(v)+3).toFixed(1)+'" text-anchor="end" fill="#718397" font-size="9">'+v.toFixed(0)+'°</text>'}).join('');
  const lines=rows.map(r=>{
   const pts=r.vals.map((v,i)=>Number.isFinite(v)?x(i).toFixed(1)+','+y(v).toFixed(1):null).filter(Boolean).join(' ');
@@ -5649,8 +5650,7 @@ function townshipModelLegend(models){
  return '<div class="township-model-legend">'+models.map(item=>'<span><i style="background:'+item.model.color+'"></i>'+item.model.short+'</span>').join('')+'</div>';
 }
 function renderTownshipMultiModelPopup(panel,result){
- const models=result.models,trend=townshipModelTrend(models),base=models[0],nowIndex=Math.max(0,base.hourly.time.findIndex(t=>new Date(t).getTime()>=Date.now()-3600000));
- const nowAvg=townshipModelAverageAt(models,nowIndex),next24=models.map(item=>item.hourly.temperature_2m.slice(nowIndex,nowIndex+24).map(Number).filter(Number.isFinite)).flat();
+ const models=result.models,trend=townshipModelTrend(models),next24=models.flatMap(item=>item.hourly.time.map((t,i)=>({time:new Date(t).getTime(),value:Number(item.hourly.temperature_2m[i])})).filter(p=>p.time>=Date.now()-3600000&&p.time<=Date.now()+24*3600000&&Number.isFinite(p.value)).map(p=>p.value));
  const min24=next24.length?Math.min(...next24):null,max24=next24.length?Math.max(...next24):null;
  const dates=base.daily.time||[],days=dates.map((date,i)=>{
   const highs=models.map(item=>Number(item.daily.temperature_2m_max?.[i])).filter(Number.isFinite),lows=models.map(item=>Number(item.daily.temperature_2m_min?.[i])).filter(Number.isFinite);
@@ -5659,7 +5659,7 @@ function renderTownshipMultiModelPopup(panel,result){
  });
  const dayCards=days.map(day=>'<div class="township-model-day"><span>'+townshipModelDateLabel(day.date)+'</span><b>'+(day.high===null?'—':day.high.toFixed(0)+'°')+'</b><small>'+(day.low===null?'—':day.low.toFixed(0)+'°')+'</small></div>').join('');
  const comparison=models.map(item=>{
-  const vals=item.hourly.temperature_2m.slice(nowIndex,nowIndex+24).map(Number).filter(Number.isFinite),mean=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  const vals=item.hourly.time.map((t,i)=>({time:new Date(t).getTime(),value:Number(item.hourly.temperature_2m[i])})).filter(p=>p.time>=Date.now()-3600000&&p.time<=Date.now()+24*3600000&&Number.isFinite(p.value)).map(p=>p.value),mean=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
   return '<div class="township-model-row"><span><i style="background:'+item.model.color+'"></i><b>'+item.model.name+'</b><small>'+item.model.detail+'</small></span><strong>'+(mean===null?'—':mean.toFixed(1)+'°')+'</strong><em>'+(vals.length?Math.min(...vals).toFixed(0)+'° / '+Math.max(...vals).toFixed(0)+'°':'—')+'</em></div>';
  }).join('');
  panel.innerHTML='<section class="township-model-section"><div class="township-model-section-head"><b>未來24小時氣溫曲線</b><span>°C</span></div>'+townshipModelLegend(models)+townshipModelChartSvg(models)+'</section>'+
