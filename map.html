@@ -4089,7 +4089,7 @@ const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releas
 const ADVANCED_FORECAST_METRICS=['rain-forecast','sunset-cloud-forecast'];
 const ADVANCED_FORECAST_URL='https://api.open-meteo.com/v1/forecast';
 let advancedForecastGeoJson=null,advancedForecastGeoJsonPromise=null,advancedForecastRecords=[],advancedForecastTimes=[];
-let advancedForecastFetchedAt=0,advancedForecastLoading=null,advancedForecastLayer=null,advancedForecastControl=null;
+let advancedForecastFetchedAt=0,advancedForecastLoading=null,advancedForecastLayer=null,advancedForecastControl=null,advancedForecastLoadError='';
 let advancedForecastHourIndex=0,advancedForecastDataStartIndex=0,advancedForecastPeriodHours=3,advancedForecastRenderToken=0;
 function advancedForecastPoint(feature){
  const p=townshipPolygonInteriorPoint(feature);
@@ -4098,6 +4098,7 @@ function advancedForecastPoint(feature){
  return Number.isFinite(c.lat)&&Number.isFinite(c.lng)?{lat:c.lat,lon:c.lng}:null;
 }
 async function loadAdvancedForecastData(force=false){
+ advancedForecastLoadError='';
  if(!force&&advancedForecastRecords.length&&Date.now()-advancedForecastFetchedAt<25*60*1000)return advancedForecastRecords;
  if(advancedForecastLoading)return advancedForecastLoading;
  advancedForecastLoading=(async()=>{
@@ -4151,7 +4152,7 @@ async function loadAdvancedForecastData(force=false){
   console.info('[Xuan Weather] 一般預報時間軸已載入',records.length,'個鄉鎮；預報時次：',advancedForecastTimes.length);
   return records;
  })().catch(error=>{
-  advancedForecastTimes=[];advancedForecastRecords=[];advancedForecastFetchedAt=0;
+  advancedForecastTimes=[];advancedForecastRecords=[];advancedForecastFetchedAt=0;advancedForecastLoadError=error?.message||'未知錯誤';
   throw error;
  }).finally(()=>{advancedForecastLoading=null});
  return advancedForecastLoading;
@@ -4258,7 +4259,8 @@ function advancedForecastColor(value,metric){
 }
 function advancedForecastTimeLabel(){
  const raw=advancedForecastTimes[advancedForecastHourIndex]||'';
- return raw?raw.replace('T',' ').slice(5,16):'預報時間載入中…';
+ if(raw)return raw.replace('T',' ').slice(5,16);
+ return advancedForecastLoadError?'預報載入失敗：'+advancedForecastLoadError:'預報時間載入中…';
 }
 function advancedForecastPopup(record){
  const h=record.hourly||{},i=advancedForecastDataStartIndex+advancedForecastHourIndex;
