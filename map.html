@@ -6370,7 +6370,7 @@ function updateMapMetricLegend(){
   gradient.style.background='linear-gradient(to top,#c2c2c2,#a0fffa,#00cdff,#0096ff,#0069ff,#329600,#32ff00,#ffff00,#ffc800,#ff9600,#ff0000,#b40000)';
   labels.style.height='220px';
   labels.classList.add('rain-forecast-labels');
-  labels.innerHTML=(cfg.ticks||[]).map(v=>'<i class="tick-mark major" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%"></i><span class="tick-label" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%">'+v+'</span>').join('');
+  labels.innerHTML=(cfg.ticks||[]).map(v=>'<i class="tick-mark major" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%"></i><span class="tick-label rain-tick-'+String(v).replace(/[^0-9]/g,'')+'" style="top:'+((cfg.max-v)/(cfg.max-cfg.min||1)*100)+'%">'+v+'</span>').join('');
   return;
  }
  if(mapMetric==='temperature-forecast'){
@@ -8642,10 +8642,12 @@ body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{
 @media(orientation:landscape){body.map-fullscreen .xuan-advanced-forecast-control{display:none!important}}
 @media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
 </style>
-<style id="xuan-rain-forecast-legend-tick-spacing-v1">
-/* 降雨預報 5、1、0 mm 刻度位置過近：只錯開文字標籤，刻度線仍維持實際數值位置。 */
-.temperature-legend-control .temperature-legend-labels.rain-forecast-labels span:nth-of-type(7){transform:translateY(-150%)!important}
-.temperature-legend-control .temperature-legend-labels.rain-forecast-labels span:nth-of-type(8){transform:translateY(-50%)!important}
-.temperature-legend-control .temperature-legend-labels.rain-forecast-labels span:nth-of-type(9){transform:translateY(-100%)!important}
+<style id="xuan-rain-forecast-legend-tick-spacing-v2">
+/* 降雨預報低雨量刻度：依數值指定標籤位置，避免 DOM 順序或刻度數量改變造成錯位。刻度線仍維持真實數值位置。 */
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels{height:230px!important;overflow:visible!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-10{transform:translateY(calc(-50% - 10px))!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-5{transform:translateY(calc(-50% - 10px))!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-1{transform:translateY(calc(-50% - 7px))!important}
+.temperature-legend-control .temperature-legend-labels.rain-forecast-labels .rain-tick-0{transform:translateY(calc(-50% + 3px))!important}
 </style>
 </body></html>
