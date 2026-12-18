@@ -4116,17 +4116,22 @@ async function loadAdvancedForecastData(force=false){
    return batchLength===1&&payload&&typeof payload==='object'?[payload]:[];
   };
   const requestJson=async(url,label)=>{
+   const controller=new AbortController();
+   const timeoutId=setTimeout(()=>controller.abort(),18000);
    try{
-    const response=await fetch(url,{cache:'no-store'});
+    const response=await fetch(url,{cache:'no-store',signal:controller.signal});
     if(!response.ok)throw Error(label+' HTTP '+response.status);
     return await response.json();
    }catch(error){
-    console.warn('[Xuan Weather] '+label+' 取得失敗',error);
+    const reason=error?.name==='AbortError'?'連線逾時（18 秒）':(error?.message||'網路連線失敗');
+    console.warn('[Xuan Weather] '+label+' 取得失敗：'+reason,error);
     return null;
+   }finally{
+    clearTimeout(timeoutId);
    }
   };
-  for(let start=0;start<features.length;start+=48){
-   const batch=features.slice(start,start+48),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
+  for(let start=0;start<features.length;start+=72){
+   const batch=features.slice(start,start+72),lat=batch.map(x=>x.point.lat.toFixed(4)).join(','),lon=batch.map(x=>x.point.lon.toFixed(4)).join(',');
    const query='?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=precipitation,precipitation_probability,cloud_cover_low,cloud_cover_mid,cloud_cover_high&daily=sunrise,sunset&past_hours=24&forecast_days=7&timezone=Asia%2FTaipei';
    const [basePayload,...modelPayloads]=await Promise.all([
     requestJson(ADVANCED_FORECAST_URL+query,'Open-Meteo 綜合預報'),
