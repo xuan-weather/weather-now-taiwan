@@ -4332,6 +4332,8 @@ async function refreshAdvancedForecastLayer(force=false){
  if(!map||!ADVANCED_FORECAST_METRICS.includes(mapMetric))return false;
  const token=++advancedForecastRenderToken;
  const status=document.getElementById('map-status');if(status)status.textContent='正在載入鄉鎮數值預報…';
+ // 先建立時間軸，再等待外部模式資料；即使資料源暫時逾時，控制項也不會整個消失。
+ updateAdvancedForecastControl();
  try{
   await loadAdvancedForecastData(force);
   if(token!==advancedForecastRenderToken||!ADVANCED_FORECAST_METRICS.includes(mapMetric))return false;
@@ -8827,7 +8829,9 @@ body:not(.light-mode) .xuan-advanced-forecast-control .advanced-forecast-period{
 @media(max-width:600px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{width:min(340px,calc(100vw - 88px))!important;max-width:min(340px,calc(100vw - 88px))!important;margin:0 0 8px 7px!important;padding:7px 9px 6px!important;border-radius:12px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-heading{font-size:10px!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-range{height:23px!important;margin:2px 0 0!important}.xuan-advanced-forecast-control .advanced-forecast-timeline-bottom{font-size:8px!important}}
 @media(orientation:landscape){body.map-fullscreen .xuan-advanced-forecast-control{display:none!important}}
 @media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
-/* 手機底部導覽列為 fixed overlay，將預報時間軸上移，避免被導覽列蓋住。 */
-@media(max-width:700px),(orientation:landscape) and (max-height:900px) and (pointer:coarse){body:not(.map-fullscreen) .xuan-advanced-forecast-control{transform:translateY(-104px)!important;position:relative!important;z-index:1200!important}}
+/* 預報時間軸固定在手機畫面左下方，避開 Leaflet 控制項與底部導覽列。 */
+.xuan-advanced-forecast-control{position:fixed!important;left:10px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;z-index:1200!important;margin:0!important;transform:none!important;pointer-events:auto!important}
+@media(orientation:landscape) and (max-height:900px) and (pointer:coarse){.xuan-advanced-forecast-control{display:none!important}}
+@media(orientation:portrait){body.map-fullscreen .xuan-advanced-forecast-control{display:block!important}}
 </style>
 </body></html>
