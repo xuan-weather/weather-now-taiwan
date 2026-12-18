@@ -85,7 +85,7 @@ def parse_event(container, dataset):
     if not origin:
         return None
     return {
-        "id": f"{number or \"EQ\"}|{origin}|{lat:.4f}|{lon:.4f}",
+        "id": f"{number or 'EQ'}|{origin}|{lat:.4f}|{lon:.4f}",
         "time": origin,
         "latitude": round(lat, 5),
         "longitude": round(lon, 5),
