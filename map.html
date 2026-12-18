@@ -4254,6 +4254,9 @@ setInterval(()=>{
   refreshTownshipForecastLayer(true);
  }
 },20*60*1000);
+setInterval(()=>{
+ if(document.visibilityState==='visible'&&mapMetric==='rain-forecast'&&document.querySelector('#page-radar.active'))refreshTownshipRainForecastLayer(true);
+},15*60*1000);
 function setBasemap(name){
  if(!map||(!baseLayers[name]&&name!=='行政區界線'))return; Object.entries(baseLayers).forEach(([key,layer])=>{if(map.hasLayer(layer))map.removeLayer(layer)});
  [townshipBoundaryLayer,countyBoundaryLayer,countyOutlineHaloLayer,countyOutlineTopLayer,worldBoundaryLayer,ncdrTownshipWmsLayer,ncdrCountyWmsLayer].forEach(layer=>{if(layer&&map.hasLayer(layer))map.removeLayer(layer)});
