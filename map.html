@@ -5662,7 +5662,7 @@ function townshipModelLegend(models){
  return '<div class="township-model-legend">'+models.map(item=>'<span><i style="background:'+item.model.color+'"></i>'+item.model.short+'</span>').join('')+'</div>';
 }
 function renderTownshipMultiModelPopup(panel,result){
- const models=result.models,trend=townshipModelTrend(models),next24=models.flatMap(item=>item.hourly.time.map((t,i)=>({time:new Date(t).getTime(),value:Number(item.hourly.temperature_2m[i])})).filter(p=>p.time>=Date.now()-3600000&&p.time<=Date.now()+24*3600000&&Number.isFinite(p.value)).map(p=>p.value));
+ const models=result.models,base=models[0],trend=townshipModelTrend(models),next24=models.flatMap(item=>item.hourly.time.map((t,i)=>({time:new Date(t).getTime(),value:Number(item.hourly.temperature_2m[i])})).filter(p=>p.time>=Date.now()-3600000&&p.time<=Date.now()+24*3600000&&Number.isFinite(p.value)).map(p=>p.value));
  const min24=next24.length?Math.min(...next24):null,max24=next24.length?Math.max(...next24):null;
  const dates=base.daily.time||[],days=dates.map((date,i)=>{
   const highs=models.map(item=>Number(item.daily.temperature_2m_max?.[i])).filter(Number.isFinite),lows=models.map(item=>Number(item.daily.temperature_2m_min?.[i])).filter(Number.isFinite);
