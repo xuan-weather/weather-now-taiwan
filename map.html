@@ -6314,7 +6314,6 @@ function stationTemperatureHistoryChartHtml(rows,stationName){
  const low=Math.floor(min-1),high=Math.ceil(max+1),span=Math.max(1,high-low);
  const first=rows[0].time,last=rows[rows.length-1].time,duration=Math.max(0,(last-first)/3600000);
  const left=34,right=348,top=18,bottom=112;
- const low=Math.floor(min-1),high=Math.ceil(max+1),span=Math.max(1,high-low);
  const xAt=time=>left+(right-left)*(last===first?1:(time-first)/(last-first));
  const yAt=value=>bottom-(value-low)/span*(bottom-top);
  const pts=rows.map(row=>({x:xAt(row.time),y:yAt(row.temperature),...row}));
