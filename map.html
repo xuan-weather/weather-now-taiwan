@@ -4108,6 +4108,8 @@ function townshipLabelPosition(feature,bounds,name){
 }
 function updateTownshipLabels(){
  if(!map)return;
+ // 天氣預報分佈圖只顯示 CWA 鄉鎮天氣圖示；停用底圖鄉鎮文字，避免舊快取／非同步欄位殘留成 [object Promise]。 
+ if(mapMetric==='weather-forecast-map'){clearTownshipLabels();return;}
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
  if(!source||zoom<=10)return;
@@ -4219,7 +4221,10 @@ function setBasemap(name){
 function normalizeAdminJoinName(value){return String(value||'').trim().replace(/台/g,'臺').replace(/[\s　]/g,'')}
 function featurePropertyByPattern(feature,pattern){
  const props=feature?.properties||{},key=Object.keys(props).find(name=>pattern.test(name));
- return key?String(props[key]||'').trim():'';
+ const value=key?props[key]:null;
+ if(value===null||value===undefined||typeof value==='object'||typeof value==='function'||(value&&typeof value.then==='function'))return '';
+ const text=String(value).trim();
+ return text==='[object Promise]'?'':text;
 }
 function townshipTemperatureStyle(feature,temperatureByTown){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
