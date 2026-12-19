@@ -9292,7 +9292,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
   if(!control)addControl();
   updateControlVisibility();
  }
- const boot=()=>{if(typeof map!=='undefined'&&map&&typeof L!=='undefined'){sync();map.on('moveend zoomend',()=>{if(forecastCanvas?.style.display!=='none'&&validRadar())runNowcast()})}else setTimeout(boot,500)};
+ const boot=()=>{if(typeof map!=='undefined'&&map&&typeof L!=='undefined'){sync();map.on('moveend zoomend',()=>{if(forecastCanvas?.style.display!=='none'){clearForecast();setStatus('地圖位置或縮放已變更，請重新選擇 +30／+60／+90 分鐘計算');}})}else setTimeout(boot,500)};
  boot();
  // 持續監看觀測項目切換，確保控制面板只出現在雷達回波圖層。
  setInterval(()=>{if(typeof map!=='undefined'&&map){sync();updateControlVisibility()}},500);
