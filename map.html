@@ -4108,8 +4108,6 @@ function townshipLabelPosition(feature,bounds,name){
 }
 function updateTownshipLabels(){
  if(!map)return;
- // 天氣預報分佈圖只顯示 CWA 鄉鎮天氣圖示；停用底圖鄉鎮文字，避免舊快取／非同步欄位殘留成 [object Promise]。 
- if(mapMetric==='weather-forecast-map'){clearTownshipLabels();return;}
  clearTownshipLabels();
  const zoom=map.getZoom(),source=townshipBoundaryLayer||townshipLabelDataLayer;
  if(!source||zoom<=10)return;
@@ -4568,8 +4566,6 @@ function toggleBeaufortLevel(){
  showMapToast('蒲福風級已'+(beaufortLevelEnabled?'開啟':'關閉'));
 }
 function shouldShowCurrentMetricStationDots(){
- // 天氣預報分佈圖使用獨立的鄉鎮預報圖示，不顯示觀測測站圓點或名稱／數值標籤。
- if(mapMetric==='weather-forecast-map')return false;
  if(mapMetric==='wind-direction'||mapMetric==='diurnal-range')return true;
  if(mapMetric==='rain')return rainStationDotsVisible;
  if(mapMetric==='wind')return dailyTownWindDotsVisible;
@@ -5356,7 +5352,7 @@ const metricCategories=[
  {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
  {id:'earthquake',label:'🌏 地震監測',items:[['earthquake','🌏 即時地震監測']]},
  {id:'air',label:'🌫️ 空氣品質',items:[['aqi','😷 空氣 AQI']]},
- {id:'forecast',label:'🧭 數值預報專區',items:[['temperature-forecast','🌡️ 氣溫預報'],['feels-forecast','🌡️ 體感溫度'],['max-wind-forecast','💨 最大風速預報'],['weather-forecast-map','🌤️ 天氣預報分佈圖']]}
+ {id:'forecast',label:'🧭 數值預報專區',items:[['temperature-forecast','🌡️ 氣溫預報'],['feels-forecast','🌡️ 體感溫度'],['max-wind-forecast','💨 最大風速預報']]}
 ];
 const metricCategoryFor=key=>metricCategories.find(group=>group.items.some(item=>item[0]===key));
 metricCategories.forEach(group=>{
@@ -5444,7 +5440,7 @@ let cwaTownshipShortForecastData=null,cwaTownshipShortForecastPromise=null,cwaTo
 let cwaTownshipWeeklyForecastData=null,cwaTownshipWeeklyForecastPromise=null,cwaTownshipWeeklyForecastFetchedAt=0;
 let townshipHourlyForecastTimes=[],townshipHourlyForecastSelectedTime='',townshipHourlyForecastControl=null;
 let townshipMaxWindDateKey='',townshipMaxWindPeriod='day';
-let townshipWeatherIconLayer=null,townshipWeatherForecastLoading=null,townshipWeatherForecastDateKey='';
+let townshipWeatherIconLayer=null; // 僅用於切換頁面時清除舊版天氣預報圖層
 
 
 function normalizeCwaPlace(value){
@@ -5830,76 +5826,6 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
 }
 
 
-const townshipWeatherIconForCode=code=>{const n=Number(code);if(n===0)return '☀️';if([1,2].includes(n))return '🌤️';if(n===3)return '☁️';if([45,48].includes(n))return '🌫️';if([51,53,55,56,57].includes(n))return '🌦️';if([61,63,65,66,67,80,81,82].includes(n))return '🌧️';if([71,73,75,77,85,86].includes(n))return '🌨️';if([95,96,99].includes(n))return '⛈️';return '❔'};
-function townshipWeatherIconForCwaText(value){
- const text=String(value||'').trim();
- if(/雷|雷雨|雷陣雨/.test(text))return '⛈️';
- if(/雪|冰雹/.test(text))return '🌨️';
- if(/霧/.test(text))return '🌫️';
- if(/雨|陣雨|飄雨/.test(text))return '🌧️';
- if(/陰/.test(text))return '☁️';
- if(/多雲.*晴|晴.*多雲/.test(text))return '🌤️';
- if(/多雲/.test(text))return '☁️';
- if(/晴/.test(text))return '☀️';
- return '❔';
-}
-function refreshTownshipWeatherForecastMap(){
- if(!map||mapMetric!=='weather-forecast-map')return false;
- if(townshipWeatherForecastLoading)return townshipWeatherForecastLoading;
- townshipWeatherForecastLoading=(async()=>{
-  const status=document.getElementById('map-status');if(status)status.textContent='正在載入中央氣象署鄉鎮天氣預報圖示…';
-  const oldLegend=document.getElementById('cwa-weather-icon-legend');if(oldLegend)oldLegend.remove();
-  const genericLegend=document.querySelector('.temperature-legend-control');if(genericLegend)genericLegend.style.display='none';
-  try{
-   const groups=await loadCwaTownshipShortForecastData();
-   const points=[];
-   groups.forEach(group=>{const county=normalizeAdminJoinName(group?.LocationsName||'');(group?.Location||[]).forEach(location=>{const town=normalizeAdminJoinName(location?.LocationName||''),lat=Number(location?.Latitude),lon=Number(location?.Longitude);if(county&&town&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130)points.push({key:county+'|'+town,county,town,lat,lon})})});
-   const now=Date.now(),values=new Map();
-   groups.forEach(group=>{
-    const county=normalizeAdminJoinName(group?.LocationsName||'');
-    (group?.Location||[]).forEach(location=>{
-     const town=normalizeAdminJoinName(location?.LocationName||'');
-     if(!county||!town)return;
-     const element=townshipForecastElement(location,'天氣現象');
-     const slots=element?.Time||[];
-     let selected=null,bestFuture=null,bestPast=null;
-     slots.forEach(slot=>{
-      const start=Date.parse(slot?.StartTime||slot?.startTime||''),end=Date.parse(slot?.EndTime||slot?.endTime||'');
-      if(!Number.isFinite(start)||!Number.isFinite(end))return;
-      if(start<=now&&now<end)selected=slot;
-      else if(start>now&&(!bestFuture||start<Date.parse(bestFuture.StartTime||bestFuture.startTime)))bestFuture=slot;
-      else if(end<=now&&(!bestPast||end>Date.parse(bestPast.EndTime||bestPast.endTime)))bestPast=slot;
-     });
-     selected=selected||bestFuture||bestPast;
-     const raw=selected?.ElementValue||selected?.elementValue||[],first=Array.isArray(raw)?raw[0]:(raw||{});
-     const weather=String(first?.Weather??first?.weather??first?.value??first?.Value??'').trim();
-     if(weather)values.set(county+'|'+town,{weather,start:selected?.StartTime||selected?.startTime||'',end:selected?.EndTime||selected?.endTime||''});
-    });
-   });
-   if(!values.size)throw Error('中央氣象署目前沒有可用的鄉鎮天氣現象資料');
-   if(townshipWeatherIconLayer&&map.hasLayer(townshipWeatherIconLayer))map.removeLayer(townshipWeatherIconLayer);
-   townshipWeatherIconLayer=L.layerGroup();
-   points.forEach(p=>{
-    const v=values.get(p.key);if(!v)return;
-    const icon=townshipWeatherIconForCwaText(v.weather);
-    const html='<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:1.5px solid #fff;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 1px 5px rgba(0,0,0,.3);font-size:19px;line-height:1">'+icon+'</span>';
-    const marker=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'township-weather-forecast-icon',html,iconSize:[30,30],iconAnchor:[15,15]}),keyboard:false});
-    const period=v.start&&v.end?(v.start+' ～ '+v.end):'氣象署預報時段';
-    marker.bindPopup('<b>'+escapeMapHtml(p.county+'・'+p.town)+'</b><br>'+icon+' '+escapeMapHtml(v.weather)+'<br><small>預報時段：'+escapeMapHtml(period)+'<br>資料來源：中央氣象署（CWA）鄉鎮預報</small>');
-    marker.addTo(townshipWeatherIconLayer);
-   });
-   townshipWeatherIconLayer.addTo(map);
-   const legend=document.createElement('div');legend.id='cwa-weather-icon-legend';legend.style.cssText='position:fixed;z-index:1200;left:12px;top:76px;width:max-content;max-width:calc(100vw - 32px);padding:12px 14px;border:1px solid rgba(160,205,225,.5);border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 5px 18px rgba(0,0,0,.18);color:#17324a;font:600 13px/1.7 sans-serif;';
-   legend.innerHTML='<div style="font-weight:800;margin-bottom:6px">天氣預報分佈圖</div><div>☀️ 晴　🌤️ 多雲時晴</div><div>☁️ 多雲／陰　🌧️ 降雨</div><div>⛈️ 雷雨　🌫️ 霧</div><div>🌨️ 雪　❔ 其他</div><div style="font-size:10px;font-weight:500;color:#607487;margin-top:5px">資料來源：中央氣象署 CWA</div>';
-   document.body.appendChild(legend);
-   townshipWeatherForecastDateKey=new Date(now).toISOString();
-   if(status)status.textContent='中央氣象署天氣預報分佈圖｜'+values.size+' 個鄉鎮｜依目前有效預報時段';
-   const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：中央氣象署 CWA｜F-D0047 鄉鎮天氣預報｜天氣現象';
-   return true;
-  }catch(error){const legend=document.getElementById('cwa-weather-icon-legend');if(legend)legend.remove();const genericLegend=document.querySelector('.temperature-legend-control');if(genericLegend)genericLegend.style.display='';console.warn('[Xuan Weather] 鄉鎮天氣預報圖示載入失敗',error);if(status)status.textContent='天氣預報分佈圖載入失敗：'+(error?.message||'未知錯誤');return false}
- })().finally(()=>{townshipWeatherForecastLoading=null});
- return townshipWeatherForecastLoading;
-}
 async function refreshTownshipForecastLayer(force=false){
  if(!map||mapMetric!=='temperature-forecast')return false;
  if(townshipForecastMode==='feels')townshipFeelsSelectedDateKey=townshipForecastEffectiveDate('feels',townshipFeelsSelectedDateKey||todayTaiwanRange().key);else townshipForecastSelectedDateKey=townshipForecastEffectiveDate(townshipForecastMode,townshipForecastSelectedDateKey||todayTaiwanRange().key);
@@ -6251,7 +6177,6 @@ const mapMetricConfig={
  aqi:{label:'空氣 AQI',icon:'😷',unit:'AQI',min:0,max:500,ticks:[500,400,300,200,150,100,50,0],value:(w,station)=>stationAqiValues.get(String(station.StationId||''))??NaN,format:v=>Math.round(v)+' AQI'},
  'temperature-forecast':{label:'氣溫預報',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:()=>NaN,format:v=>v.toFixed(1)+'°C'},
  'max-wind-forecast':{label:'最大風速預報',icon:'💨',unit:'m/s',min:0,max:20,ticks:[20,15,10,8,6,4,2,0],value:()=>NaN,format:v=>v.toFixed(1)+' m/s'},
- 'weather-forecast-map':{label:'天氣預報分佈圖',icon:'🌤️',unit:'',min:0,max:1,ticks:[],value:()=>NaN,format:()=>''},
  radar:{label:'雷達回波（dBZ）',icon:'🌧️',unit:'dBZ',min:5,max:75,ticks:[75,70,65,60,55,50,45,40,35,30,25,20,15,10,5],value:()=>NaN,format:v=>Math.round(v)+' dBZ'},
  lightning:{label:'即時閃電監測',icon:'⚡',unit:'',min:0,max:1,ticks:[],value:()=>NaN,format:()=>''},
  'weather-alert':{label:'天氣警特報',icon:'⚠️',unit:'',min:0,max:1,ticks:[],value:()=>NaN,format:()=>''},
@@ -7548,14 +7473,15 @@ function updateRadarWhiteBasemapBoundaryStyle(){
 async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  if(metric==='weather-alert'&&mapMetric!=='weather-alert')cwaAlertIntroPending=true;
- const previousMetric=mapMetric;
- if(previousMetric==='weather-forecast-map'&&metric!=='weather-forecast-map'){const legend=document.getElementById('cwa-weather-icon-legend');if(legend)legend.remove();const genericLegend=document.querySelector('.temperature-legend-control');if(genericLegend)genericLegend.style.display='';}
+ // 清除舊版天氣預報分佈圖殘留圖層與圖例。
+ if(townshipWeatherIconLayer&&map?.hasLayer(townshipWeatherIconLayer))map.removeLayer(townshipWeatherIconLayer);
+ townshipWeatherIconLayer=null;
+ const oldWeatherLegend=document.getElementById('cwa-weather-icon-legend');if(oldWeatherLegend)oldWeatherLegend.remove();
  mapMetric=metric;
  if(metric!=='temperature')clearTemperatureTrendArrows();
  if(metric!=='temperature'||!regionalTemperatureEnabled)removeRegionalTemperaturePanel();
  if(metric==='temperature-change'){townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;if(townshipTemperatureLayer&&map?.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);if(continuousTemperatureLayer&&map?.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);updateTownshipTemperatureToggle();updateContinuousTemperatureToggle();}
  updateTownshipHourlyForecastControl();
- if(metric!=='weather-forecast-map'&&townshipWeatherIconLayer&&map?.hasLayer(townshipWeatherIconLayer))map.removeLayer(townshipWeatherIconLayer);
  if(metric!=='temperature-forecast'){
   clearTownshipForecastNumberLabels();
   if(townshipForecastLayer&&map?.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
@@ -7640,7 +7566,6 @@ async function selectMapMetric(metric){
   townshipMaxWindDateKey=townshipMaxWindDateKey||todayTaiwanRange().key;
   await refreshTownshipMaxWindForecastLayer(true);return;
  }
- if(metric==='weather-forecast-map'){await refreshTownshipWeatherForecastMap();return;}
 
  if(metric==='aqi'){
   const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';
