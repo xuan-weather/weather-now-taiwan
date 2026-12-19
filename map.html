@@ -3982,12 +3982,18 @@ function addTemperatureTimelineControl(){
   temperatureTimelineControl=root;temperatureTimelineRange=root.querySelector('.temperature-timeline-range');temperatureTimelineTime=root.querySelector('.temperature-timeline-selected-time');temperatureTimelineStatus=root.querySelector('.temperature-timeline-status');
   root.classList.add('is-collapsed');
   const collapseToggle=root.querySelector('.temperature-timeline-collapse-toggle');
-  collapseToggle.addEventListener('click',()=>{
-   const expanded=root.classList.toggle('is-expanded');
+  const setTemperatureTimelineExpanded=expanded=>{
+   root.classList.toggle('is-expanded',expanded);
    root.classList.toggle('is-collapsed',!expanded);
    collapseToggle.setAttribute('aria-expanded',String(expanded));
-   collapseToggle.setAttribute('aria-label',expanded?'收合氣溫歷史時間軸':'展開氣溫歷史時間軸');
-   collapseToggle.textContent=expanded?'◷ 時間軸⌃':'◷ 時間軸⌄';
+   collapseToggle.setAttribute('aria-label',expanded?'氣溫歷史時間軸已展開':'展開氣溫歷史時間軸');
+   collapseToggle.textContent='◷ 時間軸⌄';
+  };
+  collapseToggle.addEventListener('click',()=>setTemperatureTimelineExpanded(!root.classList.contains('is-expanded')));
+  document.addEventListener('click',event=>{
+   if(!root.classList.contains('is-expanded')||root.contains(event.target))return;
+   if(event.target.closest('.leaflet-control,.leaflet-popup,.leaflet-marker-icon,button,a,input,select,textarea,[role="button"]'))return;
+   if(event.target.closest('#weather-map'))setTemperatureTimelineExpanded(false);
   });
   root.querySelector('.temperature-playback-button').addEventListener('click',toggleTemperaturePlayback);
   root.querySelector('.temperature-trend-toggle').addEventListener('click',()=>{const panel=root.querySelector('.temperature-trend-panel');const button=root.querySelector('.temperature-trend-toggle');const expanded=panel.style.display==='none';panel.style.display=expanded?'block':'none';root.classList.toggle('is-trend-expanded',expanded);button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'收合趨勢⌃':'展開趨勢⌄'});
@@ -8556,7 +8562,8 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .temperature-timeline-control.is-collapsed .temperature-timeline-ticks,
 .temperature-timeline-control.is-collapsed .radar-timeline-bottom{display:none!important}
 .temperature-timeline-control.is-collapsed .temperature-timeline-collapse-toggle{display:inline-flex!important}
-.temperature-timeline-control.is-expanded .temperature-timeline-collapse-toggle{margin-left:auto;background:#168c99;color:#fff;border-color:#168c99}
+/* 展開後隱藏膠囊按鈕，點擊時間軸外的地圖空白處即可收合。 */
+.temperature-timeline-control.is-expanded .temperature-timeline-collapse-toggle{display:none!important}
 .temperature-timeline-control.is-expanded .radar-timeline-top{display:flex;align-items:center;flex-wrap:wrap}
 .temperature-timeline-control.is-expanded .temperature-timeline-heading{display:inline}
 @media(max-width:600px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){
