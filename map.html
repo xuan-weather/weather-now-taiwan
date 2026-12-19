@@ -4563,6 +4563,8 @@ function toggleBeaufortLevel(){
  showMapToast('蒲福風級已'+(beaufortLevelEnabled?'開啟':'關閉'));
 }
 function shouldShowCurrentMetricStationDots(){
+ // 天氣預報分佈圖使用獨立的鄉鎮預報圖示，不顯示觀測測站圓點或名稱／數值標籤。
+ if(mapMetric==='weather-forecast-map')return false;
  if(mapMetric==='wind-direction'||mapMetric==='diurnal-range')return true;
  if(mapMetric==='rain')return rainStationDotsVisible;
  if(mapMetric==='wind')return dailyTownWindDotsVisible;
