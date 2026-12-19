@@ -1440,6 +1440,19 @@ body.light-mode .cwa-station-temp-history-stat strong{color:#183044}
 .cwa-station-temp-history-stat.latest strong{color:#187c49}
 .cwa-station-temp-history-foot{font-size:9px;line-height:1.55;color:#718ba0}
 
+
+.cwa-station-temp-history-chart .scrub-guide{stroke:#1686c4;stroke-width:1.25;stroke-dasharray:3 3;opacity:.85;pointer-events:none}
+.cwa-station-temp-history-chart .latest-point{fill:#1686c4;stroke:#fff;stroke-width:2.5}
+.cwa-station-temp-history-scrubber{margin:8px 2px 2px;padding:9px 11px 7px;border:1px solid #dceaf3;border-radius:11px;background:#f4f8fb}
+.cwa-station-temp-history-scrubber .scrubber-readout{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;color:#678198;font-size:9px}
+.cwa-station-temp-history-scrubber .scrubber-readout strong{color:#176f9e;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.station-temp-history-range{display:block;width:100%;height:22px;margin:0;accent-color:#1686c4;cursor:ew-resize;touch-action:pan-y}
+.station-temp-history-range::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,#a8d8eb,#1686c4)}
+.station-temp-history-range::-webkit-slider-thumb{width:19px;height:19px;margin-top:-7px;border:3px solid #fff;border-radius:50%;background:#1686c4;box-shadow:0 1px 5px rgba(22,90,130,.35);-webkit-appearance:none}
+.station-temp-history-range::-moz-range-track{height:5px;border-radius:9px;background:#a8d8eb}
+.station-temp-history-range::-moz-range-thumb{width:14px;height:14px;border:3px solid #fff;border-radius:50%;background:#1686c4;box-shadow:0 1px 5px rgba(22,90,130,.35)}
+.scrubber-range-labels{display:flex;justify-content:space-between;align-items:center;margin-top:2px;color:#8299ad;font-size:8px}
+
 .cwa-station-temp-history-chart{min-height:0;padding:4px 2px 2px;background:#f5f9fc;border-radius:12px}
 .cwa-station-temp-history-chart svg{display:block;width:100%;height:auto;min-height:0;overflow:visible}
 .cwa-station-temp-history-chart .grid{stroke:#cbdce8;stroke-width:.9;stroke-dasharray:3 4;opacity:1}
@@ -6345,9 +6358,9 @@ function stationTemperatureHistoryChartHtml(rows,stationName){
  const highRow=rows.reduce((a,b)=>b.temperature>a.temperature?b:a,rows[0]),lowRow=rows.reduce((a,b)=>b.temperature<a.temperature?b:a,rows[0]),latest=rows[rows.length-1];
  const highPoint=pts[rows.indexOf(highRow)],lowPoint=pts[rows.indexOf(lowRow)],lastPoint=pts[pts.length-1];
  const marker=(p,label,value,kind,offset)=>'<g class="extreme '+kind+'"><line x1="'+p.x.toFixed(1)+'" y1="'+p.y.toFixed(1)+'" x2="'+p.x.toFixed(1)+'" y2="'+(p.y+offset+15).toFixed(1)+'"/><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5"/><rect x="'+Math.max(35,Math.min(282,p.x-39)).toFixed(1)+'" y="'+Math.max(1,p.y+offset).toFixed(1)+'" width="78" height="20" rx="8"/><text x="'+Math.max(35,Math.min(282,p.x-39)+39).toFixed(1)+'" y="'+(Math.max(1,p.y+offset)+13.5).toFixed(1)+'" text-anchor="middle">'+label+' '+value.toFixed(1)+'°</text></g>';
- const latestDot='<circle class="latest-point" cx="'+lastPoint.x.toFixed(1)+'" cy="'+lastPoint.y.toFixed(1)+'" r="5.2"><title>最新 '+latest.temperature.toFixed(1)+'°C</title></circle>';
+ const latestDot='<g class="history-scrub-indicator"><line class="scrub-guide" x1="'+lastPoint.x.toFixed(1)+'" y1="'+top+'" x2="'+lastPoint.x.toFixed(1)+'" y2="'+bottom+'"/><circle class="latest-point" cx="'+lastPoint.x.toFixed(1)+'" cy="'+lastPoint.y.toFixed(1)+'" r="5.2"/></g>';
  const coverageText=duration>=23.5?'資料涵蓋完整近 24 小時':('資料累積中｜目前涵蓋 '+(duration<1?Math.round(duration*60)+' 分鐘':duration.toFixed(1)+' 小時')+' / 24 小時');
- return '<div class="cwa-station-temp-history-head"><span>🌡️ '+escapeMapHtml(stationName)+'｜近 24 小時</span><span class="cwa-station-temp-history-summary">資料筆數：'+rows.length+' 筆</span></div><div class="cwa-station-temp-history-legend"><span><i class="temp-line-key"></i>氣溫</span><span><i class="temp-area-key"></i>氣溫範圍</span></div><div class="cwa-station-temp-history-chart"><svg viewBox="0 0 360 158" role="img" aria-label="測站過去24小時氣溫曲線"><defs><linearGradient id="stationTempAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a45" stop-opacity=".27"/><stop offset="100%" stop-color="#ffb27b" stop-opacity=".035"/></linearGradient></defs>'+grid+area+paths.map(d=>'<path class="line" d="'+d+'"/>').join('')+latestDot+marker(highPoint,'最高',max,'high',-28)+marker(lowPoint,'最低',min,'low',10)+xlabels+'</svg></div><div class="cwa-station-temp-history-stats"><div class="cwa-station-temp-history-stat high"><span>最高氣溫</span><strong>'+max.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(highRow.time,true)+' '+stationTemperatureHistoryTimeLabel(highRow.time)+'</span></div><div class="cwa-station-temp-history-stat low"><span>最低氣溫</span><strong>'+min.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(lowRow.time,true)+' '+stationTemperatureHistoryTimeLabel(lowRow.time)+'</span></div><div class="cwa-station-temp-history-stat latest"><span>最新氣溫</span><strong>'+latest.temperature.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(latest.time,true)+' '+stationTemperatureHistoryTimeLabel(latest.time)+'</span></div></div><div class="cwa-station-temp-history-foot">ⓘ '+coverageText+'。資料來源：中央氣象署測站歷史觀測；缺測時段不連線。</div>';
+ return '<div class="cwa-station-temp-history-head"><span>🌡️ '+escapeMapHtml(stationName)+'｜近 24 小時</span><span class="cwa-station-temp-history-summary">資料筆數：'+rows.length+' 筆</span></div><div class="cwa-station-temp-history-legend"><span><i class="temp-line-key"></i>氣溫</span><span><i class="temp-area-key"></i>氣溫範圍</span></div><div class="cwa-station-temp-history-chart"><svg viewBox="0 0 360 158" role="img" aria-label="測站過去24小時氣溫曲線"><defs><linearGradient id="stationTempAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a45" stop-opacity=".27"/><stop offset="100%" stop-color="#ffb27b" stop-opacity=".035"/></linearGradient></defs>'+grid+area+paths.map(d=>'<path class="line" d="'+d+'"/>').join('')+latestDot+marker(highPoint,'最高',max,'high',-28)+marker(lowPoint,'最低',min,'low',10)+xlabels+'</svg></div><div class="cwa-station-temp-history-scrubber"><div class="scrubber-readout"><span>選取觀測時間</span><strong class="scrubber-value">'+stationTemperatureHistoryTimeLabel(latest.time,true)+' '+stationTemperatureHistoryTimeLabel(latest.time)+'｜'+latest.temperature.toFixed(1)+'°C</strong></div><input class="station-temp-history-range" type="range" min="0" max="'+(rows.length-1)+'" step="1" value="'+(rows.length-1)+'" aria-label="拖曳查看每筆氣溫觀測"><div class="scrubber-range-labels"><span>'+stationTemperatureHistoryTimeLabel(first)+'</span><span>每筆觀測資料</span><span>'+stationTemperatureHistoryTimeLabel(last)+'</span></div></div><div class="cwa-station-temp-history-stats"><div class="cwa-station-temp-history-stat high"><span>最高氣溫</span><strong>'+max.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(highRow.time,true)+' '+stationTemperatureHistoryTimeLabel(highRow.time)+'</span></div><div class="cwa-station-temp-history-stat low"><span>最低氣溫</span><strong>'+min.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(lowRow.time,true)+' '+stationTemperatureHistoryTimeLabel(lowRow.time)+'</span></div><div class="cwa-station-temp-history-stat latest"><span>最新氣溫</span><strong>'+latest.temperature.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(latest.time,true)+' '+stationTemperatureHistoryTimeLabel(latest.time)+'</span></div></div><div class="cwa-station-temp-history-foot">ⓘ '+coverageText+'。資料來源：中央氣象署測站歷史觀測；缺測時段不連線。</div>';
 }
 async function loadStationTemperatureHistoryChart(popup,targetPanel){
  const panel=targetPanel||popup?.querySelector('.cwa-station-temp-history');if(!panel)return;
@@ -6364,7 +6377,19 @@ async function loadStationTemperatureHistoryChart(popup,targetPanel){
   const unique=Array.from(new Map(all.map(row=>[row.time,row])).values());
   if(!unique.length){panel.innerHTML='<div class="cwa-station-temp-history-foot">目前沒有此測站的歷史氣溫紀錄；資料恢復後會自動顯示。</div>';return}
   const latest=unique[unique.length-1].time,cutoff=latest-24*3600000;
-  panel.innerHTML=stationTemperatureHistoryChartHtml(unique.filter(row=>row.time>=cutoff),popup.dataset.stationName||'測站');
+  const chartRows=unique.filter(row=>row.time>=cutoff);
+  panel.innerHTML=stationTemperatureHistoryChartHtml(chartRows,popup.dataset.stationName||'測站');
+  const range=panel.querySelector('.station-temp-history-range'),readout=panel.querySelector('.scrubber-value'),indicator=panel.querySelector('.history-scrub-indicator');
+  if(range&&readout&&indicator){
+   const svg=panel.querySelector('svg'),line=indicator.querySelector('.scrub-guide'),dot=indicator.querySelector('.latest-point');
+   const minTemp=Math.floor(Math.min(...chartRows.map(row=>row.temperature))-1),maxTemp=Math.ceil(Math.max(...chartRows.map(row=>row.temperature))+1);
+   const xLeft=35,xRight=350,yTop=24,yBottom=120;
+   const updateScrubber=()=>{const index=Math.max(0,Math.min(chartRows.length-1,Number(range.value))),row=chartRows[index],x=xLeft+(xRight-xLeft)*(chartRows.length<=1?1:index/(chartRows.length-1)),y=yBottom-(row.temperature-minTemp)/Math.max(1,maxTemp-minTemp)*(yBottom-yTop);
+    line.setAttribute('x1',x.toFixed(1));line.setAttribute('x2',x.toFixed(1));dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));
+    readout.textContent=stationTemperatureHistoryTimeLabel(row.time,true)+' '+stationTemperatureHistoryTimeLabel(row.time)+'｜'+row.temperature.toFixed(1)+'°C';
+   };
+   range.addEventListener('input',updateScrubber);updateScrubber();
+  }
  }catch(error){
   console.warn('[Xuan Weather] 測站近24小時氣溫曲線載入失敗',error);
   panel.innerHTML='<div class="cwa-station-temp-history-foot">歷史氣溫資料暫時無法載入，請稍後再試。</div>';
