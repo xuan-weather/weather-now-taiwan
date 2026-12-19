@@ -5821,7 +5821,7 @@ async function refreshTownshipMaxGustForecastLayer(force=false){
  if(townshipMaxGustLoading)return townshipMaxGustLoading;
  townshipMaxGustLoading=(async()=>{
   const dateKey=townshipMaxGustDateKey||todayTaiwanRange().key,range=taiwanRangeForKey(dateKey),period=townshipMaxGustPeriod;
-  const status=document.getElementById('map-status');if(status)status.textContent='正在載入 Open-Meteo ECMWF IFS 鄉鎮最大陣風預報…';
+  const status=document.getElementById('map-status');if(status)status.textContent='正在載入 Open-Meteo ECMWF IFS HRES 9 公里鄉鎮最大陣風預報…';
   try{
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
    const geo=await townshipGeoJsonPromise,features=geo.features||[],points=[];
@@ -5833,7 +5833,7 @@ async function refreshTownshipMaxGustForecastLayer(force=false){
    const values=new Map(),start=range.start+(period==='day'?6:18)*3600000,end=range.start+(period==='day'?18:30)*3600000;
    for(let i=0;i<points.length;i+=25){
     const chunk=points.slice(i,i+25),lat=chunk.map(p=>p.lat.toFixed(5)).join(','),lon=chunk.map(p=>p.lon.toFixed(5)).join(',');
-    const url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=wind_gusts_10m&models=ecmwf_ifs025&timezone=Asia%2FTaipei&forecast_days=7';
+    const url='https://api.open-meteo.com/v1/ecmwf?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=wind_gusts_10m&wind_speed_unit=ms&timezone=Asia%2FTaipei&forecast_days=7';
     const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Open-Meteo HTTP '+response.status);
     const result=await response.json(),records=Array.isArray(result)?result:[result];
     records.forEach((record,index)=>{
@@ -5849,14 +5849,14 @@ async function refreshTownshipMaxGustForecastLayer(force=false){
    clearTownshipForecastNumberLabels();if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
    townshipForecastLayer=L.geoJSON(geo,{pane:'townshipForecastPane',interactive:true,style:feature=>({...townshipForecastStyle(feature),interactive:true,className:'township-forecast-clickable'}),onEachFeature:(feature,layer)=>{
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=values.get(county+'|'+town);
-    const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+' m/s':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(dateKey+' '+(period==='day'?'白天 06–18 時':'夜間 18–翌日 06 時')+'最大陣風')+'</small><div style="margin-top:7px;font-size:10px;color:#8196a7">資料來源：Open-Meteo｜ECMWF IFS｜wind_gusts_10m</div></div>';
+    const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+' m/s':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(dateKey+' '+(period==='day'?'白天 06–18 時':'夜間 18–翌日 06 時')+'最大陣風')+'</small><div style="margin-top:7px;font-size:10px;color:#8196a7">資料來源：Open-Meteo｜ECMWF IFS HRES 9 km｜wind_gusts_10m</div></div>';
     layer.bindPopup(content,{maxWidth:320,minWidth:240,closeButton:true,autoPan:true});
    }}).addTo(map);
    if(townshipBoundaryLayer)townshipBoundaryLayer.eachLayer(l=>{l.options.interactive=false});if(countyOutlineTopLayer)countyOutlineTopLayer.eachLayer(l=>{l.options.interactive=false});townshipForecastLayer.bringToFront();
-   if(status)status.textContent='ECMWF IFS '+dateKey+' '+(period==='day'?'白天':'夜間')+'最大陣風預報｜'+values.size+' 個鄉鎮有資料';
-   const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：Open-Meteo ECMWF IFS｜10 公尺陣風預報｜鄉鎮代表點模式資料';
+   if(status)status.textContent='ECMWF IFS HRES 9 km '+dateKey+' '+(period==='day'?'白天':'夜間')+'最大陣風預報｜'+values.size+' 個鄉鎮有資料';
+   const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：Open-Meteo ECMWF IFS HRES 9 km｜10 公尺陣風預報｜鄉鎮代表點模式資料';
    updateMapMetricLegend();return true;
-  }catch(error){console.warn('[Xuan Weather] 鄉鎮最大陣風預報載入失敗',error);if(status)status.textContent='最大陣風預報載入失敗：'+(error?.message||'未知錯誤');const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：Open-Meteo ECMWF IFS｜目前無法取得所選時段資料';return false;}
+  }catch(error){console.warn('[Xuan Weather] 鄉鎮最大陣風預報載入失敗',error);if(status)status.textContent='最大陣風預報載入失敗：'+(error?.message||'未知錯誤');const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：Open-Meteo ECMWF IFS HRES 9 km｜目前無法取得所選時段資料';return false;}
  })().finally(()=>{townshipMaxGustLoading=null});
  return townshipMaxGustLoading;
 }
@@ -6369,7 +6369,7 @@ function updateMapMetricLegend(){
  
  if(mapMetric==='max-gust-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-observation-legend');
-  temperatureLegendRoot.setAttribute('aria-label','Open-Meteo ECMWF IFS 鄉鎮最大陣風預報，單位公尺每秒');
+  temperatureLegendRoot.setAttribute('aria-label','Open-Meteo ECMWF IFS HRES 9 km 鄉鎮最大陣風預報，單位公尺每秒');
   const date=(townshipMaxGustDateKey||todayTaiwanRange().key).slice(5).replace('-','/');
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=date+' '+(townshipMaxGustPeriod==='day'?'日間':'夜間')+'最大陣風（m/s）';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
