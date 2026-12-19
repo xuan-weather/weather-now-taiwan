@@ -9100,4 +9100,192 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 }
 </style>
 
+
+<style id="xuan-radar-nowcast-v1">
+.xuan-radar-nowcast-control{margin:10px 10px 0 0!important;padding:9px 10px!important;min-width:190px;max-width:min(250px,calc(100vw - 24px));border:1px solid rgba(170,205,220,.75);border-radius:14px;background:rgba(255,255,255,.96);color:#20384c;box-shadow:0 5px 18px rgba(0,0,0,.2);backdrop-filter:blur(12px);font:12px/1.45 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+.xuan-radar-nowcast-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:850;margin-bottom:7px}
+.xuan-radar-nowcast-live{font-size:9px;color:#168b85;background:#e6f7f4;border-radius:99px;padding:3px 7px;white-space:nowrap}
+.xuan-radar-nowcast-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.xuan-radar-nowcast-buttons button,.xuan-radar-nowcast-vector{border:1px solid #cbdce5;border-radius:8px;background:#f5f9fb;color:#365267;min-height:31px;font:700 11px system-ui,-apple-system,"Noto Sans TC",sans-serif}
+.xuan-radar-nowcast-buttons button.active{background:#dff3f1;border-color:#65b8b0;color:#087d78}
+.xuan-radar-nowcast-vector{width:100%;margin-top:6px;display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+.xuan-radar-nowcast-vector[aria-pressed="true"]{background:#e5f4ff;border-color:#78b8df;color:#17649a}
+.xuan-radar-nowcast-status{margin-top:7px;color:#63788a;font-size:10px;line-height:1.45}
+.xuan-radar-nowcast-control[hidden]{display:none!important}
+body:not(.light-mode) .xuan-radar-nowcast-control{background:rgba(14,31,47,.94);border-color:#38546b;color:#e5f2fb}
+body:not(.light-mode) .xuan-radar-nowcast-buttons button,body:not(.light-mode) .xuan-radar-nowcast-vector{background:#1b354b;border-color:#426078;color:#dcecf7}
+body:not(.light-mode) .xuan-radar-nowcast-buttons button.active,body:not(.light-mode) .xuan-radar-nowcast-vector[aria-pressed="true"]{background:#164d5b;border-color:#2e9a9b;color:#d8ffff}
+body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
+@media(max-width:600px){.xuan-radar-nowcast-control{min-width:174px;padding:8px!important}.xuan-radar-nowcast-buttons button{min-height:29px}}
+</style>
+<script id="xuan-radar-nowcast-script-v1">
+(()=>{
+ 'use strict';
+ let control=null,forecastPane=null,forecastCanvas=null,forecastCtx=null,forecastMinutes=30,vectorEnabled=true;
+ let lastVector=null,refreshToken=0,refreshTimer=null,sourcePaneReady=false;
+ const $id=id=>document.getElementById(id);
+ const validRadar=()=>typeof map!=='undefined'&&map&&typeof L!=='undefined'&&mapMetric==='radar'&&radarEchoLayer&&radarEchoCurrentTime;
+ const setStatus=value=>{const node=control?.querySelector('.xuan-radar-nowcast-status');if(node)node.textContent=value};
+ const mapRect=()=>map.getContainer().getBoundingClientRect();
+ function ensurePane(){
+  if(!map.getPane('radarForecastPane')){map.createPane('radarForecastPane');map.getPane('radarForecastPane').style.zIndex='460';map.getPane('radarForecastPane').style.pointerEvents='none'}
+  forecastPane=map.getPane('radarForecastPane');
+  if(!forecastCanvas){
+   forecastCanvas=document.createElement('canvas');forecastCanvas.className='xuan-radar-nowcast-canvas';
+   Object.assign(forecastCanvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',display:'none'});
+   forecastPane.appendChild(forecastCanvas);forecastCtx=forecastCanvas.getContext('2d');
+  }
+ }
+ function captureLayer(layer){
+  const container=layer?.getContainer?.(),rect=mapRect();
+  if(!container||!rect.width||!rect.height)throw Error('雷達圖磚尚未完成載入');
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(rect.width));canvas.height=Math.max(1,Math.round(rect.height));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const imgs=[...container.querySelectorAll('img.leaflet-tile')].filter(img=>img.complete&&img.naturalWidth>0);
+  if(!imgs.length)throw Error('目前視窗沒有可分析的雷達圖磚');
+  for(const img of imgs){const r=img.getBoundingClientRect();ctx.drawImage(img,r.left-rect.left,r.top-rect.top,r.width,r.height)}
+  // Force a read here so a CORS-restricted tile host is detected before reporting a vector.
+  ctx.getImageData(0,0,1,1);
+  return canvas;
+ }
+ function loadPreviousFrame(timestamp,hostIndex){
+  return new Promise((resolve,reject)=>{
+   const paneName='radarNowcastSourcePane';
+   if(!map.getPane(paneName)){map.createPane(paneName);map.getPane(paneName).style.zIndex='449';map.getPane(paneName).style.opacity='0';map.getPane(paneName).style.pointerEvents='none'}
+   const layer=L.tileLayer(radarTileUrl(CWA_RADAR_TILE_HOSTS[hostIndex],timestamp),{
+    minZoom:3,maxNativeZoom:12,maxZoom:19,opacity:0,pane:paneName,bounds:CWA_RADAR_ECHO_BOUNDS,noWrap:true,crossOrigin:'anonymous',updateWhenIdle:false,updateWhenZooming:false,keepBuffer:8
+   });
+   let settled=false;
+   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){if(map.hasLayer(layer))map.removeLayer(layer);reject(error)}else resolve(layer)};
+   const timer=setTimeout(()=>finish(Error('歷史雷達圖磚載入逾時')),12000);
+   layer.once('load',()=>finish());
+   layer.on('tileerror',()=>{if(!layer._nowcastHadTileError){layer._nowcastHadTileError=true;setTimeout(()=>{if(!settled)finish(Error('歷史雷達圖磚讀取失敗'))},1500)}});
+   layer.addTo(map);
+  });
+ }
+ function radarMask(canvas){
+  const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d',{willReadFrequently:true}),data=ctx.getImageData(0,0,w,h).data;
+  const sw=160,sh=Math.max(80,Math.round(160*h/w)),mask=new Uint8Array(sw*sh),intensity=new Uint8Array(sw*sh);
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+   const sx=Math.min(w-1,Math.floor((x+.5)*w/sw)),sy=Math.min(h-1,Math.floor((y+.5)*h/sh)),p=(sy*w+sx)*4;
+   const r=data[p],g=data[p+1],b=data[p+2],a=data[p+3],hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+   const sat=hi?((hi-lo)/hi):0,idx=y*sw+x;
+   if(a>30&&sat>.22&&hi>65&&!(r<45&&g<65&&b<85)){mask[idx]=1;intensity[idx]=Math.round((r+g+b)/3)}
+  }
+  return {mask,intensity,w:sw,h:sh};
+ }
+ function estimateMotion(previous,current){
+  const a=radarMask(previous),b=radarMask(current),step=2,range=18;
+  let best={score:-Infinity,dx:0,dy:0,overlap:0};
+  for(let dy=-range;dy<=range;dy+=step)for(let dx=-range;dx<=range;dx+=step){
+   let intersection=0,union=0,similarity=0,samples=0;
+   for(let y=2;y<a.h-2;y+=2)for(let x=2;x<a.w-2;x+=2){
+    const ax=x,yb=y+dy,xb=x+dx;if(xb<1||xb>=a.w-1||yb<1||yb>=a.h-1)continue;
+    const av=a.mask[y*a.w+x],bv=b.mask[yb*b.w+xb];
+    if(av||bv)union++;
+    if(av&&bv){intersection++;similarity+=1-Math.min(1,Math.abs(a.intensity[y*a.w+x]-b.intensity[yb*b.w+xb])/180);samples++}
+   }
+   if(samples<12||union<20)continue;
+   const score=intersection/union*.72+(similarity/samples)*.28;
+   if(score>best.score)best={score,dx,dy,overlap:intersection};
+  }
+  if(best.score<.12||best.overlap<12)throw Error('回波特徵不足，暫時無法可靠估算移動');
+  return {dx:best.dx*a.w/160,dy:best.dy*a.h/160,score:best.score};
+ }
+ function drawArrow(ctx,x,y,dx,dy){
+  const length=Math.hypot(dx,dy);if(length<1)return;
+  const ux=dx/length,uy=dy/length,ex=x+ux*25,ey=y+uy*25;
+  ctx.save();ctx.strokeStyle='#062b42';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*9-uy*5,ey-uy*9+ux*5);ctx.lineTo(ex-ux*9+uy*5,ey-uy*9-ux*5);ctx.closePath();ctx.fill();ctx.restore();
+ }
+ function renderForecast(base,motion){
+  const rect=mapRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
+  forecastCanvas.width=w;forecastCanvas.height=h;forecastCanvas.style.display='block';
+  forecastCtx.clearRect(0,0,w,h);
+  const factor=forecastMinutes/10;
+  forecastCtx.save();forecastCtx.globalAlpha=.58;forecastCtx.drawImage(base,motion.dx*factor,motion.dy*factor,w,h);forecastCtx.restore();
+  if(vectorEnabled){
+   const dx=motion.dx*factor,dy=motion.dy*factor;
+   for(let y=55;y<h-35;y+=105)for(let x=55;x<w-35;x+=105)drawArrow(forecastCtx,x,y,dx,dy);
+  }
+  const heading=(Math.atan2(motion.dx,-motion.dy)*180/Math.PI+360)%360;
+  const dirs=['北','北北東','東北東','東','東南東','南東','南南東','南','南南西','西南西','西','西北西','西北','北北西','北北東','北'];
+  const dir=dirs[Math.round(heading/22.5)%16];
+  const center=map.containerPointToLatLng([w/2,h/2]),moved=map.containerPointToLatLng([w/2+motion.dx,h/2+motion.dy]);
+  const kmh=map.distance(center,moved)/1000*6;
+  lastVector={dx:motion.dx,dy:motion.dy,kmh,dir,score:motion.score};
+  setStatus('外推 '+forecastMinutes+' 分鐘｜整體移動 '+dir+'｜約 '+kmh.toFixed(0)+' km/h｜影像位移估算');
+ }
+ async function runNowcast(){
+  if(!validRadar()){setStatus('請先切換至雷達回波並等待最新影像載入');return}
+  const token=++refreshToken;setStatus('正在比對前後兩張雷達回波…');
+  try{
+   const times=(radarEchoAvailableTimes||[]).filter(t=>t<radarEchoCurrentTime);
+   const previousTime=times[times.length-1];
+   if(!previousTime)throw Error('尚無前一張歷史回波，請稍後再試');
+   const base=captureLayer(radarEchoLayer);
+   let previousLayer=null;
+   try{
+    previousLayer=await loadPreviousFrame(previousTime,radarEchoTileHostIndex);
+    if(token!==refreshToken)return;
+    const previous=captureLayer(previousLayer),motion=estimateMotion(previous,base);
+    if(token!==refreshToken)return;
+    renderForecast(base,motion);
+   }finally{if(previousLayer&&map.hasLayer(previousLayer))map.removeLayer(previousLayer)}
+  }catch(error){
+   if(token!==refreshToken)return;
+   forecastCanvas.style.display='none';
+   setStatus('外推暫不可用：'+(error?.message||'影像分析失敗')+'。不顯示虛構預報。');
+   console.warn('[Xuan Weather] 雷達回波外推分析未完成',error);
+  }
+ }
+ function clearForecast(){refreshToken++;if(forecastCanvas)forecastCanvas.style.display='none';setStatus('外推圖層已關閉')}
+ function updateControlVisibility(){
+  if(!control)return;
+  const visible=mapMetric==='radar';control.hidden=!visible;
+  if(!visible)clearForecast();
+ }
+ function addControl(){
+  if(control||!map)return;
+  ensurePane();
+  const c=L.control({position:'topright'});
+  c.onAdd=()=>{
+   const root=L.DomUtil.create('div','xuan-radar-nowcast-control');
+   root.innerHTML='<div class="xuan-radar-nowcast-head"><span>雷達監測與短時預報</span><span class="xuan-radar-nowcast-live">NOWCAST</span></div><div class="xuan-radar-nowcast-buttons"><button type="button" data-minutes="30" class="active">+30 分</button><button type="button" data-minutes="60">+60 分</button><button type="button" data-minutes="90">+90 分</button></div><button type="button" class="xuan-radar-nowcast-vector" aria-pressed="true"><span>↗ 回波移動向量</span><span>開啟</span></button><div class="xuan-radar-nowcast-status">選擇外推時間，分析最近兩張回波影像</div>';
+   control=root;L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
+   root.querySelectorAll('[data-minutes]').forEach(button=>button.addEventListener('click',()=>{
+    forecastMinutes=Number(button.dataset.minutes);root.querySelectorAll('[data-minutes]').forEach(x=>x.classList.toggle('active',x===button));
+    if(forecastCanvas?.style.display!=='none')runNowcast();
+   }));
+   const vector=root.querySelector('.xuan-radar-nowcast-vector');
+   vector.addEventListener('click',()=>{vectorEnabled=!vectorEnabled;vector.setAttribute('aria-pressed',String(vectorEnabled));vector.lastElementChild.textContent=vectorEnabled?'開啟':'關閉';if(forecastCanvas?.style.display!=='none'&&lastVector){try{const base=captureLayer(radarEchoLayer);renderForecast(base,lastVector)}catch(_){}}});
+   return root;
+  };
+  c.addTo(map);
+  const action=L.control({position:'topright'});
+  action.onAdd=()=>{
+   const wrap=L.DomUtil.create('div','leaflet-bar');
+   const button=L.DomUtil.create('a','xuan-radar-nowcast-run',wrap);button.href='#';button.textContent='預報';button.title='執行雷達回波外推預報';button.setAttribute('role','button');
+   Object.assign(button.style,{display:'none',padding:'7px 10px',width:'auto',height:'auto',background:'#fff',color:'#176b83',fontWeight:'800',fontSize:'11px',borderRadius:'9px'});
+   L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',event=>{L.DomEvent.preventDefault(event);if(forecastCanvas?.style.display!=='none')clearForecast();else runNowcast();button.textContent=forecastCanvas?.style.display!=='none'?'關閉':'預報'});
+   const sync=()=>{button.style.display=mapMetric==='radar'?'block':'none'};
+   map.on('baselayerchange',sync);setTimeout(sync,0);
+   return wrap;
+  };
+  action.addTo(map);updateControlVisibility();
+ }
+ function sync(){
+  if(!map)return;
+  if(!control)addControl();
+  updateControlVisibility();
+ }
+ const boot=()=>{if(typeof map!=='undefined'&&map&&typeof L!=='undefined'){sync();map.on('moveend zoomend',()=>{if(forecastCanvas?.style.display!=='none'&&validRadar())runNowcast()})}else setTimeout(boot,500)};
+ boot();
+ const observer=setInterval(()=>{if(typeof map!=='undefined'&&map){sync();updateControlVisibility()}},1500);
+ setTimeout(()=>clearInterval(observer),30000);
+ window.addEventListener('xuan-radar-nowcast-refresh',runNowcast);
+})();
+</script>
+
 </body></html>
