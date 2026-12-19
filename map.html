@@ -7701,7 +7701,7 @@ async function selectMapMetric(metric){
  townshipWeatherIconLayer=null;
  const oldWeatherLegend=document.getElementById('cwa-weather-icon-legend');if(oldWeatherLegend)oldWeatherLegend.remove();
  mapMetric=metric;
- if(metric!=='temperature')clearTemperatureTrendArrows();
+ if(metric!=='temperature'&&typeof clearTemperatureTrendArrows==='function')clearTemperatureTrendArrows();
  if(metric!=='temperature'||!regionalTemperatureEnabled)removeRegionalTemperaturePanel();
  if(metric==='temperature-change'){townshipTemperatureEnabled=false;continuousTemperatureEnabled=false;continuousTemperatureRenderToken++;if(townshipTemperatureLayer&&map?.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);if(continuousTemperatureLayer&&map?.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);updateTownshipTemperatureToggle();updateContinuousTemperatureToggle();}
  updateTownshipHourlyForecastControl();
