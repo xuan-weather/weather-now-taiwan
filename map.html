@@ -4570,6 +4570,8 @@ function updateTownshipTemperatureLabels(){
 }
 let townshipFeelsLabelRenderToken=0;
 function clearTownshipFeelsLabels(){
+ // 每次清除都使尚未完成的非同步繪製失效，避免切換觀測項目後舊標籤重新出現。
+ townshipFeelsLabelRenderToken++;
  if(townshipFeelsLabelLayer&&map&&map.hasLayer(townshipFeelsLabelLayer))map.removeLayer(townshipFeelsLabelLayer);
  townshipFeelsLabelLayer=null;
 }
@@ -4589,10 +4591,10 @@ function toggleTownshipFeelsLabels(){
  showMapToast('體感標籤已'+(townshipFeelsLabelsEnabled?'開啟':'關閉'));
 }
 async function updateTownshipFeelsTemperatureLabels(){
- const renderToken=++townshipFeelsLabelRenderToken;
  if(!map)return;
  clearTownshipFeelsLabels();
  if(mapMetric!=='feels'||!townshipFeelsLabelsEnabled||!cwaStations.length)return;
+ const renderToken=++townshipFeelsLabelRenderToken;
  try{
   const bounds=map.getBounds(),size=map.getSize(),zoom=map.getZoom(),stationGroups=new Map(),samples=[];
   cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
