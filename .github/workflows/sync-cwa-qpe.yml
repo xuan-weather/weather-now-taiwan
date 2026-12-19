@@ -37,10 +37,10 @@ jobs:
           CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
         run: |
           mkdir -p data
-          curl --fail --silent --show-error --retry 3 \
+          curl --location --fail --silent --show-error --retry 3 \
             "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/O-B0045-001?Authorization=${CWA_API_KEY}&format=JSON&downloadType=WEB" \
             -o data/cwa-qpe.json
-          curl --fail --silent --show-error --retry 3 \
+          curl --location --fail --silent --show-error --retry 3 \
             "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/O-A0002-001?Authorization=${CWA_API_KEY}&format=JSON&downloadType=WEB" \
             -o data/cwa-rain-stations.json
           python - <<'PY'
