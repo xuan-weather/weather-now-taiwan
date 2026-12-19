@@ -2335,6 +2335,9 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .leaflet-control-basemap .basemap-menu::-webkit-scrollbar-thumb{
   background:rgba(100,150,170,.5);border-radius:99px
 }
+.township-temperature-label-note{position:fixed;z-index:1200;left:205px;top:18px;box-sizing:border-box;width:max-content;max-width:min(310px,calc(100vw - 225px));padding:10px 12px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.55 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;pointer-events:none}
+.township-temperature-label-note[hidden]{display:none!important}
+@media(max-width:480px){.township-temperature-label-note{left:205px;right:12px;top:18px;width:auto;max-width:none;padding:8px 9px;font-size:10px;line-height:1.5}}
 .leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-continuous-aqi-toggle,
@@ -4422,7 +4425,19 @@ function clearTownshipTemperatureLabels(){
  if(townshipTemperatureLabelLayer&&map&&map.hasLayer(townshipTemperatureLabelLayer))map.removeLayer(townshipTemperatureLabelLayer);
  townshipTemperatureLabelLayer=null;
 }
+function updateTownshipTemperatureLabelNote(){
+ const visible=mapMetric==='temperature'&&townshipTemperatureLabelsEnabled;
+ if(!townshipTemperatureLabelNote){
+  townshipTemperatureLabelNote=document.createElement('div');
+  townshipTemperatureLabelNote.className='township-temperature-label-note';
+  townshipTemperatureLabelNote.setAttribute('role','note');
+  townshipTemperatureLabelNote.textContent='各鄉鎮標籤為區內測站平均氣溫，四捨五入至整數。';
+  document.body.appendChild(townshipTemperatureLabelNote);
+ }
+ townshipTemperatureLabelNote.hidden=!visible;
+}
 function updateTownshipTemperatureLabelsToggle(){
+ updateTownshipTemperatureLabelNote();
  const button=document.querySelector('.leaflet-control-basemap .xuan-temp-label-toggle');
  if(!button)return;
  button.hidden=mapMetric!=='temperature';
@@ -6775,7 +6790,7 @@ function buildTemperatureChangeValues(){
 }
 function temperatureChangeColor(v){if(!Number.isFinite(v))return null;if(v<=-8)return '#2457C5';if(v<=-5)return '#398BEA';if(v<=-2)return '#83C9F2';if(v<2)return '#D7E0E8';if(v<5)return '#FFD166';if(v<8)return '#F28B35';return '#D94841'}
 function mapMetricColor(value,metric){const cfg=mapMetricConfig[metric];if(!Number.isFinite(value)||!cfg)return null;if(metric==='temperature-change')return temperatureChangeColor(value);if(metric==='daily-high'||metric==='daily-low')return temperatureDistributionColor(value);if(metric==='aqi')return cwaAqiColor(value);if(metric==='temperature'||metric==='daily-high'||metric==='daily-low')return temperatureDistributionColor(value);if(metric==='diurnal-range')return dailyTemperatureRangeColor(value);if(metric==='feels')return feelsTemperatureColor(value);if(metric==='humidity')return humidityDistributionColor(value);if(metric==='rain')return rainDistributionColor(value);if(metric==='wind'||metric==='gust')return windDistributionColor(value);const ratio=Math.max(0,Math.min(.9999,(value-cfg.min)/(cfg.max-cfg.min)));return genericMapMetricColors[Math.floor(ratio*genericMapMetricColors.length)]}
-let townshipTemperatureLabelsEnabled=false,townshipTemperatureLabelLayer=null,townshipTemperatureLabelValues=new Map(),regionalTemperatureControl=null,regionalTemperatureRoot=null,regionalTemperatureEnabled=false;
+let townshipTemperatureLabelsEnabled=false,townshipTemperatureLabelLayer=null,townshipTemperatureLabelValues=new Map(),townshipTemperatureLabelNote=null,regionalTemperatureControl=null,regionalTemperatureRoot=null,regionalTemperatureEnabled=false;
 let recentGustHistory=null,recentGustHistoryFetchedAt=0,recentGustHistoryLoading=null,recentGustStationValues=new Map(),recentGustStationTimes=new Map(),recentWindStationValues=new Map(),recentWindStationTimes=new Map(),recentWindStationCounts=new Map(),recentGustStationCounts=new Map();
 const RECENT_GUST_HISTORY_URL='./data/cwa-wind-10min-gust-history.json';
 async function loadRecentGustHistory(force=false){
