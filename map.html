@@ -2335,9 +2335,9 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .leaflet-control-basemap .basemap-menu::-webkit-scrollbar-thumb{
   background:rgba(100,150,170,.5);border-radius:99px
 }
-.township-temperature-label-note{position:fixed;z-index:2147483646;left:50%;bottom:32px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 34px);padding:9px 13px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.5 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;text-align:center;pointer-events:none}
+.township-temperature-label-note{position:fixed;z-index:2147483646;left:180px;top:120px;right:auto;box-sizing:border-box;width:auto;max-width:calc(100vw - 210px);padding:8px 10px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.5 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;text-align:left;pointer-events:none}
 .township-temperature-label-note[hidden]{display:none!important}
-@media(max-width:480px){.township-temperature-label-note{left:50%;right:auto;bottom:calc(85px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 34px);padding:8px 11px;font-size:10px;line-height:1.5}}
+@media(max-width:480px){.township-temperature-label-note{padding:7px 8px;font-size:10px;line-height:1.45}}
 .leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-continuous-aqi-toggle,
@@ -4435,6 +4435,24 @@ function updateTownshipTemperatureLabelNote(){
   document.body.appendChild(townshipTemperatureLabelNote);
  }
  townshipTemperatureLabelNote.hidden=!visible;
+ if(visible){
+  const placeNote=()=>{
+   const countyButton=document.querySelector('.leaflet-control-basemap .xuan-county-trigger');
+   const legend=document.querySelector('.temperature-legend-control');
+   if(!countyButton)return;
+   const controlRect=countyButton.getBoundingClientRect();
+   const legendRect=legend?.getBoundingClientRect();
+   const left=Math.max(12,Math.round((legendRect?.right||12)+10));
+   const right=Math.max(left+90,Math.round(controlRect.left-10));
+   townshipTemperatureLabelNote.style.setProperty('left',left+'px','important');
+   townshipTemperatureLabelNote.style.setProperty('right',(window.innerWidth-right)+'px','important');
+   townshipTemperatureLabelNote.style.setProperty('top',Math.round(controlRect.top+2)+'px','important');
+   townshipTemperatureLabelNote.style.setProperty('width','auto','important');
+   townshipTemperatureLabelNote.style.setProperty('max-width','none','important');
+  };
+  requestAnimationFrame(placeNote);
+  if(!window.xuanTemperatureNoteResizeBound){window.addEventListener('resize',()=>requestAnimationFrame(placeNote),{passive:true});window.xuanTemperatureNoteResizeBound=true;}
+ }
 }
 function updateTownshipTemperatureLabelsToggle(){
  updateTownshipTemperatureLabelNote();
