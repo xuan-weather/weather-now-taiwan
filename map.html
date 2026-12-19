@@ -5760,7 +5760,7 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
   const groups=await loadCwaTownshipWeeklyForecastData(),values=new Map(),directions=new Map(),scales=new Map(),windDisplays=new Map();
   const parseCwaWindThreshold=raw=>{
    if(raw===null||raw===undefined||String(raw).trim()==='')return null;
-   const text=String(raw).trim(),match=text.match(/^([<>]=?)\\s*(-?\\d+(?:\\.\\d+)?)/);
+   const text=String(raw).trim(),match=text.match(/^([<>]=?)\s*(-?\d+(?:\.\d+)?)/);
    if(match){const bound=Number(match[2]);return Number.isFinite(bound)&&bound>=0&&bound<=100?{value:bound,display:(match[1]==='>='?'≥':match[1]==='>'?'>':match[1]==='<='?'≤':'<')+bound}:null}
    const value=Number(text);return Number.isFinite(value)&&value>=0&&value<=100?{value,display:value.toFixed(1)}:null;
   };
