@@ -6096,7 +6096,7 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
  const dateKey=townshipMaxWindDateKey||todayTaiwanRange().key,range=taiwanRangeForKey(dateKey);
  const periodStart=range.start+(townshipMaxWindPeriod==='day'?6:18)*3600000;
  try{
-  const groups=await loadCwaTownshipWeeklyForecastData(),shortGroups=await loadCwaTownshipShortForecastData(),values=new Map(),directions=new Map(),scales=new Map(),windDisplays=new Map();
+  const groups=await loadCwaTownshipWeeklyForecastData(),shortGroups=await loadCwaTownshipShortForecastData(),values=new Map(),directions=new Map(),scales=new Map(),windDisplays=new Map(),windPeakTimes=new Map(),windDataTypes=new Map();
   const periodEnd=periodStart+12*60*60*1000;
   // 優先使用氣象署未來 3 天逐時／逐 3 小時預報的數值風速，取所選 12 小時時段內最大值；這個欄位是實際數字，不是門檻文字。
   const parseCwaWindThreshold=raw=>{
@@ -6110,7 +6110,7 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
    const samples=(wind?.Time||[]).map(slot=>{const stamp=Date.parse(slot?.DataTime||slot?.StartTime||''),item=slot?.ElementValue?.[0]||{},raw=String(item.WindSpeed??'').trim(),value=raw===''?NaN:Number(raw);return {stamp,value,item}}).filter(x=>Number.isFinite(x.stamp)&&x.stamp>=periodStart&&x.stamp<periodEnd&&Number.isFinite(x.value)&&x.value>=0&&x.value<=100);
    if(!samples.length)return;
    const peak=samples.reduce((best,item)=>item.value>best.value?item:best,samples[0]),key=county+'|'+town;
-   values.set(key,peak.value);windDisplays.set(key,peak.value.toFixed(1));scales.set(key,String(peak.item.BeaufortScale??'').trim()||'資料未提供');
+   values.set(key,peak.value);windDisplays.set(key,String(Math.round(peak.value)));windPeakTimes.set(key,peak.stamp);windDataTypes.set(key,'中央氣象署未來 3 天逐 3 小時數值預報');scales.set(key,String(peak.item.BeaufortScale??'').trim()||'資料未提供');
    const direction=elements.find(e=>normalizeCwaPlace(e?.ElementName||'')==='風向'),dirSlot=(direction?.Time||[]).find(t=>Date.parse(t?.DataTime||t?.StartTime||'')===peak.stamp);directions.set(key,dirSlot?.ElementValue?.[0]?.WindDirection||'資料未提供');
   })});
   const exactWindCount=values.size;
@@ -6119,7 +6119,7 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
    const wind=(location?.WeatherElement||[]).find(e=>normalizeCwaPlace(e?.ElementName||'')==='風速');
    const slot=(wind?.Time||[]).find(t=>Date.parse(t?.StartTime||t?.DataTime||'')===periodStart);
    const item=slot?.ElementValue?.[0]||{},parsed=parseCwaWindThreshold(item.WindSpeed);
-   if(parsed){const key=county+'|'+town;values.set(key,parsed.value);windDisplays.set(key,parsed.display);scales.set(key,String(item.BeaufortScale??'').trim()||'資料未提供');
+   if(parsed){const key=county+'|'+town;values.set(key,parsed.value);windDisplays.set(key,parsed.display);windPeakTimes.set(key,periodStart);windDataTypes.set(key,'中央氣象署未來 1 週逐 12 小時預報（門檻／代表值）');scales.set(key,String(item.BeaufortScale??'').trim()||'資料未提供');
     const direction=(location?.WeatherElement||[]).find(e=>normalizeCwaPlace(e?.ElementName||'')==='風向');const dirSlot=(direction?.Time||[]).find(t=>Date.parse(t?.StartTime||t?.DataTime||'')===periodStart);directions.set(key,dirSlot?.ElementValue?.[0]?.WindDirection||'資料未提供');}
   })});
   if(!values.size)throw Error('氣象署目前沒有所選日期／時段的最大風速資料，請改選其他日期或時段。');
@@ -6132,7 +6132,7 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),key=county+'|'+town,value=values.get(key),scale=scales.get(key),direction=directions.get(key)||'資料未提供';
    const point=townshipPolygonInteriorPoint(feature)||layer.getBounds().getCenter(),label=dateKey+' '+(townshipMaxWindPeriod==='day'?'白天':'夜間')+'最大風速';
    const windText=windDisplays.get(key),scaleText=scales.get(key)||'資料未提供';
-   const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(windText?escapeMapHtml(windText)+' m/s':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label)+'</small><div style="margin-top:8px;font-size:12px;line-height:1.8">風向：'+escapeMapHtml(direction)+'<br>蒲福風級：'+escapeMapHtml(scaleText)+(scaleText==='資料未提供'?'':' 級')+'</div><div style="margin-top:7px;font-size:10px;color:#8196a7">資料來源：中央氣象署官方鄉鎮未來一週預報</div></div>';
+   const peakTime=windPeakTimes.get(key),peakTimeText=Number.isFinite(peakTime)?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(peakTime)):'時段代表時間',dataType=windDataTypes.get(key)||'中央氣象署鄉鎮預報';const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(windText?escapeMapHtml(windText)+' m/s':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label)+'</small><div style="margin-top:8px;font-size:12px;line-height:1.8">風速代表時間：'+escapeMapHtml(peakTimeText)+'<br>風向：'+escapeMapHtml(direction)+'<br>蒲福風級：'+escapeMapHtml(scaleText)+(scaleText==='資料未提供'?'':' 級')+'</div><div style="margin-top:7px;font-size:10px;color:#8196a7">資料類型：'+escapeMapHtml(dataType)+'<br>數值依氣象署預報精度顯示，非實測值</div></div>';
    layer.bindPopup(content,{maxWidth:340,minWidth:250,closeButton:true,autoPan:true});
   }}).addTo(map);
   if(townshipBoundaryLayer)townshipBoundaryLayer.eachLayer(l=>{l.options.interactive=false});if(countyOutlineTopLayer)countyOutlineTopLayer.eachLayer(l=>{l.options.interactive=false});townshipForecastLayer.bringToFront();updateTownshipForecastNumberLabels();
