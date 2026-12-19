@@ -6303,8 +6303,8 @@ function updateMapMetricLegend(){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-observation-legend');
   temperatureLegendRoot.setAttribute('aria-label','中央氣象署未來一週鄉鎮最大風速預報，單位公尺每秒');
   const date=(townshipMaxWindDateKey||todayTaiwanRange().key).slice(5).replace('-','/');
-  const period=townshipMaxWindPeriod==='day'?'白天':'夜間';
-  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=date+' '+period+'最大風速（m/s）';
+  const period=townshipMaxWindPeriod==='day'?'日間陣風':'夜間陣風';
+  temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=date+' '+period+'（m/s）';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
   gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2b83ba 0%,#abdda4 25%,#ffffbf 45%,#fdae61 65%,#d7191c 85%,#7f0000 100%)';
   labels.classList.remove('rain-legend-labels');const parts=[];for(let value=20;value>=0;value--){const top=((20-value)/20)*100,pos='top:'+top.toFixed(3)+'%';if(value%2===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>')}else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=parts.join('');return;
