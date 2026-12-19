@@ -2335,7 +2335,7 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .leaflet-control-basemap .basemap-menu::-webkit-scrollbar-thumb{
   background:rgba(100,150,170,.5);border-radius:99px
 }
-.township-temperature-label-note{position:fixed;z-index:2147483646;left:180px;top:120px;right:auto;box-sizing:border-box;width:auto;max-width:calc(100vw - 210px);padding:8px 10px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.5 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;text-align:left;pointer-events:none}
+.township-temperature-label-note{position:fixed!important;z-index:2147483646;left:180px;top:120px;right:auto;bottom:auto!important;display:inline-block!important;box-sizing:border-box;width:auto;height:max-content!important;min-height:0!important;max-height:none!important;max-width:calc(100vw - 210px);padding:8px 10px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.5 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;text-align:left;pointer-events:none;overflow:visible}
 .township-temperature-label-note[hidden]{display:none!important}
 @media(max-width:480px){.township-temperature-label-note{padding:7px 8px;font-size:10px;line-height:1.45}}
 .leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle,
