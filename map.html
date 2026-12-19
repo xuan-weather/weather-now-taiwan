@@ -5690,7 +5690,7 @@ function updateTownshipForecastNumberLabels(){
   if(occupied.some(r=>!(item.rect.right<=r.left||item.rect.left>=r.right||item.rect.bottom<=r.top||item.rect.top>=r.bottom)))return;
   occupied.push(item.rect);
   const text=Math.round(item.value)+'°';
-  const background=townshipForecastMode==='high'?'rgba(174,77,39,.94)':townshipForecastMode==='feels'?'rgba(190,92,45,.94)':'rgba(24,105,139,.94)';
+  const background=townshipForecastMode==='high'?'rgba(174,77,39,.94)':townshipForecastMode==='feels'&&townshipFeelsMode==='high'?'rgba(190,92,45,.94)':'rgba(24,105,139,.94)';
   const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:20px;padding:0 4px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+background+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 11px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap">'+text+'</span>';
   L.marker(map.containerPointToLatLng(item.center),{pane:'townshipForecastNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[34,20],iconAnchor:[17,10]})}).addTo(townshipForecastNumberLayer);
  });
