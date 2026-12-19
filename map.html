@@ -7595,7 +7595,22 @@ async function loadStationAqi(){
 function updateRadarWhiteBasemapBoundaryStyle(){
  if(!map)return;
  const container=map.getContainer();
- container.classList.toggle('radar-white-basemap',mapMetric==='radar'&&activeBaseLayer==='行政區界線');
+ const radarWhite=mapMetric==='radar'&&activeBaseLayer==='行政區界線';
+ const satellite=activeBaseLayer==='衛星影像';
+ container.classList.toggle('radar-white-basemap',radarWhite);
+ // 直接更新 Leaflet 圖層樣式，避免只靠 CSS class 選取失效而仍顯示舊的深色粗線。
+ if(countyBoundaryLayer)countyBoundaryLayer.setStyle(radarWhite
+  ?{color:'#c3cdd5',weight:1.05,opacity:.82,fillColor:'#ffffff',fillOpacity:1}
+  :{color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:satellite?'none':'#ffffff',fillOpacity:satellite?0:1});
+ if(countyOutlineTopLayer)countyOutlineTopLayer.setStyle(radarWhite
+  ?{color:'#b7c3cc',weight:1.15,opacity:.86,fillColor:'#ffffff',fillOpacity:0}
+  :{color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:'#ffffff',fillOpacity:0});
+ if(countyOutlineHaloLayer)countyOutlineHaloLayer.setStyle(radarWhite
+  ?{color:'#ffffff',weight:0,opacity:0,fillOpacity:0}
+  :{color:'#eaf3f8',weight:satellite?2.4:6,opacity:1,fillOpacity:0});
+ if(townshipBoundaryLayer)townshipBoundaryLayer.setStyle(radarWhite
+  ?{color:'#e2e8ed',weight:.58,opacity:.9,fillColor:'#ffffff',fillOpacity:0}
+  :{color:satellite?'#d9dee3':'#d5dee5',weight:satellite?.75:.8,opacity:satellite?.9:1,fillColor:'#ffffff',fillOpacity:0});
 }
 async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
