@@ -9199,12 +9199,11 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
  }
  function drawArrow(ctx,x,y,dx,dy){
   const length=Math.hypot(dx,dy);if(length<.25)return;
-  const ux=dx/length,uy=dy/length,arrowLength=38,ex=x+ux*arrowLength,ey=y+uy*arrowLength;
-  ctx.save();
-  ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fillStyle='rgba(4,24,40,.78)';ctx.fill();
-  ctx.strokeStyle='#062b42';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*14-uy*8,ey-uy*14+ux*8);ctx.lineTo(ex-ux*14+uy*8,ey-uy*14-ux*8);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#062b42';ctx.lineWidth=2;ctx.stroke();
+  const ux=dx/length,uy=dy/length,arrowLength=24,ex=x+ux*arrowLength,ey=y+uy*arrowLength;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(0,35,55,.9)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*9-uy*5,ey-uy*9+ux*5);ctx.lineTo(ex-ux*9+uy*5,ey-uy*9-ux*5);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='rgba(0,35,55,.95)';ctx.lineWidth=1.5;ctx.stroke();
   ctx.restore();
  }
  function renderForecast(base,motion){
@@ -9214,8 +9213,12 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
   const factor=forecastMinutes/10;
   forecastCtx.save();forecastCtx.globalAlpha=.58;forecastCtx.drawImage(base,motion.dx*factor,motion.dy*factor,w,h);forecastCtx.restore();
   if(vectorEnabled){
-   const dx=motion.dx*factor,dy=motion.dy*factor;
-   for(let y=65;y<h-45;y+=92)for(let x=48;x<w-35;x+=92)drawArrow(forecastCtx,x,y,dx,dy);
+   const dx=motion.dx*factor,dy=motion.dy*factor,mask=radarMask(base);
+   const spacing=Math.max(132,Math.min(170,Math.round(Math.min(w,h)*.24)));
+   for(let y=spacing/2;y<h-spacing/3;y+=spacing)for(let x=spacing/2;x<w-spacing/3;x+=spacing){
+    const mx=Math.min(mask.w-1,Math.max(0,Math.floor(x/w*mask.w))),my=Math.min(mask.h-1,Math.max(0,Math.floor(y/h*mask.h)));
+    if(mask.mask[my*mask.w+mx])drawArrow(forecastCtx,x,y,dx,dy);
+   }
   }
   const heading=(Math.atan2(motion.dx,-motion.dy)*180/Math.PI+360)%360;
   const dirs=['北','北北東','東北東','東','東南東','南東','南南東','南','南南西','西南西','西','西北西','西北','北北西','北北東','北'];
