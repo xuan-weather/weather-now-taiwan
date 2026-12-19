@@ -6348,7 +6348,7 @@ function stationTemperatureHistoryChartHtml(rows,stationName){
  const yAt=value=>bottom-(value-low)/span*(bottom-top);
  const pts=rows.map(row=>({x:xAt(row.time),y:yAt(row.temperature),...row}));
  let segments=[],segment=[];
- pts.forEach((point,index)=>{if(index){const previous=pts[index-1];const intervalLimit=(point.source==='O-A0001-001'||previous.source==='O-A0001-001')?90*60000:35*60000;if(point.time-previous.time>intervalLimit){if(segment.length)segments.push(segment);segment=[]}}segment.push(point)});
+ pts.forEach((point,index)=>{if(index&&point.time-pts[index-1].time>90*60000){if(segment.length)segments.push(segment);segment=[]}segment.push(point)});
  if(segment.length)segments.push(segment);
  const smoothPath=part=>{if(!part.length)return '';if(part.length===1)return 'M '+part[0].x.toFixed(1)+' '+part[0].y.toFixed(1);let d='M '+part[0].x.toFixed(1)+' '+part[0].y.toFixed(1);for(let i=1;i<part.length-1;i++){const midX=(part[i].x+part[i+1].x)/2,midY=(part[i].y+part[i+1].y)/2;d+=' Q '+part[i].x.toFixed(1)+' '+part[i].y.toFixed(1)+' '+midX.toFixed(1)+' '+midY.toFixed(1)}const p=part[part.length-1];return d+' T '+p.x.toFixed(1)+' '+p.y.toFixed(1)};
  const paths=segments.map(smoothPath);
