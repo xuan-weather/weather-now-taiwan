@@ -3,7 +3,7 @@ on:
   # 外部 Cron 服務透過 GitHub workflow_dispatch API 每 5 分鐘觸發；GitHub schedule 同時作為備援。
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/15 * * * *"
   push:
     branches: [main]
     paths:
