@@ -9128,7 +9128,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
  const setStatus=value=>{const node=control?.querySelector('.xuan-radar-nowcast-status');if(node)node.textContent=value};
  const mapRect=()=>map.getContainer().getBoundingClientRect();
  function ensurePane(){
-  if(!map.getPane('radarForecastPane')){map.createPane('radarForecastPane');map.getPane('radarForecastPane').style.zIndex='460';map.getPane('radarForecastPane').style.pointerEvents='none'}
+  if(!map.getPane('radarForecastPane')){map.createPane('radarForecastPane');map.getPane('radarForecastPane').style.zIndex='650';map.getPane('radarForecastPane').style.pointerEvents='none'}
   forecastPane=map.getPane('radarForecastPane');
   if(!forecastCanvas){
    forecastCanvas=document.createElement('canvas');forecastCanvas.className='xuan-radar-nowcast-canvas';
@@ -9190,14 +9190,17 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
    if(score>best.score)best={score,dx,dy,overlap:intersection};
   }
   if(best.score<.12||best.overlap<12)throw Error('回波特徵不足，暫時無法可靠估算移動');
-  return {dx:best.dx*a.w/160,dy:best.dy*a.h/160,score:best.score};
+  const screenScale=previous.width/160;return {dx:best.dx*screenScale,dy:best.dy*screenScale,score:best.score};
  }
  function drawArrow(ctx,x,y,dx,dy){
-  const length=Math.hypot(dx,dy);if(length<1)return;
-  const ux=dx/length,uy=dy/length,ex=x+ux*25,ey=y+uy*25;
-  ctx.save();ctx.strokeStyle='#062b42';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*9-uy*5,ey-uy*9+ux*5);ctx.lineTo(ex-ux*9+uy*5,ey-uy*9-ux*5);ctx.closePath();ctx.fill();ctx.restore();
+  const length=Math.hypot(dx,dy);if(length<.25)return;
+  const ux=dx/length,uy=dy/length,arrowLength=38,ex=x+ux*arrowLength,ey=y+uy*arrowLength;
+  ctx.save();
+  ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fillStyle='rgba(4,24,40,.78)';ctx.fill();
+  ctx.strokeStyle='#062b42';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*14-uy*8,ey-uy*14+ux*8);ctx.lineTo(ex-ux*14+uy*8,ey-uy*14-ux*8);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#062b42';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
  }
  function renderForecast(base,motion){
   const rect=mapRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
@@ -9207,7 +9210,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
   forecastCtx.save();forecastCtx.globalAlpha=.58;forecastCtx.drawImage(base,motion.dx*factor,motion.dy*factor,w,h);forecastCtx.restore();
   if(vectorEnabled){
    const dx=motion.dx*factor,dy=motion.dy*factor;
-   for(let y=55;y<h-35;y+=105)for(let x=55;x<w-35;x+=105)drawArrow(forecastCtx,x,y,dx,dy);
+   for(let y=65;y<h-45;y+=92)for(let x=48;x<w-35;x+=92)drawArrow(forecastCtx,x,y,dx,dy);
   }
   const heading=(Math.atan2(motion.dx,-motion.dy)*180/Math.PI+360)%360;
   const dirs=['北','北北東','東北東','東','東南東','南東','南南東','南','南南西','西南西','西','西北西','西北','北北西','北北東','北'];
