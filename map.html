@@ -5475,7 +5475,40 @@ metricCategories.forEach(group=>{
   const b=L.DomUtil.create('button','metric-option',options);
   b.type='button';b.dataset.metric=key;
   b.innerHTML='<span class="metric-option-label">'+label+'</span><span class="metric-current">目前</span>';
-  L.DomEvent.on(b,'click',async e=>{L.DomEvent.stop(e);if(key==='feels-forecast'){await setTownshipForecastMode('feels');updateMapMetricControl();return}if(key==='temperature-forecast'){await setTownshipForecastMode('high');updateMapMetricControl();return}if(key==='rain'){if(mapMetric!=='rain'){rainAccumulationMode='now';selectMapMetric('rain')}const rainPeriods=options.querySelector('.rain-period-options');if(rainPeriods)rainPeriods.classList.toggle('expanded');root.classList.add('metric-open');metricTrigger.setAttribute('aria-expanded','true');return}await selectMapMetric(key);if(key==='temperature')showTemperatureOverviewIntro();root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false')});
+  const activateMetricOption=async()=>{
+   if(key==='feels-forecast'){await setTownshipForecastMode('feels');updateMapMetricControl();return}
+   if(key==='temperature-forecast'){await setTownshipForecastMode('high');updateMapMetricControl();return}
+   if(key==='rain'){
+    if(mapMetric!=='rain'){rainAccumulationMode='now';selectMapMetric('rain')}
+    const rainPeriods=options.querySelector('.rain-period-options');
+    if(rainPeriods)rainPeriods.classList.toggle('expanded');
+    root.classList.add('metric-open');metricTrigger.setAttribute('aria-expanded','true');return;
+   }
+   if(mapMetric!==key)await selectMapMetric(key);
+   if(key==='temperature')showTemperatureOverviewIntro();
+   root.classList.remove('metric-open');metricTrigger.setAttribute('aria-expanded','false');
+  };
+  // iOS 觸控選單：以 pointerup 補強 click，避免 Leaflet 觸控／捲動容器偶發吞掉點擊。
+  let metricTouchStart=null,metricTouchHandledAt=0;
+  L.DomEvent.on(b,'pointerdown',e=>{
+   const event=e.originalEvent||e;
+   if(event.pointerType==='touch')metricTouchStart={x:event.clientX,y:event.clientY};
+  });
+  L.DomEvent.on(b,'pointerup',e=>{
+   const event=e.originalEvent||e;
+   if(event.pointerType!=='touch'||!metricTouchStart)return;
+   const moved=Math.hypot(event.clientX-metricTouchStart.x,event.clientY-metricTouchStart.y);
+   metricTouchStart=null;
+   if(moved>12)return;
+   metricTouchHandledAt=Date.now();
+   activateMetricOption();
+  });
+  L.DomEvent.on(b,'pointercancel',()=>{metricTouchStart=null});
+  L.DomEvent.on(b,'click',async e=>{
+   L.DomEvent.stop(e);
+   if(Date.now()-metricTouchHandledAt<700)return;
+   await activateMetricOption();
+  });
   if(key==='rain'){
    const periods=L.DomUtil.create('div','rain-period-options',options);
    [['10minutes','10分鐘雨量'],['1hour','1小時累積雨量'],['3hours','3小時累積雨量'],['6hours','6小時累積雨量'],['12hours','12小時累積雨量'],['24hours','24小時累積雨量'],['2days','2日累積雨量'],['3days','3日累積雨量']].forEach(([mode,label])=>{
