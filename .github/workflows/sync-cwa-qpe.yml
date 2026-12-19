@@ -1,0 +1,67 @@
+name: Sync CWA QPE and rainfall stations
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cwa-qpe-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate CWA API secret
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: |
+          if [ -z "$CWA_API_KEY" ]; then
+            echo "::error::Missing repository secret CWA_API_KEY. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Download official QPE and rain gauge data
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: |
+          mkdir -p data
+          curl --fail --silent --show-error --retry 3 \
+            "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/O-B0045-001?Authorization=${CWA_API_KEY}&format=JSON&downloadType=WEB" \
+            -o data/cwa-qpe.json
+          curl --fail --silent --show-error --retry 3 \
+            "https://opendata.cwa.gov.tw/fileapi/v1/opendataapi/O-A0002-001?Authorization=${CWA_API_KEY}&format=JSON&downloadType=WEB" \
+            -o data/cwa-rain-stations.json
+          python - <<'PY'
+          import json, pathlib
+          for name in ("cwa-qpe.json", "cwa-rain-stations.json"):
+              p = pathlib.Path("data") / name
+              obj = json.loads(p.read_text(encoding="utf-8"))
+              if not isinstance(obj, (dict, list)) or not obj:
+                  raise SystemExit(f"{name}: empty or invalid JSON")
+              print(f"{name}: validated ({p.stat().st_size} bytes)")
+          qpe = json.loads(pathlib.Path("data/cwa-qpe.json").read_text(encoding="utf-8"))
+          root = qpe.get("cwaopendata", qpe.get("cwbopendata", qpe)) if isinstance(qpe, dict) else {}
+          dataset = root.get("dataset", root.get("Dataset", {})) if isinstance(root, dict) else {}
+          if not dataset:
+              raise SystemExit("QPE response has no dataset; refusing to publish invalid data")
+          PY
+
+      - name: Publish data snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cwa-qpe.json data/cwa-rain-stations.json
+          if git diff --cached --quiet; then
+            echo "No new CWA data; nothing to commit."
+          else
+            git commit -m "chore: sync CWA QPE and rainfall station data"
+            git push
+          fi
