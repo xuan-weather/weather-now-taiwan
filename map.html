@@ -9231,7 +9231,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
     if(token!==refreshToken)return;
     const previous=captureLayer(previousLayer),motion=estimateMotion(previous,base);
     if(token!==refreshToken)return;
-    renderForecast(base,motion);
+    renderForecast(base,motion);if(actionButton)actionButton.textContent='關閉';
    }finally{if(previousLayer&&map.hasLayer(previousLayer))map.removeLayer(previousLayer)}
   }catch(error){
    if(token!==refreshToken)return;
