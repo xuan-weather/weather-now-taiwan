@@ -5838,7 +5838,6 @@ function refreshTownshipWeatherForecastMap(){
   const genericLegend=document.querySelector('.temperature-legend-control');if(genericLegend)genericLegend.style.display='none';
   try{
    const groups=await loadCwaTownshipShortForecastData();
-   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
    const points=[];
    groups.forEach(group=>{const county=normalizeAdminJoinName(group?.LocationsName||'');(group?.Location||[]).forEach(location=>{const town=normalizeAdminJoinName(location?.LocationName||''),lat=Number(location?.Latitude),lon=Number(location?.Longitude);if(county&&town&&Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130)points.push({key:county+'|'+town,county,town,lat,lon})})});
    const now=Date.now(),values=new Map();
@@ -7536,6 +7535,7 @@ async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
  if(metric==='weather-alert'&&mapMetric!=='weather-alert')cwaAlertIntroPending=true;
  const previousMetric=mapMetric;
+ if(previousMetric==='weather-forecast-map'&&metric!=='weather-forecast-map'){const legend=document.getElementById('cwa-weather-icon-legend');if(legend)legend.remove();const genericLegend=document.querySelector('.temperature-legend-control');if(genericLegend)genericLegend.style.display='';}
  mapMetric=metric;
  if(metric!=='temperature')clearTemperatureTrendArrows();
  if(metric!=='temperature'||!regionalTemperatureEnabled)removeRegionalTemperaturePanel();
