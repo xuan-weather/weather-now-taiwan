@@ -9128,18 +9128,23 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
  const setStatus=value=>{const node=control?.querySelector('.xuan-radar-nowcast-status');if(node)node.textContent=value};
  const mapRect=()=>map.getContainer().getBoundingClientRect();
  function ensurePane(){
-  if(!map.getPane('radarForecastPane')){map.createPane('radarForecastPane');map.getPane('radarForecastPane').style.zIndex='650';map.getPane('radarForecastPane').style.pointerEvents='none'}
-  forecastPane=map.getPane('radarForecastPane');
+  const mapNode=map.getContainer();
+  if(!forecastPane){
+   forecastPane=document.createElement('div');
+   forecastPane.className='xuan-radar-nowcast-overlay';
+   Object.assign(forecastPane.style,{position:'absolute',left:'0',top:'0',width:'100%',height:'100%',zIndex:'650',pointerEvents:'none',overflow:'hidden'});
+   mapNode.appendChild(forecastPane);
+  }
   if(!forecastCanvas){
    forecastCanvas=document.createElement('canvas');forecastCanvas.className='xuan-radar-nowcast-canvas';
-   Object.assign(forecastCanvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',display:'none'});
+   Object.assign(forecastCanvas.style,{position:'absolute',left:'0',top:'0',width:'100%',height:'100%',pointerEvents:'none',display:'none'});
    forecastPane.appendChild(forecastCanvas);forecastCtx=forecastCanvas.getContext('2d');
   }
  }
  function captureLayer(layer){
-  const container=layer?.getContainer?.(),rect=mapRect();
+  const container=layer?.getContainer?.(),rect=mapRect(),size=map.getSize();
   if(!container||!rect.width||!rect.height)throw Error('雷達圖磚尚未完成載入');
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(rect.width));canvas.height=Math.max(1,Math.round(rect.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(size.x));canvas.height=Math.max(1,Math.round(size.y));
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const imgs=[...container.querySelectorAll('img.leaflet-tile')].filter(img=>img.complete&&img.naturalWidth>0);
   if(!imgs.length)throw Error('目前視窗沒有可分析的雷達圖磚');
@@ -9203,8 +9208,8 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
   ctx.restore();
  }
  function renderForecast(base,motion){
-  const rect=mapRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
-  forecastCanvas.width=w;forecastCanvas.height=h;forecastCanvas.style.display='block';
+  const size=map.getSize(),w=Math.max(1,Math.round(size.x)),h=Math.max(1,Math.round(size.y));
+  forecastCanvas.width=w;forecastCanvas.height=h;forecastCanvas.style.width=w+'px';forecastCanvas.style.height=h+'px';forecastCanvas.style.display='block';
   forecastCtx.clearRect(0,0,w,h);
   const factor=forecastMinutes/10;
   forecastCtx.save();forecastCtx.globalAlpha=.58;forecastCtx.drawImage(base,motion.dx*factor,motion.dy*factor,w,h);forecastCtx.restore();
