@@ -7418,6 +7418,8 @@ async function renderWeatherAlerts(){
   if(!isCurrentAlertRender())return;
   const previousAvailableKinds=new Set(cwaAlertAvailableKinds);
   cwaAlertAvailableKinds=new Set(allRecords.map(record=>record.kind));
+  // 大雷雨開關固定保留在警特報設定中；無有效 CAP 時仍可查看開關，但不繪製虛構範圍。
+  cwaAlertAvailableKinds.add('thunderstorm');
   // 各類開關完全依最新 CAP 的有效狀態同步：解除／過期立即關閉並隱藏；
   // 官方之後重新發布時，才重新顯示並預設開啟。不同類別互不影響。
   const syncAlertToggle=(kind,wasEnabled,setEnabled)=>{
