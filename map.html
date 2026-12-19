@@ -9244,6 +9244,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
  function updateControlVisibility(){
   if(!control)return;
   const visible=mapMetric==='radar';control.hidden=!visible;
+  if(actionButton)actionButton.style.display=visible?'block':'none';
   if(!visible)clearForecast();
  }
  function addControl(){
@@ -9282,8 +9283,8 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
  }
  const boot=()=>{if(typeof map!=='undefined'&&map&&typeof L!=='undefined'){sync();map.on('moveend zoomend',()=>{if(forecastCanvas?.style.display!=='none'&&validRadar())runNowcast()})}else setTimeout(boot,500)};
  boot();
- const observer=setInterval(()=>{if(typeof map!=='undefined'&&map){sync();updateControlVisibility()}},1500);
- setTimeout(()=>clearInterval(observer),30000);
+ // 持續監看觀測項目切換，確保控制面板只出現在雷達回波圖層。
+ setInterval(()=>{if(typeof map!=='undefined'&&map){sync();updateControlVisibility()}},500);
  window.addEventListener('xuan-radar-nowcast-refresh',runNowcast);
 })();
 </script>
