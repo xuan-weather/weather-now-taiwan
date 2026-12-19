@@ -9121,7 +9121,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
 <script id="xuan-radar-nowcast-script-v1">
 (()=>{
  'use strict';
- let control=null,forecastPane=null,forecastCanvas=null,forecastCtx=null,forecastMinutes=30,vectorEnabled=true;
+ let control=null,actionButton=null,forecastPane=null,forecastCanvas=null,forecastCtx=null,forecastMinutes=30,vectorEnabled=true;
  let lastVector=null,refreshToken=0,refreshTimer=null,sourcePaneReady=false;
  const $id=id=>document.getElementById(id);
  const validRadar=()=>typeof map!=='undefined'&&map&&typeof L!=='undefined'&&mapMetric==='radar'&&radarEchoLayer&&radarEchoCurrentTime;
@@ -9240,7 +9240,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
    console.warn('[Xuan Weather] 雷達回波外推分析未完成',error);
   }
  }
- function clearForecast(){refreshToken++;if(forecastCanvas)forecastCanvas.style.display='none';setStatus('外推圖層已關閉')}
+ function clearForecast(){refreshToken++;if(forecastCanvas)forecastCanvas.style.display='none';if(actionButton)actionButton.textContent='預報';setStatus('外推圖層已關閉')}
  function updateControlVisibility(){
   if(!control)return;
   const visible=mapMetric==='radar';control.hidden=!visible;
@@ -9266,7 +9266,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
   const action=L.control({position:'topright'});
   action.onAdd=()=>{
    const wrap=L.DomUtil.create('div','leaflet-bar');
-   const button=L.DomUtil.create('a','xuan-radar-nowcast-run',wrap);button.href='#';button.textContent='預報';button.title='執行雷達回波外推預報';button.setAttribute('role','button');
+   const button=L.DomUtil.create('a','xuan-radar-nowcast-run',wrap);actionButton=button;button.href='#';button.textContent='預報';button.title='執行雷達回波外推預報';button.setAttribute('role','button');
    Object.assign(button.style,{display:'none',padding:'7px 10px',width:'auto',height:'auto',background:'#fff',color:'#176b83',fontWeight:'800',fontSize:'11px',borderRadius:'9px'});
    L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',event=>{L.DomEvent.preventDefault(event);if(forecastCanvas?.style.display!=='none')clearForecast();else runNowcast();button.textContent=forecastCanvas?.style.display!=='none'?'關閉':'預報'});
    const sync=()=>{button.style.display=mapMetric==='radar'?'block':'none'};
