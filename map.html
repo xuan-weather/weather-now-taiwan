@@ -7767,13 +7767,13 @@ function updateRadarWhiteBasemapBoundaryStyle(){
  container.classList.toggle('radar-white-basemap',radarWhite);
  // 直接更新 Leaflet 圖層樣式，避免只靠 CSS class 選取失效而仍顯示舊的深色粗線。
  if(countyBoundaryLayer)countyBoundaryLayer.setStyle(radarWhite
-  ?{color:'#526B7A',weight:2.5,opacity:.98,fillColor:'#ffffff',fillOpacity:1}
+  ?{color:'#718896',weight:2.1,opacity:.96,fillColor:'#ffffff',fillOpacity:1}
   :{color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:satellite?'none':'#ffffff',fillOpacity:satellite?0:1});
  if(countyOutlineTopLayer)countyOutlineTopLayer.setStyle(radarWhite
-  ?{color:'#526B7A',weight:2.5,opacity:.98,fillColor:'#ffffff',fillOpacity:0}
+  ?{color:'#718896',weight:2.1,opacity:.96,fillColor:'#ffffff',fillOpacity:0}
   :{color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:'#ffffff',fillOpacity:0});
  if(countyOutlineHaloLayer)countyOutlineHaloLayer.setStyle(radarWhite
-  ?{color:'#ffffff',weight:4.8,opacity:.98,fillOpacity:0}
+  ?{color:'#ffffff',weight:4.2,opacity:.96,fillOpacity:0}
   :{color:'#eaf3f8',weight:satellite?2.4:6,opacity:1,fillOpacity:0});
  if(townshipBoundaryLayer)townshipBoundaryLayer.setStyle(radarWhite
   ?{color:'#D5E0E8',weight:1.0,opacity:.98,fillColor:'#ffffff',fillOpacity:0}
@@ -8321,9 +8321,9 @@ body:not(.light-mode) .xuan-lightning-popup{color:#eaf3fa}
 
 <style id="xuan-radar-white-basemap-boundary-v1">
 /* 雷達回波＋純白鄉鎮底圖：縣市界線深色主線加白色襯底，鄉鎮線維持清晰細線。 */
-.leaflet-container.radar-white-basemap .county-outline-halo{display:block!important;stroke:#ffffff!important;stroke-width:4.8px!important;stroke-opacity:.98!important;fill:none!important}
-.leaflet-container.radar-white-basemap .county-boundary{stroke:#526B7A!important;stroke-width:2.5px!important;stroke-opacity:.98!important}
-.leaflet-container.radar-white-basemap .county-outline-top{stroke:#526B7A!important;stroke-width:2.5px!important;stroke-opacity:.98!important;fill:none!important}
+.leaflet-container.radar-white-basemap .county-outline-halo{display:block!important;stroke:#ffffff!important;stroke-width:4.2px!important;stroke-opacity:.96!important;fill:none!important}
+.leaflet-container.radar-white-basemap .county-boundary{stroke:#718896!important;stroke-width:2.1px!important;stroke-opacity:.96!important}
+.leaflet-container.radar-white-basemap .county-outline-top{stroke:#718896!important;stroke-width:2.1px!important;stroke-opacity:.96!important;fill:none!important}
 .leaflet-container.radar-white-basemap .township-boundary{stroke:#D5E0E8!important;stroke-width:1px!important;stroke-opacity:.98!important;fill:none!important}
 </style>
 
