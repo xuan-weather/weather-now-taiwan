@@ -2335,9 +2335,9 @@ body:not(.light-mode) .cwa-alert-popup-subtitle,body:not(.light-mode) .cwa-alert
 .leaflet-control-basemap .basemap-menu::-webkit-scrollbar-thumb{
   background:rgba(100,150,170,.5);border-radius:99px
 }
-.township-temperature-label-note{position:fixed;z-index:1200;left:205px;top:18px;box-sizing:border-box;width:max-content;max-width:min(310px,calc(100vw - 225px));padding:10px 12px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.55 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;pointer-events:none}
+.township-temperature-label-note{position:fixed;z-index:2147483646;left:50%;bottom:32px;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 34px);padding:9px 13px;border:1px solid rgba(126,164,184,.42);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 3px 13px rgba(32,62,80,.12);backdrop-filter:blur(9px);color:#40596D;font:600 11px/1.5 'Noto Sans TC',sans-serif;letter-spacing:0;white-space:normal;text-align:center;pointer-events:none}
 .township-temperature-label-note[hidden]{display:none!important}
-@media(max-width:480px){.township-temperature-label-note{left:205px;right:12px;top:18px;width:auto;max-width:none;padding:8px 9px;font-size:10px;line-height:1.5}}
+@media(max-width:480px){.township-temperature-label-note{left:50%;right:auto;bottom:calc(85px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 34px);padding:8px 11px;font-size:10px;line-height:1.5}}
 .leaflet-control-basemap .basemap-menu .xuan-town-temp-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-station-dots-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-continuous-aqi-toggle,
@@ -4817,12 +4817,23 @@ function showMapToast(message){
  set('transform','translate(-50%,0)');set('pointer-events','none');
  // 手機通知以底部導覽列的實際上緣定位，確保置中顯示在導覽列正上方。
  const nav=document.querySelector('.mobile-nav');
+ const note=document.querySelector('.township-temperature-label-note');
+ const showTemperatureNote=!!(note&&!note.hidden&&isMobile);
  if(isMobile&&nav&&window.getComputedStyle(nav).display!=='none'){
   const navTop=nav.getBoundingClientRect().top;
   const toastHeight=toast.getBoundingClientRect().height;
-  set('top',Math.max(8,navTop-toastHeight-12)+'px');
+  const noteHeight=showTemperatureNote?note.getBoundingClientRect().height:0;
+  const toastTop=Math.max(8,navTop-toastHeight-noteHeight-(showTemperatureNote?20:12));
+  set('top',toastTop+'px');
+  if(showTemperatureNote){note.style.setProperty('top',(toastTop+toastHeight+8)+'px','important');note.style.setProperty('bottom','auto','important');}
  }else{
-  set('top','auto');set('bottom',isMobile?'calc(85px + env(safe-area-inset-bottom,0px))':'32px');
+  set('top','auto');
+  const noteHeight=note&&!note.hidden?note.getBoundingClientRect().height:0;
+  set('bottom',isMobile?'calc(85px + env(safe-area-inset-bottom,0px))':'32px');
+  if(note&&!note.hidden){
+   if(isMobile){note.style.setProperty('bottom','calc(85px + env(safe-area-inset-bottom,0px))','important');}
+   else{set('bottom',(32+noteHeight+8)+'px');note.style.setProperty('bottom','32px','important');}
+  }
  }
  set('border','0');set('outline','0');set('box-shadow','0 6px 18px rgba(35,55,75,.12)');
  set('background','rgba(255,255,255,.97)');set('color',isEnabledNotice?'#00A86B':'#18364D');
