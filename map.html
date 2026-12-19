@@ -997,8 +997,7 @@ body:not(.light-mode) .map-layer-label{
   border-color:rgba(66,198,210,.34)!important;
   color:#e2f5ff!important;
   box-shadow:0 8px 22px rgba(0,0,0,.38)!important;
-}
-body:not(.light-mode) #page-radar .map-toolbar .tabs{
+}body:not(.light-mode) #page-radar .map-toolbar .tabs{
   background:rgba(6,20,35,.92)!important;
   border-color:rgba(66,198,210,.28)!important;
 }
@@ -1997,8 +1996,7 @@ body.light-mode .leaflet-control-basemap .xuan-continuous-temp-toggle[aria-press
 body.light-mode #xuan-map-toast.xuan-map-toast{
  position:fixed!important;left:50%!important;bottom:calc(30px + env(safe-area-inset-bottom,0px))!important;
  z-index:2147483647!important;transform:translate(-50%,12px)!important;
- opacity:0;visibility:hidden;display:block!important;
- max-width:calc(100vw - 34px);width:max-content;
+ opacity:0;visibility:hidden;display:block!important; max-width:calc(100vw - 34px);width:max-content;
  padding:11px 18px!important;
  border:0!important;border-width:0!important;border-style:none!important;border-color:transparent!important;
  outline:0!important;outline-offset:0!important;
@@ -2740,7 +2738,7 @@ window.addEventListener('message', event => {
  try { localStorage.setItem('xuan-weather-theme', event.data.mode); } catch(error) {}
 });
 const cities=[['基隆市',25.1276,121.7392],['臺北市',25.033,121.5654],['新北市',25.0169,121.4628],['桃園市',24.9937,121.301],['新竹市',24.8138,120.9675],['新竹縣',24.8387,121.0177],['苗栗縣',24.5602,120.8214],['臺中市',24.1477,120.6736],['彰化縣',24.0518,120.5161],['南投縣',23.9609,120.9719],['雲林縣',23.7092,120.4313],['嘉義市',23.4801,120.4491],['嘉義縣',23.4589,120.2919],['臺南市',22.9999,120.2269],['高雄市',22.6273,120.3014],['屏東縣',22.5519,120.5487],['宜蘭縣',24.7021,121.7378],['花蓮縣',23.9911,121.6112],['臺東縣',22.7972,121.0714],['澎湖縣',23.5711,119.5793],['金門縣',24.4493,118.3767],['連江縣',26.1605,119.9517]];
-const $=id=>document.getElementById(id);let current={name:'全台灣',lat:23.7,lon:120.9},weatherData=null,airData=null,map=null,mapMarkers=[],stationLabelLayer=null,userLocationLayer=null,cwaStations=[],cwaLastUpdated=null,cwaStationsSyncedAt=null,cwaStationsOfficialObservationAt=null,mapMetric='temperature',temperatureChangeHours=3,temperatureChangeValues=new Map(),stationAqiValues=new Map(),stationAqiRecords=[],stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
+const $=id=>document.getElementById(id);let current={name:'全台灣',lat:23.7,lon:120.9},weatherData=null,airData=null,map=null,mapMarkers=[],stationLabelLayer=null,userLocationLayer=null,cwaStations=[],cwaLastUpdated=null,cwaStationsSyncedAt=null,cwaStationsOfficialObservationAt=null,mapMetric='temperature',mapMetricSelectionToken=0,temperatureChangeHours=3,temperatureChangeValues=new Map(),stationAqiValues=new Map(),stationAqiRecords=[],stationAqiUpdatedAt=0,stationAqiLoading=null,temperatureLegendRoot=null;
 const codes={0:['晴朗','☀️'],1:['大致晴朗','🌤️'],2:['局部多雲','⛅'],3:['陰天','☁️'],45:['有霧','🌫️'],48:['霧','🌫️'],51:['毛毛雨','🌦️'],53:['細雨','🌦️'],55:['密集細雨','🌧️'],56:['凍毛毛雨','🌧️'],57:['凍毛毛雨','🌧️'],61:['小雨','🌦️'],63:['中雨','🌧️'],65:['大雨','🌧️'],66:['凍雨','🌧️'],67:['凍雨','🌧️'],71:['小雪','🌨️'],73:['中雪','🌨️'],75:['大雪','❄️'],77:['雪粒','🌨️'],80:['局部陣雨','🌦️'],81:['陣雨','🌧️'],82:['強陣雨','⛈️'],85:['陣雪','🌨️'],86:['強陣雪','🌨️'],95:['雷雨','⛈️'],96:['雷雨伴冰雹','⛈️'],99:['強雷雨伴冰雹','⛈️']};
 const wx=c=>codes[c]||['天氣資訊','🌡️'],v=(x,s='--')=>x===null||x===undefined||!Number.isFinite(Number(x))?s:x,clock=t=>t?String(t).slice(11,16):'--:--',dir=d=>['北','東北','東','東南','南','西南','西','西北'][Math.round((d%360)/45)%8]+'風',uvLabel=n=>n<3?'低':n<6?'中等':n<8?'高':n<11?'非常高':'極端',aqLabel=n=>n<=20?'良好':n<=40?'普通':n<=60?'中度污染':n<=80?'較差':n<=100?'很差':'嚴重';
 function buildCities(){
@@ -2997,8 +2995,7 @@ function overviewValidNumber(value,min,max){
  const raw=String(value).trim().toUpperCase();
  if(raw==='T')return 0.05;if(['X','-99','-98','-990','-999','--','-'].includes(raw))return NaN;
  const number=Number(raw);
- return Number.isFinite(number)&&number>=min&&number<=max?number:NaN;
-}
+ return Number.isFinite(number)&&number>=min&&number<=max?number:NaN;}
 function overviewStationPlace(station){
  const geo=station.GeoInfo||{};
  return [geo.CountyName,geo.TownName].filter(Boolean).join(' ');
@@ -3997,8 +3994,7 @@ function addTemperatureTimelineControl(){
  const control=L.control({position:'bottomleft'});
  control.onAdd=function(){
   const root=L.DomUtil.create('div','temperature-timeline-control');
-  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">氣溫歷史時間軸｜每10分鐘更新・依實際觀測</span><span class="radar-timeline-status temperature-timeline-status">等待歷史資料…</span><button type="button" class="temperature-trend-toggle" aria-expanded="false">展開趨勢⌄</button><button type="button" class="radar-timeline-current temperature-timeline-current">目前</button><button type="button" class="temperature-timeline-collapse-toggle" aria-expanded="false" aria-label="展開氣溫歷史時間軸">◷ 時間軸⌄</button></div><div class="radar-playback-row"><button type="button" class="radar-playback-button temperature-playback-button">▶ 播放</button><button type="button" class="radar-step-button temperature-step-back">◀</button><button type="button" class="radar-step-button temperature-step-forward">▶</button><span class="temperature-current-count">目前・--張</span><label class="radar-history-label">回放<select class="radar-history-range temperature-history-range"><option value="1">1 小時</option><option value="3">3 小時</option><option value="6">6 小時</option></select></label></div><div class="temperature-trend-panel" style="display:none"><div class="temperature-trend-head"><strong>全台平均氣溫趨勢</strong><span class="temperature-trend-summary">等待歷史資料</span></div><div class="temperature-trend-chart" role="img" aria-label="全台平均氣溫歷史趨勢圖"></div></div><input class="radar-timeline-range temperature-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇歷史氣溫時間" disabled><div class="radar-timeline-ticks temperature-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start temperature-timeline-start">--:--</span><strong class="radar-timeline-selected-time temperature-timeline-selected-time">--:--</strong><span class="radar-timeline-end temperature-timeline-end">目前</span></div>';
-  temperatureTimelineControl=root;temperatureTimelineRange=root.querySelector('.temperature-timeline-range');temperatureTimelineTime=root.querySelector('.temperature-timeline-selected-time');temperatureTimelineStatus=root.querySelector('.temperature-timeline-status');
+  root.innerHTML='<div class="radar-timeline-top"><span class="radar-timeline-heading">氣溫歷史時間軸｜每10分鐘更新・依實際觀測</span><span class="radar-timeline-status temperature-timeline-status">等待歷史資料…</span><button type="button" class="temperature-trend-toggle" aria-expanded="false">展開趨勢⌄</button><button type="button" class="radar-timeline-current temperature-timeline-current">目前</button><button type="button" class="temperature-timeline-collapse-toggle" aria-expanded="false" aria-label="展開氣溫歷史時間軸">◷ 時間軸⌄</button></div><div class="radar-playback-row"><button type="button" class="radar-playback-button temperature-playback-button">▶ 播放</button><button type="button" class="radar-step-button temperature-step-back">◀</button><button type="button" class="radar-step-button temperature-step-forward">▶</button><span class="temperature-current-count">目前・--張</span><label class="radar-history-label">回放<select class="radar-history-range temperature-history-range"><option value="1">1 小時</option><option value="3">3 小時</option><option value="6">6 小時</option></select></label></div><div class="temperature-trend-panel" style="display:none"><div class="temperature-trend-head"><strong>全台平均氣溫趨勢</strong><span class="temperature-trend-summary">等待歷史資料</span></div><div class="temperature-trend-chart" role="img" aria-label="全台平均氣溫歷史趨勢圖"></div></div><input class="radar-timeline-range temperature-timeline-range" type="range" min="0" max="0" step="1" value="0" aria-label="選擇歷史氣溫時間" disabled><div class="radar-timeline-ticks temperature-timeline-ticks"></div><div class="radar-timeline-bottom"><span class="radar-timeline-start temperature-timeline-start">--:--</span><strong class="radar-timeline-selected-time temperature-timeline-selected-time">--:--</strong><span class="radar-timeline-end temperature-timeline-end">目前</span></div>';  temperatureTimelineControl=root;temperatureTimelineRange=root.querySelector('.temperature-timeline-range');temperatureTimelineTime=root.querySelector('.temperature-timeline-selected-time');temperatureTimelineStatus=root.querySelector('.temperature-timeline-status');
   root.classList.add('is-collapsed');
   const collapseToggle=root.querySelector('.temperature-timeline-collapse-toggle');
   const setTemperatureTimelineExpanded=expanded=>{
@@ -4997,8 +4993,7 @@ async function drawContinuousTemperatureCanvas(geojson,token){
      if(!weights)continue;
      let estimate=0;
      for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].temp;
-     if(!Number.isFinite(estimate))continue;
-     const rgb=continuousTemperatureRgb(estimate);
+     if(!Number.isFinite(estimate))continue;     const rgb=continuousTemperatureRgb(estimate);
      pixels[pixel]=rgb[0];pixels[pixel+1]=rgb[1];pixels[pixel+2]=rgb[2];
      pixels[pixel+3]=Math.round(238*maskAlpha/255);
     }
@@ -5997,8 +5992,7 @@ async function refreshTownshipForecastLayer(force=false){
     const content='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label+'｜'+townshipForecastDate)+'</small><div class="township-cwa-popup-panel" data-lat="'+point.lat.toFixed(5)+'" data-lon="'+point.lng.toFixed(5)+'"><div class="township-cwa-loading">正在載入中央氣象署鄉鎮氣溫預報…</div></div></div>';
     layer.bindPopup(content,{maxWidth:390,minWidth:300,closeButton:true,autoPan:true});
     layer.on('popupopen',()=>{const popup=layer.getPopup()?.getElement(),panel=popup?.querySelector('.township-cwa-popup-panel');if(panel)loadTownshipCwaPopup(panel,point.lat,point.lng,county,town)});
-   }});
-   townshipForecastLayer.addTo(map);
+   }});   townshipForecastLayer.addTo(map);
    // 預報填色層使用高於行政界線的獨立 pane；界線保留在下層，避免攔截鄉鎮點擊。
    if(townshipBoundaryLayer){townshipBoundaryLayer.eachLayer(layer=>{layer.options.interactive=false;});townshipBoundaryLayer.bringToFront();}
    if(countyOutlineTopLayer){countyOutlineTopLayer.eachLayer(layer=>{layer.options.interactive=false;});countyOutlineTopLayer.bringToFront();}
@@ -6997,8 +6991,7 @@ function updateCwaAlertLegendVisibility(){
    if(fogRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:#AAEE5D;border:1px solid #8BC34A" aria-hidden="true"></span><span>濃霧特報（綠色）</span></div>');
    const hasWind=cwaStrongWindAlertEnabled&&cwaAlertLegendRecords.some(record=>record.kind==='strongWind');
    if(hasWind)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind" aria-hidden="true"></span><span>強風特報（黃色）</span></div>');
-   const rainRecords=cwaHeavyRainAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='heavyRain'):[];
-   const rainLevels=[
+   const rainRecords=cwaHeavyRainAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='heavyRain'):[];   const rainLevels=[
     {rank:1,cls:'rain',label:'大雨特報（藍色）'},
     {rank:2,cls:'rain-torrential',label:'豪雨特報（橙色）'},
     {rank:3,cls:'rain-extreme',label:'大豪雨特報（紅色）'},
@@ -7667,6 +7660,8 @@ function updateRadarWhiteBasemapBoundaryStyle(){
 }
 async function selectMapMetric(metric){
  if(!mapMetricConfig[metric])return;
+ // 每次切換都取得新的序號；舊項目的非同步資料完成後不得覆蓋目前選取的地圖。
+ const selectionToken=++mapMetricSelectionToken;
  if(metric==='weather-alert'&&mapMetric!=='weather-alert')cwaAlertIntroPending=true;
  // 清除舊版天氣預報分佈圖殘留圖層與圖例。
  if(townshipWeatherIconLayer&&map?.hasLayer(townshipWeatherIconLayer))map.removeLayer(townshipWeatherIconLayer);
@@ -7684,7 +7679,20 @@ async function selectMapMetric(metric){
 
  syncMapBottomPanels();
  updateTemperatureTimelineControl();
- if(metric==='temperature-change'){await loadTemperatureHistory(true);buildTemperatureChangeValues();}else if(metric==='temperature')loadTemperatureHistory(true).then(()=>{});else stopTemperaturePlayback();
+ if(metric==='temperature-change'){
+  // 不阻塞地圖切換：先以目前可用資料完成圖層／圖例切換，再於背景補齊歷史資料。
+  stopTemperaturePlayback();
+  const historyPromise=loadTemperatureHistory(true);
+  buildTemperatureChangeValues();
+  historyPromise.then(loaded=>{
+   if(!loaded||selectionToken!==mapMetricSelectionToken||mapMetric!=='temperature-change')return;
+   buildTemperatureChangeValues();
+   updateMapMetricLegend();
+   renderCwaStations(cwaStations);
+   const status=document.getElementById('map-status');
+   if(status)status.textContent='近 '+temperatureChangeHours+' 小時實際測站氣溫變化｜僅顯示具備有效歷史資料的測站';
+  }).catch(error=>console.warn('[Xuan Weather] 近時變溫背景更新失敗',error));
+ }else if(metric==='temperature')loadTemperatureHistory(true).then(()=>{});else stopTemperaturePlayback();
  if(map){
   const mapContainer=map.getContainer();
   mapContainer.classList.toggle('weather-alert-mode',metric==='weather-alert');
@@ -7997,8 +8005,7 @@ window.addEventListener('message',event=>{if(event.data&&event.data.type==='xuan
 .moenv-aqi-row{display:flex!important;min-width:0!important;align-items:baseline!important;gap:5px!important;padding:3px 0!important;border-bottom:1px solid #edf1f6!important;font-size:10px!important;line-height:1.4!important}
 .moenv-aqi-row span{flex:0 0 auto!important}
 .moenv-aqi-row strong{min-width:0!important;font-size:10px!important;overflow-wrap:anywhere!important}
-.moenv-aqi-row.aqi-primary strong{font-size:14px!important}
-.moenv-aqi-row:nth-child(3),.moenv-aqi-row:nth-child(7){grid-column:1/-1!important}
+.moenv-aqi-row.aqi-primary strong{font-size:14px!important}.moenv-aqi-row:nth-child(3),.moenv-aqi-row:nth-child(7){grid-column:1/-1!important}
 .moenv-aqi-row:nth-child(7) strong{white-space:nowrap!important}
 body:not(.light-mode) .moenv-aqi-row{border-color:#344b61!important}
 @media(max-width:360px){.moenv-aqi-details{column-gap:8px!important}.moenv-aqi-row{font-size:9px!important}.moenv-aqi-row strong{font-size:9px!important}}
