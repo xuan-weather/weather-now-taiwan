@@ -7600,10 +7600,10 @@ function updateRadarWhiteBasemapBoundaryStyle(){
  container.classList.toggle('radar-white-basemap',radarWhite);
  // 直接更新 Leaflet 圖層樣式，避免只靠 CSS class 選取失效而仍顯示舊的深色粗線。
  if(countyBoundaryLayer)countyBoundaryLayer.setStyle(radarWhite
-  ?{color:'#c3cdd5',weight:1.05,opacity:.82,fillColor:'#ffffff',fillOpacity:1}
+  ?{color:'#374151',weight:1.3,opacity:.96,fillColor:'#ffffff',fillOpacity:1}
   :{color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:satellite?'none':'#ffffff',fillOpacity:satellite?0:1});
  if(countyOutlineTopLayer)countyOutlineTopLayer.setStyle(radarWhite
-  ?{color:'#b7c3cc',weight:1.15,opacity:.86,fillColor:'#ffffff',fillOpacity:0}
+  ?{color:'#273444',weight:1.65,opacity:.98,fillColor:'#ffffff',fillOpacity:0}
   :{color:satellite?'#ffffff':'#52697a',weight:satellite?1.8:2,opacity:1,fillColor:'#ffffff',fillOpacity:0});
  if(countyOutlineHaloLayer)countyOutlineHaloLayer.setStyle(radarWhite
   ?{color:'#ffffff',weight:0,opacity:0,fillOpacity:0}
