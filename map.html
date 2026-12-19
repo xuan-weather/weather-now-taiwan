@@ -6096,14 +6096,26 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
  const dateKey=townshipMaxWindDateKey||todayTaiwanRange().key,range=taiwanRangeForKey(dateKey);
  const periodStart=range.start+(townshipMaxWindPeriod==='day'?6:18)*3600000;
  try{
-  const groups=await loadCwaTownshipWeeklyForecastData(),values=new Map(),directions=new Map(),scales=new Map(),windDisplays=new Map();
+  const groups=await loadCwaTownshipWeeklyForecastData(),shortGroups=await loadCwaTownshipShortForecastData(),values=new Map(),directions=new Map(),scales=new Map(),windDisplays=new Map();
+  const periodEnd=periodStart+12*60*60*1000;
+  // 優先使用氣象署未來 3 天逐時／逐 3 小時預報的數值風速，取所選 12 小時時段內最大值；這個欄位是實際數字，不是門檻文字。
   const parseCwaWindThreshold=raw=>{
    if(raw===null||raw===undefined||String(raw).trim()==='')return null;
    const text=String(raw).trim(),match=text.match(/^([<>]=?)\s*(-?\d+(?:\.\d+)?)/);
    if(match){const bound=Number(match[2]);return Number.isFinite(bound)&&bound>=0&&bound<=100?{value:bound,display:(match[1]==='>='?'≥':match[1]==='>'?'>':match[1]==='<='?'≤':'<')+bound}:null}
    const value=Number(text);return Number.isFinite(value)&&value>=0&&value<=100?{value,display:value.toFixed(1)}:null;
   };
-  groups.forEach(group=>{const county=normalizeAdminJoinName(group?.LocationsName||'');(group?.Location||[]).forEach(location=>{const town=normalizeAdminJoinName(location?.LocationName||'');if(!county||!town)return;
+  shortGroups.forEach(group=>{const county=normalizeAdminJoinName(group?.LocationsName||'');(group?.Location||[]).forEach(location=>{const town=normalizeAdminJoinName(location?.LocationName||'');if(!county||!town)return;
+   const elements=location?.WeatherElement||[],wind=elements.find(e=>normalizeCwaPlace(e?.ElementName||'')==='風速');
+   const samples=(wind?.Time||[]).map(slot=>{const stamp=Date.parse(slot?.DataTime||slot?.StartTime||''),item=slot?.ElementValue?.[0]||{},raw=String(item.WindSpeed??'').trim(),value=raw===''?NaN:Number(raw);return {stamp,value,item}}).filter(x=>Number.isFinite(x.stamp)&&x.stamp>=periodStart&&x.stamp<periodEnd&&Number.isFinite(x.value)&&x.value>=0&&x.value<=100);
+   if(!samples.length)return;
+   const peak=samples.reduce((best,item)=>item.value>best.value?item:best,samples[0]),key=county+'|'+town;
+   values.set(key,peak.value);windDisplays.set(key,peak.value.toFixed(1));scales.set(key,String(peak.item.BeaufortScale??'').trim()||'資料未提供');
+   const direction=elements.find(e=>normalizeCwaPlace(e?.ElementName||'')==='風向'),dirSlot=(direction?.Time||[]).find(t=>Date.parse(t?.DataTime||t?.StartTime||'')===peak.stamp);directions.set(key,dirSlot?.ElementValue?.[0]?.WindDirection||'資料未提供');
+  })});
+  const exactWindCount=values.size;
+  // 未來 3 天數值資料未涵蓋的鄉鎮／日期，才以 7 天預報門檻補齊；顯示時保留 ≥／>，不偽裝成精確值。
+  groups.forEach(group=>{const county=normalizeAdminJoinName(group?.LocationsName||'');(group?.Location||[]).forEach(location=>{const town=normalizeAdminJoinName(location?.LocationName||'');if(!county||!town||values.has(county+'|'+town))return;
    const wind=(location?.WeatherElement||[]).find(e=>normalizeCwaPlace(e?.ElementName||'')==='風速');
    const slot=(wind?.Time||[]).find(t=>Date.parse(t?.StartTime||t?.DataTime||'')===periodStart);
    const item=slot?.ElementValue?.[0]||{},parsed=parseCwaWindThreshold(item.WindSpeed);
@@ -6124,7 +6136,7 @@ async function refreshTownshipMaxWindForecastLayer(force=false){
    layer.bindPopup(content,{maxWidth:340,minWidth:250,closeButton:true,autoPan:true});
   }}).addTo(map);
   if(townshipBoundaryLayer)townshipBoundaryLayer.eachLayer(l=>{l.options.interactive=false});if(countyOutlineTopLayer)countyOutlineTopLayer.eachLayer(l=>{l.options.interactive=false});townshipForecastLayer.bringToFront();updateTownshipForecastNumberLabels();
-  const label=document.getElementById('map-status');if(label)label.textContent='中央氣象署 '+dateKey+' '+(townshipMaxWindPeriod==='day'?'白天':'夜間')+'最大風速預報｜'+values.size+' 個鄉鎮有資料｜點選鄉鎮查看風向及蒲福風級';
+  const label=document.getElementById('map-status');if(label)label.textContent='中央氣象署 '+dateKey+' '+(townshipMaxWindPeriod==='day'?'白天':'夜間')+'最大風速預報｜'+values.size+' 個鄉鎮有資料（數值風速 '+exactWindCount+' 鄉鎮）｜點選鄉鎮查看風向及蒲福風級';
   const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：中央氣象署官方 368 鄉鎮未來一週預報｜最大風速單位 m/s｜每日更新約 4 次';
   updateMapMetricLegend();return true;
  }catch(error){console.warn('[Xuan Weather] 鄉鎮最大風速預報載入失敗',error);const label=document.getElementById('map-status');if(label)label.textContent='最大風速預報載入失敗：'+(error?.message||'未知錯誤');const dt=document.getElementById('map-data-time');if(dt)dt.textContent='資料來源：中央氣象署官方鄉鎮預報｜所選時段暫無有效資料';return false;}
