@@ -15,6 +15,7 @@ LIST_URL = BASE + "?list-type=2&prefix=Warning/"
 TARGET = Path("data/cwa-weather-alert-caps.json")
 NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
 CAP_NS = "{urn:oasis:names:tc:emergency:cap:1.2}"
+import hashlib
 FIXED_KEYS = {
     "W-C0033-006": "strongWind",
     "W-C0033-003": "heavyRain",
@@ -50,6 +51,87 @@ def parse_cap(body, object_key):
         raise ValueError(f"CAP 欄位不完整或非 Actual：{object_key}")
     datetime.fromisoformat(sent.replace("Z", "+00:00"))
     return sent, identifier, msg_type
+
+
+ATOM_URL = "https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx"
+ATOM_NS = "{http://www.w3.org/2005/Atom}"
+
+def sync_thunderstorm_caps():
+    """Read the public NCDR ATOM CAP directory and keep all active CWA thunderstorm incidents."""
+    feed_root = ET.fromstring(get(ATOM_URL))
+    entries = feed_root.findall(".//" + ATOM_NS + "entry")
+    candidates = []
+    seen_urls = set()
+    for entry in entries:
+        entry_id = (entry.findtext(ATOM_NS + "id") or "").strip()
+        title = (entry.findtext(ATOM_NS + "title") or "").strip()
+        if "thunderstorm" not in entry_id.lower() and "雷雨" not in title:
+            continue
+        links = []
+        for link in entry.findall(ATOM_NS + "link"):
+            href = (link.attrib.get("href") or "").strip()
+            if href and href not in seen_urls:
+                seen_urls.add(href)
+                links.append((link.attrib.get("rel", ""), href))
+        links.sort(key=lambda item: 0 if item[0] == "enclosure" else 1)
+        for _, href in links:
+            try:
+                body = get(urllib.parse.urljoin(ATOM_URL, href))
+                root = ET.fromstring(body)
+                identifier = (root.findtext(CAP_NS + "identifier") or "").strip()
+                sender = (root.findtext(CAP_NS + "sender") or "").strip()
+                status = (root.findtext(CAP_NS + "status") or "").strip()
+                msg_type = (root.findtext(CAP_NS + "msgType") or "").strip()
+                sent = (root.findtext(CAP_NS + "sent") or "").strip()
+                if not identifier or "thunderstorm" not in identifier.lower() or sender != "weather@cwa.gov.tw" or status != "Actual" or not sent:
+                    continue
+                datetime.fromisoformat(sent.replace("Z", "+00:00"))
+                incidents = (root.findtext(CAP_NS + "incidents") or "").strip()
+                references = (root.findtext(CAP_NS + "references") or "").strip()
+                info = root.find(CAP_NS + "info")
+                expires = (info.findtext(CAP_NS + "expires") if info is not None else "") or ""
+                candidates.append({
+                    "identifier": identifier, "sent": sent, "msgType": msg_type,
+                    "incidents": incidents, "references": references,
+                    "expires": expires, "body": body.decode("utf-8-sig")
+                })
+                break
+            except Exception:
+                continue
+
+    # Older messages are processed first so Update/Cancel references can be followed.
+    by_identifier = {}
+    active = {}
+    for item in sorted({x["identifier"]: x for x in candidates}.values(), key=lambda x: x["sent"]):
+        identifier = item["identifier"]
+        ref_parts = [part.strip() for part in item["references"].split(",") if part.strip()]
+        ref_ids = [ref_parts[i] for i in range(1, len(ref_parts), 3)]
+        root_key = next((by_identifier[r] for r in ref_ids if r in by_identifier), "")
+        if not root_key:
+            root_key = "incident:" + item["incidents"] if item["incidents"] else "event:" + identifier.rsplit("_", 1)[-1]
+        by_identifier[identifier] = root_key
+        if item["msgType"] == "Cancel":
+            active.pop(root_key, None)
+            continue
+        if item["msgType"] not in ("Alert", "Update"):
+            continue
+        expiry = item["expires"]
+        if expiry:
+            try:
+                if datetime.fromisoformat(expiry.replace("Z", "+00:00")) <= datetime.now(timezone.utc):
+                    active.pop(root_key, None)
+                    continue
+            except ValueError:
+                pass
+        active[root_key] = item
+
+    feeds = {}
+    diagnostics = []
+    for root_key, item in active.items():
+        feed_key = "thunderstorm_" + hashlib.sha256(root_key.encode("utf-8")).hexdigest()[:16]
+        feeds[feed_key] = item["body"]
+        diagnostics.append((feed_key, item["sent"], item["msgType"], len(item["body"].encode("utf-8"))))
+    return feeds, diagnostics
 
 def main():
     TARGET.parent.mkdir(parents=True, exist_ok=True)
@@ -101,6 +183,10 @@ def main():
                 raise RuntimeError(f"{data_id} 官方來源版本 {sent} 比現有快取 {old_sent} 舊，拒絕降版")
         feeds[key] = body.decode("utf-8-sig")
         diagnostics.append((data_id, sent, msg_type, len(body)))
+
+    thunderstorm_feeds, thunderstorm_diagnostics = sync_thunderstorm_caps()
+    feeds.update(thunderstorm_feeds)
+    diagnostics.extend(thunderstorm_diagnostics)
 
     now_tw = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
     payload = {
