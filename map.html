@@ -4012,7 +4012,14 @@ async function refreshRadarEchoLayer(force=false){
 let baseLayers={},activeBaseLayer='衛星影像',townshipBoundaryLayer=null,townshipLabelDataLayer=null,countyBoundaryLayer=null,countyOutlineHaloLayer=null,countyOutlineTopLayer=null,worldBoundaryLayer=null,ncdrTownshipWmsLayer=null,ncdrCountyWmsLayer=null,townshipLabelMarkers=[],townshipGeoJsonPromise=null,countyGeoJsonPromise=null,worldGeoJsonPromise=null,townshipTemperatureLayer=null,townshipTemperatureEnabled=false,townshipDailyWindLayer=null,windLevelLabelLayer=null,dailyWindLevelValues=null,dailyWindData=null,dailyWindDataFetchedAt=0,dailyTownWindEnabled=false,dailyTownGustEnabled=false,recentTownWindEnabled=false,recentTownGustEnabled=false,realtimeTownWindEnabled=false,realtimeTownGustEnabled=false,townshipRecentWindLayer=null,townshipRealtimeWindLayer=null,beaufortLevelEnabled=false,windDirectionUseGust=false,dailyTownWindDotsVisible=true,dailyTownGustDotsVisible=true,stationDotsVisible=true,rainStationDotsVisible=true,mainStationsVisible=false,mainStationMarkers=[],continuousTemperatureEnabled=false,continuousTemperatureLayer=null,continuousTemperatureRenderToken=0,continuousTemperatureMaskPixels=null,continuousTemperatureMaskKey="",continuousTemperatureImageUrl=null,continuousTemperatureDataKey="",continuousTemperatureFrameCache=new Map(),continuousRainEnabled=false,continuousRainLayer=null,continuousRainRenderToken=0,continuousRainImageUrl=null,continuousRainDataKey="",continuousAqiEnabled=false,continuousAqiLayer=null,continuousAqiRenderToken=0,continuousAqiImageUrl=null,continuousAqiDataKey="";
 const townshipGeoJsonUrl='https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson';
 
-function townshipFeatureName(feature){const p=feature?.properties||{},keys=Object.keys(p);const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k))||keys.find(k=>/town.*name|name.*town/i.test(k));const town=townKey?p[townKey]:'';return String(town||p.name||p.NAME||'行政區')}
+function townshipFeatureName(feature){
+ const p=feature?.properties||{},keys=Object.keys(p);
+ const isUsable=value=>value!==null&&value!==undefined&&typeof value!=='object'&&typeof value!=='function'&&!(value&&typeof value.then==='function')&&String(value).trim()!==''&&String(value)!=='[object Promise]';
+ const townKey=keys.find(k=>/^(TOWNNAME|TOWN_NAM|TOWN_N|TOWN|NAME)$/i.test(k)&&isUsable(p[k]))||keys.find(k=>/town.*name|name.*town/i.test(k)&&isUsable(p[k]));
+ const candidates=[townKey?p[townKey]:null,p.name,p.NAME,p.TOWN,p.TOWNNAME,p.TOWN_NAM];
+ const town=candidates.find(isUsable);
+ return town?String(town).trim():'';
+}
 function clearTownshipLabels(){townshipLabelMarkers.forEach(m=>map.removeLayer(m));townshipLabelMarkers=[]}
 function townshipLabelOpacity(zoom){if(zoom<=10)return 0;if(zoom===11)return .72;if(zoom<=13)return .62;return .50}
 function townshipWindBeaufortLevel(value){
@@ -4107,7 +4114,7 @@ function updateTownshipLabels(){
  const bounds=map.getBounds(),size=map.getSize(),occupied=[];
  source.eachLayer(layer=>{
   const b=layer.getBounds?.();if(!b||!bounds.intersects(b))return;
-  const name=townshipFeatureName(layer.feature),normalizedTown=name.replace(/台/g,'臺');
+  const name=townshipFeatureName(layer.feature);if(!name)return;const normalizedTown=name.replace(/台/g,'臺');
   const props=layer.feature?.properties||{},countyKey=Object.keys(props).find(k=>/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i.test(k));
   const county=normalizeAdminJoinName(countyKey?props[countyKey]:'');
   const isKouhu=normalizedTown==='口湖鄉';
