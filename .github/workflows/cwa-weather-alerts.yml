@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/cwa-weather-alerts.yml"
       - "map.html"
+      - "scripts/sync_cwa_weather_alerts.py"
 
 permissions:
   contents: write
