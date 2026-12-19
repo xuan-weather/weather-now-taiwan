@@ -4568,6 +4568,7 @@ function updateTownshipTemperatureLabels(){
  });
  if(townshipTemperatureLabelLayer.getLayers().length)townshipTemperatureLabelLayer.addTo(map);
 }
+let townshipFeelsLabelRenderToken=0;
 function clearTownshipFeelsLabels(){
  if(townshipFeelsLabelLayer&&map&&map.hasLayer(townshipFeelsLabelLayer))map.removeLayer(townshipFeelsLabelLayer);
  townshipFeelsLabelLayer=null;
@@ -4588,6 +4589,7 @@ function toggleTownshipFeelsLabels(){
  showMapToast('體感標籤已'+(townshipFeelsLabelsEnabled?'開啟':'關閉'));
 }
 async function updateTownshipFeelsTemperatureLabels(){
+ const renderToken=++townshipFeelsLabelRenderToken;
  if(!map)return;
  clearTownshipFeelsLabels();
  if(mapMetric!=='feels'||!townshipFeelsLabelsEnabled||!cwaStations.length)return;
@@ -4605,7 +4607,9 @@ async function updateTownshipFeelsTemperatureLabels(){
   const values=new Map();stationGroups.forEach((g,k)=>values.set(k,g.sum/g.count));
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const geo=await townshipGeoJsonPromise;
-  if(mapMetric!=='feels'||!townshipFeelsLabelsEnabled)return;
+  // GeoJSON 非同步載入期間可能觸發多次重繪；只允許最後一次請求建立標籤圖層。
+  if(renderToken!==townshipFeelsLabelRenderToken||mapMetric!=='feels'||!townshipFeelsLabelsEnabled)return;
+  clearTownshipFeelsLabels();
   if(!map.getPane('townshipFeelsNumbersPane'))map.createPane('townshipFeelsNumbersPane');
   const pane=map.getPane('townshipFeelsNumbersPane');pane.style.zIndex='649';pane.style.pointerEvents='none';
   const candidates=[];
