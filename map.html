@@ -889,6 +889,7 @@ body.light-mode .leaflet-control-basemap .rain-period-option.active{background:#
 .main-map-location-button:active{transform:scale(.96)}
 .main-map-location-button.locating{color:#0ea5e9}
 .main-map-location-button.locating i{animation:radarLocatePulse 1s ease-in-out infinite}
+.location-fly-in .dpip-location-marker{filter:drop-shadow(0 0 5px rgba(66,133,244,.55))}
 @keyframes radarLocatePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .dpip-location-marker-wrap{background:transparent!important;border:0!important}
 .dpip-location-marker{position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
@@ -7620,10 +7621,18 @@ function locateMapUser(button){
    }),
    zIndexOffset:10000
   }).addTo(map);
-  map.setView(latlng,Math.max(map.getZoom(),12),{animate:true});
-  button.classList.remove('locating');
-  button.disabled=false;
-  button.title='重新定位所在地';
+  // 使用 Leaflet flyTo，從目前視野平滑飛入 GPS 所在位置。
+  const targetZoom=Math.max(map.getZoom(),13);
+  const mapContainer=map.getContainer();
+  mapContainer.classList.add('location-fly-in');
+  map.once('moveend',function(){
+   mapContainer.classList.remove('location-fly-in');
+   button.classList.remove('locating');
+   button.disabled=false;
+   button.title='重新定位所在地';
+   button.setAttribute('aria-label','重新定位所在地');
+  });
+  map.flyTo(latlng,targetZoom,{animate:true,duration:1.8,easeLinearity:0.22});
  },function(error){
   button.classList.remove('locating');
   button.disabled=false;
