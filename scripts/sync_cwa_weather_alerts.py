@@ -16,6 +16,8 @@ TARGET = Path("data/cwa-weather-alert-caps.json")
 NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
 CAP_NS = "{urn:oasis:names:tc:emergency:cap:1.2}"
 import hashlib
+import io
+import zipfile
 FIXED_KEYS = {
     "W-C0033-006": "strongWind",
     "W-C0033-003": "heavyRain",
@@ -151,7 +153,7 @@ def main():
         page = ET.fromstring(get(page_url))
         for item in page.findall("s3:Contents", NS):
             key = (item.findtext("s3:Key", default="", namespaces=NS) or "").strip()
-            if re.fullmatch(r"Warning/W-C003[34]-\d{3}\.cap", key):
+            if re.fullmatch(r"Warning/W-C003[34]-\d{3}\.(?:cap|zip)", key):
                 objects.append(key)
         truncated = (page.findtext("s3:IsTruncated", default="false", namespaces=NS) or "false").lower() == "true"
         if not truncated:
@@ -167,26 +169,43 @@ def main():
     feeds = {}
     diagnostics = []
     for object_key in objects:
-        data_id = object_key.rsplit("/", 1)[-1].removesuffix(".cap")
-        key = FIXED_KEYS.get(data_id, "other_" + data_id)
+        filename = object_key.rsplit("/", 1)[-1]
+        data_id = filename.rsplit(".", 1)[0]
         url = BASE + urllib.parse.quote(object_key, safe="/") + "?_xuan_refresh=" + str(int(time.time()))
-        body = get(url)
-        sent, identifier, msg_type = parse_cap(body, object_key)
-        old = previous.get(key, "")
-        if old:
+        downloaded = get(url)
+        cap_files = []
+        if filename.lower().endswith(".zip"):
+            if data_id != "W-C0033-007":
+                raise RuntimeError(f"非預期 ZIP CAP 產品：{object_key}")
             try:
-                old_root = ET.fromstring(old)
-                old_sent = (old_root.findtext(CAP_NS + "sent") or "").strip()
-            except Exception:
-                old_sent = ""
-            if old_sent and sent < old_sent:
-                raise RuntimeError(f"{data_id} 官方來源版本 {sent} 比現有快取 {old_sent} 舊，拒絕降版")
-        feeds[key] = body.decode("utf-8-sig")
-        diagnostics.append((data_id, sent, msg_type, len(body)))
+                with zipfile.ZipFile(io.BytesIO(downloaded)) as archive:
+                    cap_files = [(name, archive.read(name)) for name in archive.namelist() if name.lower().endswith(".cap") and not name.endswith("/")]
+            except Exception as exc:
+                raise RuntimeError(f"大雷雨 ZIP 無法解壓：{exc}") from exc
+            if not cap_files:
+                raise RuntimeError("W-C0033-007 ZIP 未包含任何 CAP 檔，拒絕發布空大雷雨資料")
+        else:
+            cap_files = [(filename, downloaded)]
 
-    thunderstorm_feeds, thunderstorm_diagnostics = sync_thunderstorm_caps()
-    feeds.update(thunderstorm_feeds)
-    diagnostics.extend(thunderstorm_diagnostics)
+        for inner_name, body in cap_files:
+            sent, identifier, msg_type = parse_cap(body, object_key + "!" + inner_name)
+            if data_id == "W-C0033-007":
+                if "thunderstorm" not in identifier.lower():
+                    raise RuntimeError(f"大雷雨 ZIP 內含非大雷雨 CAP：{identifier}")
+                key = "thunderstorm_" + hashlib.sha256(identifier.encode("utf-8")).hexdigest()[:16]
+            else:
+                key = FIXED_KEYS.get(data_id, "other_" + data_id)
+            old = previous.get(key, "")
+            if old:
+                try:
+                    old_root = ET.fromstring(old)
+                    old_sent = (old_root.findtext(CAP_NS + "sent") or "").strip()
+                except Exception:
+                    old_sent = ""
+                if old_sent and sent < old_sent:
+                    raise RuntimeError(f"{data_id}/{identifier} 官方來源版本 {sent} 比現有快取 {old_sent} 舊，拒絕降版")
+            feeds[key] = body.decode("utf-8-sig")
+            diagnostics.append((data_id + ":" + identifier, sent, msg_type, len(body)))
 
     now_tw = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
     payload = {
