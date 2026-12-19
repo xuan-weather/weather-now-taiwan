@@ -19,6 +19,7 @@ FIXED_KEYS = {
     "W-C0033-006": "strongWind",
     "W-C0033-003": "heavyRain",
     "W-C0033-010": "denseFog",
+    "W-C0033-007": "thunderstorm",
 }
 
 def get(url, attempts=4):
