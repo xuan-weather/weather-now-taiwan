@@ -9256,7 +9256,7 @@ body:not(.light-mode) .xuan-radar-nowcast-status{color:#a8bdce}
    control=root;L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
    root.querySelectorAll('[data-minutes]').forEach(button=>button.addEventListener('click',()=>{
     forecastMinutes=Number(button.dataset.minutes);root.querySelectorAll('[data-minutes]').forEach(x=>x.classList.toggle('active',x===button));
-    if(forecastCanvas?.style.display!=='none')runNowcast();
+    runNowcast();
    }));
    const vector=root.querySelector('.xuan-radar-nowcast-vector');
    vector.addEventListener('click',()=>{vectorEnabled=!vectorEnabled;vector.setAttribute('aria-pressed',String(vectorEnabled));vector.lastElementChild.textContent=vectorEnabled?'開啟':'關閉';if(forecastCanvas?.style.display!=='none'&&lastVector){try{const base=captureLayer(radarEchoLayer);renderForecast(base,lastVector)}catch(_){}}});
