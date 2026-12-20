@@ -9357,6 +9357,31 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
  cursor:pointer!important;pointer-events:auto!important;
 }
 
+/* Desktop map page: match phone-landscape map controls and collapsed settings default. */
+@media (min-width:701px) and (orientation:landscape) and (pointer:fine){
+ body.map-only .leaflet-control-basemap{gap:5px!important}
+ body.map-only .leaflet-control-basemap .basemap-trigger,
+ body.map-only .leaflet-control-basemap .metric-trigger,
+ body.map-only .leaflet-control-basemap .xuan-county-trigger{
+  min-height:40px!important;height:40px!important;box-sizing:border-box!important;
+ }
+ body.map-only .leaflet-control-basemap .basemap-trigger{width:40px!important;min-width:40px!important;padding:0!important}
+ body.map-only .leaflet-control-basemap .basemap-menu,
+ body.map-only .leaflet-control-basemap .metric-menu,
+ body.map-only .leaflet-control-basemap .basemap-layer-menu{
+  width:214px!important;max-width:calc(100vw - 86px)!important;
+  max-height:min(58dvh,420px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ }
+ body.map-only .leaflet-control-basemap:not(.open) .basemap-menu{display:none!important}
+ body.map-only .leaflet-control-basemap:not(.metric-open) .metric-menu{display:none!important}
+ body.map-only .leaflet-control-basemap:not(.layer-open) .basemap-layer-menu{display:none!important}
+ .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
+  width:min(300px,calc(100vw - 36px))!important;max-width:calc(100vw - 36px)!important;
+  box-sizing:border-box!important;
+ }
+ .leaflet-popup:has(.cwa-popup) .cwa-popup{width:100%!important;min-width:0!important;max-width:100%!important}
+}
 /* Mobile and desktop share the same station popup layout. */
 /* Desktop browser: use the same map-first landscape composition as phone landscape */
 @media (min-width:701px) and (orientation:landscape){
