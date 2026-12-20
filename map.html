@@ -7021,7 +7021,9 @@ function updateMapMetricLegend(){
   }else if(mapMetric==='diurnal-range'){
    labels.innerHTML=cfg.ticks.map(value=>{const top=((20-value)/20*100).toFixed(3)+'%';return '<i class="tick-mark major" style="top:'+top+'"></i><span class="tick-label" style="top:'+top+'">'+value+'</span>'}).join('');
   }else if(mapMetric==='temperature'||mapMetric==='feels'){
-   const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100;const pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i>');parts.push('<span class="tick-label" style="'+pos+'">'+value+'</span>')}else{parts.push('<i class="tick-mark" style="'+pos+'"></i>')}}labels.innerHTML=parts.join('');
+   if(mapMetric==='temperature')gradient.style.background=temperatureDistributionGradient();
+   const minValue=mapMetric==='temperature'?-10:0,maxValue=40;
+   const parts=[];for(let value=maxValue;value>=minValue;value--){const top=((maxValue-value)/(maxValue-minValue))*100;const pos='top:'+top.toFixed(3)+'%';if(value%5===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i>');parts.push('<span class="tick-label" style="'+pos+'">'+value+'</span>')}else{parts.push('<i class="tick-mark" style="'+pos+'"></i>')}}labels.innerHTML=parts.join('');
   }else if(mapMetric==='humidity'){
    labels.innerHTML=cfg.ticks.map(value=>{const top=((cfg.max-value)/(cfg.max-cfg.min||1))*100;const pos='top:'+top.toFixed(3)+'%';return '<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>'}).join('');
   }else{
