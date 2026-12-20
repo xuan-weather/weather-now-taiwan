@@ -4682,9 +4682,11 @@ async function loadDailyWindData(force=false){
 function townshipDailyWindStyle(feature,values){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
- const countyCode=String(featurePropertyByPattern(feature,/^(COUNTYCODE|COUNTY_CODE)$/i)||'').trim();
- const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE)$/i)||'').trim();
- const codeValue=countyCode&&townCode?values.get('CODE|'+countyCode+'|'+townCode):undefined;
+ const countyCode=String(featurePropertyByPattern(feature,/^(COUNTYCODE|COUNTY_CODE|COUNTYID|COUNTY_ID)$/i)||'').trim();
+ const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE|TOWNID|TOWN_ID)$/i)||'').trim();
+ const codeCandidates=[];
+ if(countyCode&&townCode){codeCandidates.push('CODE|'+countyCode+'|'+townCode);codeCandidates.push('CODE|'+countyCode.replace(/\\D/g,'')+'|'+townCode.replace(/\\D/g,''));}
+ const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
  const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
  if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
@@ -4700,10 +4702,9 @@ async function refreshTownshipDailyWindLayer(){
   const kind=mapMetric==='wind'?'dailyMaxWind':'dailyMaxGust';
   // 先以測站 ID 去重，再按縣市／鄉鎮彙整；每個鄉鎮取有效測站「當日最大值」中的最高值，不取平均。
   const stationMaxima=new Map();
-  const excludedStationIds=new Set(payload.townshipExcludedStationIds||['466950','C0B020','466910','C0AC40','A0A460','C0AH30','CAC040','C0F0E0']);
+  // 不再依固定黑名單排除測站；只排除無效、缺值或超出合理範圍的官方紀錄。
   (payload.stations||[]).forEach(row=>{
    const sid=String(row?.stationId||'').trim();
-   if(excludedStationIds.has(sid))return;
    const county=normalizeAdminJoinName(row?.county),town=normalizeAdminJoinName(row?.town);
    const countyCode=String(row?.countyCode||'').trim(),townCode=String(row?.townCode||'').trim();
    const value=normalizeDailyWindNumber(row?.[kind],kind==='dailyMaxWind'?70:100);
@@ -4728,21 +4729,24 @@ async function refreshTownshipDailyWindLayer(){
     const audit=await auditResponse.json();
     if(audit.date===payload.date){
      const periods=Object.keys(audit.hourlyPeriods||{}).filter(key=>/^00:00-\d{2}:\d{2}$/.test(key)).sort();
-     const latest=audit.hourlyPeriods?.[periods[periods.length-1]]?.combined?.townships||audit.hourlyPeriods?.[periods[periods.length-1]]?.historyHourly?.townships||[];
      const fallbackField=kind==='dailyMaxWind'?'maxWind':'maxGust';
      const fallbackLimit=kind==='dailyMaxWind'?70:100;
-     latest.forEach(row=>{
+     const mergeAuditRows=rows=>(Array.isArray(rows)?rows:[]).forEach(row=>{
       const county=normalizeAdminJoinName(row.county),town=normalizeAdminJoinName(row.town),value=normalizeDailyWindNumber(row[fallbackField],fallbackLimit);
       const countyCode=String(row.countyCode||'').trim(),townCode=String(row.townCode||'').trim();
-      const key=county+'|'+town;
-      if(county&&town&&Number.isFinite(value)&&!(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name))){
-       const prior=values.get(key);
-       if(!Number.isFinite(prior)||value>prior)values.set(key,value);
-       if(countyCode&&townCode){
-        const codeKey='CODE|'+countyCode+'|'+townCode,codePrior=values.get(codeKey);
-        if(!Number.isFinite(codePrior)||value>codePrior)values.set(codeKey,value);
-       }
+      if(!county||!town||!Number.isFinite(value)||(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name)))return;
+      const key=county+'|'+town,prior=values.get(key);
+      if(!Number.isFinite(prior)||value>prior)values.set(key,value);
+      if(countyCode&&townCode){
+       const codeKey='CODE|'+countyCode+'|'+townCode,codePrior=values.get(codeKey);
+       if(!Number.isFinite(codePrior)||value>codePrior)values.set(codeKey,value);
       }
+     });
+     // 累積整日每個時段的有效最大值；combined 與 historyHourly 都讀取，null 永遠不覆蓋有效值。
+     periods.forEach(period=>{
+      const record=audit.hourlyPeriods?.[period]||{};
+      mergeAuditRows(record.combined?.townships);
+      mergeAuditRows(record.historyHourly?.townships);
      });
     }
    }
