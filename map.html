@@ -749,7 +749,7 @@ body.map-mode .mobile-nav{
 
 
 /* Desktop map page: use the same site shell and responsive layout as other pages. */
-@media(min-width:701px) and (pointer:fine){
+@media(min-width:701px){
  html:has(body.map-mode),body.map-mode{
   height:auto!important;min-height:100vh!important;overflow-x:hidden!important;overflow-y:auto!important;
   overscroll-behavior:auto!important;
@@ -781,7 +781,7 @@ body.map-mode .mobile-nav{
  body.map-mode .mobile-nav{display:none!important}
 }
 /* Keep station popup information readable on desktop, matching the mobile card structure. */
-@media(min-width:701px) and (pointer:fine){
+@media(min-width:701px){
  .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
   width:360px!important;max-width:min(420px,calc(100vw - 48px))!important;
   margin:14px 15px!important;
