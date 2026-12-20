@@ -4987,6 +4987,20 @@ async function downloadWindDirectionSocialCard(){
         !control.classList.contains('wind-direction-legend'))control.remove();
     });
     clonedMap.querySelectorAll('.leaflet-popup,.leaflet-tooltip').forEach(node=>node.remove());
+    // html2canvas 不支援 CSS clip-path 的風向箭頭，會把箭頭截成方塊。
+    // 複製畫面時將每個箭頭轉成 SVG 多邊形，保留原始尺寸、顏色與旋轉角度。
+    clonedMap.querySelectorAll('.wind-flow-arrow').forEach(arrow=>{
+     const width=parseFloat(arrow.style.width)||12,height=parseFloat(arrow.style.height)||14;
+     const color=arrow.style.backgroundColor||arrow.style.background||getComputedStyle(arrow).backgroundColor||'#18B8C8';
+     const transform=arrow.style.transform||getComputedStyle(arrow).transform||'none';
+     const svg=clonedDoc.createElementNS('http://www.w3.org/2000/svg','svg');
+     svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',String(width));svg.setAttribute('height',String(height));svg.setAttribute('viewBox','0 0 '+width+' '+height);
+     svg.style.width=width+'px';svg.style.height=height+'px';svg.style.display='block';svg.style.transform=transform;svg.style.transformOrigin='50% 50%';svg.style.overflow='visible';
+     const polygon=clonedDoc.createElementNS('http://www.w3.org/2000/svg','polygon');
+     polygon.setAttribute('points','0,0 '+(width/2)+','+(height*.27)+' '+width+',0 '+(width/2)+','+height);
+     polygon.setAttribute('fill',color);polygon.setAttribute('stroke','rgba(15,45,65,.22)');polygon.setAttribute('stroke-width','.35');
+     svg.appendChild(polygon);arrow.replaceWith(svg);
+    });
    }
   });
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
