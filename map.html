@@ -4975,18 +4975,27 @@ async function downloadWindDirectionSocialCard(){
   }
   const mapNode=document.getElementById('weather-map');
   if(!mapNode)throw new Error('找不到目前地圖畫面');
-  const mapShot=await window.html2canvas(mapNode,{backgroundColor:'#EAF3F8',scale:1.5,useCORS:true,allowTaint:false,logging:false});
+  // 圖卡只保留地圖風向箭頭與左側色階圖例，排除右上角地圖設定、
+  // 圖層選單、縮放／定位／全螢幕按鈕及彈出視窗。
+  const mapShot=await window.html2canvas(mapNode,{
+   backgroundColor:'#EAF3F8',scale:1.5,useCORS:true,allowTaint:false,logging:false,
+   onclone:clonedDoc=>{
+    const clonedMap=clonedDoc.getElementById('weather-map');
+    if(!clonedMap)return;
+    clonedMap.querySelectorAll('.leaflet-control').forEach(control=>{
+     if(!control.classList.contains('temperature-legend-control')||
+        !control.classList.contains('wind-direction-legend'))control.remove();
+    });
+    clonedMap.querySelectorAll('.leaflet-popup,.leaflet-tooltip').forEach(node=>node.remove());
+   }
+  });
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
-  const ctx=canvas.getContext('2d');
-  const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#071D36');bg.addColorStop(1,'#123F63');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
-  ctx.fillStyle='#FFFFFF';ctx.font='800 54px "Noto Sans TC",sans-serif';ctx.fillText('台灣風向・陣風分布',64,100);
-  ctx.fillStyle='#9BE8F2';ctx.font='600 27px "Noto Sans TC",sans-serif';ctx.fillText(windDirectionUseGust?'風向箭頭 × 陣風風速':'風向箭頭 × 平均風速',66,148);
-  const pad=42,top=190,frameW=996,frameH=1030,ratio=Math.min(frameW/mapShot.width,frameH/mapShot.height),drawW=mapShot.width*ratio,drawH=mapShot.height*ratio;
-  ctx.save();ctx.beginPath();ctx.roundRect(pad,top,frameW,frameH,28);ctx.clip();ctx.fillStyle='#EAF3F8';ctx.fillRect(pad,top,frameW,frameH);ctx.drawImage(mapShot,pad+(frameW-drawW)/2,top+(frameH-drawH)/2,drawW,drawH);ctx.restore();
-  ctx.fillStyle='#D6EAF4';ctx.font='500 22px "Noto Sans TC",sans-serif';ctx.fillText('XUAN WEATHER  |  台灣氣象監測',64,1290);
-  ctx.fillStyle='#8FC9D8';ctx.font='500 18px "Noto Sans TC",sans-serif';ctx.fillText('資料畫面依目前地圖顯示｜'+new Date().toLocaleString('zh-TW',{hour12:false}),64,1323);
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#EAF3F8';ctx.fillRect(0,0,1080,1350);
+  const pad=24,ratio=Math.min((1080-pad*2)/mapShot.width,(1350-pad*2)/mapShot.height);
+  const drawW=mapShot.width*ratio,drawH=mapShot.height*ratio;
+  ctx.drawImage(mapShot,(1080-drawW)/2,(1350-drawH)/2,drawW,drawH);
   const link=document.createElement('a');link.download='xuan-weather-wind-direction-gust.png';link.href=canvas.toDataURL('image/png');link.click();
-  showMapToast('風向（陣風）社群圖卡已下載');
+  showMapToast('風向（陣風）地圖圖卡已下載');
  }catch(error){console.error('[Xuan Weather] 下載風向圖卡失敗',error);showMapToast('圖卡製作失敗：'+(error?.message||'請稍後再試'))}
  finally{if(button){button.disabled=false;button.textContent='下載圖卡'}}
 }
