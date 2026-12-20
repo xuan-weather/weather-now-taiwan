@@ -5912,6 +5912,21 @@ function escapeMapHtml(value){
  return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
 function cwaCoordinate(station){const coords=station?.GeoInfo?.Coordinates||[];const c=coords.find(x=>String(x.CoordinateName||'').toUpperCase()==='WGS84')||coords.find(x=>Number.isFinite(Number(x.StationLatitude))&&Number.isFinite(Number(x.StationLongitude)));if(!c)return null;const lat=Number(c.StationLatitude),lon=Number(c.StationLongitude);return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=5&&lat<=35&&lon>=110&&lon<=130?[lat,lon]:null}
+/* 離島測站地圖展示位移：僅調整地圖標記位置，原始觀測座標與資料不變。
+   金門、連江集中移至澎湖以北的中部外海，方便台灣全島截圖。 */
+function cwaDisplayCoordinate(station){
+ const actual=cwaCoordinate(station);if(!actual)return null;
+ const county=String(station?.GeoInfo?.CountyName||'').replace(/台/g,'臺');
+ const layouts={
+  '金門縣':{source:[24.4493,118.3767],target:[24.55,119.25],scale:.62},
+  '連江縣':{source:[26.1605,119.9517],target:[25.25,119.25],scale:.48}
+ };
+ const layout=layouts[county];if(!layout)return actual;
+ return [
+  layout.target[0]+(actual[0]-layout.source[0])*layout.scale,
+  layout.target[1]+(actual[1]-layout.source[1])*layout.scale
+ ];
+}
 const stationRainProbabilityCache=new Map();
 let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedAt=0;
 let townshipForecastLayer=null,townshipForecastNumberLayer=null,townshipForecastNumberLabelsEnabled=false,townshipMaxWindNumberLabelsEnabled=false,townshipForecastValues=new Map(),townshipForecastFetchedAt=0,townshipForecastLoading=null,townshipForecastMode='high',townshipFeelsMode='hourly',townshipForecastDate='',townshipForecastSelectedDateKey='',townshipFeelsSelectedDateKey='';
@@ -7212,7 +7227,7 @@ function updateStationNameLabels(){
  // 測站標籤固定使用相同高度；地圖放大時不再縮小字級或標籤尺寸。
  const height=40;
  const occupied=[];
- const candidates=labelStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
+ const candidates=labelStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaDisplayCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>{
    const missingChange=mapMetric==='temperature-change'&&!Number.isFinite(item.value)&&Number.isFinite(cwaTemperatureValue(item.station?.WeatherElement?.AirTemperature));
    if(!item.point||(!Number.isFinite(item.value)&&!missingChange)||!bounds.contains(item.point))return false;
@@ -8082,7 +8097,7 @@ function renderCwaStations(stations){if(!map)return;if(mapMetric!=='temperature'
   const dataTime=$('map-data-time');if(dataTime)dataTime.textContent='環境部官方 AQI · '+(stationAqiUpdatedAt?new Date(stationAqiUpdatedAt).toLocaleString('zh-TW',{hour12:false}):'更新時間未提供');
   return;
  }
- if(!map.getPane('mainStationDotsPane')){map.createPane('mainStationDotsPane');map.getPane('mainStationDotsPane').style.zIndex='675';map.getPane('mainStationDotsPane').style.pointerEvents='auto'}const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;if(mapMetric==='wind-direction'){
+ if(!map.getPane('mainStationDotsPane')){map.createPane('mainStationDotsPane');map.getPane('mainStationDotsPane').style.zIndex='675';map.getPane('mainStationDotsPane').style.pointerEvents='auto'}const cfg=mapMetricConfig[mapMetric],visibleStations=stations.filter(stationMatchesSelectedArea);visibleStations.forEach(station=>{const point=cwaDisplayCoordinate(station);if(!point)return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;if(mapMetric==='wind-direction'){
  const weather=station.WeatherElement||{};
  const speed=windDirectionUseGust?cwaMapNumber(weather.GustInfo?.PeakGustSpeed??weather.PeakGustSpeed,0,120):cwaMapNumber(weather.WindSpeed,0,100);
  if(Number.isFinite(speed)){addCwaDirectionArrow(station,point,value,speed);valid++;}
