@@ -4685,7 +4685,7 @@ function townshipDailyWindStyle(feature,values){
  const countyCode=String(featurePropertyByPattern(feature,/^(COUNTYCODE|COUNTY_CODE|COUNTYID|COUNTY_ID)$/i)||'').trim();
  const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE|TOWNID|TOWN_ID)$/i)||'').trim();
  const codeCandidates=[];
- if(countyCode&&townCode){codeCandidates.push('CODE|'+countyCode+'|'+townCode);codeCandidates.push('CODE|'+countyCode.replace(/\\D/g,'')+'|'+townCode.replace(/\\D/g,''));}
+ if(countyCode&&townCode){codeCandidates.push('CODE|'+countyCode+'|'+townCode);codeCandidates.push('CODE|'+countyCode.replace(/\D/g,'')+'|'+townCode.replace(/\D/g,''));}
  const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
  const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
  if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
