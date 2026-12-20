@@ -8323,7 +8323,7 @@ function locateMapUser(button){
   alert(message);
  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
 }
-function initMap(){map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);
+function initMap(){map=L.map('weather-map',{zoomControl:false,dragging:true,touchZoom:true,scrollWheelZoom:true,doubleClickZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);
  // 最後一道保護：任何情況下，非警特報模式都不允許 CAP 警特報彈窗出現在地圖上。
  map.on('popupopen',event=>{
   const popup=event?.popup,classes=String(popup?.options?.className||'');
@@ -8393,7 +8393,7 @@ function initializeMapSafely(){
   const status=$('map-status');
   try{
    if(window.L&&typeof window.L.map==='function'){
-    if(!map)map=L.map('weather-map',{zoomControl:false,scrollWheelZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true}).setView([23.7,120.9],8);
+    if(!map)map=L.map('weather-map',{zoomControl:false,dragging:true,touchZoom:true,scrollWheelZoom:true,doubleClickZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true}).setView([23.7,120.9],8);
     const fallback=baseLayers['衛星影像']||baseLayers['標準地圖']||L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'&copy; OpenStreetMap contributors'});
     baseLayers['標準地圖']=fallback;
     if(!map.hasLayer(fallback))fallback.addTo(map);
