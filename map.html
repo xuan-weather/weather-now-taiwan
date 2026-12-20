@@ -7058,8 +7058,8 @@ let temperatureLegendCollapsed=false;
 const TEMPERATURE_LEGEND_POSITION_KEY='xuan-weather-observation-legend-position-v1';
 function enableTemperatureLegendDragging(root){
  root.classList.add('legend-draggable','legend-locked');
+ // 每次開啟或重新整理都從左上角原始位置開始，不讀取上次拖曳位置。
  let offset={x:0,y:0};
- try{const saved=JSON.parse(localStorage.getItem(TEMPERATURE_LEGEND_POSITION_KEY)||'null');if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))offset=saved}catch(_){}
  const apply=()=>{root.style.setProperty('--legend-drag-x',offset.x+'px');root.style.setProperty('--legend-drag-y',offset.y+'px')};apply();
  let pointerId=null,startX=0,startY=0,startOffsetX=0,startOffsetY=0,moved=false,wasMapDragging=false,holdTimer=null,holdActivated=false;
  const clearHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null}};
@@ -7087,7 +7087,6 @@ function enableTemperatureLegendDragging(root){
   clearHold();const didMove=moved,activated=holdActivated;pointerId=null;root.classList.remove('is-dragging');
   if(activated){
    if(Math.abs(offset.x)<20&&Math.abs(offset.y)<20){offset={x:0,y:0};root.classList.add('legend-locked')}
-   try{localStorage.setItem(TEMPERATURE_LEGEND_POSITION_KEY,JSON.stringify(offset))}catch(_){}
    if(didMove){root.dataset.justDragged='1';setTimeout(()=>delete root.dataset.justDragged,0)}
   }
   if(wasMapDragging&&map&&map.dragging)map.dragging.enable();
