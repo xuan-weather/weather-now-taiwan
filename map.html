@@ -5196,7 +5196,7 @@ function updateContinuousTemperatureToggle(){
  button.title=continuousTemperatureEnabled?'關閉氣溫連續分佈圖':'顯示氣溫連續分佈圖';
 }
 function continuousTemperatureRgb(value){
- const v=Math.max(0,Math.min(40,Number(value)));
+ const v=Math.max(-10,Math.min(40,Number(value)));
  let i=1;while(i<CWA_TEMP_COLOR_STOPS.length&&CWA_TEMP_COLOR_STOPS[i][0]<v)i++;
  const [v1,c1]=CWA_TEMP_COLOR_STOPS[i-1],[v2,c2]=CWA_TEMP_COLOR_STOPS[Math.min(i,CWA_TEMP_COLOR_STOPS.length-1)];
  const t=v2===v1?0:(v-v1)/(v2-v1),rgb=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16));
@@ -6680,7 +6680,7 @@ function rainDistributionScaleMax(){return rainAccumulationMode!=='now'&&rainAcc
 function rainDistributionPosition(value){const n=Math.max(0,Number(value)||0),stops=rainDistributionActiveStops();if(n>=stops[stops.length-1][0])return 1;for(let i=1;i<stops.length;i++){const [v1]=stops[i-1],[v2]=stops[i];if(n<=v2)return ((i-1)+(n-v1)/(v2-v1))/(stops.length-1)}return 1}
 function rainDistributionColor(value){const n=Number(value),stops=rainDistributionActiveStops();if(!Number.isFinite(n))return null;if(n<=stops[0][0])return stops[0][1];for(let i=stops.length-1;i>=0;i--){if(n>=stops[i][0])return stops[i][1]}return stops[0][1]}
 function rainDistributionGradient(){return 'linear-gradient(to top,'+rainDistributionStops.map(([v,c],i)=>c+' '+(i/16*100).toFixed(3)+'%').join(',')+')'}
-const CWA_TEMP_COLOR_STOPS=[[0,"#1B7A90"],[2,"#3B93A7"],[4,"#5CA9BD"],[6,"#77BFCE"],[8,"#95D4E3"],[10,"#B3E9F7"],[12,"#1D9953"],[14,"#3FA95E"],[16,"#62BA6A"],[18,"#85C976"],[20,"#A7D984"],[22,"#CCE68D"],[24,"#ECEBAF"],[26,"#F5D473"],[28,"#EFB14C"],[30,"#E98C27"],[31,"#F06A32"],[32,"#F34F45"],[33,"#D92B49"],[34,"#A90A34"],[35,"#A34A83"],[36,"#9963B1"],[38,"#6F3389"],[40,"#6F3389"]];
+const CWA_TEMP_COLOR_STOPS=[[-10,"#174B72"],[-8,"#1B6383"],[-6,"#247D91"],[-4,"#31899B"],[-2,"#3B93A7"],[0,"#1B7A90"],[2,"#3B93A7"],[4,"#5CA9BD"],[6,"#77BFCE"],[8,"#95D4E3"],[10,"#B3E9F7"],[12,"#1D9953"],[14,"#3FA95E"],[16,"#62BA6A"],[18,"#85C976"],[20,"#A7D984"],[22,"#CCE68D"],[24,"#ECEBAF"],[26,"#F5D473"],[28,"#EFB14C"],[30,"#E98C27"],[31,"#F06A32"],[32,"#F34F45"],[33,"#D92B49"],[34,"#A90A34"],[35,"#A34A83"],[36,"#9963B1"],[38,"#6F3389"],[40,"#6F3389"]];
 const temperatureDistributionStops=CWA_TEMP_COLOR_STOPS;
 const temperatureDistributionColors=CWA_TEMP_COLOR_STOPS.map(item=>item[1]);
 
@@ -6729,7 +6729,7 @@ function windDistributionGradient(){
  stops.push(CWA_WIND_COLOR_LEVELS[CWA_WIND_COLOR_LEVELS.length-1]+' 100%');
  return 'linear-gradient(to top,'+stops.join(',')+')';
 }
-function temperatureDistributionGradient(){return 'linear-gradient(to top,'+CWA_TEMP_COLOR_STOPS.map(([v,c])=>c+' '+(v/40*100).toFixed(2)+'%').join(',')+')'}
+function temperatureDistributionGradient(){return 'linear-gradient(to top,'+CWA_TEMP_COLOR_STOPS.map(([v,c])=>c+' '+((v+10)/50*100).toFixed(2)+'%').join(',')+')'}
 const REGION_TEMP_GROUPS=[{name:'北部',counties:['基隆市','臺北市','新北市','桃園市','新竹市','新竹縣','宜蘭縣']},{name:'中部',counties:['苗栗縣','臺中市','彰化縣','南投縣','雲林縣']},{name:'南部',counties:['嘉義市','嘉義縣','臺南市','高雄市','屏東縣']},{name:'東部',counties:['花蓮縣','臺東縣']},{name:'離島',counties:['澎湖縣','金門縣','連江縣']}];
 function updateRegionalTemperatureToggle(){const root=document.querySelector('.leaflet-control-basemap');if(!root)return;const button=root.querySelector('.xuan-regional-temperature-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(regionalTemperatureEnabled));applyLayerToggleOutline(button,regionalTemperatureEnabled);setMapToggleCopy(button,'區域平均氣溫','在氣溫地圖顯示各區域平均氣溫與區域溫差');}
 function toggleRegionalTemperature(){regionalTemperatureEnabled=!regionalTemperatureEnabled;updateRegionalTemperatureToggle();if(mapMetric==='temperature'&&regionalTemperatureEnabled)updateRegionalTemperaturePanel(cwaStations);else removeRegionalTemperaturePanel();showMapToast('區域平均氣溫已'+(regionalTemperatureEnabled?'開啟':'關閉'));}
@@ -6737,7 +6737,7 @@ function updateRegionalTemperaturePanel(stations){if(!map)return;const stats=REG
 function removeRegionalTemperaturePanel(){if(regionalTemperatureControl&&map){map.removeControl(regionalTemperatureControl);regionalTemperatureControl=null;regionalTemperatureRoot=null}}
 const mapMetricConfig={
  earthquake:{label:'地震分佈圖',icon:'🌏',unit:'規模',min:0,max:8,ticks:[8,7,6,5,4,3,2,1,0],value:()=>NaN,format:v=>'規模 '+v.toFixed(1)},
- temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
+ temperature:{label:'氣溫（°C）',icon:'🌡️',unit:'°C',min:-10,max:40,ticks:[40,35,30,25,20,15,10,5,0,-5,-10],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
  'daily-high':{label:'今日最高氣溫（°C）',icon:'🔥',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>dailyExtremeTemperatureValue(w,'high'),format:v=>v.toFixed(1)+'°C'},
  'daily-low':{label:'今日最低氣溫（°C）',icon:'❄️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>dailyExtremeTemperatureValue(w,'low'),format:v=>v.toFixed(1)+'°C'},
  'regional-temperature':{label:'區域平均氣溫（°C）',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:w=>cwaTemperatureValue(w.AirTemperature),format:v=>v.toFixed(1)+'°C'},
@@ -6930,7 +6930,7 @@ function updateMapMetricLegend(){
   labels.innerHTML=parts.join('');
   return;
  }
- if(['daily-high','daily-low'].includes(mapMetric)){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-change-legend');temperatureLegendRoot.classList.remove('metric-text-legend');temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=cfg.label;const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient();labels.classList.remove('rain-legend-labels');const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0)parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>');else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=parts.join('');return;}
+ if(['daily-high','daily-low'].includes(mapMetric)){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-change-legend');temperatureLegendRoot.classList.remove('metric-text-legend');temperatureLegendRoot.setAttribute('aria-label',cfg.label+'色階');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=cfg.label;const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient();labels.classList.remove('rain-legend-labels');for(let value=40;value>=-10;value--){const top=((40-value)/50)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0)parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>');else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=parts.join('');return;}
  if(mapMetric==='temperature-change'){temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');temperatureLegendRoot.classList.add('metric-text-legend','temperature-change-legend');temperatureLegendRoot.setAttribute('aria-label','近時變溫圖例');temperatureLegendRoot.querySelector('.temperature-legend-title').textContent='近 '+temperatureChangeHours+' 小時變溫（°C）';fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend);const scale=temperatureLegendRoot.querySelector('.temperature-legend-scale'),labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');if(!scale||!labels||!gradient)return;gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2457C5 0%,#398BEA 20%,#83C9F2 35%,#D7E0E8 50%,#FFD166 65%,#F28B35 80%,#D94841 100%)';labels.classList.remove('rain-legend-labels');const tickParts=[];for(let value=10;value>=-10;value--){const top=((10-value)/20)*100,pos='top:'+top.toFixed(2)+'%';if(value%5===0){const label=value>0?'+'+value:(value<0?'−'+Math.abs(value):'0');tickParts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+label+'</span>')}else tickParts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=tickParts.join('');
  let direction=temperatureLegendRoot.querySelector('.temperature-change-direction-legend');
  if(!direction){direction=document.createElement('div');direction.className='temperature-change-direction-legend';scale.appendChild(direction)}
