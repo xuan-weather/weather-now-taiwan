@@ -7080,14 +7080,17 @@ function enableTemperatureLegendDragging(root){
   if(!holdActivated){if(Math.abs(dx)+Math.abs(dy)>8)clearHold();return}
   if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
   if(!moved)return;
-  offset={x:startOffsetX+dx,y:startOffsetY+dy};apply();event.preventDefault();event.stopPropagation();
+  offset={x:startOffsetX+dx,y:startOffsetY+dy};root.classList.remove('legend-snapped');apply();event.preventDefault();event.stopPropagation();
  },{passive:false});
  const finish=event=>{
   if(pointerId===null||(event&&event.pointerId!==undefined&&event.pointerId!==pointerId))return;
   clearHold();const didMove=moved,activated=holdActivated;pointerId=null;root.classList.remove('is-dragging');
   if(activated){
-   /* 拖回左上角吸附區（水平 90px、垂直 110px）即吸附原位並鎖定 */
-   if(Math.abs(offset.x)<90&&Math.abs(offset.y)<110){offset={x:0,y:0};root.classList.add('legend-locked','legend-snapped')}
+   /* 以圖例實際放置位置判斷是否進入左上角吸附區，避免只看位移量造成難以吸附。 */
+   const legendRect=root.getBoundingClientRect();
+   if(legendRect.left<240&&legendRect.top<260){
+    offset={x:0,y:0};apply();root.classList.add('legend-locked','legend-snapped');
+   }
    if(didMove){root.dataset.justDragged='1';setTimeout(()=>delete root.dataset.justDragged,0)}
   }
   if(wasMapDragging&&map&&map.dragging)map.dragging.enable();
