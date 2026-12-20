@@ -7516,7 +7516,7 @@ async function loadCwaAlertCaps(){
  }
  const feeds=payload?.feeds||{};
  const entries=Object.entries(feeds).map(([feedKey,xml])=>{
-  const kind=feedKey==='strongWind'?'strongWind':feedKey==='heavyRain'?'heavyRain':feedKey==='denseFog'?'denseFog':feedKey==='lowTemp'?'lowTemp':/^thunderstorm(?:_|$)/.test(feedKey)?'thunderstorm':('other:'+feedKey.replace(/^other_/, ''));
+  const kind=feedKey==='strongWind'?'strongWind':feedKey==='heavyRain'?'heavyRain':feedKey==='denseFog'?'denseFog':(feedKey==='lowTemp'||feedKey==='other_W-C0033-004')?'lowTemp':/^thunderstorm(?:_|$)/.test(feedKey)?'thunderstorm':('other:'+feedKey.replace(/^other_/, ''));
   const label=kind==='strongWind'?'強風':kind==='heavyRain'?'豪大雨':kind==='denseFog'?'濃霧':kind==='lowTemp'?'低溫':kind==='thunderstorm'?'大雷雨即時訊息':feedKey.replace(/^other_/, '');
   return {feedKey,kind,label,xml};
  });
