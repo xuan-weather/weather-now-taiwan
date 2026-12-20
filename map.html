@@ -7086,7 +7086,8 @@ function enableTemperatureLegendDragging(root){
   if(pointerId===null||(event&&event.pointerId!==undefined&&event.pointerId!==pointerId))return;
   clearHold();const didMove=moved,activated=holdActivated;pointerId=null;root.classList.remove('is-dragging');
   if(activated){
-   if(Math.abs(offset.x)<20&&Math.abs(offset.y)<20){offset={x:0,y:0};root.classList.add('legend-locked')}
+   /* 拖回左上角吸附區（水平 90px、垂直 110px）即吸附原位並鎖定 */
+   if(Math.abs(offset.x)<90&&Math.abs(offset.y)<110){offset={x:0,y:0};root.classList.add('legend-locked','legend-snapped')}
    if(didMove){root.dataset.justDragged='1';setTimeout(()=>delete root.dataset.justDragged,0)}
   }
   if(wasMapDragging&&map&&map.dragging)map.dragging.enable();
@@ -9447,6 +9448,9 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
  body.map-only .cwa-popup-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
  body.map-only .cwa-popup-tabs-rain{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 }
+.temperature-legend-control.legend-draggable{transition:transform .18s ease-out}
+.temperature-legend-control.legend-draggable.is-dragging{transition:none!important}
+.temperature-legend-control.legend-draggable.legend-snapped{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .temperature-legend-control.legend-draggable.legend-locked{cursor:default;touch-action:pan-y}
 .temperature-legend-control.legend-draggable.legend-locked .temperature-legend-title{cursor:default}
 </style>
