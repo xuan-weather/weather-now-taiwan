@@ -7392,7 +7392,8 @@ function updateCwaAlertLegendVisibility(){
    const fogRecords=cwaDenseFogAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='denseFog'):[];
    if(fogRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:#AAEE5D;border:1px solid #8BC34A" aria-hidden="true"></span><span>濃霧特報（綠色）</span></div>');
    const coldRecords=cwaLowTemperatureAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='lowTemperature'):[];
-   const coldRanks=[{rank:3,color:'#6D28D9',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#8B5CF6',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#C4B5FD',label:'低溫特報｜黃色燈號（寒冷）'}];
+   const coldOnlyMode=cwaLowTemperatureAlertEnabled&&!cwaDenseFogAlertEnabled&&!cwaStrongWindAlertEnabled&&!cwaHeavyRainAlertEnabled&&!cwaThunderstormAlertEnabled;
+   const coldRanks=coldOnlyMode?[{rank:3,color:'#FF0000',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#FF8000',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#FFFF00',label:'低溫特報｜黃色燈號（寒冷）'}]:[{rank:3,color:'#6D28D9',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#8B5CF6',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#C4B5FD',label:'低溫特報｜黃色燈號（寒冷）'}];
    coldRanks.forEach(level=>{if(coldRecords.some(record=>cwaAlertColorRank(record)===level.rank))rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+level.color+';border:1px solid rgba(35,45,55,.28)" aria-hidden="true"></span><span>'+level.label+'</span></div>')});
    const windRecords=cwaStrongWindAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='strongWind'):[];
    // 強風圖例依官方 CAP 燈號動態列出；橙色固定排在黃色前面，不能把橙色公告誤標成黃色。
@@ -7462,7 +7463,11 @@ function cwaRainAlertColor(record){
 }
 function cwaAlertOverviewRecordColor(record){
  // 僅供「天氣警特報總覽」使用；單獨警報與彈窗仍沿用中央氣象署原始燈號色。
- if(record?.kind==='lowTemperature')return ({3:'#6D28D9',2:'#8B5CF6',1:'#C4B5FD'}[cwaAlertColorRank(record)]||'#C4B5FD');
+ if(record?.kind==='lowTemperature'){
+  const coldOnlyMode=cwaLowTemperatureAlertEnabled&&!cwaDenseFogAlertEnabled&&!cwaStrongWindAlertEnabled&&!cwaHeavyRainAlertEnabled&&!cwaThunderstormAlertEnabled;
+  if(coldOnlyMode)return cwaAlertRecordColor(record);
+  return ({3:'#6D28D9',2:'#8B5CF6',1:'#C4B5FD'}[cwaAlertColorRank(record)]||'#C4B5FD');
+ }
  if(record?.kind==='heavyRain')return ({1:'#3298E5',2:'#14B8A6',3:'#0F766E',4:'#164E63'}[cwaRainAlertRank(record)]||'#3298E5');
  return cwaAlertRecordColor(record);
 }
