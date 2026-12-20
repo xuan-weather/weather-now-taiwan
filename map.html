@@ -4685,6 +4685,7 @@ function townshipDailyWindStyle(feature,values){
  const countyCode=String(featurePropertyByPattern(feature,/^(COUNTYCODE|COUNTY_CODE|COUNTYID|COUNTY_ID)$/i)||'').trim();
  const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE|TOWNID|TOWN_ID)$/i)||'').trim();
  const codeCandidates=[];
+ if(townCode){codeCandidates.push('TOWN|'+townCode);codeCandidates.push('TOWN|'+townCode.replace(/\D/g,''));}
  if(countyCode&&townCode){codeCandidates.push('CODE|'+countyCode+'|'+townCode);codeCandidates.push('CODE|'+countyCode.replace(/\D/g,'')+'|'+townCode.replace(/\D/g,''));}
  const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
  const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
@@ -4717,6 +4718,10 @@ async function refreshTownshipDailyWindLayer(){
   stationMaxima.forEach(station=>{
    const key=station.county+'|'+station.town,previous=values.get(key);
    if(!Number.isFinite(previous)||station.value>previous)values.set(key,station.value);
+   if(station.townCode){
+    const townOnlyKey='TOWN|'+station.townCode,townOnlyPrevious=values.get(townOnlyKey);
+    if(!Number.isFinite(townOnlyPrevious)||station.value>townOnlyPrevious)values.set(townOnlyKey,station.value);
+   }
    if(station.countyCode&&station.townCode){
     const codeKey='CODE|'+station.countyCode+'|'+station.townCode,codePrevious=values.get(codeKey);
     if(!Number.isFinite(codePrevious)||station.value>codePrevious)values.set(codeKey,station.value);
@@ -4737,6 +4742,10 @@ async function refreshTownshipDailyWindLayer(){
       if(!county||!town||!Number.isFinite(value)||(selectedArea.type==='city'&&county!==normalizeAdminJoinName(selectedArea.name)))return;
       const key=county+'|'+town,prior=values.get(key);
       if(!Number.isFinite(prior)||value>prior)values.set(key,value);
+      if(townCode){
+       const townOnlyKey='TOWN|'+townCode,townOnlyPrior=values.get(townOnlyKey);
+       if(!Number.isFinite(townOnlyPrior)||value>townOnlyPrior)values.set(townOnlyKey,value);
+      }
       if(countyCode&&townCode){
        const codeKey='CODE|'+countyCode+'|'+townCode,codePrior=values.get(codeKey);
        if(!Number.isFinite(codePrior)||value>codePrior)values.set(codeKey,value);
