@@ -748,6 +748,49 @@ body.map-mode .mobile-nav{
 }
 
 
+/* Desktop map page: use the same site shell and responsive layout as other pages. */
+@media(min-width:701px) and (pointer:fine){
+ html:has(body.map-mode),body.map-mode{
+  height:auto!important;min-height:100vh!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:auto!important;
+ }
+ body.map-mode .layout{
+  position:relative!important;inset:auto!important;width:auto!important;height:auto!important;
+  min-height:100vh!important;overflow:visible!important;
+  display:grid!important;grid-template-columns:238px minmax(0,1fr)!important;
+ }
+ body.map-mode .sidebar{display:flex!important;position:sticky!important;top:0!important;height:100vh!important}
+ body.map-mode .main{
+  position:relative!important;inset:auto!important;width:auto!important;height:auto!important;
+  min-width:0!important;min-height:100vh!important;padding:0 28px 36px!important;
+  margin:0!important;overflow:visible!important;
+ }
+ body.map-mode #page-radar{
+  position:relative!important;inset:auto!important;width:auto!important;height:auto!important;
+  min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;
+ }
+ body.map-mode #page-radar .map-stage{
+  position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
+  min-height:0!important;margin:0 0 14px!important;padding:0!important;overflow:hidden!important;
+ }
+ body.map-mode #page-radar #weather-map{
+  position:relative!important;inset:auto!important;width:100%!important;
+  height:min(66vh,650px)!important;min-height:460px!important;max-height:650px!important;
+ }
+ body.map-mode .footer{display:flex!important}
+ body.map-mode .mobile-nav{display:none!important}
+}
+/* Keep station popup information readable on desktop, matching the mobile card structure. */
+@media(min-width:701px) and (pointer:fine){
+ .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
+  width:360px!important;max-width:min(420px,calc(100vw - 48px))!important;
+  margin:14px 15px!important;
+ }
+ .leaflet-popup:has(.cwa-popup) .cwa-popup-grid{gap:8px}
+ .leaflet-popup:has(.cwa-popup) .cwa-popup-grid>div{min-height:58px;padding:8px 10px}
+ .leaflet-popup:has(.cwa-popup) .cwa-popup-grid span{font-size:10px}
+ .leaflet-popup:has(.cwa-popup) .cwa-popup-grid strong{font-size:13px}
+}
 /* Map base-layer switcher */
 .leaflet-control-basemap{position:relative;margin-top:10px!important;margin-left:0!important;margin-right:10px!important}
 .leaflet-control-basemap{display:flex;align-items:flex-start;gap:6px}
