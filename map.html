@@ -7879,7 +7879,7 @@ async function renderWeatherAlerts(){
     pane:'weatherAlertFillPane',
     interactive:true,
     bubblingMouseEvents:false,
-    style:{stroke:false,fill:true,color,weight:0,opacity:0,fillColor:color,fillOpacity:.55,fillRule:'evenodd'},
+    style:{stroke:new Set((records||[]).map(r=>r.kind)).size>=2,color:'#475569',weight:2,opacity:.95,fill:true,fillColor:color,fillOpacity:.55,fillRule:'evenodd'},
     onEachFeature:(geoFeature,layer)=>{
      const popupOptions={
       pane:'popupPane',maxWidth:340,minWidth:250,closeButton:true,autoPan:true,keepInView:true,
@@ -7945,12 +7945,12 @@ async function renderWeatherAlerts(){
    const publishedRecords=item.records.filter(record=>cwaAlertIsPublished(record));
    if(!publishedRecords.length)return;
    const rainRecords=publishedRecords.filter(r=>r.kind==='heavyRain'),wind=publishedRecords.filter(r=>r.kind==='strongWind'),fogRecords=publishedRecords.filter(r=>r.kind==='denseFog'),coldRecords=publishedRecords.filter(r=>r.kind==='lowTemperature'),otherRecords=publishedRecords.filter(r=>r.kind.startsWith('other:'));
-   // 同一鄉鎮只要同時命中兩種以上不同特報，一律使用雙重警報橙色；資訊卡保留所有特報明細。
+   // 多重警報原則上使用石墨灰；若包含低溫，保留低溫紫色底並以石墨灰外框標示重疊。
    let fillColor=null;
    const hasMultipleAlertKinds=new Set(publishedRecords.map(r=>r.kind)).size>=2;
-   if(hasMultipleAlertKinds)fillColor='#475569';
+   if(coldRecords.length){const strongestColdAlert=coldRecords.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOverviewRecordColor(strongestColdAlert);}
+   else if(hasMultipleAlertKinds)fillColor='#475569';
    else if(fogRecords.length)fillColor='#AAEE5D';
-   else if(coldRecords.length){const strongestColdAlert=coldRecords.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOverviewRecordColor(strongestColdAlert);}
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
    else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaAlertOverviewRecordColor(strongestRainAlert);}
