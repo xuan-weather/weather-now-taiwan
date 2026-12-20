@@ -67,5 +67,9 @@ jobs:
             echo "No new CWA data; nothing to commit."
           else
             git commit -m "chore: sync CWA QPE and rainfall station data"
-            git push
+            # Other scheduled workflows may publish to main at the same time.
+            # Rebase this data-only commit onto the latest remote main before pushing.
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
