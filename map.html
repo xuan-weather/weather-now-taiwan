@@ -997,8 +997,7 @@ body:not(.light-mode) .map-layer-label{
   border-color:rgba(66,198,210,.34)!important;
   color:#e2f5ff!important;
   box-shadow:0 8px 22px rgba(0,0,0,.38)!important;
-}body:not(.light-mode) #page-radar .map-toolbar .tabs{
-  background:rgba(6,20,35,.92)!important;
+}body:not(.light-mode) #page-radar .map-toolbar .tabs{  background:rgba(6,20,35,.92)!important;
   border-color:rgba(66,198,210,.28)!important;
 }
 body:not(.light-mode) #page-radar .map-toolbar .tab{color:#b8ccdc!important}
@@ -1997,8 +1996,7 @@ body.light-mode .leaflet-control-basemap .xuan-lightning-toggle{
  background:#F1F7FA!important;color:#18364D!important;border-color:#D6E4EC!important;
 }
 body.light-mode .leaflet-control-basemap .xuan-lightning-toggle .toggle-track{background:#A9BAC7}
-body.light-mode .leaflet-control-basemap .xuan-lightning-toggle[aria-pressed="true"] .toggle-track,
-body.light-mode .leaflet-control-basemap .xuan-town-daily-wind-toggle[aria-pressed="true"] .toggle-track,
+body.light-mode .leaflet-control-basemap .xuan-lightning-toggle[aria-pressed="true"] .toggle-track,body.light-mode .leaflet-control-basemap .xuan-town-daily-wind-toggle[aria-pressed="true"] .toggle-track,
 body.light-mode .leaflet-control-basemap .xuan-town-daily-gust-toggle[aria-pressed="true"] .toggle-track{background:#16899A}
 
 .leaflet-control-basemap .xuan-station-dots-toggle{
@@ -2426,6 +2424,7 @@ body.light-mode .leaflet-control-basemap .xuan-wind-direction-download-card{colo
 .leaflet-control-basemap .basemap-menu .xuan-cwa-fog-alert-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-cwa-wind-alert-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-cwa-rain-alert-toggle,
+.leaflet-control-basemap .basemap-menu .xuan-cwa-cold-alert-toggle,
 .leaflet-control-basemap .basemap-menu .xuan-radar-thunderstorm-toggle{
   box-sizing:border-box!important;
   min-height:40px!important;
@@ -2996,8 +2995,7 @@ const overviewRegionGroups=[
  {name:'東部',counties:['花蓮縣','臺東縣']},
  {name:'離島',counties:['澎湖縣','金門縣','連江縣']}
 ];
-let selectedArea={type:'all',name:'全台灣'};
-function getAreaCoordinates(type=selectedArea.type,name=selectedArea.name){
+let selectedArea={type:'all',name:'全台灣'};function getAreaCoordinates(type=selectedArea.type,name=selectedArea.name){
  if(type==='city'){const city=cities.find(item=>item[0]===name);return city?{lat:city[1],lon:city[2]}:{lat:23.7,lon:120.9}}
  if(type==='region'){const group=overviewRegionGroups.find(item=>item.name===name);const members=cities.filter(city=>group&&group.counties.includes(city[0]));if(members.length)return{lat:members.reduce((sum,x)=>sum+x[1],0)/members.length,lon:members.reduce((sum,x)=>sum+x[2],0)/members.length}}
  return{lat:23.7,lon:120.9};
@@ -3996,8 +3994,7 @@ function updateTemperatureTimelineControl(){
   if(play)play.disabled=true;if(back)back.disabled=true;if(next)next.disabled=true;
   return;
  }
- if(play)play.disabled=times.length<2;if(back)back.disabled=times.length<2;if(next)next.disabled=times.length<2;
- const selected=temperatureHistoryCurrent?times.length-1:Math.max(0,times.indexOf(temperatureHistorySelectedTime));
+ if(play)play.disabled=times.length<2;if(back)back.disabled=times.length<2;if(next)next.disabled=times.length<2; const selected=temperatureHistoryCurrent?times.length-1:Math.max(0,times.indexOf(temperatureHistorySelectedTime));
  if(temperatureTimelineRange){temperatureTimelineRange.min='0';temperatureTimelineRange.max=String(times.length-1);temperatureTimelineRange.step='1';if(!temperatureTimelineDragging)temperatureTimelineRange.value=String(selected);temperatureTimelineRange.disabled=times.length<2}
  if(temperatureTimelineTime)temperatureTimelineTime.textContent=formatRadarTimelineTime(temperatureHistoryCurrent?times[times.length-1]:temperatureHistorySelectedTime);
  const ticks=temperatureTimelineControl.querySelector('.temperature-timeline-ticks');
@@ -4996,8 +4993,7 @@ async function downloadWindDirectionSocialCard(){
      const color=arrow.style.backgroundColor||arrow.style.background||getComputedStyle(arrow).backgroundColor||'#18B8C8';
      const transform=arrow.style.transform||getComputedStyle(arrow).transform||'none';
      const svg=clonedDoc.createElementNS('http://www.w3.org/2000/svg','svg');
-     svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',String(width));svg.setAttribute('height',String(height));svg.setAttribute('viewBox','0 0 '+width+' '+height);
-     svg.style.width=width+'px';svg.style.height=height+'px';svg.style.display='block';svg.style.transform=transform;svg.style.transformOrigin='50% 50%';svg.style.overflow='visible';
+     svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',String(width));svg.setAttribute('height',String(height));svg.setAttribute('viewBox','0 0 '+width+' '+height);     svg.style.width=width+'px';svg.style.height=height+'px';svg.style.display='block';svg.style.transform=transform;svg.style.transformOrigin='50% 50%';svg.style.overflow='visible';
      const polygon=clonedDoc.createElementNS('http://www.w3.org/2000/svg','polygon');
      polygon.setAttribute('points','0,0 '+(width/2)+','+(height*.27)+' '+width+',0 '+(width/2)+','+height);
      polygon.setAttribute('fill',color);polygon.setAttribute('stroke','rgba(15,45,65,.22)');polygon.setAttribute('stroke-width','.35');
@@ -5440,6 +5436,7 @@ function syncMapMetricToggleVisibility(){
   // 警特報開關除了符合目前觀測項目，還必須存在官方 CAP 的有效未解除紀錄。
   // 避免此通用可見性同步程序把已解除／過期的特報開關重新顯示。
   '.xuan-cwa-fog-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('denseFog'),
+  '.xuan-cwa-cold-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('lowTemperature'),
   '.xuan-cwa-wind-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('strongWind'),
   '.xuan-cwa-rain-alert-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('heavyRain'),
   '.xuan-cwa-thunderstorm-toggle':mapMetric==='weather-alert'&&cwaAlertAvailableKinds.has('thunderstorm')
@@ -5781,7 +5778,7 @@ function toggleRainfallRanking(){
 }
 
 
-function addBasemapControl(){const control=L.control({position:'topright'});control.onAdd=function(){const root=L.DomUtil.create('div','leaflet-control-basemap');const countyTrigger=L.DomUtil.create('button','xuan-county-trigger',root);countyTrigger.type='button';countyTrigger.setAttribute('aria-expanded','false');const countyMenu=L.DomUtil.create('div','xuan-county-menu',root);const countyTitle=L.DomUtil.create('div','xuan-county-menu-title',countyMenu);countyTitle.textContent='選擇縣市｜只顯示該縣市測站';const allCounty=L.DomUtil.create('button','xuan-county-option',countyMenu);allCounty.type='button';allCounty.dataset.county='';allCounty.innerHTML='<span>全台灣</span><span class="county-current">目前</span>';L.DomEvent.on(allCounty,'click',e=>{L.DomEvent.stop(e);selectMapCounty('')});cities.forEach(city=>{const b=L.DomUtil.create('button','xuan-county-option',countyMenu);b.type='button';b.dataset.county=city[0];b.innerHTML='<span>'+escapeMapHtml(city[0])+'</span><span class="county-current">目前</span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);selectMapCounty(city[0])})});const settings=L.DomUtil.create('button','basemap-trigger',root);settings.type='button';settings.innerHTML='<svg class="basemap-settings-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="18" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/></svg>';settings.setAttribute('aria-label','地圖設定');settings.title='地圖設定';settings.setAttribute('aria-expanded','false');const basemapMenu=L.DomUtil.create('div','basemap-menu',root);const menuTitle=L.DomUtil.create('div','basemap-menu-title',basemapMenu);menuTitle.innerHTML='<span class="basemap-menu-title-main"><span>地圖設定</span><span class="basemap-toggle-count" aria-live="polite">已開啟 0 / 0</span></span><small>選擇資料圖層</small>';const cwaFogAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-fog-alert-toggle',basemapMenu);cwaFogAlertToggle.type='button';cwaFogAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('denseFog')});const cwaWindAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-wind-alert-toggle',basemapMenu);cwaWindAlertToggle.type='button';cwaWindAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('strongWind')});const cwaRainAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-rain-alert-toggle',basemapMenu);cwaRainAlertToggle.type='button';cwaRainAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('heavyRain')});const cwaThunderstormAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-thunderstorm-toggle',basemapMenu);cwaThunderstormAlertToggle.type='button';cwaThunderstormAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('thunderstorm')});const aqiContinuousToggle=L.DomUtil.create('button','xuan-continuous-aqi-toggle',basemapMenu);aqiContinuousToggle.type='button';aqiContinuousToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousAqi()});const lightningToggle=L.DomUtil.create('button','xuan-lightning-toggle',basemapMenu);lightningToggle.type='button';lightningToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleLightningOverlay()});const radarThunderstormToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-radar-thunderstorm-toggle',basemapMenu);radarThunderstormToggle.type='button';radarThunderstormToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleRadarThunderstormOverlay()});const radarRainCountyToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-radar-rain-county-toggle',basemapMenu);radarRainCountyToggle.type='button';radarRainCountyToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleRadarRainCountyOutline()});const townTempToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-temp-fill-toggle',basemapMenu);townTempToggle.type='button';townTempToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipTemperature()});const liveWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-wind-toggle',basemapMenu);liveWindToggle.type='button';liveWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('wind')});const liveGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-gust-toggle',basemapMenu);liveGustToggle.type='button';liveGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('gust')});const dailyWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-wind-toggle',basemapMenu);dailyWindToggle.type='button';dailyWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('wind')});const dailyGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-gust-toggle',basemapMenu);dailyGustToggle.type='button';dailyGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('gust')});const recentWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-wind-toggle',basemapMenu);recentWindToggle.type='button';recentWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('wind')});const recentGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-gust-toggle',basemapMenu);recentGustToggle.type='button';recentGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('gust')});const beaufortToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-beaufort-toggle',basemapMenu);beaufortToggle.type='button';beaufortToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleBeaufortLevel()});const stationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle',basemapMenu);stationDotsToggle.type='button';stationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleStationDots()});const mainStationsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-main-stations-toggle',basemapMenu);mainStationsToggle.type='button';mainStationsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleMainStations()});
+function addBasemapControl(){const control=L.control({position:'topright'});control.onAdd=function(){const root=L.DomUtil.create('div','leaflet-control-basemap');const countyTrigger=L.DomUtil.create('button','xuan-county-trigger',root);countyTrigger.type='button';countyTrigger.setAttribute('aria-expanded','false');const countyMenu=L.DomUtil.create('div','xuan-county-menu',root);const countyTitle=L.DomUtil.create('div','xuan-county-menu-title',countyMenu);countyTitle.textContent='選擇縣市｜只顯示該縣市測站';const allCounty=L.DomUtil.create('button','xuan-county-option',countyMenu);allCounty.type='button';allCounty.dataset.county='';allCounty.innerHTML='<span>全台灣</span><span class="county-current">目前</span>';L.DomEvent.on(allCounty,'click',e=>{L.DomEvent.stop(e);selectMapCounty('')});cities.forEach(city=>{const b=L.DomUtil.create('button','xuan-county-option',countyMenu);b.type='button';b.dataset.county=city[0];b.innerHTML='<span>'+escapeMapHtml(city[0])+'</span><span class="county-current">目前</span>';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);selectMapCounty(city[0])})});const settings=L.DomUtil.create('button','basemap-trigger',root);settings.type='button';settings.innerHTML='<svg class="basemap-settings-icon" viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="18" r="2.2" fill="#0b1b2a" stroke="currentColor" stroke-width="1.8"/></svg>';settings.setAttribute('aria-label','地圖設定');settings.title='地圖設定';settings.setAttribute('aria-expanded','false');const basemapMenu=L.DomUtil.create('div','basemap-menu',root);const menuTitle=L.DomUtil.create('div','basemap-menu-title',basemapMenu);menuTitle.innerHTML='<span class="basemap-menu-title-main"><span>地圖設定</span><span class="basemap-toggle-count" aria-live="polite">已開啟 0 / 0</span></span><small>選擇資料圖層</small>';const cwaFogAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-fog-alert-toggle',basemapMenu);cwaFogAlertToggle.type='button';cwaFogAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('denseFog')});const cwaWindAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-wind-alert-toggle',basemapMenu);cwaWindAlertToggle.type='button';cwaWindAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('strongWind')});const cwaRainAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-rain-alert-toggle',basemapMenu);cwaRainAlertToggle.type='button';cwaRainAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('heavyRain')});const cwaThunderstormAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-thunderstorm-toggle',basemapMenu);cwaThunderstormAlertToggle.type='button';cwaThunderstormAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('thunderstorm')});const cwaColdAlertToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-cwa-cold-alert-toggle',basemapMenu);cwaColdAlertToggle.type='button';cwaColdAlertToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleCwaAlertCategory('lowTemperature')});const aqiContinuousToggle=L.DomUtil.create('button','xuan-continuous-aqi-toggle',basemapMenu);aqiContinuousToggle.type='button';aqiContinuousToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleContinuousAqi()});const lightningToggle=L.DomUtil.create('button','xuan-lightning-toggle',basemapMenu);lightningToggle.type='button';lightningToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleLightningOverlay()});const radarThunderstormToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-radar-thunderstorm-toggle',basemapMenu);radarThunderstormToggle.type='button';radarThunderstormToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleRadarThunderstormOverlay()});const radarRainCountyToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-radar-rain-county-toggle',basemapMenu);radarRainCountyToggle.type='button';radarRainCountyToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleRadarRainCountyOutline()});const townTempToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-temp-fill-toggle',basemapMenu);townTempToggle.type='button';townTempToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipTemperature()});const liveWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-wind-toggle',basemapMenu);liveWindToggle.type='button';liveWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('wind')});const liveGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-live-gust-toggle',basemapMenu);liveGustToggle.type='button';liveGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRealtimeWind('gust')});const dailyWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-wind-toggle',basemapMenu);dailyWindToggle.type='button';dailyWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('wind')});const dailyGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-daily-gust-toggle',basemapMenu);dailyGustToggle.type='button';dailyGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipDailyWind('gust')});const recentWindToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-wind-toggle',basemapMenu);recentWindToggle.type='button';recentWindToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('wind')});const recentGustToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-recent-gust-toggle',basemapMenu);recentGustToggle.type='button';recentGustToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipRecentWind('gust')});const beaufortToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-beaufort-toggle',basemapMenu);beaufortToggle.type='button';beaufortToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleBeaufortLevel()});const stationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle',basemapMenu);stationDotsToggle.type='button';stationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleStationDots()});const mainStationsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-main-stations-toggle',basemapMenu);mainStationsToggle.type='button';mainStationsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleMainStations()});
 const tempLabelToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-label-toggle',basemapMenu);tempLabelToggle.type='button';tempLabelToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipTemperatureLabels()});
 const feelsLabelToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-feels-label-toggle',basemapMenu);feelsLabelToggle.type='button';feelsLabelToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipFeelsLabels()});
 const feelsStationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-feels-station-dots-toggle',basemapMenu);feelsStationDotsToggle.type='button';feelsStationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFeelsStationDots()});
@@ -5995,8 +5992,7 @@ async function loadCwaTownshipShortForecastData(){
  if(cwaTownshipShortForecastData&&Date.now()-cwaTownshipShortForecastFetchedAt<20*60*1000)return cwaTownshipShortForecastData;
  if(cwaTownshipShortForecastPromise)return cwaTownshipShortForecastPromise;
  cwaTownshipShortForecastPromise=(async()=>{
-  const groupsByDataset=await Promise.all(CWA_TOWNSHIP_SHORT_FORECAST_IDS.map(async id=>{
-   const response=await fetch(CWA_TOWNSHIP_SHORT_FORECAST_BASE+id+'.json?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+  const groupsByDataset=await Promise.all(CWA_TOWNSHIP_SHORT_FORECAST_IDS.map(async id=>{   const response=await fetch(CWA_TOWNSHIP_SHORT_FORECAST_BASE+id+'.json?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
    if(!response.ok)throw Error('氣象署逐時預報 '+id+' 讀取失敗（HTTP '+response.status+'）');
    const payload=await response.json();
    const groups=payload?.records?.Locations||payload?.records?.locations||[];
@@ -6995,8 +6991,7 @@ function updateMapMetricLegend(){
    const a=hexRgb(c1),b=hexRgb(c2),ratio=v2===v1?0:(dbz-v1)/(v2-v1);
    radarColors.push(rgbHex(a.map((v,j)=>v+(b[j]-v)*ratio)));
   }
-  const stops=[];radarColors.forEach((color,index)=>{const start=(index/66*100).toFixed(4)+'%',end=((index+1)/66*100).toFixed(4)+'%';stops.push(color+' '+start,color+' '+end)});
-  gradient.innerHTML='';gradient.style.background='linear-gradient(to top,'+stops.join(',')+')';
+  const stops=[];radarColors.forEach((color,index)=>{const start=(index/66*100).toFixed(4)+'%',end=((index+1)/66*100).toFixed(4)+'%';stops.push(color+' '+start,color+' '+end)});  gradient.innerHTML='';gradient.style.background='linear-gradient(to top,'+stops.join(',')+')';
   labels.innerHTML=[65,60,55,50,45,40,35,30,25,20,15,10,5,0].map(value=>{const top=((65-value)/65*100).toFixed(3)+'%';return '<i class="tick-mark major" style="top:'+top+'"></i><span class="tick-label" style="top:'+top+'">'+value+'</span>'}).join('');
  }else if(mapMetric==='aqi'){
   gradient.style.background='none';
@@ -7232,7 +7227,7 @@ function updateStationNameLabels(){
  }
 }
 let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0,cwaAlertLegendRecords=[],cwaAlertRenderToken=0,cwaAlertHasDoubleTown=false;
-let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true,cwaDenseFogAlertEnabled=true,cwaThunderstormAlertEnabled=true,cwaAlertAvailableKinds=new Set();
+let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true,cwaDenseFogAlertEnabled=true,cwaThunderstormAlertEnabled=true,cwaLowTemperatureAlertEnabled=true,cwaAlertAvailableKinds=new Set();
 // 各類 CAP 分開保留最後一次成功解析的結果；單一來源短暫失敗時，不把該類有效填色誤判為解除。
 let cwaAlertLastKnownRecordsByKind=new Map();
 const CWA_ALERT_CAP_URLS={
@@ -7356,6 +7351,7 @@ function updateCwaAlertToggleButtons(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
  const configs=[
   ['.xuan-cwa-fog-alert-toggle','denseFog',cwaDenseFogAlertEnabled,'濃霧特報'],
+  ['.xuan-cwa-cold-alert-toggle','lowTemperature',cwaLowTemperatureAlertEnabled,'低溫特報'],
   ['.xuan-cwa-wind-alert-toggle','strongWind',cwaStrongWindAlertEnabled,'強風特報'],
   ['.xuan-cwa-rain-alert-toggle','heavyRain',cwaHeavyRainAlertEnabled,'大雨特報'],
   ['.xuan-cwa-thunderstorm-toggle','thunderstorm',cwaThunderstormAlertEnabled,'大雷雨即時訊息']
@@ -7377,10 +7373,11 @@ function toggleCwaAlertCategory(kind){
  else if(kind==='strongWind')cwaStrongWindAlertEnabled=!cwaStrongWindAlertEnabled;
  else if(kind==='heavyRain')cwaHeavyRainAlertEnabled=!cwaHeavyRainAlertEnabled;
  else if(kind==='thunderstorm')cwaThunderstormAlertEnabled=!cwaThunderstormAlertEnabled;
+ else if(kind==='lowTemperature')cwaLowTemperatureAlertEnabled=!cwaLowTemperatureAlertEnabled;
  updateCwaAlertToggleButtons();
  updateCwaAlertLegendVisibility();
- const label=kind==='denseFog'?'濃霧特報':kind==='strongWind'?'強風特報':kind==='thunderstorm'?'大雷雨即時訊息':'大雨特報';
- const enabled=kind==='denseFog'?cwaDenseFogAlertEnabled:kind==='strongWind'?cwaStrongWindAlertEnabled:kind==='thunderstorm'?cwaThunderstormAlertEnabled:cwaHeavyRainAlertEnabled;
+ const label=kind==='denseFog'?'濃霧特報':kind==='lowTemperature'?'低溫特報':kind==='strongWind'?'強風特報':kind==='thunderstorm'?'大雷雨即時訊息':'大雨特報';
+ const enabled=kind==='denseFog'?cwaDenseFogAlertEnabled:kind==='lowTemperature'?cwaLowTemperatureAlertEnabled:kind==='strongWind'?cwaStrongWindAlertEnabled:kind==='thunderstorm'?cwaThunderstormAlertEnabled:cwaHeavyRainAlertEnabled;
  showMapToast(label+'填色已'+(enabled?'開啟':'關閉'));updateMapToggleCount();
  if(mapMetric==='weather-alert')renderWeatherAlerts();
 }
@@ -7394,6 +7391,9 @@ function updateCwaAlertLegendVisibility(){
    const rows=[];
    const fogRecords=cwaDenseFogAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='denseFog'):[];
    if(fogRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:#AAEE5D;border:1px solid #8BC34A" aria-hidden="true"></span><span>濃霧特報（綠色）</span></div>');
+   const coldRecords=cwaLowTemperatureAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='lowTemperature'):[];
+   const coldRanks=[{rank:3,color:'#FF0000',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#FF8000',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#FFFF00',label:'低溫特報｜黃色燈號（寒冷）'}];
+   coldRanks.forEach(level=>{if(coldRecords.some(record=>cwaAlertColorRank(record)===level.rank))rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+level.color+';border:1px solid rgba(35,45,55,.28)" aria-hidden="true"></span><span>'+level.label+'</span></div>')});
    const windRecords=cwaStrongWindAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='strongWind'):[];
    // 強風圖例依官方 CAP 燈號動態列出；橙色固定排在黃色前面，不能把橙色公告誤標成黃色。
    const hasOrangeWind=windRecords.some(record=>cwaAlertColorRank(record)===2);
@@ -7462,6 +7462,7 @@ function cwaRainAlertColor(record){
 }
 function cwaAlertOutlineColor(record){
  if(record.kind==='thunderstorm')return '#D63384';
+ if(record.kind==='lowTemperature')return ({3:'#FF0000',2:'#FF8000',1:'#FFFF00'}[cwaAlertColorRank(record)]||'#FFFF00');
  if(record.kind==='heavyRain')return cwaRainAlertColor(record);
  const rank=cwaAlertColorRank(record);
  if(rank===3)return '#e0443e';
@@ -7470,18 +7471,21 @@ function cwaAlertOutlineColor(record){
 }
 function cwaAlertRecordLabel(record){
  if(record.kind==='thunderstorm')return '大雷雨即時訊息';
+ if(record.kind==='lowTemperature')return '低溫特報';
  if(record.kind==='denseFog')return '濃霧特報';
  if(record.kind==='strongWind')return '強風特報';
  return String(record.headline||record.event||'天氣特報').trim();
 }
 function cwaAlertRecordColor(record){
  if(record.kind==='thunderstorm')return '#D63384';
+ if(record.kind==='lowTemperature')return ({3:'#FF0000',2:'#FF8000',1:'#FFFF00'}[cwaAlertColorRank(record)]||'#FFFF00');
  if(record.kind==='denseFog')return '#AAEE5D';
  if(record.kind==='heavyRain')return cwaRainAlertColor(record);
  return cwaAlertOutlineColor(record);
 }
 function cwaAlertRecordLevel(record){
  if(record.kind==='thunderstorm')return '即時警戒';
+ if(record.kind==='lowTemperature')return ({3:'紅色燈號（嚴寒）',2:'橙色燈號（非常寒冷）',1:'黃色燈號（寒冷）'}[cwaAlertColorRank(record)]||'低溫特報');
  if(record.kind==='denseFog')return '縣市範圍';
  if(record.kind==='strongWind')return record.alertColor||'黃色';
  if(record.kind==='heavyRain')return ({1:'大雨',2:'豪雨',3:'大豪雨',4:'超大豪雨'}[cwaRainAlertRank(record)]||'雨量警報')+'特報';
@@ -7504,8 +7508,8 @@ async function loadCwaAlertCaps(){
  }
  const feeds=payload?.feeds||{};
  const entries=Object.entries(feeds).map(([feedKey,xml])=>{
-  const kind=feedKey==='strongWind'?'strongWind':feedKey==='heavyRain'?'heavyRain':feedKey==='denseFog'?'denseFog':/^thunderstorm(?:_|$)/.test(feedKey)?'thunderstorm':('other:'+feedKey.replace(/^other_/, ''));
-  const label=kind==='strongWind'?'強風':kind==='heavyRain'?'豪大雨':kind==='denseFog'?'濃霧':kind==='thunderstorm'?'大雷雨即時訊息':feedKey.replace(/^other_/, '');
+  const kind=feedKey==='strongWind'?'strongWind':feedKey==='heavyRain'?'heavyRain':feedKey==='denseFog'?'denseFog':feedKey==='lowTemperature'||feedKey==='lowTemp'||feedKey==='other_W-C0033-004'?'lowTemperature':/^thunderstorm(?:_|$)/.test(feedKey)?'thunderstorm':('other:'+feedKey.replace(/^other_/, ''));
+  const label=kind==='strongWind'?'強風':kind==='heavyRain'?'豪大雨':kind==='denseFog'?'濃霧':kind==='lowTemperature'?'低溫':kind==='thunderstorm'?'大雷雨即時訊息':feedKey.replace(/^other_/, '');
   return {feedKey,kind,label,xml};
  });
  if(!entries.length)throw Error('官方 CAP 完整清單為空，拒絕顯示舊警報');
@@ -7805,9 +7809,10 @@ async function renderWeatherAlerts(){
   syncAlertToggle('strongWind',cwaStrongWindAlertEnabled,value=>{cwaStrongWindAlertEnabled=value});
   syncAlertToggle('heavyRain',cwaHeavyRainAlertEnabled,value=>{cwaHeavyRainAlertEnabled=value});
   syncAlertToggle('thunderstorm',cwaThunderstormAlertEnabled,value=>{cwaThunderstormAlertEnabled=value});
+  syncAlertToggle('lowTemperature',cwaLowTemperatureAlertEnabled,value=>{cwaLowTemperatureAlertEnabled=value});
   updateCwaAlertToggleButtons();
   const townSource=townshipBoundaryLayer,countySource=countyBoundaryLayer;
-  const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:record.kind==='heavyRain'?cwaHeavyRainAlertEnabled:record.kind==='thunderstorm'?cwaThunderstormAlertEnabled:true);
+  const records=allRecords.filter(record=>record.kind==='denseFog'?cwaDenseFogAlertEnabled:record.kind==='lowTemperature'?cwaLowTemperatureAlertEnabled:record.kind==='strongWind'?cwaStrongWindAlertEnabled:record.kind==='heavyRain'?cwaHeavyRainAlertEnabled:record.kind==='thunderstorm'?cwaThunderstormAlertEnabled:true);
   if(cwaAlertIntroPending)showCwaAlertIntro(allRecords);
   cwaAlertLegendRecords=records.filter(record=>cwaAlertIsPublished(record));updateCwaAlertLegendVisibility();updateMapToggleCount();
   if(!townSource||!countySource)throw Error('行政區界線尚未載入');
@@ -7933,12 +7938,13 @@ async function renderWeatherAlerts(){
    // 「尚未生效／生效中」只影響資訊卡狀態，不阻擋公告範圍預先著色。
    const publishedRecords=item.records.filter(record=>cwaAlertIsPublished(record));
    if(!publishedRecords.length)return;
-   const rainRecords=publishedRecords.filter(r=>r.kind==='heavyRain'),wind=publishedRecords.filter(r=>r.kind==='strongWind'),fogRecords=publishedRecords.filter(r=>r.kind==='denseFog'),otherRecords=publishedRecords.filter(r=>r.kind.startsWith('other:'));
+   const rainRecords=publishedRecords.filter(r=>r.kind==='heavyRain'),wind=publishedRecords.filter(r=>r.kind==='strongWind'),fogRecords=publishedRecords.filter(r=>r.kind==='denseFog'),coldRecords=publishedRecords.filter(r=>r.kind==='lowTemperature'),otherRecords=publishedRecords.filter(r=>r.kind.startsWith('other:'));
    // 同一鄉鎮只要同時命中兩種以上不同特報，一律使用雙重警報橙色；資訊卡保留所有特報明細。
    let fillColor=null;
    const hasMultipleAlertKinds=new Set(publishedRecords.map(r=>r.kind)).size>=2;
    if(hasMultipleAlertKinds)fillColor='#F2A900';
    else if(fogRecords.length)fillColor='#AAEE5D';
+   else if(coldRecords.length){const strongestColdAlert=coldRecords.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertRecordColor(strongestColdAlert);}
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
    else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaRainAlertColor(strongestRainAlert);}
@@ -7984,8 +7990,7 @@ function openEarthquakeDetailSheet(e){closeEarthquakeDetailSheet();const t=earth
 function earthquakePopup(e){const t=earthquakeTimeValue(e.time),when=Number.isFinite(t)?new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):e.time;const depth=Number.isFinite(Number(e.depthKm))?Number(e.depthKm).toFixed(1)+' 公里':'資料未提供';return '<div class="earthquake-popup-card" style=\"width:100%;max-width:100%;min-width:0;box-sizing:border-box;color:#243d50;font-family:inherit;overflow-wrap:normal;word-break:normal;text-wrap:pretty\"><b style=\"font-size:15px\">🌏 '+escapeMapHtml(e.sourceType||'地震報告')+'</b><div style=\"font-size:22px;font-weight:850;color:'+earthquakeColor(Number(e.magnitude))+';margin:6px 0\">規模 '+Number(e.magnitude).toFixed(1)+'</div><div>發震時間：'+escapeMapHtml(when)+'</div><div class="earthquake-popup-location">震央位置：'+escapeMapHtml(e.location||'未提供')+'</div><div>震源深度：'+depth+'</div><div>最大震度：'+escapeMapHtml(e.maxIntensity||'資料未提供')+'</div><small style=\"display:block;margin-top:7px;color:#71869a\">資料來源：中央氣象署</small></div>'}
 function renderEarthquakeLayer(){if(!map||mapMetric!=='earthquake')return;if(!earthquakeLayer)earthquakeLayer=L.layerGroup();earthquakeLayer.clearLayers();const cutoff=Date.now()-earthquakeRangeHours*3600000,visible=earthquakeEvents.filter(e=>{const t=earthquakeTimeValue(e.time),lat=Number(e.latitude),lon=Number(e.longitude),m=Number(e.magnitude);return Number.isFinite(t)&&t>=cutoff&&t<=Date.now()+600000&&Number.isFinite(lat)&&Number.isFinite(lon)&&Number.isFinite(m)});visible.forEach(e=>{const m=Number(e.magnitude),color=earthquakeColor(m),diameter=Math.round(Math.max(30,Math.min(42,27+m*1.7))),fontSize=diameter>=38?11:10,marker=L.marker([Number(e.latitude),Number(e.longitude)],{pane:'earthquakePane',icon:L.divIcon({className:'earthquake-magnitude-marker',html:'<span style="display:flex;align-items:center;justify-content:center;width:'+diameter+'px;height:'+diameter+'px;border-radius:50%;box-sizing:border-box;background:'+color+';border:2px solid #fff;color:#fff;font-size:'+fontSize+'px;font-weight:800;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 1px 4px rgba(0,0,0,.28)">'+m.toFixed(1)+'</span>',iconSize:[diameter,diameter],iconAnchor:[diameter/2,diameter/2]}),bubblingMouseEvents:false,keyboard:true});marker.on('click',()=>{if(earthquakePopupMode==='bottom'){marker.closePopup();openEarthquakeDetailSheet(e)}else{closeEarthquakeDetailSheet();const popupWidth=Math.max(190,Math.min(300,map.getSize().x-56));marker.bindPopup(earthquakePopup(e),{maxWidth:popupWidth,minWidth:Math.min(250,popupWidth),autoPan:true,autoPanPadding:[28,28],keepInView:true,closeButton:true,className:'earthquake-leaflet-popup'}).openPopup()}});marker.addTo(earthquakeLayer)});if(!map.hasLayer(earthquakeLayer))earthquakeLayer.addTo(map);earthquakeLayer.eachLayer(layer=>layer.bringToFront?.());const status=document.getElementById('map-status');if(status)status.textContent='即時地震監測｜近 '+(earthquakeRangeHours===24?'24 小時':earthquakeRangeHours/24+' 天')+'｜'+visible.length+' 筆官方地震報告';const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署顯著有感及小區域有感地震報告｜資料同步：'+(earthquakeFetchedAt?new Date(earthquakeFetchedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'尚未同步');if(earthquakeControl){const count=earthquakeControl.querySelector('.earthquake-count');if(count)count.textContent='顯示 '+visible.length+' 筆';earthquakeControl.querySelectorAll('[data-earthquake-range]').forEach(b=>{const active=Number(b.dataset.earthquakeRange)===earthquakeRangeHours;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))})}}
 async function refreshEarthquakeLayer(force=false){if(!map||mapMetric!=='earthquake')return false;if(earthquakeLoading)return earthquakeLoading;if(!force&&earthquakeEvents.length&&Date.now()-earthquakeFetchedAt<4*60*1000){renderEarthquakeLayer();return true}earthquakeLoading=(async()=>{const response=await fetch('data/cwa-earthquakes.json?t='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('地震資料快取 HTTP '+response.status);const payload=await response.json();if(!Array.isArray(payload.events))throw Error('地震資料格式不正確');earthquakeEvents=payload.events;earthquakeFetchedAt=Date.now();renderEarthquakeLayer();return true})().catch(error=>{console.warn('[Xuan Weather] 地震資料載入失敗',error);const status=document.getElementById('map-status');if(status)status.textContent='地震資料暫時無法取得，將自動重試';const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署地震報告快取｜'+(error?.message||'資料載入失敗');return false}).finally(()=>{earthquakeLoading=null});return earthquakeLoading}
-function addEarthquakeControl(){if(!map||earthquakeControl)return;earthquakeControl=L.control({position:'bottomleft'});earthquakeControl.onAdd=()=>{const root=L.DomUtil.create('div','xuan-earthquake-control');root.style.cssText='display:none;box-sizing:border-box;padding:9px 11px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);color:#29485b;backdrop-filter:blur(10px);box-shadow:0 3px 14px rgba(29,55,73,.16);font:12px/1.5 system-ui,-apple-system,sans-serif;min-width:230px;max-width:min(88vw,340px)';root.innerHTML='<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px\"><b>地震時間範圍</b><span class=\"earthquake-count\">顯示 -- 筆</span></div><div style=\"display:flex;gap:6px\"><button type=\"button\" data-earthquake-range=\"24\">近 24 小時</button><button type=\"button\" data-earthquake-range=\"168\">近 7 天</button><button type=\"button\" data-earthquake-range=\"720\">近 30 天</button></div><div class=\"earthquake-popup-mode\"><b>彈窗樣式</b><div><button type=\"button\" data-earthquake-popup-mode=\"classic\">原本彈窗</button><button type=\"button\" data-earthquake-popup-mode=\"bottom\">C 款底部展開</button></div></div><small style=\"display:block;margin-top:7px;color:#6b8295\">圓點大小代表規模；點擊震央查看詳細資訊</small>';root.querySelectorAll('[data-earthquake-range]').forEach(b=>{b.style.cssText='flex:1;min-height:32px;border:1px solid #cad8e2;border-radius:9px;background:#f4f8fb;color:#36556b;font:inherit;font-weight:700;padding:4px 6px';L.DomEvent.on(b,'click',event=>{L.DomEvent.stop(event);earthquakeRangeHours=Number(b.dataset.earthquakeRange);renderEarthquakeLayer()})});root.querySelectorAll('[data-earthquake-popup-mode]').forEach(b=>{b.style.cssText='flex:1;min-height:32px;border:1px solid #b9d5e4;border-radius:9px;background:'+(b.dataset.earthquakePopupMode===earthquakePopupMode?'#dff2fb':'#f4f8fb')+';color:#24556e;font:inherit;font-weight:700;padding:5px 6px';L.DomEvent.on(b,'click',event=>{L.DomEvent.stop(event);earthquakePopupMode=b.dataset.earthquakePopupMode;root.querySelectorAll('[data-earthquake-popup-mode]').forEach(x=>{x.style.background=x.dataset.earthquakePopupMode===earthquakePopupMode?'#dff2fb':'#f4f8fb';x.setAttribute('aria-pressed',String(x.dataset.earthquakePopupMode===earthquakePopupMode))});closeEarthquakeDetailSheet()})});L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};earthquakeControl.addTo(map)}
-function updateEarthquakeControlVisibility(){if(earthquakeControl)earthquakeControl.getContainer().style.display=mapMetric==='earthquake'?'block':'none';if(earthquakeLayer&&map&&mapMetric!=='earthquake'&&map.hasLayer(earthquakeLayer))map.removeLayer(earthquakeLayer)}
+function addEarthquakeControl(){if(!map||earthquakeControl)return;earthquakeControl=L.control({position:'bottomleft'});earthquakeControl.onAdd=()=>{const root=L.DomUtil.create('div','xuan-earthquake-control');root.style.cssText='display:none;box-sizing:border-box;padding:9px 11px;border:1px solid rgba(120,151,169,.35);border-radius:15px;background:rgba(255,255,255,.96);color:#29485b;backdrop-filter:blur(10px);box-shadow:0 3px 14px rgba(29,55,73,.16);font:12px/1.5 system-ui,-apple-system,sans-serif;min-width:230px;max-width:min(88vw,340px)';root.innerHTML='<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px\"><b>地震時間範圍</b><span class=\"earthquake-count\">顯示 -- 筆</span></div><div style=\"display:flex;gap:6px\"><button type=\"button\" data-earthquake-range=\"24\">近 24 小時</button><button type=\"button\" data-earthquake-range=\"168\">近 7 天</button><button type=\"button\" data-earthquake-range=\"720\">近 30 天</button></div><div class=\"earthquake-popup-mode\"><b>彈窗樣式</b><div><button type=\"button\" data-earthquake-popup-mode=\"classic\">原本彈窗</button><button type=\"button\" data-earthquake-popup-mode=\"bottom\">C 款底部展開</button></div></div><small style=\"display:block;margin-top:7px;color:#6b8295\">圓點大小代表規模；點擊震央查看詳細資訊</small>';root.querySelectorAll('[data-earthquake-range]').forEach(b=>{b.style.cssText='flex:1;min-height:32px;border:1px solid #cad8e2;border-radius:9px;background:#f4f8fb;color:#36556b;font:inherit;font-weight:700;padding:4px 6px';L.DomEvent.on(b,'click',event=>{L.DomEvent.stop(event);earthquakeRangeHours=Number(b.dataset.earthquakeRange);renderEarthquakeLayer()})});root.querySelectorAll('[data-earthquake-popup-mode]').forEach(b=>{b.style.cssText='flex:1;min-height:32px;border:1px solid #b9d5e4;border-radius:9px;background:'+(b.dataset.earthquakePopupMode===earthquakePopupMode?'#dff2fb':'#f4f8fb')+';color:#24556e;font:inherit;font-weight:700;padding:5px 6px';L.DomEvent.on(b,'click',event=>{L.DomEvent.stop(event);earthquakePopupMode=b.dataset.earthquakePopupMode;root.querySelectorAll('[data-earthquake-popup-mode]').forEach(x=>{x.style.background=x.dataset.earthquakePopupMode===earthquakePopupMode?'#dff2fb':'#f4f8fb';x.setAttribute('aria-pressed',String(x.dataset.earthquakePopupMode===earthquakePopupMode))});closeEarthquakeDetailSheet()})});L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};earthquakeControl.addTo(map)}function updateEarthquakeControlVisibility(){if(earthquakeControl)earthquakeControl.getContainer().style.display=mapMetric==='earthquake'?'block':'none';if(earthquakeLayer&&map&&mapMetric!=='earthquake'&&map.hasLayer(earthquakeLayer))map.removeLayer(earthquakeLayer)}
 
 function renderCwaStations(stations){if(!map)return;if(mapMetric!=='temperature')clearTownshipTemperatureLabels();if(mapMetric==='earthquake'){refreshEarthquakeLayer();return;}if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
@@ -8984,8 +8989,7 @@ body:not(.light-mode) .cwa-alert-county-item{border-color:rgba(168,187,203,.16)}
 .leaflet-control-basemap .metric-category.expanded .metric-category-chevron{transform:rotate(180deg)!important}
 .leaflet-control-basemap .metric-category-options{display:none!important;padding:2px 5px 5px!important}
 .leaflet-control-basemap .metric-category.expanded .metric-category-options{display:grid!important;gap:2px!important}
-.leaflet-control-basemap .metric-category .metric-option{
-  min-height:33px!important;padding:6px 8px!important;border-radius:8px!important;
+.leaflet-control-basemap .metric-category .metric-option{  min-height:33px!important;padding:6px 8px!important;border-radius:8px!important;
   font-size:11px!important;
 }
 body:not(.light-mode) .leaflet-control-basemap .metric-category{
