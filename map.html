@@ -262,6 +262,10 @@ body.map-mode .mobile-nav{z-index:900}
 .map-key i{width:8px;height:8px;border-radius:50%;background:#45bdd4;box-shadow:0 0 9px #45bdd488}
 .map-key i.radar-key{background:#8be6c2;margin-left:7px}
 .temperature-legend-control{position:fixed;z-index:1000;left:10px;top:10px;transform:none;width:max-content;min-width:0;max-width:calc(100vw - 28px);padding:9px 8px;box-sizing:border-box;border:1px solid rgba(160,205,225,.4);border-radius:11px;background:rgba(7,17,29,.93);box-shadow:0 5px 20px #0008;backdrop-filter:blur(10px);color:#edf5fc;font-family:'Noto Sans TC',sans-serif}
+/* 可拖曳觀測圖例 */
+.temperature-legend-control.legend-draggable{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:translate3d(var(--legend-drag-x,0px),var(--legend-drag-y,0px),0);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform}
+.temperature-legend-control.legend-draggable.is-dragging{cursor:grabbing;z-index:1200!important;transition:none!important;touch-action:none}
+.temperature-legend-control.legend-draggable.is-dragging .temperature-legend-title{cursor:grabbing}
 .temperature-legend-control.satellite-legend{width:178px;max-width:calc(100vw - 28px);padding:10px 12px}
 .temperature-legend-control.forecast-legend{display:inline-block;width:max-content;min-width:0;max-width:calc(100vw - 28px);padding:9px 10px;box-sizing:border-box}
 .temperature-legend-control.forecast-legend .temperature-legend-title{display:block;width:max-content;max-width:100%;margin:0 0 8px;text-align:left;white-space:nowrap}
@@ -7051,7 +7055,35 @@ function addContinuousAqiLegendControl(){
 }
 window.addEventListener('resize',()=>{if(mapMetric==='temperature-change'){fitTemperatureChangeLegend();requestAnimationFrame(fitTemperatureChangeLegend)}},{passive:true});
 let temperatureLegendCollapsed=false;
-function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title" role="button" tabindex="0" aria-label="收合圖例" aria-expanded="true"></div><div class="rain-legend-scale-toggle" hidden><button type="button" data-rain-scale="large" aria-pressed="true">大間距</button><button type="button" data-rain-scale="small" aria-pressed="false">小間距</button></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;const legendTitle=root.querySelector('.temperature-legend-title');const toggleTemperatureLegend=()=>{temperatureLegendCollapsed=!temperatureLegendCollapsed;root.classList.toggle('temperature-legend-collapsed',temperatureLegendCollapsed);legendTitle.setAttribute('aria-expanded',String(!temperatureLegendCollapsed));legendTitle.setAttribute('aria-label',temperatureLegendCollapsed?'展開圖例':'收合圖例')};L.DomEvent.on(legendTitle,'click',e=>{L.DomEvent.stop(e);toggleTemperatureLegend()});L.DomEvent.on(legendTitle,'keydown',e=>{if(e.key==='Enter'||e.key===' '){L.DomEvent.stop(e);e.preventDefault();toggleTemperatureLegend()}});const scaleToggle=root.querySelector('.rain-legend-scale-toggle');L.DomEvent.on(scaleToggle,'click',e=>{const button=e.target.closest('button[data-rain-scale]');if(!button)return;L.DomEvent.stop(e);const mode=button.dataset.rainScale;if(!['large','small'].includes(mode)||mode===rainLegendIntervalMode)return;rainLegendIntervalMode=mode;updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer()});updateMapMetricLegend();L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
+const TEMPERATURE_LEGEND_POSITION_KEY='xuan-weather-observation-legend-position-v1';
+function enableTemperatureLegendDragging(root){
+ root.classList.add('legend-draggable');
+ let offset={x:0,y:0};
+ try{const saved=JSON.parse(localStorage.getItem(TEMPERATURE_LEGEND_POSITION_KEY)||'null');if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y))offset=saved}catch(_){}
+ const apply=()=>{root.style.setProperty('--legend-drag-x',offset.x+'px');root.style.setProperty('--legend-drag-y',offset.y+'px')};apply();
+ let pointerId=null,startX=0,startY=0,startOffsetX=0,startOffsetY=0,moved=false,wasMapDragging=false;
+ root.addEventListener('pointerdown',event=>{
+  if(event.button!==undefined&&event.button!==0)return;
+  if(event.target.closest('button'))return;
+  pointerId=event.pointerId;startX=event.clientX;startY=event.clientY;startOffsetX=offset.x;startOffsetY=offset.y;moved=false;
+  wasMapDragging=!!(map&&map.dragging&&map.dragging.enabled());if(wasMapDragging)map.dragging.disable();
+  root.classList.add('is-dragging');try{root.setPointerCapture(pointerId)}catch(_){}event.stopPropagation();
+ },{passive:true});
+ root.addEventListener('pointermove',event=>{
+  if(pointerId===null||event.pointerId!==pointerId)return;
+  const dx=event.clientX-startX,dy=event.clientY-startY;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+  if(!moved)return;offset={x:startOffsetX+dx,y:startOffsetY+dy};apply();event.preventDefault();event.stopPropagation();
+ },{passive:false});
+ const finish=event=>{
+  if(pointerId===null||(event&&event.pointerId!==undefined&&event.pointerId!==pointerId))return;
+  const didMove=moved;pointerId=null;root.classList.remove('is-dragging');
+  if(didMove){try{localStorage.setItem(TEMPERATURE_LEGEND_POSITION_KEY,JSON.stringify(offset))}catch(_){}root.dataset.justDragged='1';setTimeout(()=>delete root.dataset.justDragged,0)}
+  if(wasMapDragging&&map&&map.dragging)map.dragging.enable();
+ };
+ root.addEventListener('pointerup',finish);root.addEventListener('pointercancel',finish);root.addEventListener('lostpointercapture',finish);
+ root.addEventListener('click',event=>{if(root.dataset.justDragged==='1'){event.preventDefault();event.stopPropagation();delete root.dataset.justDragged}},true);
+}
+function addTemperatureLegendControl(){const control=L.control({position:'topleft'});control.onAdd=function(){const root=L.DomUtil.create('div','temperature-legend-control');root.innerHTML='<div class="temperature-legend-title" role="button" tabindex="0" aria-label="收合圖例" aria-expanded="true"></div><div class="rain-legend-scale-toggle" hidden><button type="button" data-rain-scale="large" aria-pressed="true">大間距</button><button type="button" data-rain-scale="small" aria-pressed="false">小間距</button></div><div class="temperature-legend-scale"><div class="temperature-legend-gradient"></div><div class="temperature-legend-labels"></div></div>';temperatureLegendRoot=root;const legendTitle=root.querySelector('.temperature-legend-title');const toggleTemperatureLegend=()=>{temperatureLegendCollapsed=!temperatureLegendCollapsed;root.classList.toggle('temperature-legend-collapsed',temperatureLegendCollapsed);legendTitle.setAttribute('aria-expanded',String(!temperatureLegendCollapsed));legendTitle.setAttribute('aria-label',temperatureLegendCollapsed?'展開圖例':'收合圖例')};L.DomEvent.on(legendTitle,'click',e=>{L.DomEvent.stop(e);toggleTemperatureLegend()});L.DomEvent.on(legendTitle,'keydown',e=>{if(e.key==='Enter'||e.key===' '){L.DomEvent.stop(e);e.preventDefault();toggleTemperatureLegend()}});const scaleToggle=root.querySelector('.rain-legend-scale-toggle');L.DomEvent.on(scaleToggle,'click',e=>{const button=e.target.closest('button[data-rain-scale]');if(!button)return;L.DomEvent.stop(e);const mode=button.dataset.rainScale;if(!['large','small'].includes(mode)||mode===rainLegendIntervalMode)return;rainLegendIntervalMode=mode;updateMapMetricLegend();if(cwaStations.length)renderCwaStations(cwaStations);if(continuousRainEnabled)refreshContinuousRainLayer()});updateMapMetricLegend();enableTemperatureLegendDragging(root);L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);return root};control.addTo(map)}
 function temperatureHistoryValueNear(station,targetTime,maxOffset=25*60*1000){
  const id=String(station?.StationId||station?.StationID||'');
  if(!id||!Number.isFinite(targetTime))return NaN;
