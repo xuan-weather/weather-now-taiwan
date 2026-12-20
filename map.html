@@ -4690,7 +4690,8 @@ function townshipDailyWindStyle(feature,values){
  const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
  const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
  if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
- return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
+ const fill=windDistributionColor(value)||'#E5E7EB';
+ return {fillColor:fill,fillOpacity:value<5.5?.92:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
 async function refreshTownshipDailyWindLayer(){
  if(!map)return;
@@ -6651,7 +6652,9 @@ const CWA_WIND_COLOR_LEVELS = ["#94a3b8","#a5f3fc","#67e8f9","#38bdf8","#0ea5e9"
 const CWA_WIND_COLOR_UPPER = [0.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7,37,41.5,46.2,51,56.1,61.3];
 function windDistributionColor(value){
  if(!Number.isFinite(value)||value<0)return null;
- for(let i=0;i<CWA_WIND_COLOR_UPPER.length;i++){if(value<CWA_WIND_COLOR_UPPER[i])return CWA_WIND_COLOR_LEVELS[i]}
+ // 官方圖例：低於 4 級（<5.5 m/s）以白色表示有資料，不等於 No Data。
+ if(value<5.5)return '#FFFFFF';
+ for(let i=4;i<CWA_WIND_COLOR_UPPER.length;i++){if(value<CWA_WIND_COLOR_UPPER[i])return CWA_WIND_COLOR_LEVELS[i]}
  return CWA_WIND_COLOR_LEVELS[CWA_WIND_COLOR_LEVELS.length-1];
 }
 function windDistributionGradient(){
@@ -6944,14 +6947,13 @@ function updateMapMetricLegend(){
    ['15級','46.2–50.9'],['14級','41.5–46.1'],['13級','37.0–41.4'],
    ['12級','32.7–36.9'],['11級','28.5–32.6'],['10級','24.5–28.4'],
    ['9級','20.8–24.4'],['8級','17.2–20.7'],['7級','13.9–17.1'],
-   ['6級','10.8–13.8'],['5級','8.0–10.7'],['4級','5.5–7.9'],
-   ['3級','3.4–5.4'],['2級','1.6–3.3'],['1級','0.3–1.5'],['0級','<0.3']
+   ['6級','10.8–13.8'],['5級','8.0–10.7'],['4級','5.5–7.9']
   ];
   gradient.innerHTML='';
-   const legendColors=[...CWA_WIND_COLOR_LEVELS].reverse().concat('#E5E7EB');
+   const legendColors=[...CWA_WIND_COLOR_LEVELS.slice(4)].reverse().concat('#FFFFFF','#E5E7EB');
    gradient.style.background='none';
    gradient.innerHTML=legendColors.map(color=>'<span class="wind-legend-swatch" style="background:'+color+'"></span>').join('');
-   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range.replace(/^</,'<span class="wind-legend-less-than">&lt;</span>')+'</span></div>').join('')+'<div class="wind-legend-row"><strong>無資料</strong><span>No Data</span></div>';
+   labels.innerHTML=rows.map(([level,range])=>'<div class="wind-legend-row"><strong>'+level+'</strong><span>'+range+'</span></div>').join('')+'<div class="wind-legend-row"><strong>低於4級</strong><span>&lt;5.5</span></div><div class="wind-legend-row"><strong>無資料</strong><span>No Data</span></div>';
  }else{
   gradient.innerHTML='';
   if(mapMetric==='rain'){
