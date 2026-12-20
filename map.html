@@ -7394,26 +7394,12 @@ function updateCwaAlertLegendVisibility(){
    const coldRecords=cwaLowTemperatureAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='lowTemperature'):[];
    const coldOnlyMode=cwaLowTemperatureAlertEnabled&&!cwaDenseFogAlertEnabled&&!cwaStrongWindAlertEnabled&&!cwaHeavyRainAlertEnabled&&!cwaThunderstormAlertEnabled;
    const coldRanks=coldOnlyMode?[{rank:3,color:'#FF0000',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#FF8000',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#FFFF00',label:'低溫特報｜黃色燈號（寒冷）'}]:[{rank:3,color:'#6D28D9',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#8B5CF6',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#C4B5FD',label:'低溫特報｜黃色燈號（寒冷）'}];
-   coldRanks.forEach(level=>{if(coldRecords.some(record=>cwaAlertColorRank(record)===level.rank))rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+level.color+';border:1px solid rgba(35,45,55,.28)" aria-hidden="true"></span><span>'+level.label+'</span></div>')});
+   if(coldOnlyMode){coldRanks.forEach(level=>{if(coldRecords.some(record=>cwaAlertColorRank(record)===level.rank))rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+level.color+';border:1px solid rgba(35,45,55,.28)" aria-hidden="true"></span><span>'+level.label+'</span></div>')});}
+   else if(coldRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:#8B5CF6;border:1px solid rgba(35,45,55,.28)" aria-hidden="true"></span><span>低溫特報（紫色）</span></div>');
    const windRecords=cwaStrongWindAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='strongWind'):[];
-   // 強風圖例依官方 CAP 燈號動態列出；橙色固定排在黃色前面，不能把橙色公告誤標成黃色。
-   const hasOrangeWind=windRecords.some(record=>cwaAlertColorRank(record)===2);
-   const hasYellowWind=windRecords.some(record=>cwaAlertColorRank(record)===1);
-   const hasRedWind=windRecords.some(record=>cwaAlertColorRank(record)===3);
-   if(hasRedWind)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind-red" aria-hidden="true"></span><span>強風特報（紅色）</span></div>');
-   if(hasOrangeWind)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind-orange" aria-hidden="true"></span><span>強風特報（橙色）</span></div>');
-   if(hasYellowWind)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch wind" aria-hidden="true"></span><span>強風特報（黃色）</span></div>');
-   const rainRecords=cwaHeavyRainAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='heavyRain'):[];   const rainLevels=[
-    {rank:1,color:'#3298E5',label:'大雨特報（藍色）'},
-    {rank:2,color:'#14B8A6',label:'豪雨特報（青綠色）'},
-    {rank:3,color:'#0F766E',label:'大豪雨特報（深青綠色）'},
-    {rank:4,color:'#164E63',label:'超大豪雨特報（深藍綠色）'}
-   ];
-   rainLevels.forEach(level=>{
-    if(rainRecords.some(record=>cwaRainAlertRank(record)===level.rank)){
-     rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+level.color+'" aria-hidden="true"></span><span>'+level.label+'</span></div>');
-    }
-   });
+   if(windRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:#ED8A23" aria-hidden="true"></span><span>強風特報（橙色）</span></div>');
+   const rainRecords=cwaHeavyRainAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='heavyRain'):[];
+   if(rainRecords.length)rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:#3298E5" aria-hidden="true"></span><span>大雨／豪雨系列（藍色）</span></div>');
    const otherKinds=Array.from(new Set(cwaAlertLegendRecords.map(record=>record.kind).filter(kind=>kind.startsWith('other:'))));
    otherKinds.forEach(kind=>{
     const record=cwaAlertLegendRecords.find(item=>item.kind===kind);
@@ -7466,9 +7452,9 @@ function cwaAlertOverviewRecordColor(record){
  if(record?.kind==='lowTemperature'){
   const coldOnlyMode=cwaLowTemperatureAlertEnabled&&!cwaDenseFogAlertEnabled&&!cwaStrongWindAlertEnabled&&!cwaHeavyRainAlertEnabled&&!cwaThunderstormAlertEnabled;
   if(coldOnlyMode)return cwaAlertRecordColor(record);
-  return ({3:'#6D28D9',2:'#8B5CF6',1:'#C4B5FD'}[cwaAlertColorRank(record)]||'#C4B5FD');
+  return '#8B5CF6';
  }
- if(record?.kind==='heavyRain')return ({1:'#3298E5',2:'#14B8A6',3:'#0F766E',4:'#164E63'}[cwaRainAlertRank(record)]||'#3298E5');
+ if(record?.kind==='heavyRain')return '#3298E5';
  return cwaAlertRecordColor(record);
 }
 function cwaAlertOutlineColor(record){
@@ -7957,7 +7943,7 @@ async function renderWeatherAlerts(){
    else if(hasMultipleAlertKinds)fillColor='#475569';
    else if(fogRecords.length)fillColor='#AAEE5D';
    else if(wind.length&&rainRecords.length)fillColor='#F2A900';
-   else if(wind.length){const strongestWindAlert=wind.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestWindAlert);}
+   else if(wind.length)fillColor='#ED8A23';
    else if(rainRecords.length){const strongestRainAlert=rainRecords.slice().sort((a,b)=>cwaRainAlertRank(b)-cwaRainAlertRank(a))[0];fillColor=cwaAlertOverviewRecordColor(strongestRainAlert);}
    else if(otherRecords.length){const strongestOtherAlert=otherRecords.slice().sort((a,b)=>cwaAlertColorRank(b)-cwaAlertColorRank(a))[0];fillColor=cwaAlertOutlineColor(strongestOtherAlert);}
    if(fillColor)drawAlertFill(item.feature,fillColor,item.records);
