@@ -6474,7 +6474,7 @@ async function refreshTownshipModelForecastLayer(force=false){
     const valid=features.map(feature=>({feature,point:townshipPolygonInteriorPoint(feature)})).filter(x=>x.point&&Number.isFinite(x.point.lat)&&Number.isFinite(x.point.lng));
     if(!valid.length)throw Error('無法從鄉鎮圖資取得預報座標');
     for(let i=0;i<valid.length;i+=40){
-     const batch=valid.slice(i,i+40),params=new URLSearchParams({latitude:batch.map(x=>x.point.lat.toFixed(4)).join(','),longitude:batch.map(x=>x.point.lng.toFixed(4)).join(','),hourly:'temperature_2m',timezone:'Asia/Taipei',forecast_days:'7',cell_selection:'land'});
+     const batch=valid.slice(i,i+40),params=new URLSearchParams({latitude:batch.map(x=>x.point.lat.toFixed(4)).join(','),longitude:batch.map(x=>x.point.lng.toFixed(4)).join(','),hourly:'temperature_2m',daily:'temperature_2m_max,temperature_2m_min',timezone:'Asia/Taipei',forecast_days:'7',cell_selection:'land'});
      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);let payload;
      try{
       const response=await fetch(endpoint+'?'+params.toString(),{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});
@@ -6487,16 +6487,24 @@ async function refreshTownshipModelForecastLayer(force=false){
      if(items.length!==batch.length)throw Error(source+' API 多座標回傳筆數不符：要求 '+batch.length+'、收到 '+items.length);
      items.forEach((item,j)=>{
       const feature=batch[j].feature,county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature));
-      const hourly=item?.hourly||{},times=Array.isArray(hourly.time)?hourly.time:[],temps=Array.isArray(hourly.temperature_2m)?hourly.temperature_2m:[];
-      if(!county||!town||!times.length||temps.length!==times.length)return;
-      const byDay=new Map();
-      times.forEach((stamp,k)=>{
-       const day=String(stamp).slice(0,10),raw=temps[k],v=raw===null||raw===undefined?NaN:Number(raw);
-       if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(v))return;
-       let row=byDay.get(day);if(!row){row={high:-Infinity,low:Infinity};byDay.set(day,row)}
-       row.high=Math.max(row.high,v);row.low=Math.min(row.low,v);
+      if(!county||!town)return;
+      const byDay=new Map(),daily=item?.daily||{},dailyTimes=Array.isArray(daily.time)?daily.time:[],dailyHigh=Array.isArray(daily.temperature_2m_max)?daily.temperature_2m_max:[],dailyLow=Array.isArray(daily.temperature_2m_min)?daily.temperature_2m_min:[];
+      // 優先使用模式 API 專用每日最高／最低溫欄位；只有日值缺漏時才以逐時氣溫補算。
+      dailyTimes.forEach((stamp,k)=>{
+       const day=String(stamp).slice(0,10),high=dailyHigh[k]===null||dailyHigh[k]===undefined?NaN:Number(dailyHigh[k]),low=dailyLow[k]===null||dailyLow[k]===undefined?NaN:Number(dailyLow[k]);
+       if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||(!Number.isFinite(high)&&!Number.isFinite(low)))return;
+       byDay.set(day,{high,low});
       });
-      const dates=[...byDay.keys()].sort().slice(0,7),high=dates.map(d=>byDay.get(d).high),low=dates.map(d=>byDay.get(d).low);
+      if(!byDay.size){
+       const hourly=item?.hourly||{},times=Array.isArray(hourly.time)?hourly.time:[],temps=Array.isArray(hourly.temperature_2m)?hourly.temperature_2m:[];
+       if(times.length&&temps.length===times.length)times.forEach((stamp,k)=>{
+        const day=String(stamp).slice(0,10),v=temps[k]===null||temps[k]===undefined?NaN:Number(temps[k]);
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(v))return;
+        let row=byDay.get(day);if(!row){row={high:-Infinity,low:Infinity};byDay.set(day,row)}
+        row.high=Math.max(row.high,v);row.low=Math.min(row.low,v);
+       });
+      }
+      const dates=[...byDay.keys()].sort().slice(0,7),high=dates.map(d=>Number.isFinite(byDay.get(d).high)?byDay.get(d).high:null),low=dates.map(d=>Number.isFinite(byDay.get(d).low)?byDay.get(d).low:null);
       if(dates.length)records.set(county+'|'+town,{dates,high,low,lat:batch[j].point.lat,lng:batch[j].point.lng});
      });
     }
@@ -6509,7 +6517,7 @@ async function refreshTownshipModelForecastLayer(force=false){
    if(!dateKey)throw Error(source+' 沒有第 '+(townshipModelForecastDay+1)+' 天的日期資料');
    const values=new Map(),samples=[];
    records.forEach((r,key)=>{
-    const index=r.dates.indexOf(dateKey),raw=index<0?NaN:r[mode]?.[index],value=Number(raw);
+    const index=r.dates.indexOf(dateKey),raw=index<0?NaN:r[mode]?.[index],value=raw===null||raw===undefined?NaN:Number(raw);
     if(Number.isFinite(value)){values.set(key,value);samples.push({lat:r.lat,lng:r.lng,value})}
    });
    if(!values.size)throw Error(source+' '+dateKey+' 沒有有效'+(mode==='high'?'最高':'最低')+'溫資料');
