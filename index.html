@@ -3932,24 +3932,24 @@ startWeather();
     latitude:String(Number(location.lat)),longitude:String(Number(location.lon)),
     hourly:'temperature_2m',forecast_days:'15',temperature_unit:'celsius',timezone:'Asia/Taipei'
    });
-   const response=await fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'default'});
-   if(!response.ok)throw new Error('集合預報 API HTTP '+response.status);
-   const payload=await response.json(),hourly=payload.hourly||{},times=hourly.time||[];
-   let deterministicStatus='IFS HRES 9 km';
-   // Request HRES after the ensemble call to avoid simultaneous API bursts.
-   deterministicParams.set('forecast_days','10');
+   // Reuse a recent successful ensemble response for this exact coordinate to avoid blank pages during API throttling.
+   const ensembleCacheKey='xuan-ecmwf-ens-v1:'+locationKey;
+   let payload=null,ensembleCacheSource='';
    try{
-    const hres=await loadHres(deterministicParams);
-    // HRES has its own request lifecycle. Ignore stale results after a location change.
-    if(requestId!==requestSerial)return;
-    deterministicByTime=hres.map;
-    deterministicStatus=hres.source+'（'+hres.count+' 時段）';
-   }catch(hresError){
-    if(requestId!==requestSerial)return;
-    deterministicByTime=new Map();
-    deterministicStatus='HRES '+(hresError?.message||'暫時無法取得');
-    console.warn('[Xuan Weather] ECMWF 決定性預報暫時無法取得',hresError);
+    const cached=JSON.parse(localStorage.getItem(ensembleCacheKey)||'null');
+    if(cached?.payload&&Date.now()-Number(cached.savedAt)<30*60*1000){payload=cached.payload;ensembleCacheSource='本機快取';}
+   }catch(_){}
+   if(!payload){
+    const response=await fetch(endpoint+'?'+params.toString(),{signal:controller.signal,cache:'default'});
+    if(!response.ok)throw new Error('集合預報 API HTTP '+response.status);
+    payload=await response.json();
+    try{localStorage.setItem(ensembleCacheKey,JSON.stringify({savedAt:Date.now(),payload}));}catch(_){}
+    ensembleCacheSource='即時 API';
    }
+   const hourly=payload.hourly||{},times=hourly.time||[];
+   // Render ENS immediately. HRES is loaded independently in the background and must never delay the ensemble chart.
+   deterministicByTime=new Map();
+   let deterministicStatus='背景載入中';
    memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key)).sort((a,b)=>Number(a.match(/member(\d+)/i)?.[1])-Number(b.match(/member(\d+)/i)?.[1]));
    renderMemberOptions();
    if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
@@ -3986,8 +3986,30 @@ startWeather();
    const place=location.label||[location.county,location.town].filter(Boolean).join('・')||'GPS 所在地';
    const fetchedAt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
    const deterministicCount=rows.filter(row=>Number.isFinite(row.deterministicValue)).length;
-   set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble｜決定性：Open-Meteo '+deterministicStatus+'｜可對應時段 '+deterministicCount+'/'+rows.length+'｜頁面讀取時間 '+fetchedAt);
+   set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：'+deterministicStatus+'｜可對應時段 '+deterministicCount+'/'+rows.length+'｜頁面讀取時間 '+fetchedAt);
    lastLoaded=Date.now();
+   // Independent HRES request: update the orange line when ready, without blocking the blue ENS chart.
+   deterministicParams.set('forecast_days','10');
+   loadHres(deterministicParams).then(hres=>{
+    if(requestId!==requestSerial)return;
+    deterministicByTime=hres.map;
+    rows=rows.map(row=>{
+     let value=deterministicByTime.get(row.ms)??null;
+     if(value===null&&deterministicByTime.size){
+      let nearest=null,gap=Infinity;
+      for(const [timeMs,temp] of deterministicByTime){const delta=Math.abs(timeMs-row.ms);if(delta<gap){gap=delta;nearest=temp;}}
+      if(gap<=3*60*60*1000)value=nearest;
+     }
+     return {...row,deterministicValue:value};
+    });
+    renderChart();
+    const count=rows.filter(row=>Number.isFinite(row.deterministicValue)).length;
+    set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：'+hres.source+'｜可對應時段 '+count+'/'+rows.length+'｜頁面讀取時間 '+fetchedAt);
+   }).catch(hresError=>{
+    if(requestId!==requestSerial)return;
+    set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：暫時無法取得（'+(hresError?.message||'API 錯誤')+'）｜藍線集合預報正常｜頁面讀取時間 '+fetchedAt);
+    console.warn('[Xuan Weather] ECMWF HRES background load failed',hresError);
+   });
   }catch(error){
    if(error?.name==='AbortError')return;
    console.warn('[Xuan Weather] ECMWF 集合氣溫預報載入失敗',error);
