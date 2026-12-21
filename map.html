@@ -5283,10 +5283,11 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
   const output=document.createElement('canvas');output.width=width;output.height=height;
   const out=output.getContext('2d'),image=out.createImageData(width,height),pixels=image.data;
   const lonStep=(east-west)/width;
-  // 連續圖層獨立使用普通克利金（Ordinary Kriging）。
-  // 僅使用原始測站觀測值；不做算術平均、不四捨五入。
-  // 鄉鎮市區「平均值四捨五入」的既有填色流程完全不在此函式內，保持不變。
-  const krigingNeighbors=8,variogramRangeKm=115,nugget=0.035;
+  // 觀測場維持原本測站克利金；ECMWF/GFS 使用更密集的 Open-Meteo DEM-downscaled
+  // 鄉鎮內部樣本，縮短空間相關尺度，避免 115 km 大尺度平滑抹掉中央山脈等地形溫度梯度。
+  // 模式預報樣本已由 Open-Meteo 高程模型降尺度，這裡只做地形細節保留，不再重複套用遞減率。
+  // 鄉鎮平均填色邏輯不變，連續圖層獨立處理。
+  const krigingNeighbors=modelMetric?16:8,variogramRangeKm=modelMetric?38:115,nugget=modelMetric?0.06:0.035;
   const solveKrigingSystem=(matrix,rhs)=>{
    const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
    for(let col=0;col<n;col++){
@@ -5368,7 +5369,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
  continuousTemperatureLayer=L.imageOverlay(continuousTemperatureImageUrl,[[south,west],[north,east]],{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
  continuousTemperatureLayer.addTo(map);
  updateContinuousTemperatureToggle();
- const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜全行政區遮罩及普通克利金內插完成 · '+samples.length+' 個有效測站';
+ const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜'+(modelMetric?'DEM 降尺度多點地形感知克利金':'測站普通克利金')+' · '+samples.length+' 個有效樣本';
 }
 async function refreshContinuousTemperatureLayer(){
  const token=++continuousTemperatureRenderToken;
@@ -5382,7 +5383,7 @@ async function refreshContinuousTemperatureLayer(){
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const geojson=await townshipGeoJsonPromise;if(token!==continuousTemperatureRenderToken)return;
   let modelSamples=null;
-  if(isModel){const modelState=window.xuanModelForecastState||{},spatial=Array.isArray(modelState.spatialSamples)?modelState.spatialSamples:[];modelSamples=spatial.map(sample=>{const item=sample?.daily?.[modelState.date],value=item?.[modelState.mode];return Number.isFinite(Number(sample?.lat))&&Number.isFinite(Number(sample?.lon))&&Number.isFinite(Number(value))?{lat:Number(sample.lat),lon:Number(sample.lon),temp:Number(value)}:null}).filter(Boolean);if(modelSamples.length<300)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean)}
+  if(isModel){const modelState=window.xuanModelForecastState||{},spatial=Array.isArray(modelState.spatialSamples)?modelState.spatialSamples:[];modelSamples=spatial.map(sample=>{const item=sample?.daily?.[modelState.date],value=item?.[modelState.mode];return Number.isFinite(Number(sample?.lat))&&Number.isFinite(Number(sample?.lon))&&Number.isFinite(Number(value))?{lat:Number(sample.lat),lon:Number(sample.lon),temp:Number(value),elevation:Number.isFinite(Number(sample.elevation))?Number(sample.elevation):null}:null}).filter(Boolean);if(modelSamples.length<300)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean)}
   await drawContinuousTemperatureCanvas(geojson,token,modelSamples);
  }catch(error){
   console.warn('[Xuan Weather] 氣溫連續分佈圖載入失敗',error);
