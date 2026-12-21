@@ -5382,7 +5382,7 @@ async function refreshContinuousTemperatureLayer(){
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const geojson=await townshipGeoJsonPromise;if(token!==continuousTemperatureRenderToken)return;
   let modelSamples=null;
-  if(isModel)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean);
+  if(isModel){const modelState=window.xuanModelForecastState||{},spatial=Array.isArray(modelState.spatialSamples)?modelState.spatialSamples:[];modelSamples=spatial.map(sample=>{const item=sample?.daily?.[modelState.date],value=item?.[modelState.mode];return Number.isFinite(Number(sample?.lat))&&Number.isFinite(Number(sample?.lon))&&Number.isFinite(Number(value))?{lat:Number(sample.lat),lon:Number(sample.lon),temp:Number(value)}:null}).filter(Boolean);if(modelSamples.length<300)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean)}
   await drawContinuousTemperatureCanvas(geojson,token,modelSamples);
  }catch(error){
   console.warn('[Xuan Weather] 氣溫連續分佈圖載入失敗',error);
@@ -6179,7 +6179,7 @@ function townshipMaxWindColor(value){const v=Math.max(0,Math.min(20,Number(value
 function townshipForecastStyle(feature){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
- const value=townshipForecastValues.get(county+'|'+town);
+ const value=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric)?(window.xuanModelForecastState?.representativeValues?.get(county+'|'+town)??townshipForecastValues.get(county+'|'+town)):townshipForecastValues.get(county+'|'+town);
  if(!Number.isFinite(value))return {fillColor:'#AEB9C4',fillOpacity:.48,color:'#ffffff',opacity:.9,weight:.7};
  return {fillColor:mapMetric==='max-wind-forecast'?townshipMaxWindColor(value):getCwaTemperatureColor(value),fillOpacity:.76,color:'#ffffff',opacity:.9,weight:.7};
 }
@@ -9664,7 +9664,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
     cacheSource='GitHub Actions 共用 JSON｜'+(publishedModel.generatedAt||forecastPayload.generatedAt||'時間未知');
    }
    if(token!==state.token||mapMetric!==model)return false;
-   const values=valuesFor(daily,state.date,state.mode),stats=state.diagStats||{};
+   const values=valuesFor(daily,state.date,state.mode),stats=state.diagStats||{};const representativeDaily=new Map(Object.entries(publishedModel.representativeTownships||publishedModel.townships));state.representativeValues=valuesFor(representativeDaily,state.date,state.mode);state.spatialSamples=Array.isArray(publishedModel.spatialSamples)?publishedModel.spatialSamples:[];
    stats.valueCount=values.size;stats.matchedFeatures=features.filter(feature=>values.has(townKey(feature))).length;
    if(!values.size)throw Error('快取／API 資料沒有所選日期的有效氣溫。請檢查日期時區及逐時欄位。');
    townshipForecastValues=values;townshipForecastMode=state.mode;townshipForecastDate=state.date;townshipForecastFetchedAt=Date.now();
