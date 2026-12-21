@@ -3886,10 +3886,17 @@ startWeather();
    ]);
    if(!response.ok)throw new Error('集合預報 API HTTP '+response.status);
    const payload=await response.json(),hourly=payload.hourly||{},times=hourly.time||[];
+   let deterministicStatus='IFS HRES 9 km';
    if(deterministicResponse.ok){
     const dPayload=await deterministicResponse.json(),dHourly=dPayload.hourly||{},dTimes=dHourly.time||[],dValues=dHourly.temperature_2m||[];
-    deterministicByTime=new Map(dTimes.map((time,index)=>[Date.parse(time),Number.isFinite(Number(dValues[index]))?Number(dValues[index]):null]));
-   }else{deterministicByTime=new Map();console.warn('[Xuan Weather] ECMWF 決定性預報暫時無法取得',deterministicResponse.status);}
+    const deterministicRows=dTimes.map((time,index)=>({ms:Date.parse(time),value:dValues[index]===null||dValues[index]===undefined||dValues[index]===''?null:Number(dValues[index])})).filter(item=>Number.isFinite(item.ms)&&Number.isFinite(item.value));
+    deterministicByTime=new Map(deterministicRows.map(item=>[item.ms,item.value]));
+    if(!deterministicRows.length)deterministicStatus='HRES API 有回應但沒有有效 temperature_2m';
+   }else{
+    deterministicByTime=new Map();
+    deterministicStatus='HRES API HTTP '+deterministicResponse.status;
+    console.warn('[Xuan Weather] ECMWF 決定性預報暫時無法取得',deterministicResponse.status);
+   }
    memberKeys=Object.keys(hourly).filter(key=>/^temperature_2m_member\d+(?:_ecmwf_ifs025_ensemble)?$/i.test(key)).sort((a,b)=>Number(a.match(/member(\d+)/i)?.[1])-Number(b.match(/member(\d+)/i)?.[1]));
    renderMemberOptions();
    if(!memberKeys.length||!times.length)throw new Error('API 未回傳 ECMWF IFS 集合成員氣溫資料');
@@ -3897,7 +3904,17 @@ startWeather();
     const values=memberKeys.map(key=>hourly[key]?.[index]).filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))).map(Number);
     const ms=Date.parse(time);
     const memberValues=Object.fromEntries(memberKeys.map(key=>{const raw=hourly[key]?.[index];return [key,raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))?Number(raw):null];}));
-    return {time,ms,value:median(values),count:values.length,memberValues,deterministicValue:deterministicByTime.get(ms)??null};
+    // Ensemble 與 HRES 的原生時間頻率可能不同；先精確對時，否則找最近時次（最多容許 3 小時）。
+    let deterministicValue=deterministicByTime.get(ms)??null;
+    if(deterministicValue===null&&deterministicByTime.size){
+     let nearestTime=null,nearestGap=Infinity;
+     for(const [forecastMs,forecastValue] of deterministicByTime){
+      const gap=Math.abs(forecastMs-ms);
+      if(gap<nearestGap){nearestGap=gap;nearestTime=forecastValue;}
+     }
+     if(nearestGap<=3*60*60*1000)deterministicValue=nearestTime;
+    }
+    return {time,ms,value:median(values),count:values.length,memberValues,deterministicValue};
    }).filter(row=>Number.isFinite(row.ms)&&Number.isFinite(row.value));
    if(!rows.length)throw new Error('目前沒有有效的集合氣溫預報');
    const now=Date.now(),future=rows.filter(row=>row.ms>=now-30*60*1000);
@@ -3915,7 +3932,8 @@ startWeather();
    selectedIndex=nextIndex;renderChart();
    const place=location.label||[location.county,location.town].filter(Boolean).join('・')||'GPS 所在地';
    const fetchedAt=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
-   set('xuan-ecmwf-meta','預報位置：'+place+'｜資料來源：Open-Meteo ECMWF IFS 0.25° 全球集合預報｜每時段以實際回傳成員計算中位數｜頁面讀取時間 '+fetchedAt);
+   const deterministicCount=rows.filter(row=>Number.isFinite(row.deterministicValue)).length;
+   set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble｜決定性：Open-Meteo '+deterministicStatus+'｜可對應時段 '+deterministicCount+'/'+rows.length+'｜頁面讀取時間 '+fetchedAt);
    lastLoaded=Date.now();
   }catch(error){
    if(error?.name==='AbortError')return;
