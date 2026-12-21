@@ -9593,15 +9593,25 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
   if(status)status.textContent='正在載入 '+names[model]+' 鄉鎮預報資料…';
   try{
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=Promise.resolve().then(async()=>{
-    // Prefer the township GeoJSON already loaded for the visible boundary layer.
-    // This avoids a second cross-origin request that can fail in mobile Safari.
-    if(townshipBoundaryLayer&&typeof townshipBoundaryLayer.toGeoJSON==='function'){
-     const existing=townshipBoundaryLayer.toGeoJSON();
-     if(existing&&Array.isArray(existing.features)&&existing.features.length)return existing;
+    // Reuse any township GeoJSON layer already present on the map.
+    const candidates=[townshipBoundaryLayer,townshipLabelDataLayer,townshipTemperatureLayer];
+    for(const layer of candidates){
+     if(!layer||typeof layer.toGeoJSON!=='function')continue;
+     try{const existing=layer.toGeoJSON();if(existing&&Array.isArray(existing.features)&&existing.features.length>=300)return existing}catch(_){}
     }
-    const response=await fetch(townshipGeoJsonUrl,{mode:'cors',cache:'no-store'});
+    if(map&&typeof map.eachLayer==='function'){
+     let found=null;
+     map.eachLayer(layer=>{
+      if(found||!layer||typeof layer.toGeoJSON!=='function')return;
+      try{const existing=layer.toGeoJSON();if(existing&&Array.isArray(existing.features)&&existing.features.length>=300)found=existing}catch(_){}
+     });
+     if(found)return found;
+    }
+    // Fallback to the official boundary GeoJSON URL with a simple Safari-safe request.
+    let response;
+    try{response=await fetch(String(townshipGeoJsonUrl))}catch(error){throw Error('鄉鎮圖資網路請求失敗：'+(error?.message||String(error)))}
     if(!response.ok)throw Error('鄉鎮 GeoJSON HTTP '+response.status);
-    return response.json();
+    try{return await response.json()}catch(error){throw Error('鄉鎮 GeoJSON 格式錯誤：'+(error?.message||String(error)))}
    });
    const geo=await townshipGeoJsonPromise;if(token!==state.token||mapMetric!==model)return false;
    const features=Array.isArray(geo.features)?geo.features:[];
