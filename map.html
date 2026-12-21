@@ -6942,6 +6942,31 @@ function updateMapMetricLegend(){
   gradient.innerHTML='';gradient.style.background='linear-gradient(to top,#2b83ba 0%,#abdda4 25%,#ffffbf 45%,#fdae61 65%,#d7191c 85%,#7f0000 100%)';
   labels.classList.remove('rain-legend-labels');const parts=[];for(let value=20;value>=0;value--){const top=((20-value)/20)*100,pos='top:'+top.toFixed(3)+'%';if(value%2===0){parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>')}else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=parts.join('');return;
  }
+ if(mapMetric==='ecmwf-temp-forecast'||mapMetric==='gfs-temp-forecast'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-observation-legend','metric-text-legend','temperature-change-legend');
+  temperatureLegendRoot.classList.add('forecast-legend');
+  const modelName=mapMetric==='ecmwf-temp-forecast'?'ECMWF':'GFS';
+  const modelState=window.xuanModelForecastState||{};
+  const dateKey=modelState.date||todayTaiwanRange().key;
+  const dateLabel=dateKey.slice(5).replace('-','/');
+  const tempMode=modelState.mode==='low'?'最低溫':'最高溫';
+  temperatureLegendRoot.setAttribute('aria-label',modelName+' '+dateLabel+' '+tempMode+'色階，單位攝氏度');
+  const title=temperatureLegendRoot.querySelector('.temperature-legend-title');
+  if(title)title.textContent=modelName+' '+dateLabel+' '+tempMode+'（°C）';
+  const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');
+  if(gradient){gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient()}
+  if(labels){
+   labels.classList.remove('rain-legend-labels');
+   const parts=[];
+   for(let value=40;value>=0;value--){
+    const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';
+    if(value%5===0)parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>');
+    else parts.push('<i class="tick-mark" style="'+pos+'"></i>');
+   }
+   labels.innerHTML=parts.join('');
+  }
+  return;
+ }
  if(mapMetric==='temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
   temperatureLegendRoot.setAttribute('aria-label','未來一週鄉鎮氣溫預報色階，單位攝氏度');
@@ -9502,23 +9527,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
  const dateKey=d=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+'-'+v.month+'-'+v.day};
  const storageKey=model=>'xuan-weather-hourly-v2-'+model;
  const cacheTtl=6*60*60*1000;
- let diagControl=null;
- function diagBox(){
-  if(!map)return null;
-  if(!diagControl){diagControl=L.control({position:'bottomleft'});diagControl.onAdd=function(){
-   const el=L.DomUtil.create('div','xuan-model-diagnostic');
-   el.style.cssText='background:rgba(8,29,44,.94);color:#f5fbff;border:1px solid #6bb9ca;border-radius:12px;padding:10px 12px;max-width:min(290px,72vw);font:12px/1.5 system-ui,sans-serif;box-shadow:0 3px 14px #0018;white-space:normal;pointer-events:auto;z-index:1000';
-   el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b>模式資料診斷</b><button type="button" aria-label="關閉診斷" style="border:0;background:transparent;color:#fff;font-size:18px;padding:0 3px">×</button></div><div class="xuan-model-diagnostic-body">等待資料請求…</div>';
-   L.DomEvent.disableClickPropagation(el);L.DomEvent.on(el.querySelector('button'),'click',e=>{L.DomEvent.stop(e);el.style.display='none'});return el;
-  };}
-  if(!diagControl._map)diagControl.addTo(map);
-  const el=diagControl.getContainer();if(el)el.style.display='';return el;
- }
- function reportDiag(lines,kind='info'){
-  state.diag={lines,kind,at:new Date().toISOString()};const el=diagBox();if(!el)return;
-  const body=el.querySelector('.xuan-model-diagnostic-body');
-  if(body)body.innerHTML=lines.map((line,i)=>'<div style="'+(i===0?'font-weight:700;color:'+(kind==='error'?'#ffb0a8':'#8ee4ef'):'color:#e3edf4')+'">'+escapeMapHtml(String(line))+'</div>').join('');
- }
+ function reportDiag(){ /* 診斷資訊改由一般狀態列顯示，不建立地圖診斷面板。 */ }
  const pointFor=feature=>{
   const p=townshipPolygonInteriorPoint(feature);
   if(p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)))return {lat:Number(p.lat),lon:Number(p.lng)};
@@ -9659,6 +9668,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    stats.valueCount=values.size;stats.matchedFeatures=features.filter(feature=>values.has(townKey(feature))).length;
    if(!values.size)throw Error('快取／API 資料沒有所選日期的有效氣溫。請檢查日期時區及逐時欄位。');
    townshipForecastValues=values;townshipForecastMode=state.mode;townshipForecastDate=state.date;townshipForecastFetchedAt=Date.now();
+   updateMapMetricLegend();
    if(!map.getPane('townshipForecastPane'))map.createPane('townshipForecastPane');
    const pane=map.getPane('townshipForecastPane');pane.style.zIndex='620';pane.style.pointerEvents='auto';
    clearTownshipForecastNumberLabels();if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
