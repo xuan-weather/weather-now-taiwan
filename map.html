@@ -4542,7 +4542,7 @@ function updateTownshipTemperatureLabelsToggle(){
  updateTownshipTemperatureLabelNote();
  const button=document.querySelector('.leaflet-control-basemap .xuan-temp-label-toggle');
  if(!button)return;
- button.hidden=mapMetric!=='temperature'&&!['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
+ button.hidden=mapMetric!=='temperature';
  button.setAttribute('aria-pressed',String(townshipTemperatureLabelsEnabled));
  setMapToggleCopy(button,'氣溫標籤','以圖例色階填色顯示各鄉鎮目前氣溫');
  button.title=townshipTemperatureLabelsEnabled?'隱藏鄉鎮氣溫標籤':'顯示鄉鎮氣溫標籤';
@@ -5199,7 +5199,7 @@ function updateContinuousTemperatureToggle(){
  // 以實際地圖圖層作為顯示狀態的校正依據，避免影像已顯示但開關仍為關閉。
  const layerVisible=!!(continuousTemperatureLayer&&map&&map.hasLayer(continuousTemperatureLayer));
  if(layerVisible)continuousTemperatureEnabled=true;
- button.hidden=mapMetric!=='temperature';
+ button.hidden=mapMetric!=='temperature'&&!['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
  button.setAttribute('aria-pressed',String(continuousTemperatureEnabled));
  applyLayerToggleOutline(button,continuousTemperatureEnabled);
  setMapToggleCopy(button,'氣溫連續分佈圖',(['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric)?'依模式鄉鎮預報值內插呈現連續氣溫漸層':'依測站資料內插呈現區域氣溫漸層'));
