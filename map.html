@@ -9613,8 +9613,25 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
     if(!response.ok)throw Error('鄉鎮 GeoJSON HTTP '+response.status);
     try{return await response.json()}catch(error){throw Error('鄉鎮 GeoJSON 格式錯誤：'+(error?.message||String(error)))}
    });
-   const geo=await townshipGeoJsonPromise;if(token!==state.token||mapMetric!==model)return false;
-   const features=Array.isArray(geo.features)?geo.features:[];
+   // A previous map feature may have left townshipGeoJsonPromise rejected.
+   // Always prefer the boundary layer that is visibly rendered on the map.
+   let geo=null;
+   const visibleCandidates=[townshipBoundaryLayer,townshipLabelDataLayer,townshipTemperatureLayer];
+   for(const layer of visibleCandidates){
+    if(!layer||typeof layer.toGeoJSON!=='function')continue;
+    try{const candidate=layer.toGeoJSON();if(candidate&&Array.isArray(candidate.features)&&candidate.features.length>=300){geo=candidate;break}}catch(_){}
+   }
+   if(!geo&&map&&typeof map.eachLayer==='function'){
+    map.eachLayer(layer=>{
+     if(geo||!layer||typeof layer.toGeoJSON!=='function')return;
+     try{const candidate=layer.toGeoJSON();if(candidate&&Array.isArray(candidate.features)&&candidate.features.length>=300)geo=candidate}catch(_){}
+    });
+   }
+   if(!geo){
+    try{geo=await townshipGeoJsonPromise}catch(error){townshipGeoJsonPromise=null;throw error}
+   }
+   if(token!==state.token||mapMetric!==model)return false;
+   const features=Array.isArray(geo?.features)?geo.features:[];
    if(!features.length)throw Error('GeoJSON 沒有 features，無法繪製鄉鎮');
    let daily=state.hourlyCache.get(model)||null,cacheSource='記憶體快取';
    if(!daily){
