@@ -4013,7 +4013,9 @@ startWeather();
     set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：'+hres.source+'｜可對應時段 '+count+'/'+rows.length+'｜頁面讀取時間 '+fetchedAt);
    }).catch(hresError=>{
     if(requestId!==requestSerial)return;
-    set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：暫時無法取得（'+(hresError?.message||'API 錯誤')+'）｜藍線集合預報正常｜頁面讀取時間 '+fetchedAt);
+    const hresMessage=String(hresError?.message||'API 錯誤');
+    const hresDisplay=/HTTP 404|尚未建立|not found/i.test(hresMessage)?'共用 HRES 資料首次建置中，尚未發布；請稍後重新整理':hresMessage;
+    set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：暫時無法取得（'+hresDisplay+'）｜藍線集合預報正常｜頁面讀取時間 '+fetchedAt);
     console.warn('[Xuan Weather] ECMWF HRES background load failed',hresError);
    });
   }catch(error){
