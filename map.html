@@ -6945,7 +6945,7 @@ function updateMapMetricLegend(){
  if(mapMetric==='ecmwf-temp-forecast'||mapMetric==='gfs-temp-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-observation-legend','metric-text-legend','temperature-change-legend');
   temperatureLegendRoot.classList.add('forecast-legend');
-  const modelName=mapMetric==='ecmwf-temp-forecast'?'ECMWF':'GFS';
+  const modelName=mapMetric==='ecmwf-temp-forecast'?'EC':'GFS';
   const modelState=window.xuanModelForecastState||{};
   const dateKey=modelState.date||todayTaiwanRange().key;
   const dateLabel=dateKey.slice(5).replace('-','/');
