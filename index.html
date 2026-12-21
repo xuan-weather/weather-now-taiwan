@@ -997,7 +997,8 @@ body.xuan-map-fullscreen-active #page-map .xuan-legacy-map-frame{
 .xuan-ecmwf-stat-primary strong{color:#1769a8;font-size:clamp(25px,3vw,34px)}
 .xuan-ecmwf-location-tools{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:end;margin:0 0 16px}
 .xuan-ecmwf-location-tools label{display:grid;gap:6px;color:#718198;font-size:11px;font-weight:850}
-.xuan-ecmwf-location-tools select,.xuan-ecmwf-location-tools button{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #d9e4f1;border-radius:11px;background:#fff;color:#405873;font:inherit;font-size:12px;font-weight:750}.xuan-ecmwf-location-tools button{width:auto;background:#edf6ff;border-color:#cfe1f5;color:#1769a8;white-space:nowrap;cursor:pointer}.xuan-ecmwf-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 9px}
+.xuan-ecmwf-location-tools select,.xuan-ecmwf-location-tools button{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #d9e4f1;border-radius:11px;background:#fff;color:#405873;font:inherit;font-size:12px;font-weight:750}
+.xuan-ecmwf-location-tools button{width:auto;background:#edf6ff;border-color:#cfe1f5;color:#1769a8;white-space:nowrap;cursor:pointer}.xuan-ecmwf-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 1px 9px}
 .xuan-ecmwf-track-head b{color:#29435f;font-size:13px}
 .xuan-ecmwf-track-head span{color:#8291a5;font-size:10px}
 .xuan-ecmwf-chart-wrap{position:relative;width:100%;height:320px;min-height:250px;overflow:hidden}
@@ -1996,7 +1997,8 @@ function getMapValue(station) {
 // 官方文件列出 0～38°C、每 2°C 一級；以下 HEX 為依官方圖例視覺取樣的近似值，
 // 並非氣象署公布的原始 RGB 色碼，也不代表官方測站圓點圖專用色碼。
 const CWA_TEMP_COLOR_STOPS = [
-  [0,'#1B7A90'],[2,'#3B93A7'],[4,'#5CA9BD'],[6,'#77BFCE'],[8,'#95D4E3'],  [10,'#B3E9F7'],[12,'#1D9953'],[14,'#3FA95E'],[16,'#62BA6A'],[18,'#85C976'],
+  [0,'#1B7A90'],[2,'#3B93A7'],[4,'#5CA9BD'],[6,'#77BFCE'],[8,'#95D4E3'],
+  [10,'#B3E9F7'],[12,'#1D9953'],[14,'#3FA95E'],[16,'#62BA6A'],[18,'#85C976'],
   [20,'#A7D984'],[22,'#CCE68D'],[24,'#ECEBAF'],[26,'#F5D473'],[28,'#EFB14C'],
   [30,'#E98C27'],[32,'#F34F45'],[34,'#A90A34'],[36,'#9963B1'],[38,'#6F3389'],[40,'#6F3389']
 ];
@@ -2995,6 +2997,7 @@ startWeather();
       if (node) page.appendChild(node);
     });
   });
+
   // 414 原有全台地圖已移除；此分頁改載入 413 的原版全台地圖。
   const mapPanel = main.querySelector('#weather-map');
   if (mapPanel) mapPanel.remove();
@@ -3002,7 +3005,7 @@ startWeather();
   if (mapPage) {
     const frame = document.createElement('iframe');
     frame.className = 'xuan-legacy-map-frame';
-    frame.src = './map.html?v=20261221-ecmwf-gfs-township';
+    frame.src = './map.html?v=20261221-ecmwf-gfs-7day-continuous';
     frame.title = 'Xuan Weather 全台測站觀測地圖';
     frame.loading = 'eager';
     frame.setAttribute('allow','geolocation; fullscreen');
