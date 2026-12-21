@@ -9513,12 +9513,16 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
  async function requestBatch(model,points){
   const endpoint=model==='ecmwf-temp-forecast'?'https://api.open-meteo.com/v1/ecmwf':'https://api.open-meteo.com/v1/gfs';
   const lat=points.map(p=>p.lat.toFixed(5)).join(','),lon=points.map(p=>p.lon.toFixed(5)).join(',');
-  const url=endpoint+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&daily=temperature_2m_max,temperature_2m_min&forecast_days=7&timezone=Asia%2FTaipei';
+  // ECMWF／GFS 專屬端點以逐時氣溫作為共同穩定欄位；每日最高／最低由台灣時區逐時資料自行聚合。
+  const url=endpoint+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=temperature_2m&forecast_days=7&timezone=Asia%2FTaipei';
   const response=await fetch(url,{cache:'no-store'});
   let payload;try{payload=await response.json()}catch(_){throw Error('Open-Meteo 回傳格式不是有效 JSON（HTTP '+response.status+'）')}
   if(!response.ok||payload?.error)throw Error(payload?.reason||names[model]+' API HTTP '+response.status);
   const rows=Array.isArray(payload)?payload:[payload];
   if(rows.length!==points.length)throw Error('API 回傳 '+rows.length+' 筆座標資料，但本批次送出 '+points.length+' 筆');
+  rows.forEach((row,index)=>{
+   if(!Array.isArray(row?.hourly?.time)||!Array.isArray(row?.hourly?.temperature_2m))throw Error('第 '+(index+1)+' 個座標缺少 hourly.temperature_2m');
+  });
   return rows;
  }
  async function fetchBatch(model,features,targetDate,token){
@@ -9528,10 +9532,15 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    if(token!==state.token)throw new DOMException('superseded','AbortError');
    const batch=valid.slice(start,start+size),rows=await requestBatch(model,batch.map(x=>x.point));
    rows.forEach((row,j)=>{
-    const daily=row?.daily;if(!daily||!Array.isArray(daily.time))return;
-    const index=daily.time.indexOf(targetDate);if(index<0)return;
-    const series=state.mode==='high'?daily.temperature_2m_max:daily.temperature_2m_min,value=Number(series?.[index]);
-    if(Number.isFinite(value))values.set(batch[j].key,value);
+    const times=row.hourly.time,temperatures=row.hourly.temperature_2m;
+    let extreme=state.mode==='high'?-Infinity:Infinity,count=0;
+    for(let i=0;i<times.length;i++){
+     // API 已指定 Asia/Taipei，hourly.time 的日期前綴就是台灣當地日期。
+     if(String(times[i]).slice(0,10)!==targetDate)continue;
+     const value=Number(temperatures[i]);if(!Number.isFinite(value))continue;
+     extreme=state.mode==='high'?Math.max(extreme,value):Math.min(extreme,value);count++;
+    }
+    if(count&&Number.isFinite(extreme))values.set(batch[j].key,extreme);
    });
    if(start+size<valid.length)await new Promise(resolve=>setTimeout(resolve,120));
   }
