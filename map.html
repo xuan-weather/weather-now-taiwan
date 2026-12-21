@@ -6487,11 +6487,13 @@ async function refreshModelTemperatureForecastLayer(force=false){
     latitude:batch.map(x=>x.lat.toFixed(5)).join(','),
     longitude:batch.map(x=>x.lng.toFixed(5)).join(','),
     hourly:'temperature_2m',
-    forecast_days:'10',
     timezone:'Asia/Taipei',
     temperature_unit:'celsius',
     cell_selection:'land'
    });
+   // ECMWF 專用端點預設即回傳 10 天，不接受通用 API 的 forecast_days 參數；
+   // GFS 端點則支援 forecast_days，明確要求 10 天。
+   if(!isEcmwf)params.set('forecast_days','10');
    const response=await fetch('https://api.open-meteo.com/v1/'+endpoint+'?'+params.toString(),{cache:'no-store',signal:controller.signal});
    if(!response.ok){
     let detail='';try{const err=await response.json();detail=err.reason||''}catch(_){}
@@ -6545,7 +6547,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
   if(!isCurrent())return false;
   const modeLabel=selectedMode==='high'?'最高氣溫':'最低氣溫';
   if(status)status.textContent=modelName+'｜'+selectedDate+' '+modeLabel+'｜'+values.size+'/'+unique.length+' 個鄉鎮有有效逐時資料';
-  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' hourly.temperature_2m（forecast_days=10）｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（24 小時逐時值彙整）｜有效鄉鎮 '+values.size+'/'+unique.length;
+  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' hourly.temperature_2m（ECMWF 預設 10 天／GFS forecast_days=10）｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（24 小時逐時值彙整）｜有效鄉鎮 '+values.size+'/'+unique.length;
   return true;
  }catch(error){
   if(error?.name==='AbortError'||!isCurrent())return false;
