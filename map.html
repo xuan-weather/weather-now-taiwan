@@ -9499,7 +9499,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
  const state=window.xuanModelForecastState=window.xuanModelForecastState||{mode:'high',date:'',cache:new Map(),hourlyCache:new Map(),token:0,diag:null};
  state.hourlyCache=state.hourlyCache||new Map();
  const names={'ecmwf-temp-forecast':'ECMWF IFS','gfs-temp-forecast':'NOAA GFS'};
- const dateKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const dateKey=d=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+'-'+v.month+'-'+v.day};
  const storageKey=model=>'xuan-weather-hourly-v2-'+model;
  const cacheTtl=6*60*60*1000;
  let diagControl=null;
@@ -9592,7 +9592,17 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
   reportDiag([names[model]+'｜'+(state.mode==='high'?'最高溫':'最低溫')+'｜'+state.date,'準備載入鄉鎮預報…']);
   if(status)status.textContent='正在載入 '+names[model]+' 鄉鎮預報資料…';
   try{
-   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('鄉鎮 GeoJSON HTTP '+r.status);return r.json()});
+   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=Promise.resolve().then(async()=>{
+    // Prefer the township GeoJSON already loaded for the visible boundary layer.
+    // This avoids a second cross-origin request that can fail in mobile Safari.
+    if(townshipBoundaryLayer&&typeof townshipBoundaryLayer.toGeoJSON==='function'){
+     const existing=townshipBoundaryLayer.toGeoJSON();
+     if(existing&&Array.isArray(existing.features)&&existing.features.length)return existing;
+    }
+    const response=await fetch(townshipGeoJsonUrl,{mode:'cors',cache:'no-store'});
+    if(!response.ok)throw Error('鄉鎮 GeoJSON HTTP '+response.status);
+    return response.json();
+   });
    const geo=await townshipGeoJsonPromise;if(token!==state.token||mapMetric!==model)return false;
    const features=Array.isArray(geo.features)?geo.features:[];
    if(!features.length)throw Error('GeoJSON 沒有 features，無法繪製鄉鎮');
