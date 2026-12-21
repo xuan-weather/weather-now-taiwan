@@ -9496,36 +9496,33 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 <script id="xuan-ecmwf-gfs-township-temperature-map">
 (function(){
  'use strict';
- const state=window.xuanModelForecastState=window.xuanModelForecastState||{mode:'high',date:'',cache:new Map(),token:0,diag:null};
+ const state=window.xuanModelForecastState=window.xuanModelForecastState||{mode:'high',date:'',cache:new Map(),hourlyCache:new Map(),token:0,diag:null};
+ state.hourlyCache=state.hourlyCache||new Map();
  const names={'ecmwf-temp-forecast':'ECMWF IFS','gfs-temp-forecast':'NOAA GFS'};
  const dateKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const storageKey=model=>'xuan-weather-hourly-v2-'+model;
+ const cacheTtl=6*60*60*1000;
  let diagControl=null;
  function diagBox(){
   if(!map)return null;
-  if(!diagControl){
-   diagControl=L.control({position:'bottomleft'});
-   diagControl.onAdd=function(){
-    const el=L.DomUtil.create('div','xuan-model-diagnostic');
-    el.style.cssText='background:rgba(8,29,44,.94);color:#f5fbff;border:1px solid #6bb9ca;border-radius:12px;padding:10px 12px;max-width:min(290px,72vw);font:12px/1.5 system-ui,sans-serif;box-shadow:0 3px 14px #0018;white-space:normal;pointer-events:auto;z-index:1000';
-    el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b>模式資料診斷</b><button type="button" aria-label="關閉診斷" style="border:0;background:transparent;color:#fff;font-size:18px;padding:0 3px">×</button></div><div class="xuan-model-diagnostic-body">等待資料請求…</div>';
-    L.DomEvent.disableClickPropagation(el);L.DomEvent.on(el.querySelector('button'),'click',e=>{L.DomEvent.stop(e);el.style.display='none'});
-    return el;
-   };
-  }
+  if(!diagControl){diagControl=L.control({position:'bottomleft'});diagControl.onAdd=function(){
+   const el=L.DomUtil.create('div','xuan-model-diagnostic');
+   el.style.cssText='background:rgba(8,29,44,.94);color:#f5fbff;border:1px solid #6bb9ca;border-radius:12px;padding:10px 12px;max-width:min(290px,72vw);font:12px/1.5 system-ui,sans-serif;box-shadow:0 3px 14px #0018;white-space:normal;pointer-events:auto;z-index:1000';
+   el.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b>模式資料診斷</b><button type="button" aria-label="關閉診斷" style="border:0;background:transparent;color:#fff;font-size:18px;padding:0 3px">×</button></div><div class="xuan-model-diagnostic-body">等待資料請求…</div>';
+   L.DomEvent.disableClickPropagation(el);L.DomEvent.on(el.querySelector('button'),'click',e=>{L.DomEvent.stop(e);el.style.display='none'});return el;
+  };}
   if(!diagControl._map)diagControl.addTo(map);
-  const el=diagControl.getContainer();if(el)el.style.display='';
-  return el;
+  const el=diagControl.getContainer();if(el)el.style.display='';return el;
  }
  function reportDiag(lines,kind='info'){
-  state.diag={lines,kind,at:new Date().toISOString()};
-  const el=diagBox();if(!el)return;
+  state.diag={lines,kind,at:new Date().toISOString()};const el=diagBox();if(!el)return;
   const body=el.querySelector('.xuan-model-diagnostic-body');
   if(body)body.innerHTML=lines.map((line,i)=>'<div style="'+(i===0?'font-weight:700;color:'+(kind==='error'?'#ffb0a8':'#8ee4ef'):'color:#e3edf4')+'">'+escapeMapHtml(String(line))+'</div>').join('');
  }
  const pointFor=feature=>{
   const p=townshipPolygonInteriorPoint(feature);
   if(p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)))return {lat:Number(p.lat),lon:Number(p.lng)};
-  try{const b=L.geoJSON(feature).getBounds(),c=b.getCenter();if(Number.isFinite(c.lat)&&Number.isFinite(c.lng))return {lat:c.lat,lon:c.lng}}catch(_){}
+  try{const c=L.geoJSON(feature).getBounds().getCenter();if(Number.isFinite(c.lat)&&Number.isFinite(c.lng))return {lat:c.lat,lon:c.lng}}catch(_){}
   return null;
  };
  const townKey=feature=>{
@@ -9533,70 +9530,83 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
   const town=normalizeAdminJoinName(townshipFeatureName(feature));
   return county&&town?county+'|'+town:'';
  };
+ function loadStored(model){
+  try{const raw=localStorage.getItem(storageKey(model));if(!raw)return null;const saved=JSON.parse(raw);if(!saved||Date.now()-saved.savedAt>cacheTtl||!Array.isArray(saved.rows))return null;return new Map(saved.rows)}catch(_){return null}
+ }
+ function saveStored(model,rows){
+  try{localStorage.setItem(storageKey(model),JSON.stringify({savedAt:Date.now(),rows:[...rows.entries()]}))}catch(error){console.warn('[Xuan Weather] 無法保存模式快取',error)}
+ }
  async function requestBatch(model,points){
   const endpoint=model==='ecmwf-temp-forecast'?'https://api.open-meteo.com/v1/ecmwf':'https://api.open-meteo.com/v1/gfs';
   const lat=points.map(p=>p.lat.toFixed(5)).join(','),lon=points.map(p=>p.lon.toFixed(5)).join(',');
   const url=endpoint+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=temperature_2m&forecast_days=7&timezone=Asia%2FTaipei';
-  const response=await fetch(url,{cache:'no-store'});
-  let payload;try{payload=await response.json()}catch(_){throw Error('API 回傳非 JSON（HTTP '+response.status+'）')}
+  const response=await fetch(url,{cache:'no-store'});let payload;
+  try{payload=await response.json()}catch(_){throw Error('API 回傳非 JSON（HTTP '+response.status+'）')}
   if(!response.ok||payload?.error)throw Error(payload?.reason||names[model]+' API HTTP '+response.status);
   const rows=Array.isArray(payload)?payload:[payload];
   if(rows.length!==points.length)throw Error('API 回傳 '+rows.length+' 筆座標，預期 '+points.length+' 筆');
-  rows.forEach((row,index)=>{
-   if(!Array.isArray(row?.hourly?.time)||!Array.isArray(row?.hourly?.temperature_2m))throw Error('第 '+(index+1)+' 個座標缺少 hourly.temperature_2m');
-  });
+  rows.forEach((row,index)=>{if(!Array.isArray(row?.hourly?.time)||!Array.isArray(row?.hourly?.temperature_2m))throw Error('第 '+(index+1)+' 個座標缺少 hourly.temperature_2m')});
   return rows;
  }
- async function fetchBatch(model,features,targetDate,token,progress){
-  const values=new Map(),size=20,valid=[],invalid=[];
-  features.forEach((feature,index)=>{const key=townKey(feature),point=pointFor(feature);if(key&&point)valid.push({key,point,index,feature});else invalid.push({index,props:Object.keys(feature?.properties||{}).slice(0,12),key:!!key,point:!!point})});
+ function makeDailyRecord(hourly){
+  const record={};
+  for(let day=0;day<7;day++){
+   const date=dateKey(new Date(Date.now()+day*86400000));let high=-Infinity,low=Infinity,count=0;
+   for(let i=0;i<hourly.time.length;i++){
+    if(String(hourly.time[i]).slice(0,10)!==date)continue;
+    const raw=hourly.temperature_2m[i];if(raw===null||raw===undefined||raw==='')continue;
+    const value=Number(raw);if(!Number.isFinite(value))continue;
+    high=Math.max(high,value);low=Math.min(low,value);count++;
+   }
+   if(count)record[date]={high,low,count};
+  }
+  return record;
+ }
+ async function fetchAllDaily(model,features,token,progress){
+  const daily=new Map(),valid=[],invalid=[];
+  features.forEach((feature,index)=>{const key=townKey(feature),point=pointFor(feature);if(key&&point)valid.push({key,point,index});else invalid.push({index,props:Object.keys(feature?.properties||{}).slice(0,12),key:!!key,point:!!point})});
+  const size=80;
   state.diagStats={featureCount:features.length,validCount:valid.length,invalidCount:invalid.length,batchCount:Math.ceil(valid.length/size),apiRows:0,dateMatches:0,matchedFeatures:0,invalidSamples:invalid.slice(0,3)};
   if(!valid.length)throw Error('鄉鎮圖資沒有可用縣市／鄉鎮名稱或座標；屬性欄位：'+Object.keys(features[0]?.properties||{}).join(','));
   for(let start=0;start<valid.length;start+=size){
    if(token!==state.token)throw new DOMException('superseded','AbortError');
    const batch=valid.slice(start,start+size),batchNo=Math.floor(start/size)+1;
-   progress('API 批次 '+batchNo+'/'+state.diagStats.batchCount+'｜已取得 '+values.size+' 個鄉鎮');
+   progress('API 批次 '+batchNo+'/'+state.diagStats.batchCount+'（每批最多 80 鄉鎮）');
    const rows=await requestBatch(model,batch.map(x=>x.point));state.diagStats.apiRows+=rows.length;
-   rows.forEach((row,j)=>{
-    const times=row.hourly.time,temperatures=row.hourly.temperature_2m;
-    let extreme=state.mode==='high'?-Infinity:Infinity,count=0;
-    for(let i=0;i<times.length;i++){
-     if(String(times[i]).slice(0,10)!==targetDate)continue;
-     state.diagStats.dateMatches++;
-     const raw=temperatures[i];if(raw===null||raw===undefined||raw==='')continue;
-     const value=Number(raw);if(!Number.isFinite(value))continue;
-     extreme=state.mode==='high'?Math.max(extreme,value):Math.min(extreme,value);count++;
-    }
-    if(count&&Number.isFinite(extreme))values.set(batch[j].key,extreme);
-   });
-   if(start+size<valid.length)await new Promise(resolve=>setTimeout(resolve,160));
+   rows.forEach((row,j)=>{const record=makeDailyRecord(row.hourly);if(Object.keys(record).length)daily.set(batch[j].key,record)});
+   if(start+size<valid.length)await new Promise(resolve=>setTimeout(resolve,300));
   }
-  state.diagStats.valueCount=values.size;
-  const geoKeys=new Set(features.map(townKey).filter(Boolean));
-  state.diagStats.matchedFeatures=features.filter(feature=>{const key=townKey(feature);return key&&values.has(key)}).length;
-  state.diagStats.keySamples=[...values.keys()].slice(0,3);
-  state.diagStats.geoKeySamples=[...geoKeys].slice(0,3);
-  return values;
+  state.diagStats.valueCount=daily.size;
+  state.diagStats.matchedFeatures=features.filter(feature=>daily.has(townKey(feature))).length;
+  state.diagStats.keySamples=[...daily.keys()].slice(0,3);
+  state.diagStats.geoKeySamples=[...new Set(features.map(townKey).filter(Boolean))].slice(0,3);
+  return daily;
  }
+ function valuesFor(daily,date,mode){const values=new Map();for(const [key,record] of daily){const item=record[date],value=item?.[mode];if(Number.isFinite(value))values.set(key,value)}return values}
  window.refreshXuanModelTemperatureForecast=async function(){
   const model=mapMetric;if(!names[model]||!map)return false;
   const dates=Array.from({length:7},(_,i)=>dateKey(new Date(Date.now()+i*86400000)));
   if(!state.date||!dates.includes(state.date))state.date=dates[0];
   const select=document.querySelector('.xuan-model-forecast-date');if(select&&select.value!==state.date)select.value=state.date;
-  const key=[model,state.mode,state.date].join('|'),token=++state.token,status=document.getElementById('map-status'),dataTime=document.getElementById('map-data-time');
-  reportDiag([names[model]+'｜'+(state.mode==='high'?'最高溫':'最低溫')+'｜'+state.date,'正在讀取鄉鎮圖資…']);
+  const token=++state.token,status=document.getElementById('map-status'),dataTime=document.getElementById('map-data-time');
+  reportDiag([names[model]+'｜'+(state.mode==='high'?'最高溫':'最低溫')+'｜'+state.date,'準備載入鄉鎮預報…']);
   if(status)status.textContent='正在載入 '+names[model]+' 鄉鎮預報資料…';
   try{
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('鄉鎮 GeoJSON HTTP '+r.status);return r.json()});
    const geo=await townshipGeoJsonPromise;if(token!==state.token||mapMetric!==model)return false;
    const features=Array.isArray(geo.features)?geo.features:[];
    if(!features.length)throw Error('GeoJSON 沒有 features，無法繪製鄉鎮');
-   reportDiag([names[model]+'｜'+state.date,'鄉鎮圖資：'+features.length+' 筆','正在計算鄉鎮座標…']);
-   let values=state.cache.get(key);
-   if(!values){values=await fetchBatch(model,features,state.date,token,msg=>reportDiag([names[model]+'｜'+state.date,'鄉鎮圖資：'+features.length+' 筆','有效座標：'+(state.diagStats?.validCount??'計算中'),'API 請求：'+msg]));state.cache.set(key,values)}
+   let daily=state.hourlyCache.get(model)||loadStored(model),cacheSource='記憶體快取';
+   if(daily)cacheSource=state.hourlyCache.has(model)?'記憶體快取':'本機快取（6 小時）';
+   if(!daily){
+    reportDiag([names[model]+'｜正在下載 7 天逐時資料','鄉鎮圖資：'+features.length,'有效座標正在計算…','採用 80 鄉鎮／批，降低 API 請求量']);
+    daily=await fetchAllDaily(model,features,token,msg=>reportDiag([names[model]+'｜7 天逐時資料','鄉鎮圖資：'+features.length,'有效座標：'+(state.diagStats?.validCount??'計算中'),'API 請求：'+msg]));
+    state.hourlyCache.set(model,daily);saveStored(model,daily);cacheSource='新取得 API 資料';
+   }else state.hourlyCache.set(model,daily);
    if(token!==state.token||mapMetric!==model)return false;
-   const stats=state.diagStats||{};
-   if(!values.size)throw Error('API 已回應，但所選日期沒有有效氣溫。API 回傳筆數 '+(stats.apiRows||0)+'；日期時次 '+(stats.dateMatches||0)+'；有效鄉鎮 0。');
+   const values=valuesFor(daily,state.date,state.mode),stats=state.diagStats||{};
+   stats.valueCount=values.size;stats.matchedFeatures=features.filter(feature=>values.has(townKey(feature))).length;
+   if(!values.size)throw Error('快取／API 資料沒有所選日期的有效氣溫。請檢查日期時區及逐時欄位。');
    townshipForecastValues=values;townshipForecastMode=state.mode;townshipForecastDate=state.date;townshipForecastFetchedAt=Date.now();
    if(!map.getPane('townshipForecastPane'))map.createPane('townshipForecastPane');
    const pane=map.getPane('townshipForecastPane');pane.style.zIndex='620';pane.style.pointerEvents='auto';
@@ -9610,20 +9620,18 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    if(continuousTemperatureEnabled){townshipForecastLayer.setStyle({fillOpacity:0});refreshContinuousTemperatureLayer()}else townshipForecastLayer.bringToFront();
    updateTownshipForecastNumberToggle();updateTownshipForecastNumberLabels();
    const drawn=stats.matchedFeatures??features.filter(feature=>values.has(townKey(feature))).length;
-   const diagLines=[names[model]+'｜'+state.date,'GeoJSON 鄉鎮：'+features.length,'有效座標：'+(stats.validCount??'快取')+'｜無效：'+(stats.invalidCount??0),'API 回傳：'+(stats.apiRows??'快取')+' 筆座標','有值資料：'+values.size+'｜配對成功：'+drawn,'數字標籤：'+(townshipForecastNumberLabelsEnabled?'開啟':'關閉')+'｜連續圖：'+(continuousTemperatureEnabled?'開啟':'關閉')];
-   reportDiag(diagLines,'success');
+   reportDiag([names[model]+'｜'+state.date,'鄉鎮圖資：'+features.length,'有效座標：'+(stats.validCount??features.length)+'｜無效：'+(stats.invalidCount??0),'API 回傳：'+(stats.apiRows??'快取')+' 筆座標','有效資料：'+values.size+'｜配對成功：'+drawn,'資料來源：'+cacheSource,'模式切換／日期切換不再重複呼叫 API'],'success');
    if(status)status.textContent=names[model]+' '+(state.mode==='high'?'最高溫':'最低溫')+'｜'+state.date+'｜成功配對 '+drawn+' / '+features.length+' 個鄉鎮';
    if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+names[model]+'｜'+state.date+'｜'+drawn+' 個鄉鎮有資料';
    return true;
   }catch(error){
    if(error?.name==='AbortError')return false;
    const stats=state.diagStats||{};
-   const lines=[names[model]+' 預報載入失敗',error?.message||'未知錯誤','鄉鎮圖資：'+(stats.featureCount??'尚未取得')+'｜有效座標：'+(stats.validCount??'尚未計算'),'API 回傳：'+(stats.apiRows??0)+' 筆｜日期時次：'+(stats.dateMatches??0)];
+   const lines=[names[model]+' 預報載入失敗',error?.message||'未知錯誤','鄉鎮圖資：'+(stats.featureCount??'尚未取得')+'｜有效座標：'+(stats.validCount??'尚未計算'),'API 回傳：'+(stats.apiRows??0)+' 筆｜有效資料：'+(stats.valueCount??0)];
    if(stats.invalidSamples?.length)lines.push('欄位範例：'+stats.invalidSamples.map(x=>x.props.join('/')).join('；'));
    if(stats.keySamples?.length)lines.push('模式鍵值：'+stats.keySamples.join('、'));
    if(stats.geoKeySamples?.length)lines.push('圖資鍵值：'+stats.geoKeySamples.join('、'));
-   reportDiag(lines,'error');
-   console.warn('[Xuan Weather] '+names[model]+' 預報載入失敗',error,stats);
+   reportDiag(lines,'error');console.warn('[Xuan Weather] '+names[model]+' 預報載入失敗',error,stats);
    if(status)status.textContent=names[model]+' 預報載入失敗：'+(error?.message||'請稍後重試');
    if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+names[model]+'｜資料暫時無法取得';
    return false;
