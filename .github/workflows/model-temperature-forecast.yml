@@ -1,0 +1,56 @@
+name: Build shared ECMWF and GFS township temperature forecasts
+
+on:
+  schedule:
+    # Global model data is refreshed every 6 hours; avoid per-visitor API traffic.
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/model-temperature-forecast.yml"
+      - "scripts/build_model_temperature_forecast.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-branch-data-publishers
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install geometry dependency
+        run: python -m pip install --disable-pip-version-check shapely
+      - name: Fetch and aggregate ECMWF/GFS forecasts for Taiwan townships
+        run: python scripts/build_model_temperature_forecast.py
+      - name: Publish shared forecast JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/model-temperature-forecast.json
+          if git diff --cached --quiet; then
+            echo "Shared model forecast JSON unchanged."
+            exit 0
+          fi
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            git add data/model-temperature-forecast.json
+            if git diff --cached --quiet; then
+              echo "Shared model forecast JSON unchanged after sync."
+              exit 0
+            fi
+            git commit -m "chore: publish shared ECMWF and GFS township forecasts"
+            if git push origin HEAD:main; then
+              echo "Published shared model forecast JSON."
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "Unable to publish shared model forecast JSON."
+          exit 1
