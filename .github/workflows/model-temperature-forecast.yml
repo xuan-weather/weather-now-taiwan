@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: model-temperature-forecast-publisher
-  cancel-in-progress: false
+  # Newer code/data requests supersede stale queued builds; prevent a backlog.
+  cancel-in-progress: true
 
 jobs:
   build:
