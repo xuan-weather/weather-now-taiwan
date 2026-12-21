@@ -18,7 +18,7 @@ OUTPUT = Path("data/model-temperature-forecast.json")
 TZ = ZoneInfo("Asia/Taipei")
 BATCH_SIZE = 60
 MAX_WORKERS = 1
-SAMPLES_PER_TOWNSHIP = 5
+SAMPLES_PER_TOWNSHIP = 9
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
     "gfs-temp-forecast": ("NOAA GFS", "https://api.open-meteo.com/v1/gfs"),
@@ -209,7 +209,7 @@ def main():
                 representative_towns[key] = daily_records[0]
                 towns[key] = average_daily_records(daily_records)
                 for sample in samples:
-                    spatial_samples.append({"key": key, "lat": sample["lat"], "lon": sample["lon"], "daily": sample["daily"]})
+                    spatial_samples.append({"key": key, "lat": sample["lat"], "lon": sample["lon"], "elevation": sample.get("elevation"), "daily": sample["daily"]})
             if len(towns) < 300:
                 raise RuntimeError(f"有效鄉鎮預報僅 {len(towns)} 筆，拒絕覆蓋舊資料")
             models[model_id] = {
@@ -219,7 +219,7 @@ def main():
                 "townships": towns,
                 "representativeTownships": representative_towns,
                 "spatialSamples": spatial_samples,
-                "terrainMethod": "Open-Meteo DEM-downscaled temperature_2m; up to 5 township-interior samples; township area mean",
+                "terrainMethod": "Open-Meteo DEM-downscaled temperature_2m; up to 9 township-interior samples; 16-neighbor local kriging (38 km range) for continuous model maps; township area mean",
                 "source": "Open-Meteo " + label,
             }
             print(f"{label}: published {len(towns)} townships from {len(spatial_samples)} terrain samples")
