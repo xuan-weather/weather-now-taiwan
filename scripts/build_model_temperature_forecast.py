@@ -15,16 +15,34 @@ from shapely.geometry import shape
 GEOJSON_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson"
 OUTPUT = Path("data/model-temperature-forecast.json")
 TZ = ZoneInfo("Asia/Taipei")
-BATCH_SIZE = 80
+BATCH_SIZE = 60
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
     "gfs-temp-forecast": ("NOAA GFS", "https://api.open-meteo.com/v1/gfs"),
 }
 
-def get_json(url, timeout=90):
-    req = urllib.request.Request(url, headers={"User-Agent": "XuanWeather/1.0 (+https://github.com/xuan-weather/weather-now-taiwan)"})
-    with urllib.request.urlopen(req, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8"))
+def get_json(url, timeout=180, attempts=4):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (compatible; XuanWeather/1.0; +https://github.com/xuan-weather/weather-now-taiwan)",
+        "Accept": "application/json",
+        "Connection": "close",
+    })
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except Exception as exc:
+            last_error = exc
+            # Retry transient runner/network/TLS failures and 5xx responses.
+            code = getattr(exc, "code", None)
+            transient = code is None or code == 408 or code == 425 or code == 429 or (isinstance(code, int) and code >= 500)
+            if not transient or attempt == attempts:
+                raise
+            delay = min(8 * attempt, 30)
+            print(f"Transient forecast API error (attempt {attempt}/{attempts}): {exc}; retrying in {delay}s", flush=True)
+            time.sleep(delay)
+    raise last_error
 
 def norm(value):
     return re.sub(r"\\s+", "", str(value or "").strip().replace("台", "臺"))
@@ -135,7 +153,7 @@ def main():
                     if daily:
                         towns[key] = daily
                 if batch_no < len(batches):
-                    time.sleep(1.5)
+                    time.sleep(2.5)
             if len(towns) < 300:
                 raise RuntimeError(f"有效鄉鎮預報僅 {len(towns)} 筆，拒絕覆蓋舊資料")
             models[model_id] = {
