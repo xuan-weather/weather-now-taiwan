@@ -9512,7 +9512,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
     return el;
    };
   }
-  if(!map.hasLayer(diagControl))diagControl.addTo(map);
+  if(!diagControl._map)diagControl.addTo(map);
   const el=diagControl.getContainer();if(el)el.style.display='';
   return el;
  }
