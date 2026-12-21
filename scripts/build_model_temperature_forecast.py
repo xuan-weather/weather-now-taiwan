@@ -217,7 +217,7 @@ def main():
         "validTownshipCount": len(records), "samplesPerTownship": SAMPLES_PER_TOWNSHIP,
         "models": models, "lastErrors": errors,
     }
-    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     if len(errors) == len(MODELS):
         raise RuntimeError("兩種模式都更新失敗；保留舊資料（若有），本次 workflow 標記失敗")
     if errors:
