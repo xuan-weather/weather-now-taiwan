@@ -9596,13 +9596,20 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    const geo=await townshipGeoJsonPromise;if(token!==state.token||mapMetric!==model)return false;
    const features=Array.isArray(geo.features)?geo.features:[];
    if(!features.length)throw Error('GeoJSON 沒有 features，無法繪製鄉鎮');
-   let daily=state.hourlyCache.get(model)||loadStored(model),cacheSource='記憶體快取';
-   if(daily)cacheSource=state.hourlyCache.has(model)?'記憶體快取':'本機快取（6 小時）';
+   let daily=state.hourlyCache.get(model)||null,cacheSource='記憶體快取';
    if(!daily){
-    reportDiag([names[model]+'｜正在下載 7 天逐時資料','鄉鎮圖資：'+features.length,'有效座標正在計算…','採用 80 鄉鎮／批，降低 API 請求量']);
-    daily=await fetchAllDaily(model,features,token,msg=>reportDiag([names[model]+'｜7 天逐時資料','鄉鎮圖資：'+features.length,'有效座標：'+(state.diagStats?.validCount??'計算中'),'API 請求：'+msg]));
-    state.hourlyCache.set(model,daily);saveStored(model,daily);cacheSource='新取得 API 資料';
-   }else state.hourlyCache.set(model,daily);
+    reportDiag([names[model]+'｜讀取伺服器預報檔','鄉鎮圖資：'+features.length,'不再由訪客瀏覽器直接呼叫 Open-Meteo…']);
+    const forecastResponse=await fetch('./data/model-temperature-forecast.json?cache='+(Date.now()>>12),{cache:'no-store'});
+    if(!forecastResponse.ok)throw Error('伺服器預報 JSON HTTP '+forecastResponse.status+'；請確認 GitHub Actions 已成功產生資料');
+    const forecastPayload=await forecastResponse.json();
+    const publishedModel=forecastPayload?.models?.[model];
+    if(!publishedModel?.success||!publishedModel?.townships)throw Error(publishedModel?.error||'伺服器尚未發布 '+names[model]+' 預報資料；請檢查 GitHub Actions 執行結果');
+    daily=new Map(Object.entries(publishedModel.townships));
+    if(daily.size<300)throw Error('伺服器預報資料只有 '+daily.size+' 個鄉鎮，拒絕顯示不完整資料');
+    state.hourlyCache.set(model,daily);
+    state.diagStats={featureCount:features.length,validCount:forecastPayload.validTownshipCount||daily.size,invalidCount:Math.max(0,features.length-(forecastPayload.validTownshipCount||daily.size)),apiRows:null,valueCount:daily.size,matchedFeatures:features.filter(feature=>daily.has(townKey(feature))).length};
+    cacheSource='GitHub Actions 共用 JSON｜'+(publishedModel.generatedAt||forecastPayload.generatedAt||'時間未知');
+   }
    if(token!==state.token||mapMetric!==model)return false;
    const values=valuesFor(daily,state.date,state.mode),stats=state.diagStats||{};
    stats.valueCount=values.size;stats.matchedFeatures=features.filter(feature=>values.has(townKey(feature))).length;
@@ -9620,14 +9627,14 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    if(continuousTemperatureEnabled){townshipForecastLayer.setStyle({fillOpacity:0});refreshContinuousTemperatureLayer()}else townshipForecastLayer.bringToFront();
    updateTownshipForecastNumberToggle();updateTownshipForecastNumberLabels();
    const drawn=stats.matchedFeatures??features.filter(feature=>values.has(townKey(feature))).length;
-   reportDiag([names[model]+'｜'+state.date,'鄉鎮圖資：'+features.length,'有效座標：'+(stats.validCount??features.length)+'｜無效：'+(stats.invalidCount??0),'API 回傳：'+(stats.apiRows??'快取')+' 筆座標','有效資料：'+values.size+'｜配對成功：'+drawn,'資料來源：'+cacheSource,'模式切換／日期切換不再重複呼叫 API'],'success');
+   reportDiag([names[model]+'｜'+state.date,'鄉鎮圖資：'+features.length,'有效座標：'+(stats.validCount??features.length)+'｜無效：'+(stats.invalidCount??0),'伺服器預報：'+(stats.apiRows??'共用 JSON')+' 筆資料','有效資料：'+values.size+'｜配對成功：'+drawn,'資料來源：'+cacheSource,'模式切換／日期切換不再重複呼叫 API'],'success');
    if(status)status.textContent=names[model]+' '+(state.mode==='high'?'最高溫':'最低溫')+'｜'+state.date+'｜成功配對 '+drawn+' / '+features.length+' 個鄉鎮';
    if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+names[model]+'｜'+state.date+'｜'+drawn+' 個鄉鎮有資料';
    return true;
   }catch(error){
    if(error?.name==='AbortError')return false;
    const stats=state.diagStats||{};
-   const lines=[names[model]+' 預報載入失敗',error?.message||'未知錯誤','鄉鎮圖資：'+(stats.featureCount??'尚未取得')+'｜有效座標：'+(stats.validCount??'尚未計算'),'API 回傳：'+(stats.apiRows??0)+' 筆｜有效資料：'+(stats.valueCount??0)];
+   const lines=[names[model]+' 預報載入失敗',error?.message||'未知錯誤','鄉鎮圖資：'+(stats.featureCount??'尚未取得')+'｜有效座標：'+(stats.validCount??'尚未計算'),'伺服器資料：'+(stats.apiRows??'JSON')+'｜有效資料：'+(stats.valueCount??0)];
    if(stats.invalidSamples?.length)lines.push('欄位範例：'+stats.invalidSamples.map(x=>x.props.join('/')).join('；'));
    if(stats.keySamples?.length)lines.push('模式鍵值：'+stats.keySamples.join('、'));
    if(stats.geoKeySamples?.length)lines.push('圖資鍵值：'+stats.geoKeySamples.join('、'));
