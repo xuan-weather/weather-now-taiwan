@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cwa-weather-alerts
+  group: main-branch-data-publishers
   cancel-in-progress: false
 
 jobs:
