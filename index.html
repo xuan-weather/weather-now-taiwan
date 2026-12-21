@@ -1395,7 +1395,7 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
       <div class="xuan-temp-history-controls xuan-temp-station-controls"><label>篩選縣市<select id="xuan-temp-history-county"><option value="">全台測站</option></select></label><label>搜尋測站<input id="xuan-temp-history-search" type="search" placeholder="輸入測站名稱或鄉鎮…" autocomplete="off"></label></div>
       <div class="xuan-temp-history-picker" id="xuan-temp-history-picker"><div class="xuan-temp-history-picker-head"><strong id="xuan-temp-history-picker-title">選擇要比較的測站</strong><span id="xuan-temp-history-picker-count">最多 6 站</span></div><div id="xuan-temp-history-picker-options" class="xuan-temp-history-picker-options"></div></div>
       <div class="xuan-temp-history-current"><div><small>選取時間</small><strong id="xuan-temp-history-current-time">等待資料</strong></div><div><small>已選測站</small><b id="xuan-temp-history-current-value">0 / 6</b></div><div><small>有效曲線</small><b id="xuan-temp-history-series-count">--</b></div></div>
-      <div class="xuan-temp-history-chart-wrap"><svg id="xuan-temp-history-chart" viewBox="0 0 1100 390" role="img" aria-label="全台各測站過去24小時氣溫比較曲線圖" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="xuan-temp-history-chart-wrap"><svg id="xuan-temp-history-chart" viewBox="0 0 1100 500" role="img" aria-label="全台各測站過去24小時氣溫比較曲線圖" preserveAspectRatio="xMidYMid meet"></svg></div>
       <div class="xuan-temp-history-slider-wrap"><input id="xuan-temp-history-slider" type="range" min="0" max="0" value="0" step="1" disabled aria-label="選擇歷史觀測時間"><div><span>24 小時前</span><span>最新觀測</span></div></div>
       <div class="xuan-temp-history-playback"><button type="button" id="xuan-temp-history-play">▶ 播放</button><button type="button" id="xuan-temp-history-latest">回到最新</button></div>
       <div id="xuan-temp-history-legend" class="xuan-temp-history-legend"></div>
@@ -4161,16 +4161,16 @@ function series(){
  });
 }
 function draw(list){
- const svg=el('xuan-temp-history-chart'),W=1100,H=390,L=62,R=24,T=24,B=52,pw=W-L-R,ph=H-T-B,v=list.flatMap(a=>a.values.filter(Number.isFinite));
- if(!v.length){svg.innerHTML='<text x="550" y="190" text-anchor="middle" fill="#8291a5" font-size="20">'+(list.length?'所選測站目前沒有可用氣溫資料':'請從上方選擇 1～6 個測站')+'</text>';return;}
+ const svg=el('xuan-temp-history-chart'),W=1100,H=500,L=72,R=28,T=30,B=82,pw=W-L-R,ph=H-T-B,v=list.flatMap(a=>a.values.filter(Number.isFinite));
+ if(!v.length){svg.innerHTML='<text x="550" y="250" text-anchor="middle" fill="#8291a5" font-size="22">'+(list.length?'所選測站目前沒有可用氣溫資料':'請從上方選擇 1～6 個測站')+'</text>';return;}
  let lo=Math.floor(Math.min(...v)-1),hi=Math.ceil(Math.max(...v)+1);if(hi-lo<5){lo-=2;hi+=2;}
  const x=i=>L+i/Math.max(1,frames.length-1)*pw,y=n=>T+(hi-n)/(hi-lo)*ph,out=[];
- for(let i=0;i<=4;i++){const n=lo+(hi-lo)*i/4,yy=y(n);out.push('<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="currentColor" opacity=".13" stroke-dasharray="4 7"/>','<text x="'+(L-12)+'" y="'+(yy+5)+'" text-anchor="end" fill="#8291a5" font-size="16">'+n.toFixed(0)+'°</text>');}
+ for(let i=0;i<=4;i++){const n=lo+(hi-lo)*i/4,yy=y(n);out.push('<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="currentColor" opacity=".13" stroke-dasharray="4 7"/>','<text x="'+(L-14)+'" y="'+(yy+6)+'" text-anchor="end" fill="#8291a5" font-size="19">'+n.toFixed(0)+'°</text>');}
  const step=Math.max(1,Math.ceil(frames.length/6));
- frames.forEach((f,i)=>{if(i%step&&i!==frames.length-1)return;out.push('<text x="'+x(i)+'" y="'+(H-17)+'" text-anchor="middle" fill="#8291a5" font-size="13">'+esc(time(f.time))+'</text>');});
- list.forEach(a=>{let d='',on=false;a.values.forEach((n,i)=>{if(!Number.isFinite(n)){on=false;return;}d+=(on?' L ':' M ')+x(i)+' '+y(n);on=true;});if(d)out.push('<path d="'+d+'" fill="none" stroke="'+a.color+'" stroke-width="'+(list.length===1?4:3)+'" stroke-opacity=".94" stroke-linecap="round" stroke-linejoin="round"/>');});
- const xx=x(idx);out.push('<line x1="'+xx+'" y1="'+T+'" x2="'+xx+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-width="2" stroke-dasharray="6 6" opacity=".65"/>');
- list.forEach(a=>{const n=a.values[idx];if(Number.isFinite(n))out.push('<circle cx="'+xx+'" cy="'+y(n)+'" r="5" fill="'+a.color+'" stroke="#fff" stroke-width="2"/>');});
+ frames.forEach((f,i)=>{if(i%step&&i!==frames.length-1)return;out.push('<text x="'+x(i)+'" y="'+(H-25)+'" text-anchor="middle" fill="#8291a5" font-size="18" font-weight="600">'+esc(time(f.time))+'</text>');});
+ list.forEach(a=>{let d='',on=false;a.values.forEach((n,i)=>{if(!Number.isFinite(n)){on=false;return;}d+=(on?' L ':' M ')+x(i)+' '+y(n);on=true;});if(d)out.push('<path d="'+d+'" fill="none" stroke="'+a.color+'" stroke-width="'+(list.length===1?4.5:3.5)+'" stroke-opacity=".94" stroke-linecap="round" stroke-linejoin="round"/>');});
+ const xx=x(idx);out.push('<line x1="'+xx+'" y1="'+T+'" x2="'+xx+'" y2="'+(H-B)+'" stroke="#1769a8" stroke-width="2.5" stroke-dasharray="6 6" opacity=".65"/>');
+ list.forEach(a=>{const n=a.values[idx];if(Number.isFinite(n))out.push('<circle cx="'+xx+'" cy="'+y(n)+'" r="6" fill="'+a.color+'" stroke="#fff" stroke-width="2"/>');});
  svg.innerHTML=out.join('');
 }
 function render(){
