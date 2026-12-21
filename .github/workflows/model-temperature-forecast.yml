@@ -44,7 +44,7 @@ jobs:
             git reset --hard origin/main
             mkdir -p data
             cp "$RUNNER_TEMP/model-temperature-forecast.json" data/model-temperature-forecast.json
-            git add data/model-temperature-forecast.json data/ecmwf-hres-hourly.json
+            git add data/model-temperature-forecast.json
             if git diff --cached --quiet; then
               echo "Shared model forecast JSON unchanged."
               exit 0
