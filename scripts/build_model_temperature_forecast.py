@@ -187,7 +187,7 @@ def build_hres_hourly(records, previous):
         "success": True,
         "source": "Open-Meteo ECMWF IFS HRES",
         "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
-        "forecastDays": 10,
+        "forecastDays": 15,
         "townshipCount": len(townships),
         "townships": townships,
     }
