@@ -9533,7 +9533,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
     layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(label)+'</small><div style="font-size:10px;color:#8ba0b5;margin-top:7px">資料來源：Open-Meteo '+escapeMapHtml(names[model])+'｜每日最高／最低氣溫</div></div>',{maxWidth:300,minWidth:190});
    }}).addTo(map);
    if(continuousTemperatureEnabled)townshipForecastLayer.setStyle({fillOpacity:0});
-   if(townshipBoundaryLayertownshipBoundaryLayer.bringToFront();if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();townshipForecastLayer.bringToFront();
+   if(townshipBoundaryLayer)townshipBoundaryLayer.bringToFront();if(countyOutlineTopLayer)countyOutlineTopLayer.bringToFront();townshipForecastLayer.bringToFront();
    updateTownshipForecastNumberToggle();updateTownshipForecastNumberLabels();
    if(status)status.textContent=names[model]+' '+(state.mode==='high'?'最高溫':'最低溫')+'｜'+state.date+'｜'+values.size+' 個鄉鎮有資料';
    if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+names[model]+'｜未來7天逐日預報｜'+state.date;
