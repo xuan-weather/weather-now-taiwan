@@ -79,21 +79,25 @@ def township_sample_coordinates(feature):
         raise ValueError("empty township geometry")
     representative = geom.representative_point()
     minx, miny, maxx, maxy = geom.bounds
+    # Dense interior lattice: narrow mountain townships often reject most
+    # points from a 3x3 grid, leaving only 3-5 samples and a visibly smoothed map.
     candidates = [representative]
-    # Sample the township interior at several separated locations so mountain
-    # slopes/valleys are represented instead of relying on one centroid.
-    for fy in (0.2, 0.5, 0.8):
-        for fx in (0.2, 0.5, 0.8):
+    grid_size = 11
+    for iy in range(grid_size):
+        fy = (iy + 0.5) / grid_size
+        for ix in range(grid_size):
+            fx = (ix + 0.5) / grid_size
             point = Point(minx + (maxx-minx)*fx, miny + (maxy-miny)*fy)
-            if geom.covers(point):
+            if geom.covers(point) and point.distance(representative) > 1e-7:
                 candidates.append(point)
-    selected = [candidates[0]]
-    while len(selected) < min(SAMPLES_PER_TOWNSHIP, len(candidates)):
-        remaining = candidates[1:]
+    # Farthest-point sampling distributes the 9 API locations across each
+    # township's actual polygon, including elongated mountain valleys/slopes.
+    selected = [representative]
+    remaining = candidates[1:]
+    while remaining and len(selected) < SAMPLES_PER_TOWNSHIP:
         point = max(remaining, key=lambda p: min(p.distance(s) for s in selected))
         selected.append(point)
-        candidates.remove(point)
-    # First point is the representative location, retained for the label value.
+        remaining.remove(point)
     return [(round(p.y, 5), round(p.x, 5)) for p in selected]
 
 def forecast_batch(endpoint, locations):
