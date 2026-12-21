@@ -8227,19 +8227,16 @@ async function openCountyStationPicker(feature,layer){
    const point=cwaCoordinate(station);
    const color=Number.isFinite(temp)?mapMetricColor(temp,'temperature'):'#9aa9b7';
    return {station,temp,point,color};
-  }).filter(row=>row.point)
-  .sort((a,b)=>{
-   const av=Number.isFinite(a.temp)?a.temp:Infinity,bv=Number.isFinite(b.temp)?b.temp:Infinity;
-   return av-bv||String(a.station?.StationName||'').localeCompare(String(b.station?.StationName||''),'zh-Hant');
-  });
- const valid=rows.filter(row=>Number.isFinite(row.temp)).length;
+  }).filter(row=>row.point&&Number.isFinite(row.temp))
+  .sort((a,b)=>a.temp-b.temp||String(a.station?.StationName||'').localeCompare(String(b.station?.StationName||''),'zh-Hant'));
+ const valid=rows.length;
  const list=rows.map((row,index)=>{
   const name=escapeMapHtml(row.station?.StationName||row.station?.StationId||'未命名測站');
   const town=escapeMapHtml(row.station?.GeoInfo?.TownName||'');
-  const temp=Number.isFinite(row.temp)?row.temp.toFixed(1)+'°C':'尚無資料';
+  const temp=row.temp.toFixed(1)+'°C';
   return '<div class="xuan-county-station-row"><span class="xuan-county-station-rank">'+(index+1)+'</span><i class="xuan-county-station-dot" style="--station-dot-color:'+row.color+'"></i><span class="xuan-county-station-name"><b>'+name+'</b><small>'+town+'</small></span><strong class="xuan-county-station-temp">'+temp+'</strong></div>';
  }).join('');
- const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>由低溫至高溫排序｜中央氣象署即時觀測</small></div><span>'+valid+' / '+rows.length+' 站</span></header><div class="xuan-county-station-list">'+(list||'<p class="xuan-county-station-empty">此縣市目前沒有可用測站資料。</p>')+'</div><footer>● 圓點顏色依氣溫圖例呈現；無有效氣溫的測站列於最後。</footer></section>';
+ const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>由低溫至高溫排序｜中央氣象署即時觀測</small></div><span>'+valid+' 站有資料</span></header><div class="xuan-county-station-list">'+(list||'<p class="xuan-county-station-empty">目前沒有有效氣溫資料。</p>')+'</div><footer>● 僅列出有有效氣溫觀測值的測站；無資料測站不顯示。</footer></section>';
  const popup=L.popup({pane:'stationPopupPane',className:'xuan-county-station-leaflet-popup',maxWidth:390,minWidth:285,maxHeight:Math.max(260,Math.min(560,(map.getSize().y||700)-110)),closeButton:true,autoPan:true,keepInView:true})
   .setLatLng(layer.getBounds().getCenter()).setContent(html);
  map.closePopup();popup.openOn(map);
