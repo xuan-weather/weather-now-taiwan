@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: moenv-official-aqi-map-sync
+  group: main-branch-data-publishers
   cancel-in-progress: false
 
 jobs:
