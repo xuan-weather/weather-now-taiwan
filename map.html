@@ -5307,7 +5307,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
   };
   const covariance=distanceKm=>Math.exp(-3*distanceKm/variogramRangeKm);
   for(let y0=0;y0<height;y0+=3){
-   if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
+   if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
    for(let y=y0;y<Math.min(height,y0+3);y++){
     const lat=inverseMercatorY(northY-(y+.5)/height*spanY),cosLat=Math.cos(lat*Math.PI/180);
     for(let x=0;x<width;x++){
@@ -5345,7 +5345,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
    }
    await new Promise(resolve=>(window.requestAnimationFrame||((fn)=>setTimeout(fn,0)))(resolve));
   }
-  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
+  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
   out.putImageData(image,0,0);
   continuousTemperatureImageUrl=output.toDataURL('image/png');
   continuousTemperatureDataKey=dataKey;
@@ -5356,7 +5356,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
   }
   }
  }
- if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||mapMetric!=='temperature')return;
+ if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
  if(!map.getPane('temperatureContinuousPane'))map.createPane('temperatureContinuousPane');
  map.getPane('temperatureContinuousPane').style.zIndex='390';
  // 連續色圖固定在底層，測站標籤與圓點永遠疊在色圖上方。
