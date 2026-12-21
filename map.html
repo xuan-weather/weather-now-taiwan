@@ -6495,13 +6495,18 @@ async function refreshTownshipModelForecastLayer(force=false){
        if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||(!Number.isFinite(high)&&!Number.isFinite(low)))return;
        byDay.set(day,{high,low});
       });
-      if(!byDay.size){
-       const hourly=item?.hourly||{},times=Array.isArray(hourly.time)?hourly.time:[],temps=Array.isArray(hourly.temperature_2m)?hourly.temperature_2m:[];
+      {
+       const hourly=item?.hourly||{},times=Array.isArray(hourly.time)?hourly.time:[],temps=Array.isArray(hourly.temperature_2m)?hourly.temperature_2m:[],hourlyByDay=new Map();
        if(times.length&&temps.length===times.length)times.forEach((stamp,k)=>{
         const day=String(stamp).slice(0,10),v=temps[k]===null||temps[k]===undefined?NaN:Number(temps[k]);
         if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(v))return;
-        let row=byDay.get(day);if(!row){row={high:-Infinity,low:Infinity};byDay.set(day,row)}
+        let row=hourlyByDay.get(day);if(!row){row={high:-Infinity,low:Infinity};hourlyByDay.set(day,row)}
         row.high=Math.max(row.high,v);row.low=Math.min(row.low,v);
+       });
+       hourlyByDay.forEach((fallback,day)=>{
+        const row=byDay.get(day);
+        if(!row)byDay.set(day,fallback);
+        else{if(!Number.isFinite(row.high))row.high=fallback.high;if(!Number.isFinite(row.low))row.low=fallback.low}
        });
       }
       const dates=[...byDay.keys()].sort().slice(0,7),high=dates.map(d=>Number.isFinite(byDay.get(d).high)?byDay.get(d).high:null),low=dates.map(d=>Number.isFinite(byDay.get(d).low)?byDay.get(d).low:null);
