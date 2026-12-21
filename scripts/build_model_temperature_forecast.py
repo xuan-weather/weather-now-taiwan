@@ -15,6 +15,7 @@ from shapely.geometry import Point, shape
 
 GEOJSON_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson"
 OUTPUT = Path("data/model-temperature-forecast.json")
+OUTPUT_HRES = Path("data/ecmwf-hres-hourly.json")
 TZ = ZoneInfo("Asia/Taipei")
 BATCH_SIZE = 60
 MAX_WORKERS = 1
@@ -148,6 +149,49 @@ def average_daily_records(records):
             }
     return result
 
+
+def build_hres_hourly(records, previous):
+    """Fetch one representative HRES hourly series per Taiwan township in low-volume batches."""
+    endpoint = "https://api.open-meteo.com/v1/ecmwf"
+    point_records = [(key, coords[0][0], coords[0][1]) for key, coords in records if coords]
+    batches = [point_records[i:i+BATCH_SIZE] for i in range(0, len(point_records), BATCH_SIZE)]
+    townships = {}
+    for batch_no, batch in enumerate(batches, 1):
+        print(f"ECMWF HRES hourly: batch {batch_no}/{len(batches)} ({len(batch)} townships)", flush=True)
+        params = {
+            "latitude": ",".join(f"{lat:.5f}" for _, lat, _ in batch),
+            "longitude": ",".join(f"{lon:.5f}" for _, _, lon in batch),
+            "hourly": "temperature_2m", "forecast_days": "10",
+            "timezone": "Asia/Taipei", "temperature_unit": "celsius",
+        }
+        payload = get_json(endpoint + "?" + urllib.parse.urlencode(params))
+        rows = payload if isinstance(payload, list) else [payload]
+        if len(rows) != len(batch):
+            raise RuntimeError(f"HRES batch {batch_no}: API 回傳 {len(rows)} 筆，預期 {len(batch)} 筆")
+        for (key, lat, lon), row in zip(batch, rows):
+            hourly = row.get("hourly") or {}
+            times = hourly.get("time") or []
+            values = hourly.get("temperature_2m") or []
+            if not times or len(times) != len(values):
+                continue
+            townships[key] = {
+                "lat": lat, "lon": lon,
+                "time": times,
+                "temperature_2m": values,
+            }
+        print(f"ECMWF HRES hourly: collected {len(townships)}/{len(point_records)} townships", flush=True)
+    if len(townships) < 300:
+        raise RuntimeError(f"HRES 有效鄉鎮僅 {len(townships)} 筆，拒絕覆蓋舊資料")
+    return {
+        "schemaVersion": 1,
+        "success": True,
+        "source": "Open-Meteo ECMWF IFS HRES",
+        "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
+        "forecastDays": 10,
+        "townshipCount": len(townships),
+        "townships": townships,
+    }
+
 def main():
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -155,6 +199,10 @@ def main():
     except (FileNotFoundError, json.JSONDecodeError):
         previous = {}
     old_models = previous.get("models", {}) if isinstance(previous, dict) else {}
+    try:
+        previous_hres = json.loads(OUTPUT_HRES.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        previous_hres = {}
     geo = get_json(GEOJSON_URL)
     features = geo.get("features") or []
     if len(features) < 300:
@@ -232,6 +280,20 @@ def main():
             print(f"ERROR {label}: {exc}", file=sys.stderr)
             if model_id not in models:
                 models[model_id] = {"success": False, "name": label, "townshipCount": 0, "townships": {}, "error": str(exc)}
+
+    try:
+        hres_payload = build_hres_hourly(records, previous_hres)
+        print(f"ECMWF HRES hourly: ready with {hres_payload['townshipCount']} townships")
+    except Exception as exc:
+        print(f"WARNING ECMWF HRES hourly refresh failed: {exc}", file=sys.stderr)
+        hres_payload = previous_hres or {
+            "schemaVersion": 1, "success": False,
+            "source": "Open-Meteo ECMWF IFS HRES",
+            "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
+            "forecastDays": 10, "townshipCount": 0, "townships": {},
+            "error": str(exc),
+        }
+    OUTPUT_HRES.write_text(json.dumps(hres_payload, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
 
     payload = {
         "schemaVersion": 2, "timezone": "Asia/Taipei",
