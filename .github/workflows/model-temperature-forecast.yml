@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: main-branch-data-publishers
+  group: model-temperature-forecast-publisher
   cancel-in-progress: false
 
 jobs:
