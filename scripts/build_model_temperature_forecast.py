@@ -17,7 +17,7 @@ GEOJSON_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-
 OUTPUT = Path("data/model-temperature-forecast.json")
 TZ = ZoneInfo("Asia/Taipei")
 BATCH_SIZE = 60
-MAX_WORKERS = 3
+MAX_WORKERS = 1
 SAMPLES_PER_TOWNSHIP = 5
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
@@ -40,7 +40,14 @@ def get_json(url, timeout=90, attempts=6):
             transient = code is None or code in (408, 425, 429) or (isinstance(code, int) and code >= 500)
             if not transient or attempt == attempts:
                 raise
-            delay = min(3 * (2 ** (attempt - 1)), 30)
+            retry_after = getattr(getattr(exc, 'headers', None), 'get', lambda *_: None)('Retry-After')
+            if code == 429:
+                try:
+                    delay = max(int(retry_after), min(15 * attempt, 90)) if retry_after else min(15 * attempt, 90)
+                except (TypeError, ValueError):
+                    delay = min(15 * attempt, 90)
+            else:
+                delay = min(5 * (2 ** (attempt - 1)), 45)
             print(f"Transient API error ({attempt}/{attempts}): {exc}; retrying in {delay}s", flush=True)
             time.sleep(delay)
     raise last_error
