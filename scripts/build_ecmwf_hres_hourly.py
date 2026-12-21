@@ -45,7 +45,7 @@ def main():
 
     payload = build_hres_hourly(records, previous)
     temp_path = OUTPUT_HRES.with_suffix(".json.tmp")
-    temp_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    temp_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     temp_path.replace(OUTPUT_HRES)
     print(f"Published local HRES snapshot: {payload['townshipCount']} townships; generated {payload['generatedAt']}", flush=True)
 
