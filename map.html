@@ -9636,9 +9636,16 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    let daily=state.hourlyCache.get(model)||null,cacheSource='記憶體快取';
    if(!daily){
     reportDiag([names[model]+'｜讀取伺服器預報檔','鄉鎮圖資：'+features.length,'不再由訪客瀏覽器直接呼叫 Open-Meteo…']);
-    const forecastResponse=await fetch('./data/model-temperature-forecast.json?cache='+(Date.now()>>12),{cache:'no-store'});
-    if(!forecastResponse.ok)throw Error('伺服器預報 JSON HTTP '+forecastResponse.status+'；請確認 GitHub Actions 已成功產生資料');
-    const forecastPayload=await forecastResponse.json();
+    // Resolve the shared JSON against the actual map document URL.
+    const forecastUrl=new URL('data/model-temperature-forecast.json',document.baseURI);
+    forecastUrl.searchParams.set('v',String(Date.now()));
+    let forecastResponse;
+    try{forecastResponse=await fetch(forecastUrl.href,{cache:'no-store',credentials:'same-origin'})}
+    catch(fetchError){throw Error('預報 JSON 請求失敗：'+(fetchError?.message||String(fetchError))+'｜網址：'+forecastUrl.href)}
+    if(!forecastResponse.ok)throw Error('伺服器預報 JSON HTTP '+forecastResponse.status+'｜'+forecastUrl.href+'；請確認 GitHub Actions 已成功產生資料');
+    let forecastPayload;
+    try{forecastPayload=await forecastResponse.json()}
+    catch(parseError){throw Error('預報 JSON 解析失敗：'+(parseError?.message||String(parseError))+'｜HTTP '+forecastResponse.status)}
     const publishedModel=forecastPayload?.models?.[model];
     if(!publishedModel?.success||!publishedModel?.townships)throw Error(publishedModel?.error||'伺服器尚未發布 '+names[model]+' 預報資料；請檢查 GitHub Actions 執行結果');
     daily=new Map(Object.entries(publishedModel.townships));
