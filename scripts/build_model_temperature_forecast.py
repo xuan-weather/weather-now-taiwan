@@ -20,12 +20,14 @@ TZ = ZoneInfo("Asia/Taipei")
 BATCH_SIZE = 60
 MAX_WORKERS = 1
 SAMPLES_PER_TOWNSHIP = 9
+# Keep the nine terrain samples for map quality; pace requests instead of
+# reducing mountain coverage. Abort a rate-limited model early and retain its cache.
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
     "gfs-temp-forecast": ("NOAA GFS", "https://api.open-meteo.com/v1/gfs"),
 }
 
-def get_json(url, timeout=90, attempts=6):
+def get_json(url, timeout=60, attempts=4):
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (compatible; XuanWeather/1.0; +https://github.com/xuan-weather/weather-now-taiwan)",
         "Accept": "application/json", "Connection": "close",
@@ -42,13 +44,17 @@ def get_json(url, timeout=90, attempts=6):
             if not transient or attempt == attempts:
                 raise
             retry_after = getattr(getattr(exc, 'headers', None), 'get', lambda *_: None)('Retry-After')
+            # A second consecutive 429 means the provider is still throttling.
+            # Stop this model promptly; the caller keeps the previous valid JSON.
+            if code == 429 and attempt >= 2:
+                raise
             if code == 429:
                 try:
-                    delay = max(int(retry_after), min(15 * attempt, 90)) if retry_after else min(15 * attempt, 90)
+                    delay = min(max(int(retry_after), 1), 60) if retry_after else min(15 * attempt, 60)
                 except (TypeError, ValueError):
-                    delay = min(15 * attempt, 90)
+                    delay = min(15 * attempt, 60)
             else:
-                delay = min(5 * (2 ** (attempt - 1)), 45)
+                delay = min(5 * (2 ** (attempt - 1)), 30)
             print(f"Transient API error ({attempt}/{attempts}): {exc}; retrying in {delay}s", flush=True)
             time.sleep(delay)
     raise last_error
@@ -108,6 +114,8 @@ def forecast_batch(endpoint, locations):
         "hourly": "temperature_2m", "forecast_days": "7",
         "timezone": "Asia/Taipei", "temperature_unit": "celsius",
     }
+    # One-second spacing reduces bursts against the shared Open-Meteo API.
+    time.sleep(1)
     payload = get_json(endpoint + "?" + urllib.parse.urlencode(params))
     rows = payload if isinstance(payload, list) else [payload]
     if len(rows) != len(locations):
@@ -164,6 +172,7 @@ def build_hres_hourly(records, previous):
             "hourly": "temperature_2m", "forecast_days": "15",
             "timezone": "Asia/Taipei", "temperature_unit": "celsius",
         }
+        time.sleep(1)
         payload = get_json(endpoint + "?" + urllib.parse.urlencode(params))
         rows = payload if isinstance(payload, list) else [payload]
         if len(rows) != len(batch):
@@ -199,10 +208,6 @@ def main():
     except (FileNotFoundError, json.JSONDecodeError):
         previous = {}
     old_models = previous.get("models", {}) if isinstance(previous, dict) else {}
-    try:
-        previous_hres = json.loads(OUTPUT_HRES.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        previous_hres = {}
     geo = get_json(GEOJSON_URL)
     features = geo.get("features") or []
     if len(features) < 300:
@@ -281,19 +286,8 @@ def main():
             if model_id not in models:
                 models[model_id] = {"success": False, "name": label, "townshipCount": 0, "townships": {}, "error": str(exc)}
 
-    try:
-        hres_payload = build_hres_hourly(records, previous_hres)
-        print(f"ECMWF HRES hourly: ready with {hres_payload['townshipCount']} townships")
-    except Exception as exc:
-        print(f"WARNING ECMWF HRES hourly refresh failed: {exc}", file=sys.stderr)
-        hres_payload = previous_hres or {
-            "schemaVersion": 1, "success": False,
-            "source": "Open-Meteo ECMWF IFS HRES",
-            "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
-            "forecastDays": 10, "townshipCount": 0, "townships": {},
-            "error": str(exc),
-        }
-    OUTPUT_HRES.write_text(json.dumps(hres_payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    # Hourly HRES is refreshed by the dedicated ecmwf-hres-hourly workflow.
+    # Keeping it out of this job prevents duplicate API traffic and long queues.
 
     payload = {
         "schemaVersion": 2, "timezone": "Asia/Taipei",
@@ -302,7 +296,9 @@ def main():
         "validTownshipCount": len(records), "samplesPerTownship": SAMPLES_PER_TOWNSHIP,
         "models": models, "lastErrors": errors,
     }
-    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    temp_path = OUTPUT.with_suffix(".json.tmp")
+    temp_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    temp_path.replace(OUTPUT)
     if len(errors) == len(MODELS):
         raise RuntimeError("兩種模式都更新失敗；保留舊資料（若有），本次 workflow 標記失敗")
     if errors:

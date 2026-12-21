@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Install geometry dependency
@@ -32,20 +32,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/model-temperature-forecast.json data/ecmwf-hres-hourly.json
+          git add data/model-temperature-forecast.json
           if git diff --cached --quiet; then
             echo "Shared model forecast JSON unchanged."
             exit 0
           fi
           # Preserve generated JSON while syncing concurrent commits to main.
           cp data/model-temperature-forecast.json "$RUNNER_TEMP/model-temperature-forecast.json"
-          cp data/ecmwf-hres-hourly.json "$RUNNER_TEMP/ecmwf-hres-hourly.json"
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
             mkdir -p data
             cp "$RUNNER_TEMP/model-temperature-forecast.json" data/model-temperature-forecast.json
-            cp "$RUNNER_TEMP/ecmwf-hres-hourly.json" data/ecmwf-hres-hourly.json
             git add data/model-temperature-forecast.json data/ecmwf-hres-hourly.json
             if git diff --cached --quiet; then
               echo "Shared model forecast JSON unchanged."
