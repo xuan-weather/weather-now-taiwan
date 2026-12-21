@@ -9537,7 +9537,8 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
     for(let i=0;i<times.length;i++){
      // API 已指定 Asia/Taipei，hourly.time 的日期前綴就是台灣當地日期。
      if(String(times[i]).slice(0,10)!==targetDate)continue;
-     const value=Number(temperatures[i]);if(!Number.isFinite(value))continue;
+     const raw=temperatures[i];if(raw===null||raw===undefined||raw==='')continue;
+     const value=Number(raw);if(!Number.isFinite(value))continue;
      extreme=state.mode==='high'?Math.max(extreme,value):Math.min(extreme,value);count++;
     }
     if(count&&Number.isFinite(extreme))values.set(batch[j].key,extreme);
