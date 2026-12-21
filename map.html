@@ -8230,18 +8230,37 @@ async function openCountyStationPicker(feature,layer){
   }).filter(row=>row.point&&Number.isFinite(row.temp))
   .sort((a,b)=>a.temp-b.temp||String(a.station?.StationName||'').localeCompare(String(b.station?.StationName||''),'zh-Hant'));
  const valid=rows.length;
- // 以縣市內有效測站座標的中心附近「實際測站」作為卡片錨點，
- // 避免使用行政區 bounds 中心而落在海面或離島外海。
+ // 先取縣市 GeoJSON 面積最大的陸地主體（避免離島拉偏中心），
+ // 再以最接近該主體幾何中心的真實測站作為彈窗錨點。
  const anchorRows=rows.length?rows:source
   .filter(station=>normalizeAdminJoinName(station?.GeoInfo?.CountyName||'')===county)
   .map(station=>({point:cwaCoordinate(station)})).filter(row=>row.point);
- const popupAnchor=anchorRows.length?(()=>{
-  const center=anchorRows.reduce((sum,row)=>({lat:sum.lat+row.point[0]/anchorRows.length,lon:sum.lon+row.point[1]/anchorRows.length}),{lat:0,lon:0});
-  return anchorRows.reduce((best,row)=>{
-   const d=(row.point[0]-center.lat)**2+(row.point[1]-center.lon)**2;
-   return !best||d<best.distance?{point:row.point,distance:d}:best;
-  },null).point;
- })():layer.getBounds().getCenter();
+ const geometry=feature?.geometry;
+ const polygons=geometry?.type==='Polygon'?[geometry.coordinates]:geometry?.type==='MultiPolygon'?geometry.coordinates:[];
+ let largestRing=null,largestArea=-1;
+ polygons.forEach(poly=>{
+  const ring=poly?.[0];
+  if(!Array.isArray(ring)||ring.length<4)return;
+  let area=0;
+  for(let i=0;i<ring.length-1;i++)area+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];
+  area=Math.abs(area);
+  if(area>largestArea){largestArea=area;largestRing=ring;}
+ });
+ let target=null;
+ if(largestRing){
+  let area2=0,cx=0,cy=0;
+  for(let i=0;i<largestRing.length-1;i++){
+   const x=largestRing[i][0],y=largestRing[i][1],x2=largestRing[i+1][0],y2=largestRing[i+1][1];
+   const cross=x*y2-x2*y;area2+=cross;cx+=(x+x2)*cross;cy+=(y+y2)*cross;
+  }
+  if(Math.abs(area2)>1e-12)target=[cy/(3*area2),cx/(3*area2)];
+ }
+ const popupAnchor=anchorRows.length?(target
+  ?anchorRows.reduce((best,row)=>{
+    const d=(row.point[0]-target[0])**2*Math.cos(target[0]*Math.PI/180)**2+(row.point[1]-target[1])**2;
+    return !best||d<best.distance?{point:row.point,distance:d}:best;
+   },null).point
+  :anchorRows[0].point):layer.getBounds().getCenter();
  const list=rows.map((row,index)=>{
   const name=escapeMapHtml(row.station?.StationName||row.station?.StationId||'未命名測站');
   const town=escapeMapHtml(row.station?.GeoInfo?.TownName||'');
