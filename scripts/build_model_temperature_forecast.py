@@ -45,7 +45,7 @@ def get_json(url, timeout=180, attempts=4):
     raise last_error
 
 def norm(value):
-    return re.sub(r"\\s+", "", str(value or "").strip().replace("台", "臺"))
+    return re.sub(r"\s+", "", str(value or "").strip().replace("台", "臺"))
 
 def find_prop(props, patterns):
     for pattern in patterns:
