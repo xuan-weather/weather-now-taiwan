@@ -9417,6 +9417,66 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .temperature-legend-control.legend-draggable.legend-snapped{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .temperature-legend-control.legend-draggable.legend-locked{cursor:default;touch-action:pan-y}
 .temperature-legend-control.legend-draggable.legend-locked .temperature-legend-title{cursor:default}
+
+/* Desktop parity fix: keep map controls, observation categories and station popup compact like phone landscape. */
+@media (min-width:701px) and (orientation:landscape) and (pointer:fine){
+  body.map-only .leaflet-control-basemap .basemap-menu,
+  body.map-only .leaflet-control-basemap .basemap-layer-menu,
+  body.map-only .leaflet-control-basemap .metric-menu{
+    width:214px!important;
+    max-width:calc(100vw - 86px)!important;
+    box-sizing:border-box!important;
+    max-height:min(62dvh,520px)!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  body.map-only .leaflet-control-basemap:not(.open)>.basemap-menu,
+  body.map-only .leaflet-control-basemap:not(.layer-open)>.basemap-layer-menu,
+  body.map-only .leaflet-control-basemap:not(.metric-open)>.metric-menu{
+    display:none!important;
+  }
+  body.map-only .leaflet-control-basemap .metric-category-trigger{
+    min-height:42px!important;
+    padding:9px 11px!important;
+    font-size:12px!important;
+  }
+  body.map-only .leaflet-control-basemap .metric-option{
+    min-height:34px!important;
+    padding:7px 10px!important;
+    font-size:11px!important;
+  }
+  body.map-only .leaflet-popup:has(.cwa-popup) .leaflet-popup-content{
+    width:270px!important;
+    max-width:calc(100vw - 92px)!important;
+    max-height:calc(100dvh - 100px)!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    box-sizing:border-box!important;
+    margin:10px 11px!important;
+    scrollbar-width:thin;
+  }
+  body.map-only .leaflet-popup:has(.cwa-popup) .leaflet-popup-content-wrapper{
+    max-height:calc(100dvh - 72px)!important;
+    overflow:hidden!important;
+    border-radius:13px!important;
+  }
+  body.map-only .leaflet-popup:has(.cwa-popup) .cwa-popup{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  body.map-only .cwa-popup-heading-copy>b{font-size:15px!important}
+  body.map-only .cwa-popup-hero{padding:9px 2px 8px!important}
+  body.map-only .cwa-popup-hero>div:first-child>strong{font-size:32px!important}
+  body.map-only .cwa-popup-tabs{gap:3px!important;padding:3px!important;margin-bottom:7px!important}
+  body.map-only .cwa-popup-tab{font-size:9px!important;padding:6px 2px!important}
+  body.map-only .cwa-popup-metric{padding:7px 8px!important}
+  body.map-only .cwa-popup-metric>strong{font-size:12px!important}
+}
+
 </style>
 
 
