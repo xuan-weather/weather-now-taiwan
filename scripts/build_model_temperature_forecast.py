@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build terrain-aware, multi-point ECMWF/GFS township temperature forecasts."""
 import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import re
 import sys
 import time
@@ -15,14 +16,15 @@ from shapely.geometry import Point, shape
 GEOJSON_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson"
 OUTPUT = Path("data/model-temperature-forecast.json")
 TZ = ZoneInfo("Asia/Taipei")
-BATCH_SIZE = 120
+BATCH_SIZE = 60
+MAX_WORKERS = 3
 SAMPLES_PER_TOWNSHIP = 5
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
     "gfs-temp-forecast": ("NOAA GFS", "https://api.open-meteo.com/v1/gfs"),
 }
 
-def get_json(url, timeout=180, attempts=4):
+def get_json(url, timeout=90, attempts=6):
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (compatible; XuanWeather/1.0; +https://github.com/xuan-weather/weather-now-taiwan)",
         "Accept": "application/json", "Connection": "close",
@@ -38,7 +40,7 @@ def get_json(url, timeout=180, attempts=4):
             transient = code is None or code in (408, 425, 429) or (isinstance(code, int) and code >= 500)
             if not transient or attempt == attempts:
                 raise
-            delay = min(8 * attempt, 30)
+            delay = min(3 * (2 ** (attempt - 1)), 30)
             print(f"Transient API error ({attempt}/{attempts}): {exc}; retrying in {delay}s", flush=True)
             time.sleep(delay)
     raise last_error
@@ -171,15 +173,25 @@ def main():
             point_records = [(key, idx, lat, lon) for key, coords in records for idx, (lat, lon) in enumerate(coords)]
             point_daily = {}
             batches = [point_records[i:i+BATCH_SIZE] for i in range(0, len(point_records), BATCH_SIZE)]
-            for batch_no, batch in enumerate(batches, 1):
-                print(f"{label}: batch {batch_no}/{len(batches)} ({len(batch)} terrain samples)")
+            def fetch_one(batch_no, batch):
+                print(f"{label}: batch {batch_no}/{len(batches)} ({len(batch)} terrain samples)", flush=True)
                 rows = forecast_batch(endpoint, [(lat, lon) for _, _, lat, lon in batch])
-                for (key, idx, lat, lon), row in zip(batch, rows):
-                    daily = daily_extremes(row)
-                    if daily:
-                        point_daily[(key, idx)] = {"lat": lat, "lon": lon, "daily": daily}
-                if batch_no < len(batches):
-                    time.sleep(0.8)
+                return batch_no, batch, rows
+
+            # Keep each multi-location request below the provider's common
+            # location limit, while overlapping a few independent requests.
+            with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+                futures = [pool.submit(fetch_one, batch_no, batch)
+                           for batch_no, batch in enumerate(batches, 1)]
+                completed = 0
+                for future in as_completed(futures):
+                    batch_no, batch, rows = future.result()
+                    for (key, idx, lat, lon), row in zip(batch, rows):
+                        daily = daily_extremes(row)
+                        if daily:
+                            point_daily[(key, idx)] = {"lat": lat, "lon": lon, "daily": daily}
+                    completed += 1
+                    print(f"{label}: completed {completed}/{len(batches)} batches", flush=True)
 
             towns, representative_towns, spatial_samples = {}, {}, []
             for key, coords in records:
