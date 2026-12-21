@@ -5929,7 +5929,7 @@ const stationRainProbabilityCache=new Map();
 let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedAt=0;
 let townshipModelForecastModel='ecmwf',townshipModelForecastMode='high',townshipModelForecastDay=0,townshipModelForecastContinuous=false,townshipModelForecastLayer=null,townshipModelForecastValues=new Map(),townshipModelForecastLabelLayer=null;
 let townshipModelForecastCache=new Map(); // 快取各模式每日鄉鎮預報，避免切換顯示時重複請求
-let townshipModelForecastLoading=null,townshipModelContinuousLayer=null,townshipModelForecastSamples=[];
+let townshipModelForecastLoading=null,townshipModelForecastLoadingKey='',townshipModelForecastRequestToken=0,townshipModelContinuousLayer=null,townshipModelForecastSamples=[],townshipModelForecastGeoJson=null,townshipModelForecastDateKey='';
 let townshipForecastLayer=null,townshipForecastNumberLayer=null,townshipForecastNumberLabelsEnabled=false,townshipMaxWindNumberLabelsEnabled=false,townshipForecastValues=new Map(),townshipForecastFetchedAt=0,townshipForecastLoading=null,townshipForecastMode='high',townshipFeelsMode='hourly',townshipForecastDate='',townshipForecastSelectedDateKey='',townshipFeelsSelectedDateKey='';
 
 const CWA_TOWNSHIP_FORECAST_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
@@ -6432,26 +6432,39 @@ function renderTownshipModelForecastLabels(){
  if(!townshipForecastNumberLabelsEnabled||!townshipModelForecastLayer)return;
  if(!map.getPane('townshipModelForecastNumbersPane'))map.createPane('townshipModelForecastNumbersPane');
  const pane=map.getPane('townshipModelForecastNumbersPane');pane.style.zIndex='646';pane.style.pointerEvents='none';
- const group=L.layerGroup(),bounds=map.getBounds();
+ const group=L.layerGroup(),bounds=map.getBounds(),size=map.getSize(),zoom=map.getZoom(),occupied=[];
  townshipModelForecastLayer.eachLayer(layer=>{
-  const feature=layer.feature,point=townshipPolygonInteriorPoint(feature)||layer.getBounds?.().getCenter();if(!point||!bounds.contains(point))return;
+  const feature=layer.feature,b=layer.getBounds?.(),point=townshipPolygonInteriorPoint(feature)||b?.getCenter();
+  if(!b||!point||!bounds.contains(point))return;
   const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipModelForecastValues.get(county+'|'+town);
   if(!Number.isFinite(value))return;
-  const bg=townshipModelForecastMode==='high'?'rgba(174,77,39,.94)':'rgba(24,105,139,.94)';
-  const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:20px;padding:0 4px;border:1px solid #fff;border-radius:7px;background:'+bg+';box-shadow:0 1px 4px #0005;color:#fff;font:800 11px/1 Noto Sans TC,sans-serif;white-space:nowrap">'+value.toFixed(1)+'°</span>';
-  L.marker(point,{pane:'townshipModelForecastNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[38,20],iconAnchor:[19,10]})}).addTo(group);
+  const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast()),width=Math.abs(ne.x-sw.x),height=Math.abs(ne.y-sw.y);
+  const minSize=zoom<8?{w:3,h:3}:zoom<10?{w:6,h:5}:{w:8,h:7};
+  if(width<minSize.w||height<minSize.h)return;
+  const center=map.latLngToContainerPoint(point),labelWidth=zoom<8?22:zoom<10?27:34,labelHeight=zoom<8?16:20;
+  const rect={left:center.x-labelWidth/2-2,right:center.x+labelWidth/2+2,top:center.y-labelHeight/2-2,bottom:center.y+labelHeight/2+2};
+  if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)return;
+  if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;
+  occupied.push(rect);
+  const bg=townshipModelForecastMode==='high'?'rgba(174,77,39,.94)':'rgba(24,105,139,.94)',text=Math.round(value)+'°';
+  const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:'+labelHeight+'px;padding:0 3px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+bg+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 '+(zoom<8?9:11)+'px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap">'+text+'</span>';
+  L.marker(point,{pane:'townshipModelForecastNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(group);
  });
  townshipModelForecastLabelLayer=group.addTo(map);
 }
 async function refreshTownshipModelForecastLayer(force=false){
  if(!map||mapMetric!=='model-temperature-forecast')return false;
- if(townshipModelForecastLoading)return townshipModelForecastLoading;
+ const model=townshipModelForecastModel,mode=townshipModelForecastMode,day=townshipModelForecastDay;
+ const requestKey=model+'|'+mode+'|'+day;
+ if(townshipModelForecastLoading&&townshipModelForecastLoadingKey===requestKey)return townshipModelForecastLoading;
+ const requestToken=++townshipModelForecastRequestToken;
+ townshipModelForecastLoadingKey=requestKey;
  townshipModelForecastLoading=(async()=>{
-  const status=document.getElementById('map-status'),dataTime=document.getElementById('map-data-time'),model=townshipModelForecastModel,source=model==='ecmwf'?'ECMWF':'GFS';
+  const status=document.getElementById('map-status'),dataTime=document.getElementById('map-data-time'),source=model==='ecmwf'?'ECMWF':'GFS';
   if(status)status.textContent='正在載入 '+source+' 未來 7 天鄉鎮逐時氣溫…';
   try{
    if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮界線圖資 HTTP '+r.status);return r.json()});
-   const geo=await townshipGeoJsonPromise,features=(geo?.features||[]).filter(f=>f?.geometry);
+   const geo=await townshipGeoJsonPromise;townshipModelForecastGeoJson=geo;const features=(geo?.features||[]).filter(f=>f?.geometry);
    if(!features.length)throw Error('鄉鎮 GeoJSON 沒有有效行政區');
    const cacheKey=model+'|'+todayTaiwanRange().key;
    let records=townshipModelForecastCache.get(cacheKey);
@@ -6468,6 +6481,7 @@ async function refreshTownshipModelForecastLayer(force=false){
       if(!response.ok)throw Error(source+' API HTTP '+response.status);
       payload=await response.json();
      }finally{clearTimeout(timer)}
+     if(requestToken!==townshipModelForecastRequestToken||mapMetric!=='model-temperature-forecast')return false;
      if(payload?.error)throw Error(source+' API：'+(payload.reason||'回傳錯誤'));
      const items=Array.isArray(payload)?payload:[payload];
      if(items.length!==batch.length)throw Error(source+' API 多座標回傳筆數不符：要求 '+batch.length+'、收到 '+items.length);
@@ -6490,14 +6504,17 @@ async function refreshTownshipModelForecastLayer(force=false){
     records.fetchedAt=Date.now();townshipModelForecastCache.set(cacheKey,records);
    }
    const dateKeys=[...new Set([...records.values()].flatMap(r=>r.dates||[]))].sort().slice(0,7);
-   const dateKey=dateKeys[townshipModelForecastDay];
+   if(requestToken!==townshipModelForecastRequestToken||mapMetric!=='model-temperature-forecast')return false;
+   const dateKey=dateKeys[day];
    if(!dateKey)throw Error(source+' 沒有第 '+(townshipModelForecastDay+1)+' 天的日期資料');
    const values=new Map(),samples=[];
    records.forEach((r,key)=>{
-    const index=r.dates.indexOf(dateKey),raw=index<0?NaN:r[townshipModelForecastMode]?.[index],value=Number(raw);
+    const index=r.dates.indexOf(dateKey),raw=index<0?NaN:r[mode]?.[index],value=Number(raw);
     if(Number.isFinite(value)){values.set(key,value);samples.push({lat:r.lat,lng:r.lng,value})}
    });
-   if(!values.size)throw Error(source+' '+dateKey+' 沒有有效'+(townshipModelForecastMode==='high'?'最高':'最低')+'溫資料');
+   if(!values.size)throw Error(source+' '+dateKey+' 沒有有效'+(mode==='high'?'最高':'最低')+'溫資料');
+   if(requestToken!==townshipModelForecastRequestToken||mapMetric!=='model-temperature-forecast')return false;
+   townshipModelForecastDateKey=dateKey;
    townshipModelForecastValues=values;townshipModelForecastSamples=samples;
    if(!map.getPane('townshipModelForecastPane'))map.createPane('townshipModelForecastPane');
    const pane=map.getPane('townshipModelForecastPane');pane.style.zIndex='622';pane.style.pointerEvents='auto';
@@ -6508,7 +6525,7 @@ async function refreshTownshipModelForecastLayer(force=false){
     return {fillColor:Number.isFinite(value)?getCwaTemperatureColor(value):'#ffffff',fillOpacity:Number.isFinite(value)?.78:.18,color:townshipModelForecastContinuous?'transparent':'#ffffff',opacity:townshipModelForecastContinuous?0:.9,weight:townshipModelForecastContinuous?0:.65};
    },onEachFeature:(feature,layer)=>{
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=values.get(county+'|'+town);
-    const title=townshipModelForecastMode==='high'?'最高溫':'最低溫';
+    const title=mode==='high'?'最高溫':'最低溫';
     const html='<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml((county?county+'・':'')+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+escapeMapHtml(source+'｜'+dateKey+' '+title)+'</small><div style="margin-top:7px;font-size:10px;color:#8196a7">資料來源：Open-Meteo '+source+' 模式逐時氣溫，依台灣日期計算每日極值</div></div>';
     layer.bindPopup(html,{maxWidth:320,minWidth:230,closeButton:true,autoPan:true});
    }}).addTo(map);
@@ -6517,17 +6534,18 @@ async function refreshTownshipModelForecastLayer(force=false){
    renderTownshipModelForecastLabels();
    if(townshipModelForecastContinuous)renderTownshipModelContinuousLayer();
    const count=values.size;
-   if(status)status.textContent=source+' '+dateKey+' '+(townshipModelForecastMode==='high'?'最高溫':'最低溫')+'｜'+count+' 個鄉鎮有有效資料｜點選鄉鎮查看數值';
+   if(status)status.textContent=source+' '+dateKey+' '+(mode==='high'?'最高溫':'最低溫')+'｜'+count+' 個鄉鎮有有效資料｜點選鄉鎮查看數值';
    if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+source+' 專用模式 API｜逐時氣溫彙整每日極值｜台灣時間';
    updateMapMetricLegend();updateMapMetricControl();return true;
   }catch(error){
+   if(requestToken!==townshipModelForecastRequestToken)return false;
    console.warn('[Xuan Weather] ECMWF／GFS 鄉鎮氣溫載入失敗',error);
    if(status)status.textContent=source+' 預報載入失敗：'+(error?.message||'未知錯誤');
    if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+source+'｜目前未取得有效資料';
    if(townshipModelForecastLayer&&map.hasLayer(townshipModelForecastLayer))map.removeLayer(townshipModelForecastLayer);
    townshipModelForecastLayer=null;if(townshipModelForecastLabelLayer&&map.hasLayer(townshipModelForecastLabelLayer))map.removeLayer(townshipModelForecastLabelLayer);
    townshipModelForecastLabelLayer=null;return false;
-  }finally{townshipModelForecastLoading=null}
+  }finally{if(requestToken===townshipModelForecastRequestToken){townshipModelForecastLoading=null;townshipModelForecastLoadingKey=''}}
  })();
  return townshipModelForecastLoading;
 }
@@ -6549,7 +6567,15 @@ function renderTownshipModelContinuousLayer(){
  townshipModelContinuousLayer=L.gridLayer({pane:'townshipModelContinuousPane',tileSize:256,opacity:.88,updateWhenZooming:false,keepBuffer:1});
  townshipModelContinuousLayer.createTile=function(coords,done){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');if(!ctx){done(null,canvas);return canvas}
-  const step=8,baseX=coords.x*256,baseY=coords.y*256,samples=townshipModelForecastSamples;
+  const step=8,baseX=coords.x*256,baseY=coords.y*256,samples=townshipModelForecastSamples,geo=townshipModelForecastGeoJson;
+  // 使用官方鄉鎮 GeoJSON 建立 even-odd 裁切路徑，連續色場不會溢出臺灣陸地邊界。
+  if(geo?.features?.length){
+   ctx.beginPath();
+   const ringPath=ring=>{ring.forEach((coord,index)=>{const p=map.project([coord[1],coord[0]],coords.z),x=p.x-baseX,y=p.y-baseY;index?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()};
+   const geometryPath=g=>{if(!g)return;if(g.type==='Polygon')g.coordinates.forEach(ringPath);else if(g.type==='MultiPolygon')g.coordinates.forEach(poly=>poly.forEach(ringPath))};
+   geo.features.forEach(feature=>geometryPath(feature.geometry));
+   ctx.clip('evenodd');
+  }
   for(let y=0;y<256;y+=step)for(let x=0;x<256;x+=step){
    const ll=map.unproject([baseX+x+step/2,baseY+y+step/2],coords.z),lat=ll.lat,lon=ll.lng,near=[];
    for(const p of samples){const dy=(p.lat-lat)*111.32,dx=(p.lng-lon)*111.32*Math.cos(lat*Math.PI/180),d2=dx*dx+dy*dy;if(d2<40000)near.push({d2,v:p.value})}
@@ -7084,7 +7110,7 @@ function updateMapMetricLegend(){
  }
  if(mapMetric==='model-temperature-forecast'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend');
-  const date=new Date(Date.now()+townshipModelForecastDay*86400000),dateText=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit'}).format(date);
+  const dateText=townshipModelForecastDateKey?townshipModelForecastDateKey.slice(5).replace('-','/'):new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+townshipModelForecastDay*86400000));
   temperatureLegendRoot.querySelector('.temperature-legend-title').textContent=dateText+' '+(townshipModelForecastMode==='low'?'最低溫':'最高溫')+'｜'+(townshipModelForecastModel==='ecmwf'?'ECMWF':'GFS')+'（°C）';
   const labels=temperatureLegendRoot.querySelector('.temperature-legend-labels'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient');gradient.innerHTML='';gradient.style.background=temperatureDistributionGradient();labels.classList.remove('rain-legend-labels');
   const parts=[];for(let value=40;value>=0;value--){const top=((40-value)/40)*100,pos='top:'+top.toFixed(3)+'%';if(value%5===0)parts.push('<i class="tick-mark major" style="'+pos+'"></i><span class="tick-label" style="'+pos+'">'+value+'</span>');else parts.push('<i class="tick-mark" style="'+pos+'"></i>')}labels.innerHTML=parts.join('');return;
