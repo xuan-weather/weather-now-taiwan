@@ -15,7 +15,7 @@ from shapely.geometry import Point, shape
 GEOJSON_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson"
 OUTPUT = Path("data/model-temperature-forecast.json")
 TZ = ZoneInfo("Asia/Taipei")
-BATCH_SIZE = 60
+BATCH_SIZE = 120
 SAMPLES_PER_TOWNSHIP = 5
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
@@ -179,7 +179,7 @@ def main():
                     if daily:
                         point_daily[(key, idx)] = {"lat": lat, "lon": lon, "daily": daily}
                 if batch_no < len(batches):
-                    time.sleep(2.5)
+                    time.sleep(0.8)
 
             towns, representative_towns, spatial_samples = {}, {}, []
             for key, coords in records:
