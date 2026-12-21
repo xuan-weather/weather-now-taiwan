@@ -4564,7 +4564,7 @@ function updateTownshipTemperatureLabels(){
   const minSize=zoom<8?{w:9,h:7}:zoom<10?{w:12,h:10}:{w:10,h:9};
   if(width<minSize.w||height<minSize.h)return;
   const point=townshipPolygonInteriorPoint(feature)||b.getCenter(),center=map.latLngToContainerPoint(point);
-  const labelWidth=zoom<8?29:zoom<10?31:34,labelHeight=20;
+  const labelWidth=zoom<8?23:zoom<10?27:34,labelHeight=zoom<8?16:20;
   const rect={left:center.x-labelWidth/2-2,right:center.x+labelWidth/2+2,top:center.y-labelHeight/2-2,bottom:center.y+labelHeight/2+2};
   if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)return;
   candidates.push({center,rect,value,area:width*height});
@@ -4575,8 +4575,8 @@ function updateTownshipTemperatureLabels(){
   if(occupied.some(r=>!(item.rect.right<=r.left||item.rect.left>=r.right||item.rect.bottom<=r.top||item.rect.top>=r.bottom)))return;
   occupied.push(item.rect);
   const color=mapMetricColor(item.value,'temperature'),text=Math.round(item.value)+'°';
-  const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:20px;padding:0 4px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+color+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 11px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap">'+text+'</span>';
-  L.marker(map.containerPointToLatLng(item.center),{pane:'townshipTemperatureNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-temperature-number-icon',html,iconSize:[34,20],iconAnchor:[17,10]})}).addTo(townshipTemperatureLabelLayer);
+  const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:'+labelHeight+'px;padding:0 3px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+color+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 '+(zoom<8?9:11)+'px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap">'+text+'</span>';
+  L.marker(map.containerPointToLatLng(item.center),{pane:'townshipTemperatureNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-temperature-number-icon',html,iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(townshipTemperatureLabelLayer);
  });
  if(townshipTemperatureLabelLayer.getLayers().length)townshipTemperatureLabelLayer.addTo(map);
 }
@@ -6193,7 +6193,8 @@ function updateTownshipForecastNumberLabels(){
   if(!Number.isFinite(value))return;
   const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast());
   const width=Math.abs(ne.x-sw.x),height=Math.abs(ne.y-sw.y);
-  const minSize=zoom<8?{w:17,h:14}:zoom<10?{w:14,h:12}:{w:10,h:9};
+  // 全台視角下鄉鎮面積本來就很小，不能用過高門檻把所有標籤濾掉。
+  const minSize=zoom<8?{w:3,h:3}:zoom<10?{w:6,h:5}:{w:8,h:7};
   if(width<minSize.w||height<minSize.h)return;
   // 使用行政區 GeoJSON 的最大陸地主體內部點；不再使用外接矩形中心，避免基隆中正區、旗津區等標籤落在海上。
   const labelPoint=townshipPolygonInteriorPoint(feature)||b.getCenter();
@@ -6549,7 +6550,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
     const town=normalizeAdminJoinName(townshipFeatureName(feature));
     const value=values.get(county+'|'+town);
-    layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml(county+'・'+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+modelName+'｜'+selectedDate+'｜'+(selectedMode==='high'?'最高氣溫':'最低氣溫')+'｜逐時資料日彙整</small></div>',{maxWidth:300,minWidth:220});
+    layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml(county+'・'+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+modelName+'｜'+selectedDate+'｜'+(selectedMode==='high'?'最高氣溫':'最低氣溫')+'｜模式每日最高／最低溫</small></div>',{maxWidth:300,minWidth:220});
    }
   }).addTo(map);
   updateTownshipForecastNumberLabels();
@@ -6558,7 +6559,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
   if(!isCurrent())return false;
   const modeLabel=selectedMode==='high'?'最高氣溫':'最低氣溫';
   if(status)status.textContent=modelName+'｜'+selectedDate+' '+modeLabel+'｜'+values.size+'/'+unique.length+' 個鄉鎮有有效逐時資料';
-  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' daily.temperature_2m_max/min（ECMWF 預設 10 天／GFS forecast_days=10）｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（24 小時逐時值彙整）｜有效鄉鎮 '+values.size+'/'+unique.length;
+  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' daily.temperature_2m_max/min（ECMWF 預設 10 天／GFS forecast_days=10）｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（模式每日統計值）｜有效鄉鎮 '+values.size+'/'+unique.length;
   return true;
  }catch(error){
   if(error?.name==='AbortError'||!isCurrent())return false;
