@@ -161,7 +161,7 @@ def build_hres_hourly(records, previous):
         params = {
             "latitude": ",".join(f"{lat:.5f}" for _, lat, _ in batch),
             "longitude": ",".join(f"{lon:.5f}" for _, _, lon in batch),
-            "hourly": "temperature_2m", "forecast_days": "10",
+            "hourly": "temperature_2m", "forecast_days": "15",
             "timezone": "Asia/Taipei", "temperature_unit": "celsius",
         }
         payload = get_json(endpoint + "?" + urllib.parse.urlencode(params))
