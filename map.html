@@ -6199,7 +6199,7 @@ function updateTownshipForecastNumberLabels(){
   // 使用行政區 GeoJSON 的最大陸地主體內部點；不再使用外接矩形中心，避免基隆中正區、旗津區等標籤落在海上。
   const labelPoint=townshipPolygonInteriorPoint(feature)||b.getCenter();
   const center=map.latLngToContainerPoint(labelPoint);
-  const labelWidth=zoom<8?29:zoom<10?31:34,labelHeight=20;
+  const labelWidth=zoom<8?22:zoom<10?27:34,labelHeight=zoom<8?16:20;
   const rect={left:center.x-labelWidth/2-2,right:center.x+labelWidth/2+2,top:center.y-labelHeight/2-2,bottom:center.y+labelHeight/2+2};
   if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)return;
   candidates.push({center,rect,value,area:width*height});
@@ -6212,8 +6212,8 @@ function updateTownshipForecastNumberLabels(){
   occupied.push(item.rect);
   const text=isWind?Math.round(item.value):Math.round(item.value)+'°';
   const background=isWind?'rgba(24,105,139,.94)':townshipForecastMode==='high'?'rgba(174,77,39,.94)':townshipForecastMode==='feels'&&townshipFeelsMode==='high'?'rgba(190,92,45,.94)':'rgba(24,105,139,.94)';
-  const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:20px;padding:0 4px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+background+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 11px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap">'+text+'</span>';
-  L.marker(map.containerPointToLatLng(item.center),{pane:'townshipForecastNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[34,20],iconAnchor:[17,10]})}).addTo(townshipForecastNumberLayer);
+  const html='<span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:'+labelHeight+'px;padding:0 3px;border:1px solid rgba(255,255,255,.98);border-radius:7px;background:'+background+';box-shadow:0 1px 4px rgba(0,0,0,.28);color:#fff;font:800 '+(zoom<8?9:11)+'px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap">'+text+'</span>';
+  L.marker(map.containerPointToLatLng(item.center),{pane:'townshipForecastNumbersPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-forecast-number-icon',html,iconSize:[labelWidth,labelHeight],iconAnchor:[labelWidth/2,labelHeight/2]})}).addTo(townshipForecastNumberLayer);
  });
  if(townshipForecastNumberLayer.getLayers().length)townshipForecastNumberLayer.addTo(map);
 }
