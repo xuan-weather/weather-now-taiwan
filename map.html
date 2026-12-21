@@ -6446,7 +6446,6 @@ async function drawModelContinuousDistribution(){
 }
 async function refreshModelTemperatureForecastLayer(force=false){
  if(!map||!['ecmwf-temperature-forecast','gfs-temperature-forecast'].includes(mapMetric))return false;
- // 每次日期／模式切換都建立新請求；取消舊請求，避免舊日期回應覆蓋新日期。
  const requestId=++modelForecastRequestId;
  if(modelForecastAbortController)modelForecastAbortController.abort();
  const controller=new AbortController();
@@ -6457,12 +6456,10 @@ async function refreshModelTemperatureForecastLayer(force=false){
  const isEcmwf=selectedMetric==='ecmwf-temperature-forecast';
  const modelName=isEcmwf?'ECMWF 歐洲模式':'GFS 美國模式';
  const endpoint=isEcmwf?'ecmwf':'gfs';
- const dailyField=selectedMode==='high'?'temperature_2m_max':'temperature_2m_min';
  const status=document.getElementById('map-status');
  const dataTime=document.getElementById('map-data-time');
  const isCurrent=()=>requestId===modelForecastRequestId&&!controller.signal.aborted&&mapMetric===selectedMetric;
  if(status)status.textContent='正在載入 '+modelName+'｜'+selectedDate+'｜'+(selectedMode==='high'?'最高氣溫':'最低氣溫')+'…';
- // 清除前一日期的數值，載入期間不沿用舊日圖層或舊標籤。
  modelForecastValues=new Map();
  if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
  townshipForecastLayer=null;
@@ -6480,16 +6477,15 @@ async function refreshModelTemperatureForecastLayer(force=false){
   const unique=[...new Map(features.map(x=>[x.key,x])).values()];
   if(!unique.length)throw Error('鄉鎮圖資沒有可用的縣市、鄉鎮座標');
   const values=new Map();
-  let hourlyChecked=0,hourlyMismatch=0;
-  // 以模式 API 的 daily 原生最高／最低溫作為地圖值；逐時氣溫只作獨立交叉檢查。
-  // daily 欄位是 2 公尺氣溫的當地日彙整，不以不同日期或其他模式補值。
+  let hourlyChecked=0;
+  // ECMWF 專用 API 是 hourly forecast API，並非所有模式端點都提供 daily 參數。
+  // 統一使用兩模式的原生 hourly.temperature_2m，依台灣當地日期彙整日最高／最低，避免 ECMWF 因不支援 daily 而 HTTP 400。
   for(let start=0;start<unique.length;start+=20){
    if(!isCurrent())return false;
    const batch=unique.slice(start,start+20);
    const params=new URLSearchParams({
     latitude:batch.map(x=>x.lat.toFixed(5)).join(','),
     longitude:batch.map(x=>x.lng.toFixed(5)).join(','),
-    daily:'temperature_2m_max,temperature_2m_min',
     hourly:'temperature_2m',
     start_date:selectedDate,
     end_date:selectedDate,
@@ -6498,37 +6494,32 @@ async function refreshModelTemperatureForecastLayer(force=false){
     cell_selection:'land'
    });
    const response=await fetch('https://api.open-meteo.com/v1/'+endpoint+'?'+params.toString(),{cache:'no-store',signal:controller.signal});
-   if(!response.ok)throw Error(modelName+' '+selectedDate+' API HTTP '+response.status);
+   if(!response.ok){
+    let detail='';try{const err=await response.json();detail=err.reason||''}catch(_){}
+    throw Error(modelName+' '+selectedDate+' API HTTP '+response.status+(detail?'：'+detail:''));
+   }
    const payload=await response.json();
    if(!isCurrent())return false;
    const rows=Array.isArray(payload)?payload:[payload];
    if(rows.length!==batch.length)throw Error(modelName+' API 回傳座標數量不符（要求 '+batch.length+'，收到 '+rows.length+'）');
    rows.forEach((row,index)=>{
-    const dailyTimes=Array.isArray(row.daily?.time)?row.daily.time:[];
-    const dateIndex=dailyTimes.indexOf(selectedDate);
-    if(dateIndex<0)return;
-    const dailyRaw=row.daily?.[dailyField]?.[dateIndex];
-    const dailyValue=dailyRaw===null||dailyRaw===undefined||dailyRaw===''?NaN:Number(dailyRaw);
-    if(!Number.isFinite(dailyValue)||dailyValue< -50||dailyValue>60)return;
-    values.set(batch[index].key,dailyValue);
-    // 逐時資料只核對同一台灣日期，不覆寫 daily 原生欄位。
     const times=Array.isArray(row.hourly?.time)?row.hourly.time:[];
     const temps=Array.isArray(row.hourly?.temperature_2m)?row.hourly.temperature_2m:[];
-    const hourlyValues=[];
-    for(let i=0;i<Math.min(times.length,temps.length);i++){
+    if(!times.length||times.length!==temps.length)return;
+    const dayValues=[];
+    for(let i=0;i<times.length;i++){
      if(String(times[i]).slice(0,10)!==selectedDate)continue;
-     const raw=temps[i],v=raw===null||raw===undefined||raw===''?NaN:Number(raw);
-     if(Number.isFinite(v)&&v>=-50&&v<=60)hourlyValues.push(v);
+     const raw=temps[i],value=raw===null||raw===undefined||raw===''?NaN:Number(raw);
+     if(Number.isFinite(value)&&value>=-50&&value<=60)dayValues.push(value);
     }
-    if(hourlyValues.length){
+    if(dayValues.length){
      hourlyChecked++;
-     const hourlyExtreme=selectedMode==='high'?Math.max(...hourlyValues):Math.min(...hourlyValues);
-     if(Math.abs(hourlyExtreme-dailyValue)>1.5)hourlyMismatch++;
+     values.set(batch[index].key,selectedMode==='high'?Math.max(...dayValues):Math.min(...dayValues));
     }
    });
   }
   if(!isCurrent())return false;
-  if(!values.size)throw Error(modelName+' 沒有回傳 '+selectedDate+' 的有效 daily '+dailyField+'；不以逐時資料或其他日期代替');
+  if(!values.size)throw Error(modelName+' 沒有回傳 '+selectedDate+' 的有效 hourly.temperature_2m；沒有套用其他日期資料');
   modelForecastDateKey=selectedDate;
   modelForecastMode=selectedMode;
   modelForecastValues=values;
@@ -6545,7 +6536,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
     const town=normalizeAdminJoinName(townshipFeatureName(feature));
     const value=values.get(county+'|'+town);
-    layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml(county+'・'+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+modelName+'｜'+selectedDate+'｜'+(selectedMode==='high'?'最高氣溫':'最低氣溫')+'｜daily 原生欄位</small></div>',{maxWidth:300,minWidth:220});
+    layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml(county+'・'+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+modelName+'｜'+selectedDate+'｜'+(selectedMode==='high'?'最高氣溫':'最低氣溫')+'｜逐時資料日彙整</small></div>',{maxWidth:300,minWidth:220});
    }
   }).addTo(map);
   updateTownshipForecastNumberLabels();
@@ -6553,16 +6544,14 @@ async function refreshModelTemperatureForecastLayer(force=false){
   if(modelContinuousEnabled)await drawModelContinuousDistribution();
   if(!isCurrent())return false;
   const modeLabel=selectedMode==='high'?'最高氣溫':'最低氣溫';
-  const checkLabel=hourlyChecked?'逐時交叉檢查 '+hourlyChecked+' 鄉鎮，差異大於 1.5°C：'+hourlyMismatch+' 個':'逐時交叉檢查暫無資料';
-  if(status)status.textContent=modelName+'｜'+selectedDate+' '+modeLabel+'｜'+values.size+' 個鄉鎮有 daily 資料｜'+checkLabel;
-  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+'｜daily.'+dailyField+' 為地圖主值｜hourly.temperature_2m 僅交叉驗證｜台灣當地日期 '+selectedDate+'｜'+values.size+' 個鄉鎮｜交叉檢查差異 '+hourlyMismatch+'/'+hourlyChecked;
-  if(hourlyMismatch)console.warn('[Xuan Weather] '+modelName+' daily/hourly 差異超過 1.5°C', {date:selectedDate,mode:selectedMode,checked:hourlyChecked,mismatch:hourlyMismatch});
+  if(status)status.textContent=modelName+'｜'+selectedDate+' '+modeLabel+'｜'+values.size+'/'+unique.length+' 個鄉鎮有有效逐時資料';
+  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' hourly.temperature_2m｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（24 小時逐時值彙整）｜有效鄉鎮 '+values.size+'/'+unique.length;
   return true;
  }catch(error){
   if(error?.name==='AbortError'||!isCurrent())return false;
-  console.warn('[Xuan Weather] ECMWF／GFS daily 鄉鎮氣溫載入失敗',error);
+  console.warn('[Xuan Weather] ECMWF／GFS hourly 鄉鎮氣溫載入失敗',error);
   if(status)status.textContent=modelName+'｜'+selectedDate+' 載入失敗：'+(error.message||'未知錯誤');
-  if(dataTime)dataTime.textContent=modelName+'｜'+selectedDate+' 無有效 daily 資料：'+(error.message||'未知錯誤');
+  if(dataTime)dataTime.textContent=modelName+'｜'+selectedDate+' 無有效逐時資料：'+(error.message||'未知錯誤');
   return false;
  }finally{
   if(requestId===modelForecastRequestId){modelForecastLoading=null;modelForecastAbortController=null}
