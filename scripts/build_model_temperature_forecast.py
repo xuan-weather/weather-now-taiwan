@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""Build shared ECMWF/GFS township temperature forecasts for the static map."""
+"""Build terrain-aware, multi-point ECMWF/GFS township temperature forecasts."""
 import json
 import re
 import sys
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from shapely.geometry import shape
+from shapely.geometry import Point, shape
 
 GEOJSON_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson"
 OUTPUT = Path("data/model-temperature-forecast.json")
 TZ = ZoneInfo("Asia/Taipei")
 BATCH_SIZE = 60
+SAMPLES_PER_TOWNSHIP = 5
 MODELS = {
     "ecmwf-temp-forecast": ("ECMWF IFS", "https://api.open-meteo.com/v1/ecmwf"),
     "gfs-temp-forecast": ("NOAA GFS", "https://api.open-meteo.com/v1/gfs"),
@@ -24,8 +25,7 @@ MODELS = {
 def get_json(url, timeout=180, attempts=4):
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (compatible; XuanWeather/1.0; +https://github.com/xuan-weather/weather-now-taiwan)",
-        "Accept": "application/json",
-        "Connection": "close",
+        "Accept": "application/json", "Connection": "close",
     })
     last_error = None
     for attempt in range(1, attempts + 1):
@@ -34,18 +34,17 @@ def get_json(url, timeout=180, attempts=4):
                 return json.loads(response.read().decode("utf-8"))
         except Exception as exc:
             last_error = exc
-            # Retry transient runner/network/TLS failures and 5xx responses.
             code = getattr(exc, "code", None)
-            transient = code is None or code == 408 or code == 425 or code == 429 or (isinstance(code, int) and code >= 500)
+            transient = code is None or code in (408, 425, 429) or (isinstance(code, int) and code >= 500)
             if not transient or attempt == attempts:
                 raise
             delay = min(8 * attempt, 30)
-            print(f"Transient forecast API error (attempt {attempt}/{attempts}): {exc}; retrying in {delay}s", flush=True)
+            print(f"Transient API error ({attempt}/{attempts}): {exc}; retrying in {delay}s", flush=True)
             time.sleep(delay)
     raise last_error
 
 def norm(value):
-    return re.sub(r"\s+", "", str(value or "").strip().replace("台", "臺"))
+    return re.sub(r"\\s+", "", str(value or "").strip().replace("台", "臺"))
 
 def find_prop(props, patterns):
     for pattern in patterns:
@@ -65,24 +64,37 @@ def township_key(feature):
                 break
     return norm(county) + "|" + norm(town) if county and town else ""
 
-def representative_coordinate(feature):
+def township_sample_coordinates(feature):
     geom = shape(feature.get("geometry"))
     if geom.is_empty:
         raise ValueError("empty township geometry")
-    point = geom.representative_point()
-    return round(point.y, 5), round(point.x, 5)
+    representative = geom.representative_point()
+    minx, miny, maxx, maxy = geom.bounds
+    candidates = [representative]
+    # Sample the township interior at several separated locations so mountain
+    # slopes/valleys are represented instead of relying on one centroid.
+    for fy in (0.2, 0.5, 0.8):
+        for fx in (0.2, 0.5, 0.8):
+            point = Point(minx + (maxx-minx)*fx, miny + (maxy-miny)*fy)
+            if geom.covers(point):
+                candidates.append(point)
+    selected = [candidates[0]]
+    while len(selected) < min(SAMPLES_PER_TOWNSHIP, len(candidates)):
+        remaining = candidates[1:]
+        point = max(remaining, key=lambda p: min(p.distance(s) for s in selected))
+        selected.append(point)
+        candidates.remove(point)
+    # First point is the representative location, retained for the label value.
+    return [(round(p.y, 5), round(p.x, 5)) for p in selected]
 
 def forecast_batch(endpoint, locations):
     params = {
         "latitude": ",".join(f"{lat:.5f}" for lat, _ in locations),
         "longitude": ",".join(f"{lon:.5f}" for _, lon in locations),
-        "hourly": "temperature_2m",
-        "forecast_days": "7",
-        "timezone": "Asia/Taipei",
-        "temperature_unit": "celsius",
+        "hourly": "temperature_2m", "forecast_days": "7",
+        "timezone": "Asia/Taipei", "temperature_unit": "celsius",
     }
-    url = endpoint + "?" + urllib.parse.urlencode(params)
-    payload = get_json(url)
+    payload = get_json(endpoint + "?" + urllib.parse.urlencode(params))
     rows = payload if isinstance(payload, list) else [payload]
     if len(rows) != len(locations):
         raise RuntimeError(f"API 回傳 {len(rows)} 筆，預期 {len(locations)} 筆")
@@ -90,8 +102,7 @@ def forecast_batch(endpoint, locations):
 
 def daily_extremes(row):
     hourly = row.get("hourly") or {}
-    times = hourly.get("time") or []
-    temps = hourly.get("temperature_2m") or []
+    times, temps = hourly.get("time") or [], hourly.get("temperature_2m") or []
     if len(times) != len(temps):
         raise RuntimeError("hourly.time 與 temperature_2m 長度不一致")
     result = {}
@@ -109,6 +120,21 @@ def daily_extremes(row):
         item["count"] += 1
     return result
 
+def average_daily_records(records):
+    result = {}
+    dates = set().union(*(record.keys() for record in records)) if records else set()
+    for day in dates:
+        highs = [r[day]["high"] for r in records if day in r]
+        lows = [r[day]["low"] for r in records if day in r]
+        if highs and lows:
+            result[day] = {
+                "high": round(sum(highs) / len(highs), 2),
+                "low": round(sum(lows) / len(lows), 2),
+                "count": min(r[day]["count"] for r in records if day in r),
+                "sampleCount": min(len(highs), len(lows)),
+            }
+    return result
+
 def main():
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -116,73 +142,80 @@ def main():
     except (FileNotFoundError, json.JSONDecodeError):
         previous = {}
     old_models = previous.get("models", {}) if isinstance(previous, dict) else {}
-
     geo = get_json(GEOJSON_URL)
     features = geo.get("features") or []
     if len(features) < 300:
         raise RuntimeError(f"鄉鎮 GeoJSON 筆數異常：{len(features)}")
-    records = []
-    seen = set()
+
+    records, seen = [], set()
     for feature in features:
         key = township_key(feature)
         if not key or key in seen:
             continue
         try:
-            lat, lon = representative_coordinate(feature)
+            coords = township_sample_coordinates(feature)
         except Exception as exc:
             print(f"Skip {key}: {exc}")
             continue
-        if not (5 <= lat <= 35 and 110 <= lon <= 130):
+        coords = [(lat, lon) for lat, lon in coords if 5 <= lat <= 35 and 110 <= lon <= 130]
+        if not coords:
             continue
         seen.add(key)
-        records.append((key, lat, lon))
+        records.append((key, coords))
     if len(records) < 300:
         raise RuntimeError(f"有效鄉鎮座標不足：{len(records)}")
 
-    models = dict(old_models)
-    errors = {}
+    models, errors = dict(old_models), {}
     for model_id, (label, endpoint) in MODELS.items():
         try:
-            towns = {}
-            batches = [records[i:i+BATCH_SIZE] for i in range(0, len(records), BATCH_SIZE)]
+            point_records = [(key, idx, lat, lon) for key, coords in records for idx, (lat, lon) in enumerate(coords)]
+            point_daily = {}
+            batches = [point_records[i:i+BATCH_SIZE] for i in range(0, len(point_records), BATCH_SIZE)]
             for batch_no, batch in enumerate(batches, 1):
-                print(f"{label}: batch {batch_no}/{len(batches)} ({len(batch)} townships)")
-                rows = forecast_batch(endpoint, [(lat, lon) for _, lat, lon in batch])
-                for (key, _, _), row in zip(batch, rows):
+                print(f"{label}: batch {batch_no}/{len(batches)} ({len(batch)} terrain samples)")
+                rows = forecast_batch(endpoint, [(lat, lon) for _, _, lat, lon in batch])
+                for (key, idx, lat, lon), row in zip(batch, rows):
                     daily = daily_extremes(row)
                     if daily:
-                        towns[key] = daily
+                        point_daily[(key, idx)] = {"lat": lat, "lon": lon, "daily": daily}
                 if batch_no < len(batches):
                     time.sleep(2.5)
+
+            towns, representative_towns, spatial_samples = {}, {}, []
+            for key, coords in records:
+                samples = [point_daily[(key, idx)] for idx in range(len(coords)) if (key, idx) in point_daily]
+                if not samples:
+                    continue
+                daily_records = [sample["daily"] for sample in samples]
+                representative_towns[key] = daily_records[0]
+                towns[key] = average_daily_records(daily_records)
+                for sample in samples:
+                    spatial_samples.append({"key": key, "lat": sample["lat"], "lon": sample["lon"], "daily": sample["daily"]})
             if len(towns) < 300:
                 raise RuntimeError(f"有效鄉鎮預報僅 {len(towns)} 筆，拒絕覆蓋舊資料")
             models[model_id] = {
-                "success": True,
-                "name": label,
+                "success": True, "name": label,
                 "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
-                "townshipCount": len(towns),
+                "townshipCount": len(towns), "sampleCount": len(spatial_samples),
                 "townships": towns,
+                "representativeTownships": representative_towns,
+                "spatialSamples": spatial_samples,
+                "terrainMethod": "Open-Meteo DEM-downscaled temperature_2m; up to 5 township-interior samples; township area mean",
                 "source": "Open-Meteo " + label,
             }
-            print(f"{label}: published {len(towns)} township records")
+            print(f"{label}: published {len(towns)} townships from {len(spatial_samples)} terrain samples")
         except Exception as exc:
             errors[model_id] = str(exc)
             print(f"ERROR {label}: {exc}", file=sys.stderr)
             if model_id not in models:
-                models[model_id] = {
-                    "success": False, "name": label, "townshipCount": 0,
-                    "townships": {}, "error": str(exc),
-                }
+                models[model_id] = {"success": False, "name": label, "townshipCount": 0, "townships": {}, "error": str(exc)}
 
     payload = {
-        "schemaVersion": 1,
-        "timezone": "Asia/Taipei",
+        "schemaVersion": 2, "timezone": "Asia/Taipei",
         "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"),
-        "forecastDays": 7,
-        "townshipGeoJSONCount": len(features),
-        "validTownshipCount": len(records),
-        "models": models,
-        "lastErrors": errors,
+        "forecastDays": 7, "townshipGeoJSONCount": len(features),
+        "validTownshipCount": len(records), "samplesPerTownship": SAMPLES_PER_TOWNSHIP,
+        "models": models, "lastErrors": errors,
     }
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
     if len(errors) == len(MODELS):
