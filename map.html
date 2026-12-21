@@ -5928,6 +5928,7 @@ function cwaCoordinate(station){const coords=station?.GeoInfo?.Coordinates||[];c
 const stationRainProbabilityCache=new Map();
 let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedAt=0;
 let townshipModelForecastModel='ecmwf',townshipModelForecastMode='high',townshipModelForecastDay=0,townshipModelForecastContinuous=false,townshipModelForecastLayer=null,townshipModelForecastValues=new Map(),townshipModelForecastLabelLayer=null;
+let townshipModelForecastCache=new Map(); // 快取各模式每日鄉鎮預報，避免切換顯示時重複請求
 let townshipForecastLayer=null,townshipForecastNumberLayer=null,townshipForecastNumberLabelsEnabled=false,townshipMaxWindNumberLabelsEnabled=false,townshipForecastValues=new Map(),townshipForecastFetchedAt=0,townshipForecastLoading=null,townshipForecastMode='high',townshipFeelsMode='hourly',townshipForecastDate='',townshipForecastSelectedDateKey='',townshipFeelsSelectedDateKey='';
 
 const CWA_TOWNSHIP_FORECAST_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
@@ -6447,10 +6448,10 @@ async function refreshTownshipModelForecastLayer(force=false){
   let records=townshipModelForecastCache.get(cacheKey);
   if(!records||force){
    records=new Map();
-   const endpoint='https://api.open-meteo.com/v1/forecast';
+   const endpoint=townshipModelForecastModel==='ecmwf'?'https://api.open-meteo.com/v1/ecmwf':'https://api.open-meteo.com/v1/gfs';
    for(let i=0;i<features.length;i+=20){
     const batch=features.slice(i,i+20),points=batch.map(f=>townshipPolygonInteriorPoint(f));
-    const params=new URLSearchParams({latitude:points.map(p=>p.lat.toFixed(4)).join(','),longitude:points.map(p=>p.lng.toFixed(4)).join(','),daily:'temperature_2m_max,temperature_2m_min',timezone:'Asia/Taipei',forecast_days:'7',cell_selection:'land',models:townshipModelForecastModel==='ecmwf'?'ecmwf_ifs':'ncep_gfs_seamless'});
+    const params=new URLSearchParams({latitude:points.map(p=>p.lat.toFixed(4)).join(','),longitude:points.map(p=>p.lng.toFixed(4)).join(','),daily:'temperature_2m_max,temperature_2m_min',timezone:'Asia/Taipei',forecast_days:'7',cell_selection:'land'});
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
     let payload;
     try{
@@ -8391,7 +8392,6 @@ async function selectMapMetric(metric){
  if(metric==='temperature-forecast'){
   await refreshTownshipForecastLayer(true);return;
  }
- if(metric==='model-temperature-forecast'){await refreshTownshipModelForecastLayer(true);return;}
  if(metric==='model-temperature-forecast'){await refreshTownshipModelForecastLayer(true);return;}
  if(metric==='max-wind-forecast'){
   townshipMaxWindDateKey=townshipMaxWindDateKey||todayTaiwanRange().key;
