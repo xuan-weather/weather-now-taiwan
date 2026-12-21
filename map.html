@@ -6477,18 +6477,17 @@ async function refreshModelTemperatureForecastLayer(force=false){
   const unique=[...new Map(features.map(x=>[x.key,x])).values()];
   if(!unique.length)throw Error('鄉鎮圖資沒有可用的縣市、鄉鎮座標');
   const values=new Map();
-  let hourlyChecked=0;
-  // ECMWF 專用 API 是 hourly forecast API，並非所有模式端點都提供 daily 參數。
-  // 統一使用兩模式的原生 hourly.temperature_2m，依台灣當地日期彙整日最高／最低，避免 ECMWF 因不支援 daily 而 HTTP 400。
-  for(let start=0;start<unique.length;start+=20){
+  let hourlyChecked=0,lastApiSampleTime='';
+  // 以模式端點回傳完整 10 天逐時序列，再依台灣日期擷取；避免特定日期參數在不同模式更新週期下回傳空資料。
+  // ECMWF endpoint 官方提供 10 天 hourly.temperature_2m；GFS 同樣使用原生逐時資料。
+  for(let start=0;start<unique.length;start+=10){
    if(!isCurrent())return false;
-   const batch=unique.slice(start,start+20);
+   const batch=unique.slice(start,start+10);
    const params=new URLSearchParams({
     latitude:batch.map(x=>x.lat.toFixed(5)).join(','),
     longitude:batch.map(x=>x.lng.toFixed(5)).join(','),
     hourly:'temperature_2m',
-    start_date:selectedDate,
-    end_date:selectedDate,
+    forecast_days:'10',
     timezone:'Asia/Taipei',
     temperature_unit:'celsius',
     cell_selection:'land'
@@ -6501,6 +6500,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
    const payload=await response.json();
    if(!isCurrent())return false;
    const rows=Array.isArray(payload)?payload:[payload];
+   const firstTimes=rows[0]?.hourly?.time||[];if(firstTimes.length)lastApiSampleTime=String(firstTimes[0])+' ～ '+String(firstTimes[firstTimes.length-1]);
    if(rows.length!==batch.length)throw Error(modelName+' API 回傳座標數量不符（要求 '+batch.length+'，收到 '+rows.length+'）');
    rows.forEach((row,index)=>{
     const times=Array.isArray(row.hourly?.time)?row.hourly.time:[];
@@ -6519,7 +6519,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
    });
   }
   if(!isCurrent())return false;
-  if(!values.size)throw Error(modelName+' 沒有回傳 '+selectedDate+' 的有效 hourly.temperature_2m；沒有套用其他日期資料');
+  if(!values.size){const sampleTime=lastApiSampleTime||'API 未回傳時間欄位';throw Error(modelName+' 未取得 '+selectedDate+' 的逐時資料（API 時間範圍：'+sampleTime+'）；不會以其他日期資料冒充');}
   modelForecastDateKey=selectedDate;
   modelForecastMode=selectedMode;
   modelForecastValues=values;
@@ -6545,7 +6545,7 @@ async function refreshModelTemperatureForecastLayer(force=false){
   if(!isCurrent())return false;
   const modeLabel=selectedMode==='high'?'最高氣溫':'最低氣溫';
   if(status)status.textContent=modelName+'｜'+selectedDate+' '+modeLabel+'｜'+values.size+'/'+unique.length+' 個鄉鎮有有效逐時資料';
-  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' hourly.temperature_2m｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（24 小時逐時值彙整）｜有效鄉鎮 '+values.size+'/'+unique.length;
+  if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' hourly.temperature_2m（forecast_days=10）｜台灣當地日期 '+selectedDate+'｜'+modeLabel+'（24 小時逐時值彙整）｜有效鄉鎮 '+values.size+'/'+unique.length;
   return true;
  }catch(error){
   if(error?.name==='AbortError'||!isCurrent())return false;
