@@ -1092,6 +1092,14 @@ body:not(.light-mode) .cwa-station-label-value{color:#72e4f2;-webkit-text-stroke
 .xuan-county-station-temp{flex:none;color:#236da8;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
 .xuan-county-station-empty{padding:18px 7px;text-align:center;color:#8291a5}
 .xuan-county-station-card footer{padding:7px 10px;color:#8999aa;background:#f8fafd;font-size:9px;line-height:1.4}
+.xuan-county-rank-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px 5px;background:#fff}
+.xuan-county-rank-tab{border:1px solid #dce6ef;border-radius:9px;background:#f5f8fb;color:#61778e;padding:8px 5px;font:700 10px 'Noto Sans TC',sans-serif}
+.xuan-county-rank-tab.active{background:#e7f3fc;border-color:#8bbbdc;color:#236da8}
+.xuan-county-rank-panel[hidden]{display:none}
+body:not(.light-mode) .xuan-county-rank-tabs{background:#172e47}
+body:not(.light-mode) .xuan-county-rank-tab{background:#10243a;border-color:#29445f;color:#a8bbcB}
+body:not(.light-mode) .xuan-county-rank-tab.active{background:#16465e;border-color:#3296b0;color:#e5faff}
+
 body:not(.light-mode) .xuan-county-station-card{color:#e8f2fb;background:#10243a}
 body:not(.light-mode) .xuan-county-station-card header,body:not(.light-mode) .xuan-county-station-card footer{background:#172e47;border-color:#29445f}
 body:not(.light-mode) .xuan-county-station-name b{color:#e8f2fb}
@@ -8211,6 +8219,12 @@ function countyStationPickerName(feature){
  const raw=featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i);
  return normalizeAdminJoinName(raw||'');
 }
+function xuanCountyRankTab(button,group){
+ const card=button.closest('.xuan-county-station-card');
+ if(!card)return;
+ card.querySelectorAll('.xuan-county-rank-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.group===group));
+ card.querySelectorAll('.xuan-county-rank-panel').forEach(panel=>panel.hidden=panel.dataset.group!==group);
+}
 async function openCountyStationPicker(feature,layer){
  const county=countyStationPickerName(feature);
  if(!county||!map)return;
@@ -8222,54 +8236,30 @@ async function openCountyStationPicker(feature,layer){
   ?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):cwaStations;
  const rows=source.filter(station=>normalizeAdminJoinName(station?.GeoInfo?.CountyName||'')===county)
   .map(station=>{
-   const raw=station?.WeatherElement?.AirTemperature;
-   const temp=cwaMapNumber(raw,-50,60);
+   const temp=cwaMapNumber(station?.WeatherElement?.AirTemperature,-50,60);
    const point=cwaCoordinate(station);
-   const color=Number.isFinite(temp)?mapMetricColor(temp,'temperature'):'#9aa9b7';
-   return {station,temp,point,color};
-  }).filter(row=>row.point&&Number.isFinite(row.temp))
+   const altitude=cwaMapNumber(station?.GeoInfo?.StationAltitude,-500,5000);
+   return {station,temp,point,altitude,color:Number.isFinite(temp)?mapMetricColor(temp,'temperature'):'#9aa9b7'};
+  }).filter(row=>row.point&&Number.isFinite(row.temp)&&Number.isFinite(row.altitude))
   .sort((a,b)=>a.temp-b.temp||String(a.station?.StationName||'').localeCompare(String(b.station?.StationName||''),'zh-Hant'));
- const valid=rows.length;
- // 先取縣市 GeoJSON 面積最大的陸地主體（避免離島拉偏中心），
- // 再以最接近該主體幾何中心的真實測站作為彈窗錨點。
- const anchorRows=rows.length?rows:source
-  .filter(station=>normalizeAdminJoinName(station?.GeoInfo?.CountyName||'')===county)
-  .map(station=>({point:cwaCoordinate(station)})).filter(row=>row.point);
+ const plain=rows.filter(row=>row.altitude<1000);
+ const mountain=rows.filter(row=>row.altitude>=1000);
+ const renderRows=items=>items.length?items.map((row,index)=>{
+  const name=escapeMapHtml(row.station?.StationName||row.station?.StationId||'未命名測站');
+  const town=escapeMapHtml(row.station?.GeoInfo?.TownName||'');
+  return '<div class="xuan-county-station-row"><span class="xuan-county-station-rank">'+(index+1)+'</span><i class="xuan-county-station-dot" style="--station-dot-color:'+row.color+'"></i><span class="xuan-county-station-name"><b>'+name+'</b><small>'+town+' · 海拔 '+Math.round(row.altitude)+' m</small></span><strong class="xuan-county-station-temp">'+row.temp.toFixed(1)+'°C</strong></div>';
+ }).join(''):'<p class="xuan-county-station-empty">目前沒有符合條件的有效測站。</p>';
+ const valid=plain.length+mountain.length;
+ const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>依海拔分組｜各組由低溫至高溫排序</small></div><span>'+valid+' 站有資料</span></header><div class="xuan-county-rank-tabs"><button type="button" class="xuan-county-rank-tab active" data-group="plain" onclick="xuanCountyRankTab(this,\'plain\')">平地（低於 1,000 m） '+plain.length+'</button><button type="button" class="xuan-county-rank-tab" data-group="mountain" onclick="xuanCountyRankTab(this,\'mountain\')">高山（1,000 m 以上） '+mountain.length+'</button></div><div class="xuan-county-rank-panel" data-group="plain"><div class="xuan-county-station-list">'+renderRows(plain)+'</div></div><div class="xuan-county-rank-panel" data-group="mountain" hidden><div class="xuan-county-station-list">'+renderRows(mountain)+'</div></div><footer>● 依氣象署測站海拔分類：平地低於 1,000 公尺、高山 1,000 公尺以上；僅列出有有效氣溫資料的測站。</footer></section>';
+ const anchorRows=rows.length?rows:source.filter(station=>normalizeAdminJoinName(station?.GeoInfo?.CountyName||'')===county).map(station=>({point:cwaCoordinate(station)})).filter(row=>row.point);
  const geometry=feature?.geometry;
  const polygons=geometry?.type==='Polygon'?[geometry.coordinates]:geometry?.type==='MultiPolygon'?geometry.coordinates:[];
  let largestRing=null,largestArea=-1;
- polygons.forEach(poly=>{
-  const ring=poly?.[0];
-  if(!Array.isArray(ring)||ring.length<4)return;
-  let area=0;
-  for(let i=0;i<ring.length-1;i++)area+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];
-  area=Math.abs(area);
-  if(area>largestArea){largestArea=area;largestRing=ring;}
- });
+ polygons.forEach(poly=>{const ring=poly?.[0];if(!Array.isArray(ring)||ring.length<4)return;let area=0;for(let i=0;i<ring.length-1;i++)area+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];area=Math.abs(area);if(area>largestArea){largestArea=area;largestRing=ring;}});
  let target=null;
- if(largestRing){
-  let area2=0,cx=0,cy=0;
-  for(let i=0;i<largestRing.length-1;i++){
-   const x=largestRing[i][0],y=largestRing[i][1],x2=largestRing[i+1][0],y2=largestRing[i+1][1];
-   const cross=x*y2-x2*y;area2+=cross;cx+=(x+x2)*cross;cy+=(y+y2)*cross;
-  }
-  if(Math.abs(area2)>1e-12)target=[cy/(3*area2),cx/(3*area2)];
- }
- const popupAnchor=anchorRows.length?(target
-  ?anchorRows.reduce((best,row)=>{
-    const d=(row.point[0]-target[0])**2*Math.cos(target[0]*Math.PI/180)**2+(row.point[1]-target[1])**2;
-    return !best||d<best.distance?{point:row.point,distance:d}:best;
-   },null).point
-  :anchorRows[0].point):layer.getBounds().getCenter();
- const list=rows.map((row,index)=>{
-  const name=escapeMapHtml(row.station?.StationName||row.station?.StationId||'未命名測站');
-  const town=escapeMapHtml(row.station?.GeoInfo?.TownName||'');
-  const temp=row.temp.toFixed(1)+'°C';
-  return '<div class="xuan-county-station-row"><span class="xuan-county-station-rank">'+(index+1)+'</span><i class="xuan-county-station-dot" style="--station-dot-color:'+row.color+'"></i><span class="xuan-county-station-name"><b>'+name+'</b><small>'+town+'</small></span><strong class="xuan-county-station-temp">'+temp+'</strong></div>';
- }).join('');
- const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>由低溫至高溫排序｜中央氣象署即時觀測</small></div><span>'+valid+' 站有資料</span></header><div class="xuan-county-station-list">'+(list||'<p class="xuan-county-station-empty">目前沒有有效氣溫資料。</p>')+'</div><footer>● 僅列出有有效氣溫觀測值的測站；無資料測站不顯示。</footer></section>';
- const popup=L.popup({pane:'stationPopupPane',className:'xuan-county-station-leaflet-popup',maxWidth:390,minWidth:285,maxHeight:Math.max(260,Math.min(560,(map.getSize().y||700)-110)),closeButton:true,autoPan:true,keepInView:true})
-  .setLatLng(popupAnchor).setContent(html);
+ if(largestRing){let area2=0,cx=0,cy=0;for(let i=0;i<largestRing.length-1;i++){const x=largestRing[i][0],y=largestRing[i][1],x2=largestRing[i+1][0],y2=largestRing[i+1][1],cross=x*y2-x2*y;area2+=cross;cx+=(x+x2)*cross;cy+=(y+y2)*cross;}if(Math.abs(area2)>1e-12)target=[cy/(3*area2),cx/(3*area2)];}
+ const popupAnchor=anchorRows.length?(target?anchorRows.reduce((best,row)=>{const d=(row.point[0]-target[0])**2*Math.cos(target[0]*Math.PI/180)**2+(row.point[1]-target[1])**2;return !best||d<best.distance?{point:row.point,distance:d}:best;},null).point:anchorRows[0].point):layer.getBounds().getCenter();
+ const popup=L.popup({pane:'stationPopupPane',className:'xuan-county-station-leaflet-popup',maxWidth:430,minWidth:285,maxHeight:Math.max(260,Math.min(560,(map.getSize().y||700)-110)),closeButton:true,autoPan:true,keepInView:true}).setLatLng(popupAnchor).setContent(html);
  map.closePopup();popup.openOn(map);
 }
 function ensureCountyStationPickerLayer(countyData){
