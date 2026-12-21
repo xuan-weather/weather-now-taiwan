@@ -1307,7 +1307,7 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
         <label>預報鄉鎮<select id="xuan-ecmwf-town"><option value="">請先選擇縣市</option></select></label>
         <button type="button" id="xuan-ecmwf-use-gps">使用 GPS 所在地</button>
       </div>
-      <div class="xuan-ecmwf-track-head"><b>未來 15 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・可拖曳查看（後段依模式資料頻率呈現）</span></div>
+      <div class="xuan-ecmwf-track-head"><b>未來 15 天氣溫中位數趨勢</b><span>曲線顯示逐時段中位數・HRES 決定性預報提供可用前 10 天資料</span></div>
       <div class="xuan-ecmwf-legend" aria-label="曲線圖圖例"><span><i class="xuan-ecmwf-legend-blue"></i>集合中位數（51 成員）</span><span><i class="xuan-ecmwf-legend-orange"></i>決定性預報（IFS HRES 9 km）</span></div>
       <details class="xuan-ecmwf-member-picker" id="xuan-ecmwf-member-picker">
         <summary>🧬 選擇要顯示的系集成員 <span id="xuan-ecmwf-member-selected-count">目前未選取個別成員</span></summary>
@@ -3719,62 +3719,66 @@ startWeather();
  const $=id=>document.getElementById(id);
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=value};
  const endpoint='https://ensemble-api.open-meteo.com/v1/ensemble';
- const deterministicEndpoint='https://api.open-meteo.com/v1/ecmwf';
  const forecastUrl='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
  let location=window.xuanCurrentLocation||null,controller=null,lastLoaded=0,loading=false,requestSerial=0,activeLocationKey='';
  let forecastPlaces=[],manualChoice=false,rows=[],selectedIndex=0,deterministicByTime=new Map(),memberKeys=[],selectedMemberKeys=new Set();
- const hresCacheKey=coords=>'xuan-ecmwf-hres-v1:'+Number(coords.lat).toFixed(3)+','+Number(coords.lon).toFixed(3);
  const sleep=(ms,signal)=>new Promise((resolve,reject)=>{
   const timer=setTimeout(resolve,ms);
   if(signal)signal.addEventListener('abort',()=>{clearTimeout(timer);reject(new DOMException('Aborted','AbortError'));},{once:true});
  });
- async function fetchWithTimeout(url,timeoutMs=15000){
+ async function fetchWithTimeout(url,timeoutMs=20000){
   const requestController=new AbortController();
   const timer=setTimeout(()=>requestController.abort(),timeoutMs);
-  try{return await fetch(url,{signal:requestController.signal,cache:'default'});}
+  try{return await fetch(url,{signal:requestController.signal,cache:'no-store'});}
   finally{clearTimeout(timer);}
  }
- async function loadHres(params){
-  const key=hresCacheKey({lat:params.get('latitude'),lon:params.get('longitude')}),now=Date.now();
+ async function loadSharedHres(){
+  const cacheKey='xuan-hres-shared-hourly-v1';
+  const dataUrl='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/main/data/ecmwf-hres-hourly.json';
+  let payload=null,cacheSource='GitHub Actions 共用資料';
   try{
-   const cached=JSON.parse(localStorage.getItem(key)||'null');
-   if(cached&&Array.isArray(cached.times)&&Array.isArray(cached.values)&&now-Number(cached.savedAt)<45*60*1000){
-    const cachedMap=new Map(cached.times.map((time,index)=>[Date.parse(time),Number(cached.values[index])]).filter(item=>Number.isFinite(item[0])&&Number.isFinite(item[1])));
-    if(cachedMap.size)return {source:'本機快取',count:cachedMap.size,map:cachedMap};
-   }
-  }catch(_){}
-  // Official HRES endpoint first; generic Forecast API with explicit ecmwf_ifs model is the fallback.
-  const hresParams=new URLSearchParams(params);
-  hresParams.set('forecast_days','15');
-  const genericParams=new URLSearchParams(hresParams);
-  genericParams.set('models','ecmwf_ifs');
-  const endpoints=[
-   {url:deterministicEndpoint+'?'+hresParams.toString(),label:'HRES 專用 API'},
-   {url:'https://api.open-meteo.com/v1/forecast?'+genericParams.toString(),label:'Forecast API / ecmwf_ifs'}
-  ];
-  let errors=[];
-  for(const endpoint of endpoints){
+   const response=await fetchWithTimeout(dataUrl+'?v='+Date.now(),20000);
+   if(!response.ok)throw new Error('共用 HRES JSON HTTP '+response.status);
+   payload=await response.json();
+   if(!payload?.success||!payload?.townships)throw new Error(payload?.error||'共用 HRES 資料尚未建立');
+   try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),payload}));}catch(_){}
+  }catch(error){
    try{
-    const response=await fetchWithTimeout(endpoint.url,15000);
-    if(!response.ok){errors.push(endpoint.label+' HTTP '+response.status);continue;}
-    const payload=await response.json(),hourly=payload.hourly||{},times=hourly.time||[],values=hourly.temperature_2m||[];
-    const valid=times.map((time,index)=>({time,value:values[index]})).filter(item=>item.value!==null&&item.value!==undefined&&item.value!==''&&Number.isFinite(Number(item.value)));
-    if(!valid.length){errors.push(endpoint.label+' 無有效 temperature_2m');continue;}
-    const resultMap=new Map(valid.map(item=>[Date.parse(item.time),Number(item.value)]));
-    try{localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),times:valid.map(item=>item.time),values:valid.map(item=>Number(item.value))}));}catch(_){}
-    return {source:endpoint.label,count:resultMap.size,map:resultMap};
-   }catch(error){
-    errors.push(endpoint.label+(error?.name==='AbortError'?' 逾時':(' '+(error?.message||'請求失敗'))));
+    const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+    if(cached?.payload?.townships){payload=cached.payload;cacheSource='本機備援快取';}
+   }catch(_){}
+   if(!payload)throw error;
+  }
+  const normalize=value=>String(value||'').replace(/台/g,'臺').replace(/\s+/g,'');
+  const all=Object.entries(payload.townships);
+  const countyKey=normalize(location?.county),townKey=normalize(location?.town);
+  let selected=[];
+  if(countyKey&&townKey&&townKey!=='全縣市代表位置'){
+   const exact=all.find(([key])=>key===countyKey+'|'+townKey);
+   if(exact)selected=[exact];
+  }
+  if(!selected.length&&countyKey&&(!townKey||townKey==='全縣市代表位置'))selected=all.filter(([key])=>key.startsWith(countyKey+'|'));
+  if(!selected.length&&Number.isFinite(Number(location?.lat))&&Number.isFinite(Number(location?.lon))){
+   let nearest=null,best=Infinity;
+   for(const entry of all){
+    const record=entry[1],distance=Math.hypot((Number(record.lat)-Number(location.lat))*Math.cos(Number(location.lat)*Math.PI/180),Number(record.lon)-Number(location.lon));
+    if(Number.isFinite(distance)&&distance<best){best=distance;nearest=entry;}
+   }
+   if(nearest)selected=[nearest];
+  }
+  if(!selected.length)throw new Error('共用 HRES 找不到所選縣市／鄉鎮資料');
+  const sums=new Map();
+  for(const [,record] of selected){
+   const times=record.time||[],values=record.temperature_2m||[];
+   for(let i=0;i<Math.min(times.length,values.length);i++){
+    const ms=Date.parse(times[i]),value=Number(values[i]);
+    if(!Number.isFinite(ms)||!Number.isFinite(value))continue;
+    const item=sums.get(ms)||{sum:0,count:0};item.sum+=value;item.count++;sums.set(ms,item);
    }
   }
-  try{
-   const cached=JSON.parse(localStorage.getItem(key)||'null');
-   if(cached&&Array.isArray(cached.times)&&Array.isArray(cached.values)){
-    const staleMap=new Map(cached.times.map((time,index)=>[Date.parse(time),Number(cached.values[index])]).filter(item=>Number.isFinite(item[0])&&Number.isFinite(item[1])));
-    if(staleMap.size)return {source:'過期快取（即時 API 暫時不可用）',count:staleMap.size,map:staleMap};
-   }
-  }catch(_){}
-  throw new Error(errors.join('；')||'HRES API 無法取得');
+  const map=new Map([...sums].map(([ms,item])=>[ms,item.sum/item.count]));
+  if(!map.size)throw new Error('共用 HRES 沒有有效逐時氣溫');
+  return {source:cacheSource+'（'+payload.generatedAt+'）',count:map.size,map};
  }
 
  const median=values=>{
@@ -3935,10 +3939,6 @@ startWeather();
     models:'ecmwf_ifs025_ensemble',hourly:'temperature_2m',
     forecast_days:'15',temperature_unit:'celsius',timezone:'Asia/Taipei'
    });
-   const deterministicParams=new URLSearchParams({
-    latitude:String(Number(location.lat)),longitude:String(Number(location.lon)),
-    hourly:'temperature_2m',forecast_days:'15',temperature_unit:'celsius',timezone:'Asia/Taipei'
-   });
    // Reuse a recent successful ensemble response for this exact coordinate to avoid blank pages during API throttling.
    const ensembleCacheKey='xuan-ecmwf-ens-v1:'+locationKey;
    let payload=null,ensembleCacheSource='';
@@ -3996,8 +3996,7 @@ startWeather();
    set('xuan-ecmwf-meta','預報位置：'+place+'｜集合：Open-Meteo ECMWF IFS Ensemble（'+ensembleCacheSource+'）｜決定性：'+deterministicStatus+'｜可對應時段 '+deterministicCount+'/'+rows.length+'｜頁面讀取時間 '+fetchedAt);
    lastLoaded=Date.now();
    // Independent HRES request: update the orange line when ready, without blocking the blue ENS chart.
-   deterministicParams.set('forecast_days','15');
-   loadHres(deterministicParams).then(hres=>{
+   loadSharedHres().then(hres=>{
     if(requestId!==requestSerial)return;
     deterministicByTime=hres.map;
     rows=rows.map(row=>{
