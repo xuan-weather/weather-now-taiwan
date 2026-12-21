@@ -6448,25 +6448,89 @@ async function refreshModelTemperatureForecastLayer(force=false){
  if(!map||!['ecmwf-temperature-forecast','gfs-temperature-forecast'].includes(mapMetric))return false;
  if(modelForecastLoading)return modelForecastLoading;
  modelForecastLoading=(async()=>{
-  const selectedMetric=mapMetric;const status=document.getElementById('map-status');if(status)status.textContent='正在載入 '+(selectedMetric==='ecmwf-temperature-forecast'?'ECMWF 歐洲模式':'GFS 美國模式')+' 未來 7 天氣溫資料…';
+  const selectedMetric=mapMetric;
+  const isEcmwf=selectedMetric==='ecmwf-temperature-forecast';
+  const modelName=isEcmwf?'ECMWF 歐洲模式':'GFS 美國模式';
+  const endpoint=isEcmwf?'ecmwf':'gfs';
+  const status=document.getElementById('map-status');
+  if(status)status.textContent='正在載入 '+modelName+' 未來 7 天逐時氣溫資料…';
   try{
    const geo=await (townshipGeoJsonPromise||(townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()})));
-   const features=(geo.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),point=townshipPolygonInteriorPoint(feature);return county&&town&&point?{key:county+'|'+town,lat:point.lat,lng:point.lng}:null}).filter(Boolean);
-   const unique=[...new Map(features.map(x=>[x.key,x])).values()],values=new Map(),model=selectedMetric==='ecmwf-temperature-forecast'?'ecmwf_ifs025':'ncep_gfs_seamless';
-   for(let start=0;start<unique.length;start+=40){const batch=unique.slice(start,start+40),lat=batch.map(x=>x.lat.toFixed(4)).join(','),lon=batch.map(x=>x.lng.toFixed(4)).join(','),url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTaipei&forecast_days=7&models='+model;
-    const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Open-Meteo '+model+' API HTTP '+response.status);const payload=await response.json(),rows=Array.isArray(payload)?payload:[payload];
-    rows.forEach((row,index)=>{const dailyTimes=Array.isArray(row.daily?.time)?row.daily.time:[],dayIndex=dailyTimes.indexOf(modelForecastDateKey);if(dayIndex<0)throw Error('模式 '+model+' 未回傳所選日期 '+modelForecastDateKey+'；已停止顯示其他日期的數值，避免日期標題與預報資料不同步');const series=row.daily?.[modelForecastMode==='high'?'temperature_2m_max':'temperature_2m_min']||[],raw=series[dayIndex];if(raw===null||raw===undefined||raw==='')return;const value=Number(raw);if(Number.isFinite(value)&&value>=-50&&value<=60&&batch[index])values.set(batch[index].key,value)});
+   const features=(geo.features||[]).map(feature=>{
+    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(feature));
+    const point=townshipPolygonInteriorPoint(feature);
+    return county&&town&&point?{key:county+'|'+town,lat:point.lat,lng:point.lng}:null;
+   }).filter(Boolean);
+   const unique=[...new Map(features.map(x=>[x.key,x])).values()];
+   if(!unique.length)throw Error('鄉鎮圖資沒有可用的縣市、鄉鎮座標');
+   const values=new Map();
+   // 使用 Open-Meteo 各模式原生 API 的逐時 2 公尺氣溫，再按台灣當地日期計算日最高／最低。
+   // 避免通用 forecast API 的 model selector 對個別模式回傳空值時，整張地圖無資料。
+   for(let start=0;start<unique.length;start+=20){
+    if(mapMetric!==selectedMetric)return false;
+    const batch=unique.slice(start,start+20);
+    const lat=batch.map(x=>x.lat.toFixed(4)).join(',');
+    const lon=batch.map(x=>x.lng.toFixed(4)).join(',');
+    const url='https://api.open-meteo.com/v1/'+endpoint+'?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&hourly=temperature_2m&timezone=Asia%2FTaipei&forecast_days=7';
+    const response=await fetch(url,{cache:'no-store'});
+    if(!response.ok)throw Error(modelName+' API HTTP '+response.status);
+    const payload=await response.json();
+    const rows=Array.isArray(payload)?payload:[payload];
+    if(rows.length!==batch.length)throw Error(modelName+' API 回傳位置數量不符（要求 '+batch.length+'，收到 '+rows.length+'）');
+    rows.forEach((row,index)=>{
+     const times=Array.isArray(row.hourly?.time)?row.hourly.time:[];
+     const temps=Array.isArray(row.hourly?.temperature_2m)?row.hourly.temperature_2m:[];
+     if(!times.length||times.length!==temps.length)return;
+     const dayValues=[];
+     for(let i=0;i<times.length;i++){
+      if(String(times[i]).slice(0,10)!==modelForecastDateKey)continue;
+      const value=Number(temps[i]);
+      if(Number.isFinite(value)&&value>=-50&&value<=60)dayValues.push(value);
+     }
+     if(dayValues.length){
+      const value=modelForecastMode==='high'?Math.max(...dayValues):Math.min(...dayValues);
+      values.set(batch[index].key,value);
+     }
+    });
    }
    if(mapMetric!==selectedMetric)return false;
-   if(!values.size)throw Error('模式 API 未回傳所選日期的有效氣溫');modelForecastValues=values;townshipForecastValues=values;townshipForecastDate=modelForecastDateKey;
-   if(!map.getPane('townshipForecastPane'))map.createPane('townshipForecastPane');map.getPane('townshipForecastPane').style.zIndex='620';map.getPane('townshipForecastPane').style.pointerEvents='auto';
+   if(!values.size)throw Error(modelName+' 沒有回傳 '+modelForecastDateKey+' 的有效逐時氣溫；請確認預報日期是否在模式可用範圍內');
+   modelForecastValues=values;
+   townshipForecastValues=values;
+   townshipForecastDate=modelForecastDateKey;
+   if(!map.getPane('townshipForecastPane'))map.createPane('townshipForecastPane');
+   map.getPane('townshipForecastPane').style.zIndex='620';
+   map.getPane('townshipForecastPane').style.pointerEvents='auto';
    if(townshipForecastLayer&&map.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
-   townshipForecastLayer=L.geoJSON(geo,{pane:'townshipForecastPane',interactive:true,style:feature=>({...townshipForecastStyle(feature),interactive:true}),onEachFeature:(feature,layer)=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=modelForecastValues.get(county+'|'+town),label=mapMetric==='ecmwf-temperature-forecast'?'ECMWF 歐洲模式':'GFS 美國模式';layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml(county+'・'+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+label+'｜'+modelForecastDateKey+'｜'+(modelForecastMode==='high'?'最高氣溫':'最低氣溫')+'</small></div>',{maxWidth:300,minWidth:220})}}).addTo(map);
-   updateTownshipForecastNumberLabels();updateModelContinuousToggle();if(modelContinuousEnabled)await drawModelContinuousDistribution();
-   const modelName=selectedMetric==='ecmwf-temperature-forecast'?'ECMWF 歐洲模式':'GFS 美國模式';if(status)status.textContent=modelName+'｜'+modelForecastDateKey+' '+(modelForecastMode==='high'?'最高氣溫':'最低氣溫')+'｜'+values.size+' 個鄉鎮有資料';const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：Open-Meteo '+model+'｜'+modelName+'｜預報日期 '+modelForecastDateKey+'｜未來 7 天逐日最高／最低氣溫';return true;
-  }catch(error){console.warn('[Xuan Weather] ECMWF／GFS 鄉鎮氣溫預報載入失敗',error);if(status)status.textContent='模式氣溫預報載入失敗：'+(error.message||'未知錯誤');return false}
-  finally{modelForecastLoading=null}
- })();return modelForecastLoading;
+   townshipForecastLayer=L.geoJSON(geo,{
+    pane:'townshipForecastPane',
+    interactive:true,
+    style:feature=>({...townshipForecastStyle(feature),interactive:true}),
+    onEachFeature:(feature,layer)=>{
+     const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+     const town=normalizeAdminJoinName(townshipFeatureName(feature));
+     const value=modelForecastValues.get(county+'|'+town);
+     layer.bindPopup('<div class="township-forecast-popup"><div class="township-forecast-popup-head"><b>'+escapeMapHtml(county+'・'+town)+'</b><strong>'+(Number.isFinite(value)?value.toFixed(1)+'°C':'尚無預報資料')+'</strong></div><small>'+modelName+'｜'+modelForecastDateKey+'｜'+(modelForecastMode==='high'?'最高氣溫':'最低氣溫')+'</small></div>',{maxWidth:300,minWidth:220});
+    }
+   }).addTo(map);
+   updateTownshipForecastNumberLabels();
+   updateModelContinuousToggle();
+   if(modelContinuousEnabled)await drawModelContinuousDistribution();
+   const modeLabel=modelForecastMode==='high'?'最高氣溫':'最低氣溫';
+   if(status)status.textContent=modelName+'｜'+modelForecastDateKey+' '+modeLabel+'｜'+values.size+' 個鄉鎮有有效資料';
+   const dataTime=document.getElementById('map-data-time');
+   if(dataTime)dataTime.textContent='資料來源：Open-Meteo /v1/'+endpoint+' 原生模式逐時氣溫｜'+modelName+'｜'+modelForecastDateKey+' '+modeLabel+'｜依台灣當地日界計算';
+   return true;
+  }catch(error){
+   console.warn('[Xuan Weather] ECMWF／GFS 鄉鎮氣溫預報載入失敗',error);
+   if(status)status.textContent=modelName+' 預報載入失敗：'+(error.message||'未知錯誤');
+   const dataTime=document.getElementById('map-data-time');
+   if(dataTime)dataTime.textContent=modelName+'｜資料暫時無法取得：'+(error.message||'未知錯誤');
+   return false;
+  }finally{modelForecastLoading=null}
+ })();
+ return modelForecastLoading;
 }
 
 async function loadCwaTownshipRainData(){
