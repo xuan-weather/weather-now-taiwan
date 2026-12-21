@@ -6451,7 +6451,7 @@ async function refreshTownshipModelForecastLayer(force=false){
    const endpoint=townshipModelForecastModel==='ecmwf'?'https://api.open-meteo.com/v1/ecmwf':'https://api.open-meteo.com/v1/gfs';
    for(let i=0;i<features.length;i+=20){
     const batch=features.slice(i,i+20),points=batch.map(f=>townshipPolygonInteriorPoint(f));
-    const params=new URLSearchParams({latitude:points.map(p=>p.lat.toFixed(4)).join(','),longitude:points.map(p=>p.lng.toFixed(4)).join(','),daily:'temperature_2m_max,temperature_2m_min',timezone:'Asia/Taipei',forecast_days:'7',cell_selection:'land'});
+    const params=new URLSearchParams({latitude:points.map(p=>p.lat.toFixed(4)).join(','),longitude:points.map(p=>p.lng.toFixed(4)).join(','),hourly:'temperature_2m',timezone:'Asia/Taipei',forecast_days:'7',cell_selection:'land'});
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
     let payload;
     try{
@@ -6464,9 +6464,13 @@ async function refreshTownshipModelForecastLayer(force=false){
     if(!items.length||items.length!==batch.length)throw Error(source+' 模式 API 回傳筆數不符（要求 '+batch.length+'、收到 '+items.length+'）');
     items.forEach((item,j)=>{
      const feature=batch[j],county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),daily=item?.daily;
-     const high=Array.isArray(daily?.temperature_2m_max)?daily.temperature_2m_max:[],low=Array.isArray(daily?.temperature_2m_min)?daily.temperature_2m_min:[];
-     if(!county||!town||!Array.isArray(daily?.time)||!daily.time.length||(!high.length&&!low.length))return;
-     records.set(county+'|'+town,{dates:daily.time,high,low});
+     const hourly=item?.hourly||{},times=Array.isArray(hourly.time)?hourly.time:[],temps=Array.isArray(hourly.temperature_2m)?hourly.temperature_2m:[];
+     if(!county||!town||!times.length||temps.length!==times.length)return;
+     const byDay=new Map();
+     times.forEach((stamp,k)=>{const day=String(stamp).slice(0,10),v=Number(temps[k]);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(day)||!Number.isFinite(v))return;let row=byDay.get(day);if(!row){row={high:-Infinity,low:Infinity};byDay.set(day,row)}row.high=Math.max(row.high,v);row.low=Math.min(row.low,v)});
+     const dates=Array.from(byDay.keys()).sort().slice(0,7),high=dates.map(day=>byDay.get(day)?.high??null),low=dates.map(day=>byDay.get(day)?.low??null);
+     if(!dates.length||!high.some(Number.isFinite)||!low.some(Number.isFinite))return;
+     records.set(county+'|'+town,{dates,high,low});
     });
    }
    if(!records.size)throw Error(source+' 模式已連線，但鄉鎮名稱無法配對或沒有有效最高／最低溫欄位；請檢查行政區 GeoJSON 與 API 回傳格式');
