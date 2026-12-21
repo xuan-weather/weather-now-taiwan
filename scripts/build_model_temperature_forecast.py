@@ -293,7 +293,7 @@ def main():
             "forecastDays": 10, "townshipCount": 0, "townships": {},
             "error": str(exc),
         }
-    OUTPUT_HRES.write_text(json.dumps(hres_payload, ensure_ascii=False, separators=(",", ":")) + "\\n", encoding="utf-8")
+    OUTPUT_HRES.write_text(json.dumps(hres_payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     payload = {
         "schemaVersion": 2, "timezone": "Asia/Taipei",
