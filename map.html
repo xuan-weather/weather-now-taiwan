@@ -8242,15 +8242,15 @@ async function openCountyStationPicker(feature,layer){
    return {station,temp,point,altitude,color:Number.isFinite(temp)?mapMetricColor(temp,'temperature'):'#9aa9b7'};
   }).filter(row=>row.point&&Number.isFinite(row.temp)&&Number.isFinite(row.altitude))
   .sort((a,b)=>a.temp-b.temp||String(a.station?.StationName||'').localeCompare(String(b.station?.StationName||''),'zh-Hant'));
- const plain=rows.filter(row=>row.altitude<1000);
- const mountain=rows.filter(row=>row.altitude>=1000);
+ const plain=rows.filter(row=>row.altitude<200);
+ const mountain=rows.filter(row=>row.altitude>=200);
  const renderRows=items=>items.length?items.map((row,index)=>{
   const name=escapeMapHtml(row.station?.StationName||row.station?.StationId||'未命名測站');
   const town=escapeMapHtml(row.station?.GeoInfo?.TownName||'');
   return '<div class="xuan-county-station-row"><span class="xuan-county-station-rank">'+(index+1)+'</span><i class="xuan-county-station-dot" style="--station-dot-color:'+row.color+'"></i><span class="xuan-county-station-name"><b>'+name+'</b><small>'+town+' · 海拔 '+Math.round(row.altitude)+' m</small></span><strong class="xuan-county-station-temp">'+row.temp.toFixed(1)+'°C</strong></div>';
  }).join(''):'<p class="xuan-county-station-empty">目前沒有符合條件的有效測站。</p>';
  const valid=plain.length+mountain.length;
- const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>依海拔分組｜各組由低溫至高溫排序</small></div><span>'+valid+' 站有資料</span></header><div class="xuan-county-rank-tabs"><button type="button" class="xuan-county-rank-tab active" data-group="plain" onclick="xuanCountyRankTab(this,\'plain\')">平地（低於 1,000 m） '+plain.length+'</button><button type="button" class="xuan-county-rank-tab" data-group="mountain" onclick="xuanCountyRankTab(this,\'mountain\')">高山（1,000 m 以上） '+mountain.length+'</button></div><div class="xuan-county-rank-panel" data-group="plain"><div class="xuan-county-station-list">'+renderRows(plain)+'</div></div><div class="xuan-county-rank-panel" data-group="mountain" hidden><div class="xuan-county-station-list">'+renderRows(mountain)+'</div></div><footer>● 依氣象署測站海拔分類：平地低於 1,000 公尺、高山 1,000 公尺以上；僅列出有有效氣溫資料的測站。</footer></section>';
+ const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>依海拔分組｜各組由低溫至高溫排序</small></div><span>'+valid+' 站有資料</span></header><div class="xuan-county-rank-tabs"><button type="button" class="xuan-county-rank-tab active" data-group="plain" onclick="xuanCountyRankTab(this,\'plain\')">平地（低於 200 m） '+plain.length+'</button><button type="button" class="xuan-county-rank-tab" data-group="mountain" onclick="xuanCountyRankTab(this,\'mountain\')">高山（200 m 以上） '+mountain.length+'</button></div><div class="xuan-county-rank-panel" data-group="plain"><div class="xuan-county-station-list">'+renderRows(plain)+'</div></div><div class="xuan-county-rank-panel" data-group="mountain" hidden><div class="xuan-county-station-list">'+renderRows(mountain)+'</div></div><footer>● 依氣象署測站海拔分類：平地低於 200 公尺、高山 200 公尺以上；僅列出有有效氣溫資料的測站。</footer></section>';
  const anchorRows=rows.length?rows:source.filter(station=>normalizeAdminJoinName(station?.GeoInfo?.CountyName||'')===county).map(station=>({point:cwaCoordinate(station)})).filter(row=>row.point);
  const geometry=feature?.geometry;
  const polygons=geometry?.type==='Polygon'?[geometry.coordinates]:geometry?.type==='MultiPolygon'?geometry.coordinates:[];
