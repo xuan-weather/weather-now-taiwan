@@ -37,12 +37,16 @@ jobs:
             echo "Shared model forecast JSON unchanged."
             exit 0
           fi
+          # Preserve generated JSON while syncing concurrent commits to main.
+          cp data/model-temperature-forecast.json "$RUNNER_TEMP/model-temperature-forecast.json"
           for attempt in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
+            mkdir -p data
+            cp "$RUNNER_TEMP/model-temperature-forecast.json" data/model-temperature-forecast.json
             git add data/model-temperature-forecast.json
             if git diff --cached --quiet; then
-              echo "Shared model forecast JSON unchanged after sync."
+              echo "Shared model forecast JSON unchanged."
               exit 0
             fi
             git commit -m "chore: publish shared ECMWF and GFS township forecasts"
