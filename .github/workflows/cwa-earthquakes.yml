@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: cwa-earthquake-reports
+  group: main-branch-data-publishers
   cancel-in-progress: false
 jobs:
   sync:
