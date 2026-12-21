@@ -8230,6 +8230,18 @@ async function openCountyStationPicker(feature,layer){
   }).filter(row=>row.point&&Number.isFinite(row.temp))
   .sort((a,b)=>a.temp-b.temp||String(a.station?.StationName||'').localeCompare(String(b.station?.StationName||''),'zh-Hant'));
  const valid=rows.length;
+ // 以縣市內有效測站座標的中心附近「實際測站」作為卡片錨點，
+ // 避免使用行政區 bounds 中心而落在海面或離島外海。
+ const anchorRows=rows.length?rows:source
+  .filter(station=>normalizeAdminJoinName(station?.GeoInfo?.CountyName||'')===county)
+  .map(station=>({point:cwaCoordinate(station)})).filter(row=>row.point);
+ const popupAnchor=anchorRows.length?(()=>{
+  const center=anchorRows.reduce((sum,row)=>({lat:sum.lat+row.point[0]/anchorRows.length,lon:sum.lon+row.point[1]/anchorRows.length}),{lat:0,lon:0});
+  return anchorRows.reduce((best,row)=>{
+   const d=(row.point[0]-center.lat)**2+(row.point[1]-center.lon)**2;
+   return !best||d<best.distance?{point:row.point,distance:d}:best;
+  },null).point;
+ })():layer.getBounds().getCenter();
  const list=rows.map((row,index)=>{
   const name=escapeMapHtml(row.station?.StationName||row.station?.StationId||'未命名測站');
   const town=escapeMapHtml(row.station?.GeoInfo?.TownName||'');
@@ -8238,7 +8250,7 @@ async function openCountyStationPicker(feature,layer){
  }).join('');
  const html='<section class="xuan-county-station-card"><header><div><b>'+escapeMapHtml(county)+'測站氣溫排行</b><small>由低溫至高溫排序｜中央氣象署即時觀測</small></div><span>'+valid+' 站有資料</span></header><div class="xuan-county-station-list">'+(list||'<p class="xuan-county-station-empty">目前沒有有效氣溫資料。</p>')+'</div><footer>● 僅列出有有效氣溫觀測值的測站；無資料測站不顯示。</footer></section>';
  const popup=L.popup({pane:'stationPopupPane',className:'xuan-county-station-leaflet-popup',maxWidth:390,minWidth:285,maxHeight:Math.max(260,Math.min(560,(map.getSize().y||700)-110)),closeButton:true,autoPan:true,keepInView:true})
-  .setLatLng(layer.getBounds().getCenter()).setContent(html);
+  .setLatLng(popupAnchor).setContent(html);
  map.closePopup();popup.openOn(map);
 }
 function ensureCountyStationPickerLayer(countyData){
