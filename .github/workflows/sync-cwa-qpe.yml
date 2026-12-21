@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cwa-qpe-sync
+  group: main-branch-data-publishers
   cancel-in-progress: true
 
 jobs:
@@ -66,10 +66,34 @@ jobs:
           if git diff --cached --quiet; then
             echo "No new CWA data; nothing to commit."
           else
-            git commit -m "chore: sync CWA QPE and rainfall station data"
-            # Other scheduled workflows may publish to main at the same time.
-            # Rebase this data-only commit onto the latest remote main before pushing.
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase "origin/${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            # Preserve only this workflow's downloaded snapshot, then rebuild the
+            # commit on the newest main for every retry. The shared concurrency
+            # group serializes all data publishers; retries cover external pushes.
+            cp data/cwa-qpe.json /tmp/cwa-qpe.json
+            cp data/cwa-rain-stations.json /tmp/cwa-rain-stations.json
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git reset --hard "origin/${GITHUB_REF_NAME}"
+              cp /tmp/cwa-qpe.json data/cwa-qpe.json
+              cp /tmp/cwa-rain-stations.json data/cwa-rain-stations.json
+              git add data/cwa-qpe.json data/cwa-rain-stations.json
+              if git diff --cached --quiet; then
+                echo "CWA QPE and rainfall station snapshots already up to date."
+                pushed=true
+                break
+              fi
+              git commit -m "chore: sync CWA QPE and rainfall station data"
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                pushed=true
+                echo "CWA QPE snapshot published successfully."
+                break
+              fi
+              echo "Push race on attempt ${attempt}/5; rebuilding on latest main."
+              sleep $((attempt * 2))
+            done
+            if [ "$pushed" != "true" ]; then
+              echo "Unable to publish CWA QPE snapshot after five attempts."
+              exit 1
+            fi
           fi
