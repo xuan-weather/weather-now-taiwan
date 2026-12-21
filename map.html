@@ -5883,13 +5883,13 @@ metricCategories.forEach(group=>{
   const modelPanel=L.DomUtil.create('div','forecast-temp-mode-controls model-temperature-controls',options);modelPanel.dataset.forecastPanel='model-temperature';
   const modelHeading=L.DomUtil.create('div','forecast-date-label',modelPanel);modelHeading.textContent='數值模式｜未來 7 天';
   const modelSources=L.DomUtil.create('div','model-forecast-sources',modelPanel);modelSources.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px';
-  [['ecmwf','歐洲模式 ECMWF'],['gfs','美國模式 GFS']].forEach(([v,t])=>{const b=L.DomUtil.create('button','',modelSources);b.type='button';b.dataset.modelForecastModel=v;b.textContent=t;b.addEventListener('click',async e=>{e.stopPropagation();townshipModelForecastModel=v;await refreshTownshipModelForecastLayer(true);updateMapMetricControl()})});
+  [['ecmwf','歐洲模式 ECMWF'],['gfs','美國模式 GFS']].forEach(([v,t])=>{const b=L.DomUtil.create('button','',modelSources);b.type='button';b.dataset.modelForecastModel=v;b.textContent=t;b.addEventListener('click',async e=>{e.stopPropagation();townshipModelForecastModel=v;await refreshTownshipModelForecastLayer(false);updateMapMetricControl()})});
   const modelModes=L.DomUtil.create('div','model-forecast-modes',modelPanel);modelModes.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px';
-  [['high','最高溫'],['low','最低溫']].forEach(([v,t])=>{const b=L.DomUtil.create('button','',modelModes);b.type='button';b.dataset.modelForecastMode=v;b.textContent=t;b.addEventListener('click',async e=>{e.stopPropagation();townshipModelForecastMode=v;await refreshTownshipModelForecastLayer(true);updateMapMetricControl();updateMapMetricLegend()})});
+  [['high','最高溫'],['low','最低溫']].forEach(([v,t])=>{const b=L.DomUtil.create('button','',modelModes);b.type='button';b.dataset.modelForecastMode=v;b.textContent=t;b.addEventListener('click',async e=>{e.stopPropagation();townshipModelForecastMode=v;await refreshTownshipModelForecastLayer(false);updateMapMetricControl();updateMapMetricLegend()})});
   const dayLabel=L.DomUtil.create('label','forecast-date-label',modelPanel);dayLabel.textContent='選擇預報日期';
   const daySelect=L.DomUtil.create('select','forecast-date-input',modelPanel);daySelect.dataset.modelForecastDay='';daySelect.style.cssText='width:100%;min-height:40px;padding:8px;border-radius:9px;background:#10243a;color:#eaf6ff;border:1px solid rgba(130,190,220,.35)';
   for(let d=0;d<7;d++){const date=new Date(Date.now()+d*86400000),opt=document.createElement('option');opt.value=String(d);opt.textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',weekday:'short'}).format(date);daySelect.appendChild(opt)}
-  daySelect.addEventListener('change',async e=>{e.stopPropagation();townshipModelForecastDay=Number(daySelect.value)||0;await refreshTownshipModelForecastLayer(true)});
+  daySelect.addEventListener('change',async e=>{e.stopPropagation();townshipModelForecastDay=Number(daySelect.value)||0;await refreshTownshipModelForecastLayer(false)});
 
   const windPanel=L.DomUtil.create('div','forecast-temp-mode-controls max-wind-forecast-controls',options);windPanel.dataset.forecastPanel='max-wind';
   const windDateLabel=L.DomUtil.create('label','forecast-date-label',windPanel);windDateLabel.textContent='選擇預報日期';
@@ -8353,6 +8353,12 @@ async function selectMapMetric(metric){
  if(metric!=='temperature-forecast'&&metric!=='model-temperature-forecast'){
   clearTownshipForecastNumberLabels();
   if(townshipForecastLayer&&map?.hasLayer(townshipForecastLayer))map.removeLayer(townshipForecastLayer);
+ }
+ if(metric!=='model-temperature-forecast'){
+  if(townshipModelForecastLayer&&map?.hasLayer(townshipModelForecastLayer))map.removeLayer(townshipModelForecastLayer);
+  if(townshipModelForecastLabelLayer&&map?.hasLayer(townshipModelForecastLabelLayer))map.removeLayer(townshipModelForecastLabelLayer);
+  if(townshipModelContinuousLayer&&map?.hasLayer(townshipModelContinuousLayer))map.removeLayer(townshipModelContinuousLayer);
+  townshipModelForecastLayer=null;townshipModelForecastLabelLayer=null;townshipModelContinuousLayer=null;
  }
 
  syncMapBottomPanels();
