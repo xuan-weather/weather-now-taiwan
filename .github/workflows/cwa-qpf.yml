@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: cwa-qpf
+  group: main-branch-data-publishers
   cancel-in-progress: false
 jobs:
   sync:
