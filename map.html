@@ -9522,7 +9522,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 (function(){
  'use strict';
  const state=window.xuanModelForecastState=window.xuanModelForecastState||{mode:'high',date:'',cache:new Map(),hourlyCache:new Map(),token:0,diag:null};
- state.hourlyCache=state.hourlyCache||new Map();
+ state.hourlyCache=state.hourlyCache||new Map();state.modelPayloadCache=state.modelPayloadCache||new Map();
  const names={'ecmwf-temp-forecast':'ECMWF IFS','gfs-temp-forecast':'NOAA GFS'};
  const dateKey=d=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const v=Object.fromEntries(p.map(x=>[x.type,x.value]));return v.year+'-'+v.month+'-'+v.day};
  const storageKey=model=>'xuan-weather-hourly-v2-'+model;
@@ -9642,7 +9642,7 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
    if(token!==state.token||mapMetric!==model)return false;
    const features=Array.isArray(geo?.features)?geo.features:[];
    if(!features.length)throw Error('GeoJSON 沒有 features，無法繪製鄉鎮');
-   let daily=state.hourlyCache.get(model)||null,cacheSource='記憶體快取';
+   let publishedModel=state.modelPayloadCache.get(model)||null;let daily=publishedModel?new Map(Object.entries(publishedModel.townships||{})):null,cacheSource='記憶體快取';
    if(!daily){
     reportDiag([names[model]+'｜讀取伺服器預報檔','鄉鎮圖資：'+features.length,'不再由訪客瀏覽器直接呼叫 Open-Meteo…']);
     // Resolve the shared JSON against the actual map document URL.
@@ -9655,11 +9655,11 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
     let forecastPayload;
     try{forecastPayload=await forecastResponse.json()}
     catch(parseError){throw Error('預報 JSON 解析失敗：'+(parseError?.message||String(parseError))+'｜HTTP '+forecastResponse.status)}
-    const publishedModel=forecastPayload?.models?.[model];
+    publishedModel=forecastPayload?.models?.[model];
     if(!publishedModel?.success||!publishedModel?.townships)throw Error(publishedModel?.error||'伺服器尚未發布 '+names[model]+' 預報資料；請檢查 GitHub Actions 執行結果');
     daily=new Map(Object.entries(publishedModel.townships));
     if(daily.size<300)throw Error('伺服器預報資料只有 '+daily.size+' 個鄉鎮，拒絕顯示不完整資料');
-    state.hourlyCache.set(model,daily);
+    state.hourlyCache.set(model,daily);state.modelPayloadCache.set(model,publishedModel);
     state.diagStats={featureCount:features.length,validCount:forecastPayload.validTownshipCount||daily.size,invalidCount:Math.max(0,features.length-(forecastPayload.validTownshipCount||daily.size)),apiRows:null,valueCount:daily.size,matchedFeatures:features.filter(feature=>daily.has(townKey(feature))).length};
     cacheSource='GitHub Actions 共用 JSON｜'+(publishedModel.generatedAt||forecastPayload.generatedAt||'時間未知');
    }
