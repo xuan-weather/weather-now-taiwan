@@ -16,16 +16,17 @@ URLS={
 def fetch(name):
  # WRA's official dataset maintainer documents limit/sort/format for this API.
  # The previous page/size parameters are not the documented query contract.
- url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
+ # Match the exact public JSON resource URL published by data.gov.tw.
+ # Avoid undocumented limit parameters; they can cause the WRA gateway to reset large requests.
+ url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
  errors=[]
  import time
- for attempt in range(2):
+ for attempt in range(3):
   try:
    req=urllib.request.Request(url,headers={
     "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3; +https://xuan-weather.github.io/weather-now-taiwan/)",
     "Accept":"application/json, */*",
     "Accept-Encoding":"identity",
-    "Connection":"close",
    })
    with urllib.request.urlopen(req,timeout=35) as response:
     raw=response.read()
@@ -37,8 +38,8 @@ def fetch(name):
    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
   except Exception as exc:
    errors.append(type(exc).__name__+": "+str(exc)[:180])
-   if attempt < 1:
-    time.sleep(12)
+   if attempt < 2:
+    time.sleep(6*(attempt+1))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
@@ -92,6 +93,12 @@ def station_point(row):
    lat=float(lat);lon=float(lon)
    if 5<=lat<=35 and 110<=lon<=130:return [round(lat,6),round(lon,6)]
   except:pass
+ point=val(row,"point")
+ if isinstance(point,dict):
+  try:
+   lat=float(val(point,"latitude","lat"));lon=float(val(point,"longitude","lon"))
+   if 20<lat<27.5 and 118<lon<123:return [round(lat,6),round(lon,6)]
+  except:pass
  for key,transformer in (("locationbytwd97_xy",to_wgs97),("locationbytwd67_xy",to_wgs67),("coordinates",to_wgs97),("coordinate",to_wgs97)):
   xy=parse_xy(val(row,key))
   if not xy:continue
@@ -103,7 +110,7 @@ def station_point(row):
  return None
 
 def key_id(row):
- return str(val(row,"observatoryidentifier","stationid","station_id","stationno","stationcode") or "").strip().lower()
+ return str(val(row,"observatoryidentifier","stationid","station_id","stationno","stationcode","StationNo") or "").strip().lower()
 
 def reservoir_point(name,identifier):
  # Approximate reservoir-centre coordinates used only to place the symbol, not as a measurement.
@@ -150,12 +157,12 @@ def main():
   except: continue
   if not (-5<=level<=100):continue
   river_rows.append({
-   "id":ident,"name":str(val(merged,"observatoryname","stationname","station_name") or ident or "河川水位站"),
+   "id":ident,"name":str(val(merged,"observatoryname","stationname","station_name","StationName") or ident or "河川水位站"),
    "river":str(val(merged,"rivername","affiliatedbasin") or ""),
    "county":str(val(merged,"countyname","county","city") or ""),
    "lat":point[0] if point else None,"lon":point[1] if point else None,
    "waterLevel":round(level,2),
-   "time":str(val(row,"datetime","observationtime","obsTime","recordtime") or ""),
+   "time":str(val(row,"datetime","observationtime","obsTime","recordtime","Time") or ""),
    "alert1":val(merged,"alertlevel1"),"alert2":val(merged,"alertlevel2"),"alert3":val(merged,"alertlevel3"),
    "checkResult":str(val(row,"checkresult") or "")
   })
@@ -214,12 +221,18 @@ def main():
   print("ERROR: upstream returned no fresh river or reservoir observations; keeping the last snapshot unchanged.",file=sys.stderr)
   raise SystemExit(3)
  now=datetime.now(timezone.utc).isoformat(timespec="seconds")
+ def latest_time(rows):
+  values=[str(x.get("time") or "") for x in rows if x.get("time")]
+  return max(values) if values else None
  out={
   "success":True,
-  "updatedAt":now if primary_fresh else previous.get("updatedAt",now),
+  "updatedAt":now,
   "checkedAt":now,
-  "stale":not primary_fresh,
-  "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料"},
+  "stale":not (river_fresh and reservoir_fresh),
+  "freshness":{"river":river_fresh,"reservoir":reservoir_fresh},
+  "observedAt":{"river":latest_time(river_rows) if river_fresh else previous.get("observedAt",{}).get("river"),
+                "reservoir":latest_time(reservoir_rows) if reservoir_fresh else previous.get("observedAt",{}).get("reservoir")},
+  "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料","reservoirDaily":"經濟部水利署水庫每日營運狀況"},
   "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
  }
  snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
