@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch WRA open river/reservoir observations and normalize them for Xuan Weather."""
-import json, os, re, sys, urllib.request, subprocess, tempfile
+import json, os, re, sys, urllib.request, subprocess, tempfile\nfrom concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from pyproj import Transformer
@@ -19,20 +19,20 @@ LEGACY_URLS={
 }
 
 def fetch(name):
- url=BASE+URLS[name]+"?format=JSON&page=1&size=1000"
+ url=BASE+URLS[name]+"?format=JSON&sort=_importdate%20asc"
  urls=[url]
  if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
  import time
  for endpoint_index,endpoint in enumerate(urls):
-  for attempt in range(3):
+  for attempt in range(4):
    try:
     req=urllib.request.Request(endpoint,headers={
      "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3)",
      "Accept":"application/json, */*",
-     "Accept-Encoding":"identity",
+     "Accept-Encoding":"identity",\n     "Connection":"close",
     })
-    with urllib.request.urlopen(req,timeout=35) as response:
+    with urllib.request.urlopen(req,timeout=25) as response:
      raw=response.read()
      if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
     payload=json.loads(raw.decode("utf-8-sig"))
@@ -40,7 +40,7 @@ def fetch(name):
     raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
    except Exception as exc:
     errors.append(("legacy" if endpoint_index else "v2")+" "+type(exc).__name__+": "+str(exc)[:180])
-    if attempt < 2: time.sleep(5*(attempt+1))
+    if attempt < 3: time.sleep((2 ** (attempt + 1)) + (attempt * 0.5))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
@@ -51,7 +51,7 @@ def records(obj):
   elif isinstance(x,list):
    if x and all(isinstance(i,dict) for i in x):
     keys=set().union(*(i.keys() for i in x))
-    if keys & {"waterlevel","WaterLevel","observatoryidentifier","ReservoirIdentifier","reservoiridentifier","StationIdentifier","stationidentifier"}:
+    if keys & {"waterlevel","WaterLevel","observatoryidentifier","ReservoirIdentifier","reservoiridentifier","StationIdentifier","stationidentifier","stationid","StationID"}:
      found.extend(x); return
    for v in x: walk(v)
  walk(obj)
