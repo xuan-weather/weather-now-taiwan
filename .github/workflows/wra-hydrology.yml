@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: xuan-wra-hydrology
+  group: xuan-wra-hydrology-v2
   cancel-in-progress: false
 jobs:
   sync:
