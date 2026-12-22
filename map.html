@@ -8279,6 +8279,8 @@ function ensureCountyStationPickerLayer(countyData){
    layer.options.interactive=true;
    layer.on('click',event=>{
     if(event?.originalEvent)L.DomEvent.stopPropagation(event.originalEvent);
+    // 縣市測站氣溫排行僅屬於「氣溫」觀測項目；其他圖層點擊縣市不開啟此卡片。
+    if(mapMetric!=='temperature')return;
     openCountyStationPicker(feature,layer);
    });
    layer.on('mouseover',()=>{const el=layer.getElement();if(el)el.style.cursor='pointer'});
@@ -8317,6 +8319,11 @@ async function selectMapMetric(metric){
  townshipWeatherIconLayer=null;
  const oldWeatherLegend=document.getElementById('cwa-weather-icon-legend');if(oldWeatherLegend)oldWeatherLegend.remove();
  mapMetric=metric;
+ // 切離氣溫觀測時，立即關閉已開啟的縣市氣溫排行彈窗，避免殘留在其他觀測圖層。
+ if(metric!=='temperature'&&map){
+  const countyPopup=document.querySelector('.xuan-county-station-leaflet-popup');
+  if(countyPopup)map.closePopup();
+ }
  if(metric!=='feels')clearTownshipFeelsLabels();
  updateTownshipFeelsLabelsToggle();
  if(metric!=='temperature'&&typeof clearTemperatureTrendArrows==='function')clearTemperatureTrendArrows();
