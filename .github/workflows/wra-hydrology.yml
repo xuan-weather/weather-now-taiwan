@@ -30,6 +30,11 @@ jobs:
           python -u scripts/sync_wra_hydrology.py
       - name: Commit hydrology snapshot
         run: |
+          # Upstream WRA outages must not fail the workflow or create an empty feed.
+          if [ ! -s data/wra-hydrology.json ]; then
+            echo "No hydrology snapshot was produced; keeping the last published data unchanged."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/wra-hydrology.json
