@@ -5289,7 +5289,8 @@ function toggleTownshipTemperature(){
 }
 
 function updateStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-station-dots-toggle:not(.xuan-main-stations-toggle)');if(button){button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(stationDotsVisible));applyLayerToggleOutline(button,stationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示氣象測站位置與即時觀測資訊');button.title=stationDotsVisible?'隱藏測站圓點與名稱':'顯示測站圓點與名稱'}updateMainStationsToggle()}
-function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);setMapToggleCopy(button,'主要測站','只顯示中央氣象署主要氣象測站');button.title=mainStatfunction updateMainStationValueLabels(){
+function updateMainStationsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-main-stations-toggle');if(!button)return;button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(mainStationsVisible));applyLayerToggleOutline(button,mainStationsVisible);setMapToggleCopy(button,'主要測站','只顯示中央氣象署主要氣象測站');button.title=mainStationsVisible?'隱藏中央氣象署主要測站':'顯示中央氣象署主要測站'}
+function updateMainStationValueLabels(){
   if(!map)return;
   if(mainStationValueLayer){mainStationValueLayer.clearLayers();if(map.hasLayer(mainStationValueLayer))map.removeLayer(mainStationValueLayer)}
   if(!mainStationsVisible||mapMetric!=='temperature'||!mainStationValueRecords.length)return;
