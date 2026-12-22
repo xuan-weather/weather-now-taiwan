@@ -14,13 +14,12 @@ URLS={
 }
 # Official WRA legacy OpenData downloads are fallback sources when the v2 gateway disconnects.
 LEGACY_URLS={
- "river":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
- "reservoir":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
- "reservoir_daily":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=50C8256D-30C5-4B8D-9B84-2E14D5C6DF71",
+ "river":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
+ "reservoir":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
 }
 
 def fetch(name):
- url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
+ url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
  urls=[url]
  if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
