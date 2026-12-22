@@ -5730,6 +5730,7 @@ let temperatureRankingRows={high:[],low:[],mountainLow:[]};
 let rainfallRankingPanel=null,rainfallRankingList=null,rainfallRankingVisible=false,rainfallRankingRows=[];
 let rainfallTop10LabelsVisible=false,rainfallTop10LabelsLayer=null;
 let rainAccumulationMode='now',rainLegendIntervalMode='large';
+let xuanCloudCoverLayer=null,xuanSstOverlay=null,xuanHydrologyLayer=null,xuanSpecialMetricRequest=0;
 function getTemperatureRankingRows({allTaiwan=false}={}){
  const rankingStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):(cwaStations||[]);
  const observedRows=rankingStations.map(station=>{
@@ -5997,7 +5998,9 @@ const metricTitleHint=L.DomUtil.create('span','metric-menu-title-hint-pill',metr
 metricTitleHint.innerHTML='<span aria-hidden="true">ⓘ</span> 點擊分類展開';
 const metricCategories=[
  {id:'alerts',label:'⚠️ 天氣警特報',items:[['weather-alert','天氣警特報']]},
- {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['temperature-change','📉 近時變溫分佈圖'],['diurnal-range','📈 日溫差'],['rain','🌧️ 雨量'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
+ {id:'weather',label:'🌡️ 氣象觀測',items:[['temperature','🌡️ 氣溫'],['temperature-change','📉 近時變溫分佈圖'],['diurnal-range','📈 日溫差'],['rain','🌧️ 降雨累積時序監測'],['cloud-cover','☁️ 雲量觀測分布圖'],['feels','🌡️ 體感溫度'],['humidity','💧 濕度']]},
+ {id:'ocean',label:'🌊 海洋監測',items:[['sst','🌊 海表面溫度']]},
+ {id:'hydrology',label:'💧 水文監測',items:[['river-level','🌊 河川水位監測'],['reservoir-level','🏞️ 水庫水位監測']]},
  {id:'wind',label:'💨 風場監測',items:[['wind','💨 風速'],['gust','🌬️ 陣風'],['wind-direction','🧭 風向']]},
  {id:'radar',label:'⛈️ 雷達與閃電',items:[['radar','🌧️ 雷達回波'],['lightning','⚡ 即時閃電監測']]},
  {id:'earthquake',label:'🌏 地震監測',items:[['earthquake','🌏 即時地震監測']]},
@@ -6948,6 +6951,10 @@ const mapMetricConfig={
  wind:{label:'風速',icon:'💨',unit:'m/s',min:0,max:61.3,ticks:[60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.WindSpeed,0,100),format:v=>v.toFixed(1)+' m/s'},
  gust:{label:'陣風',icon:'🌬️',unit:'m/s',min:0,max:61.3,ticks:[60,50,40,30,20,10,0],value:w=>cwaMapNumber(w.GustInfo?.PeakGustSpeed??w.PeakGustSpeed,0,120),format:v=>v.toFixed(1)+' m/s'},
  'wind-direction':{label:'風向',icon:'🧭',unit:'',min:0,max:360,ticks:[],value:w=>cwaMapNumber(w.WindDirection,0,360),format:v=>cwaWindDirection(v)},
+ 'cloud-cover':{label:'衛星雲量觀測',icon:'☁️',unit:'',min:0,max:100,ticks:[],value:()=>NaN,format:v=>Math.round(v)+'%'},
+ 'sst':{label:'海表面溫度（°C）',icon:'🌊',unit:'°C',min:0,max:35,ticks:[35,30,25,20,15,10,5,0],value:()=>NaN,format:v=>v.toFixed(1)+'°C'},
+ 'river-level':{label:'河川水位（m）',icon:'🌊',unit:'m',min:0,max:10,ticks:[10,8,6,4,2,0],value:()=>NaN,format:v=>v.toFixed(2)+' m'},
+ 'reservoir-level':{label:'水庫水位（m）',icon:'🏞️',unit:'m',min:0,max:100,ticks:[100,80,60,40,20,0],value:()=>NaN,format:v=>v.toFixed(2)+' m'},
  aqi:{label:'空氣 AQI',icon:'😷',unit:'AQI',min:0,max:500,ticks:[500,400,300,200,150,100,50,0],value:(w,station)=>stationAqiValues.get(String(station.StationId||''))??NaN,format:v=>Math.round(v)+' AQI'},
  'temperature-forecast':{label:'氣溫預報',icon:'🌡️',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:()=>NaN,format:v=>v.toFixed(1)+'°C'},
  'ecmwf-temp-forecast':{label:'ECMWF 未來7天氣溫',icon:'🇪🇺',unit:'°C',min:0,max:40,ticks:[40,35,30,25,20,15,10,5,0],value:()=>NaN,format:v=>v.toFixed(1)+'°C'},
@@ -7063,6 +7070,26 @@ document.addEventListener('click',function(event){
 },true);
 function updateMapMetricLegend(){
  if(!temperatureLegendRoot)return;
+ if(mapMetric==='cloud-cover'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','forecast-legend','temperature-observation-legend');
+  temperatureLegendRoot.setAttribute('aria-label','Himawari-9 衛星雲圖');
+  const title=temperatureLegendRoot.querySelector('.temperature-legend-title'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient'),labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
+  if(title)title.textContent='衛星雲圖（雲層分布）';if(gradient)gradient.style.display='none';if(labels)labels.innerHTML='';return;
+ }
+ if(mapMetric==='sst'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','forecast-legend','temperature-observation-legend');
+  temperatureLegendRoot.setAttribute('aria-label','中央氣象署 OCM 海表面溫度模式，攝氏度');
+  const title=temperatureLegendRoot.querySelector('.temperature-legend-title'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient'),labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
+  if(title)title.textContent='海表面溫度（°C）';if(gradient){gradient.style.display='block';gradient.style.height='180px';gradient.style.background='linear-gradient(to top,#204e96,#238fbe,#46bebe,#7dcd82,#efdc69,#ef9744,#cf4646)'}
+  if(labels)labels.innerHTML=[35,30,25,20,15,10,5,0].map((v,i)=>'<i class="tick-mark major" style="top:'+(i/7*100)+'%"></i><span class="tick-label" style="top:'+(i/7*100)+'%">'+v+'</span>').join('');return;
+ }
+ if(mapMetric==='river-level'||mapMetric==='reservoir-level'){
+  temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','forecast-legend','temperature-observation-legend');
+  temperatureLegendRoot.setAttribute('aria-label','水文測站位置圖，點擊標記查看水位與觀測時間');
+  const title=temperatureLegendRoot.querySelector('.temperature-legend-title'),gradient=temperatureLegendRoot.querySelector('.temperature-legend-gradient'),labels=temperatureLegendRoot.querySelector('.temperature-legend-labels');
+  if(title)title.textContent=mapMetric==='river-level'?'河川水位測站（m）':'水庫水位（m）';if(gradient){gradient.style.display='block';gradient.style.height='150px';gradient.style.background='linear-gradient(to top,#d9f1f7,#55b7d0,#176b9a)'}
+  if(labels)labels.innerHTML=(mapMetric==='river-level'?['高水位','中水位','低水位']:['水位','']).filter(Boolean).map((v,i)=>'<span style="top:'+(i*70)+'%">'+v+'</span>').join('');return;
+ }
  if(mapMetric==='earthquake'){
   temperatureLegendRoot.classList.remove('wind-legend','aqi-legend','lightning-legend','temperature-observation-legend','forecast-legend','metric-text-legend');
   temperatureLegendRoot.setAttribute('aria-label','地震規模圖例');
@@ -8298,7 +8325,85 @@ function allowMapDragFromStationMarker(marker){
  L.DomEvent.off(icon,'mousedown touchstart',L.DomEvent.stopPropagation);
  icon.style.touchAction='none';
 }
-function renderCwaStations(stations){if(!map)return;if(mapMetric!=='temperature')clearTownshipTemperatureLabels();if(mapMetric==='earthquake'){refreshEarthquakeLayer();return;}if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+
+const XUAN_CLOUD_MANIFEST='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/latest.json';
+const XUAN_WRA_DATA='./data/wra-hydrology.json';
+function clearXuanSpecialMetricLayers(){
+ xuanSpecialMetricRequest++;
+ if(xuanCloudCoverLayer&&map?.hasLayer(xuanCloudCoverLayer))map.removeLayer(xuanCloudCoverLayer);
+ if(xuanSstOverlay&&map?.hasLayer(xuanSstOverlay))map.removeLayer(xuanSstOverlay);
+ if(xuanHydrologyLayer&&map?.hasLayer(xuanHydrologyLayer))map.removeLayer(xuanHydrologyLayer);
+ xuanCloudCoverLayer=null;xuanSstOverlay=null;xuanHydrologyLayer=null;
+}
+function xuanSpecialStatus(message,detail=''){
+ const status=document.getElementById('map-status'),time=document.getElementById('map-data-time');
+ if(status)status.textContent=message;
+ if(time)time.textContent=detail;
+}
+function xuanWaterPopup(title,rows,source){
+ return '<div class="xuan-water-popup"><b>'+escapeMapHtml(title)+'</b>'+rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1])!=='').map(x=>'<div><span>'+escapeMapHtml(x[0])+'</span><strong>'+escapeMapHtml(String(x[1]))+'</strong></div>').join('')+'<small>'+escapeMapHtml(source||'')+'</small></div>';
+}
+async function renderXuanSpecialMetric(metric,selectionToken){
+ const request=++xuanSpecialMetricRequest;
+ mapMarkers.forEach(marker=>{if(map.hasLayer(marker))map.removeLayer(marker)});mapMarkers=[];
+ mainStationMarkers.forEach(marker=>{if(map.hasLayer(marker))map.removeLayer(marker)});mainStationMarkers=[];
+ if(metric==='cloud-cover'){
+  xuanSpecialStatus('正在載入 Himawari-9 衛星雲圖…','資料來源：日本向日葵 9 號衛星真彩影像，呈現雲層空間分布；非地面雲量百分比測站值。');
+  try{
+   const response=await fetch(XUAN_CLOUD_MANIFEST+'?v='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw Error('衛星雲圖索引 HTTP '+response.status);
+   const manifest=await response.json();
+   if(request!==xuanSpecialMetricRequest||selectionToken!==mapMetricSelectionToken||mapMetric!==metric)return;
+   if(!manifest.success||!manifest.tileTemplate)throw Error('衛星雲圖尚無可用影像');
+   const template='https://raw.githubusercontent.com/xuan-weather/weather-now-taiwan/satellite-tiles/'+manifest.tileTemplate;
+   xuanCloudCoverLayer=L.tileLayer(template,{minZoom:2,maxZoom:7,minNativeZoom:2,maxNativeZoom:7,opacity:.78,updateWhenIdle:true,keepBuffer:2,attribution:'Himawari-9 / NOAA Open Data'}).addTo(map);
+   xuanSpecialStatus('衛星雲量分布｜Himawari-9', '影像時間：'+(manifest.observedAt||'未知')+'｜更新時間：'+(manifest.updatedAt||'未知')+'｜衛星真彩影像呈現雲層，不代表地面測站雲量百分比。');
+  }catch(error){xuanSpecialStatus('衛星雲圖暫時無法載入',String(error.message||error));}
+  return;
+ }
+ if(metric==='sst'){
+  xuanSpecialStatus('正在載入中央氣象署 OCM 海表面溫度…','資料來源：中央氣象署 OCM 海洋模式；模式分析／預報場，非浮標即時實測。');
+  try{
+   const metaResponse=await fetch('./data/cwa-ocm-sst.json?v='+Date.now(),{cache:'no-store'});
+   if(!metaResponse.ok)throw Error('海溫資料索引尚未發布');
+   const meta=await metaResponse.json();
+   if(request!==xuanSpecialMetricRequest||selectionToken!==mapMetricSelectionToken||mapMetric!==metric)return;
+   const bounds=L.latLngBounds([meta.bounds.south,meta.bounds.west],[meta.bounds.north,meta.bounds.east]);
+   xuanSstOverlay=L.imageOverlay('./data/cwa-ocm-sst.png?v='+encodeURIComponent(meta.updatedAt||Date.now()),bounds,{opacity:.82,interactive:false}).addTo(map);
+   xuanSpecialStatus('海表面溫度｜中央氣象署 OCM', '有效時間：'+(meta.validTime||'依資料索引')+'｜更新：'+(meta.updatedAt||'未知')+'｜單位 °C｜模式資料');
+  }catch(error){xuanSpecialStatus('海表面溫度資料暫時無法載入',String(error.message||error)+'；請確認 OCM 每日資料工作流程已成功執行。');}
+  return;
+ }
+ if(metric==='river-level'||metric==='reservoir-level'){
+  xuanSpecialStatus(metric==='river-level'?'正在同步水利署河川水位…':'正在同步水利署水庫水情…','資料來源：經濟部水利署開放資料；顯示資料原始觀測時間。');
+  try{
+   const response=await fetch(XUAN_WRA_DATA+'?v='+Date.now(),{cache:'no-store'});
+   if(!response.ok)throw Error('水利署資料 HTTP '+response.status);
+   const payload=await response.json();
+   if(request!==xuanSpecialMetricRequest||selectionToken!==mapMetricSelectionToken||mapMetric!==metric)return;
+   xuanHydrologyLayer=L.layerGroup().addTo(map);
+   let rows=metric==='river-level'?(payload.riverStations||[]):(payload.reservoirs||[]);
+   rows=rows.filter(row=>Number.isFinite(Number(row.lat))&&Number.isFinite(Number(row.lon))&&Number.isFinite(Number(row.waterLevel))&&(selectedArea.type!=='city'||!row.county||row.county===selectedArea.name));
+   rows.forEach(row=>{
+    const level=Number(row.waterLevel),color=metric==='river-level'?'#238db4':'#367da7';
+    const marker=L.circleMarker([Number(row.lat),Number(row.lon)],{radius:metric==='river-level'?5.5:7,weight:1.5,color:'#f3fbff',opacity:1,fillColor:color,fillOpacity:.94});
+    const rowsForPopup=metric==='river-level'?[
+     ['河川',row.river],['目前水位',level.toFixed(2)+' m'],['觀測時間',row.time],['一級警戒',row.alert1?row.alert1+' m':null],['二級警戒',row.alert2?row.alert2+' m':null],['三級警戒',row.alert3?row.alert3+' m':null],['資料檢查',row.checkResult||'原始資料']
+    ]:[
+     ['目前水位',level.toFixed(2)+' m'],['有效蓄水量',row.storage!==null?row.storage+' 萬 m³':null],['蓄水率',row.storagePercent!==null?row.storagePercent+'%':null],['集水區累積雨量',row.catchmentRain!==null?row.catchmentRain+' mm':null],['進流量',row.inflow!==null?row.inflow+' cms':null],['總出流量',row.outflow!==null?row.outflow+' cms':null],['資料時間',row.time]
+    ];
+    marker.bindPopup(xuanWaterPopup(row.name,rowsForPopup,metric==='river-level'?'水利署河川水位原始觀測':'水利署水庫水情資料'));
+    marker.addTo(xuanHydrologyLayer);
+   });
+   const updateTime=payload.updatedAt||'未知';
+   const sourceErrors=payload.errors&&Object.keys(payload.errors).length?'｜部分來源同步失敗':'' ;
+   xuanSpecialStatus((metric==='river-level'?'河川水位測站 ':'水庫水位資料 ')+rows.length+' 筆', '資料檔更新：'+updateTime+'｜點擊標記查看水位與觀測時間'+sourceErrors);
+   if(!rows.length)xuanSpecialStatus(metric==='river-level'?'目前沒有具備座標的有效河川水位資料':'目前沒有具備座標的有效水庫水位資料','資料檔更新：'+updateTime+'｜不會以缺值或虛構位置補點。');
+  }catch(error){xuanSpecialStatus('水文資料暫時無法載入',String(error.message||error));}
+ }
+}
+
+function renderCwaStations(stations){if(!map)return;if(['cloud-cover','sst','river-level','reservoir-level'].includes(mapMetric))return;if(mapMetric!=='temperature')clearTownshipTemperatureLabels();if(mapMetric==='earthquake'){refreshEarthquakeLayer();return;}if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
@@ -8504,6 +8609,7 @@ async function selectMapMetric(metric){
  townshipWeatherIconLayer=null;
  const oldWeatherLegend=document.getElementById('cwa-weather-icon-legend');if(oldWeatherLegend)oldWeatherLegend.remove();
  mapMetric=metric;
+ clearXuanSpecialMetricLayers();
  // 切離氣溫觀測時，立即關閉已開啟的縣市氣溫排行彈窗，避免殘留在其他觀測圖層。
  if(metric!=='temperature'&&map){
   const countyPopup=document.querySelector('.xuan-county-station-leaflet-popup');
@@ -8620,6 +8726,9 @@ async function selectMapMetric(metric){
   await refreshTownshipMaxWindForecastLayer(true);return;
  }
 
+ if(['cloud-cover','sst','river-level','reservoir-level'].includes(metric)){
+  await renderXuanSpecialMetric(metric,selectionToken);return;
+ }
  if(metric==='aqi'){
   const status=$('map-status');if(status)status.textContent='正在同步環境部官方空氣品質測站 AQI…';
   const ok=await loadStationAqi();if(!ok){stationAqiRecords=[];renderCwaStations([]);return}
