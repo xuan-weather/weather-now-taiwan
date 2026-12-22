@@ -15,8 +15,8 @@ URLS={
 }
 # Official WRA legacy OpenData downloads are fallback sources when the v2 gateway disconnects.
 LEGACY_URLS={
- "river":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
- "reservoir":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
+ "river":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
+ "reservoir":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
 }
 
 def fetch(name):
