@@ -14,13 +14,12 @@ URLS={
 }
 
 def fetch(name):
- # Use the exact JSON resource URL published on the official data.gov.tw dataset page.
- # The official resource uses format=JSON and sort=_importdate asc; do not append
- # undocumented page/size parameters.
- url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
+ # Use the documented WRA Open Data v2 query parameters. Newest records first;
+ # cap each response to a predictable size instead of requesting the full history.
+ url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
  errors=[]
  import time
- for attempt in range(3):
+ for attempt in range(4):
   try:
    req=urllib.request.Request(url,headers={
     "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3; +https://xuan-weather.github.io/weather-now-taiwan/)",
@@ -28,7 +27,7 @@ def fetch(name):
     "Accept-Encoding":"identity",
     "Connection":"close",
    })
-   with urllib.request.urlopen(req,timeout=30) as response:
+   with urllib.request.urlopen(req,timeout=25) as response:
     raw=response.read()
     if response.status != 200:
      raise RuntimeError("HTTP status "+str(response.status))
@@ -38,8 +37,8 @@ def fetch(name):
    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
   except Exception as exc:
    errors.append(type(exc).__name__+": "+str(exc)[:180])
-   if attempt < 2:
-    time.sleep(3*(attempt+1))
+   if attempt < 3:
+    time.sleep(2*(attempt+1))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
@@ -223,7 +222,7 @@ def main():
   "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料"},
   "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
  }
- snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8")
+ snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
  print("WRA hydrology:",len(river_rows),"river stations;",len(reservoir_rows),"reservoir rows; fresh:",primary_fresh,"; errors:",errors)
 
 if __name__=="__main__": main()
