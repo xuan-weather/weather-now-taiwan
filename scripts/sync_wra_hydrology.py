@@ -13,30 +13,38 @@ URLS={
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
 def fetch(name):
- # WRA's current v2 examples use limit + newest-first import sorting.
- # Keep a short fallback request, but never spend several minutes retrying
- # an upstream endpoint that is resetting connections.
+ # Follow the exact download URL pattern published by data.gov.tw first,
+ # then try the paged v2 form. WRA occasionally resets connections from
+ # cloud runners, so retry with bounded backoff and a fresh TCP connection.
+ base=BASE+URLS[name]
  urls=[
-  BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json",
-  BASE+URLS[name]+"?format=JSON",
+  base+"?format=JSON&sort=_importdate+asc",
+  base+"?limit=1000&sort=_importdate%20desc&format=json",
+  base+"?format=JSON",
  ]
  errors=[]
  for url in urls:
-  try:
-   req=urllib.request.Request(url,headers={
-    "User-Agent":"Mozilla/5.0 (compatible; XuanWeather-HydrologySync/2.0)",
-    "Accept":"application/json",
-    "Connection":"close",
-   })
-   with urllib.request.urlopen(req,timeout=18) as response:
-    raw=response.read()
-   payload=json.loads(raw.decode("utf-8-sig"))
-   if isinstance(payload,(dict,list)):
-    return payload
-   errors.append("API 回傳格式不是 JSON 物件或陣列")
-  except Exception as exc:
-   errors.append(type(exc).__name__+": "+str(exc)[:240])
- raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
+  for attempt in range(3):
+   try:
+    req=urllib.request.Request(url,headers={
+     "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 XuanWeather/2.1",
+     "Accept":"application/json, text/plain, */*",
+     "Accept-Encoding":"identity",
+     "Cache-Control":"no-cache",
+     "Connection":"close",
+    })
+    with urllib.request.urlopen(req,timeout=22) as response:
+     raw=response.read()
+    payload=json.loads(raw.decode("utf-8-sig"))
+    if isinstance(payload,(dict,list)):
+     return payload
+    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
+   except Exception as exc:
+    errors.append(type(exc).__name__+": "+str(exc)[:180])
+    if attempt<2:
+     import time
+     time.sleep(2*(attempt+1))
+ raise RuntimeError("；".join(errors[-6:]) or "WRA API 無有效回應")
 
 def records(obj):
  found=[]
@@ -201,10 +209,10 @@ def main():
  if not river_rows and not reservoir_rows:
   print("WRA endpoint diagnostics:",json.dumps(errors,ensure_ascii=False),file=sys.stderr)
   print("WRA payload record counts:",json.dumps({name:len(records(payload)) for name,payload in payloads.items()},ensure_ascii=False),file=sys.stderr)
-  print("WARNING: no fresh WRA records; existing snapshot was not modified.")
-  # Treat upstream downtime as a data-source outage, not a broken build.
-  # Do not create or publish an empty snapshot.
-  return
+  print("ERROR: no fresh WRA records; refusing to report a successful sync.",file=sys.stderr)
+  # A missing/empty snapshot must be visible as a failed Actions run.
+  # Never create an empty file or overwrite the last known-good snapshot.
+  raise SystemExit(2)
 
  primary_fresh=river_fresh or reservoir_fresh
  now=datetime.now(timezone.utc).isoformat(timespec="seconds")
