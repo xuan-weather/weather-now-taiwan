@@ -13,16 +13,32 @@ URLS={
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
 def fetch(name):
- url=BASE+URLS[name]+"?format=JSON&sort=_importdate%20asc"
+ # The WRA Open Data API occasionally closes long-lived connections. Prefer the
+ # simplest documented JSON endpoint, then retry the sorted variant as fallback.
+ urls=[BASE+URLS[name]+"?format=JSON",BASE+URLS[name]+"?format=JSON&sort=_importdate%20asc"]
+ errors=[]
  with tempfile.NamedTemporaryFile(prefix="wra-",suffix=".json",delete=False) as tmp:
   target=tmp.name
  try:
-  result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--connect-timeout","8","--retry","1","--retry-all-errors","--retry-delay","2","--max-time","18","--user-agent","XuanWeather-HydrologySync/1.0",url,"-o",target],capture_output=True,text=True)
-  if result.returncode:
-   fallback=BASE+URLS[name]+"?format=JSON"
-   result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--connect-timeout","8","--max-time","18","--user-agent","XuanWeather-HydrologySync/1.0",fallback,"-o",target],capture_output=True,text=True)
-  if result.returncode: raise RuntimeError((result.stderr or "curl failed").strip())
-  return json.loads(Path(target).read_text(encoding="utf-8-sig"))
+  for url in urls:
+   result=subprocess.run([
+    "curl","--fail","--location","--silent","--show-error",
+    "--connect-timeout","20","--retry","6","--retry-all-errors",
+    "--retry-delay","4","--retry-max-time","100","--max-time","130",
+    "--user-agent","Mozilla/5.0 (compatible; XuanWeather-HydrologySync/1.1)",
+    url,"-o",target
+   ],capture_output=True,text=True)
+   if result.returncode:
+    errors.append((result.stderr or "curl failed").strip())
+    continue
+   try:
+    payload=json.loads(Path(target).read_text(encoding="utf-8-sig"))
+    if isinstance(payload,(dict,list)):
+     return payload
+    errors.append("API 回傳格式不是 JSON 物件或陣列")
+   except Exception as exc:
+    errors.append("JSON decode: "+str(exc))
+  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
  finally:
   try: os.unlink(target)
   except OSError: pass
@@ -185,8 +201,11 @@ def main():
   errors["reservoir_fallback"]="本次水庫水情資料未取得有效紀錄，沿用上次成功快照"
   reservoir_rows=previous_reservoirs
 
- # Never publish an empty snapshot. Keep the prior file untouched on a complete outage.
+ # Never publish an empty snapshot. Print endpoint-level diagnostics before stopping,
+ # so a failed Actions run identifies whether the API was unreachable or its schema changed.
  if not river_rows and not reservoir_rows:
+  print("WRA endpoint diagnostics:",json.dumps(errors,ensure_ascii=False),file=sys.stderr)
+  print("WRA payload record counts:",json.dumps({name:len(records(payload)) for name,payload in payloads.items()},ensure_ascii=False),file=sys.stderr)
   raise RuntimeError("No valid WRA river or reservoir records; preserving existing snapshot")
 
  primary_fresh=river_fresh or reservoir_fresh
