@@ -8396,8 +8396,9 @@ async function renderXuanSpecialMetric(metric,selectionToken){
     marker.addTo(xuanHydrologyLayer);
    });
    const updateTime=payload.updatedAt||'未知';
-   const sourceErrors=payload.errors&&Object.keys(payload.errors).length?'｜部分來源同步失敗':'' ;
-   xuanSpecialStatus((metric==='river-level'?'河川水位測站 ':'水庫水位資料 ')+rows.length+' 筆', '資料檔更新：'+updateTime+'｜點擊標記查看水位與觀測時間'+sourceErrors);
+   const freshness=payload.freshness||{},sourceErrors=payload.errors&&Object.keys(payload.errors).length?'｜部分來源異常：'+Object.keys(payload.errors).join('、'):'';
+   const feedFresh=metric==='river-level'?freshness.river:freshness.reservoir;
+   xuanSpecialStatus((metric==='river-level'?'河川水位測站 ':'水庫水位資料 ')+rows.length+' 筆', (feedFresh?'本資料來源本次成功更新':'本資料來源沿用上次成功快照')+'｜檢查時間：'+(payload.checkedAt||updateTime)+'｜觀測時間依各測站資料'+sourceErrors);
    if(!rows.length)xuanSpecialStatus(metric==='river-level'?'目前沒有具備座標的有效河川水位資料':'目前沒有具備座標的有效水庫水位資料','資料檔更新：'+updateTime+'｜不會以缺值或虛構位置補點。');
   }catch(error){xuanSpecialStatus('水文資料暫時無法載入',String(error.message||error));}
  }
