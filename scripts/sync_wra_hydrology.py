@@ -14,9 +14,9 @@ URLS={
 }
 
 def fetch(name):
- # Use the documented WRA Open Data v2 query parameters. Newest records first;
- # use the WRA API documented page/size parameters for bounded responses.
- url=BASE+URLS[name]+"?format=JSON&page=1&size=1000"
+ # WRA's official dataset maintainer documents limit/sort/format for this API.
+ # The previous page/size parameters are not the documented query contract.
+ url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
  errors=[]
  import time
  for attempt in range(4):
