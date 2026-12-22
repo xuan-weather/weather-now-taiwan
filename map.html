@@ -5296,10 +5296,9 @@ function updateMainStationValueLabels(){
   if(!mainStationsVisible||mapMetric!=='temperature'||!mainStationValueRecords.length)return;
   if(!map.getPane('mainStationValuePane')){map.createPane('mainStationValuePane');map.getPane('mainStationValuePane').style.zIndex='685';map.getPane('mainStationValuePane').style.pointerEvents='none'}
   mainStationValueLayer=L.layerGroup().addTo(map);
-  const size=map.getSize(),top=58,bottom=size.y-58,minGap=23;
-  // 標籤固定排在地圖左右兩側的海域邊欄；縮放／平移時重新投影測站位置，
-  // 文字不再放在台灣陸地上，僅以引線連回測站圓點。
-  const leftRail=Math.min(198,Math.max(112,size.x*.22)),rightRail=Math.max(size.x-112,size.x*.78);
+  const size=map.getSize(),top=104,bottom=size.y-92,minGap=25;
+  // 標籤固定在畫面最左／最右側，整段引線從測站拉到海域邊緣；縮放、平移時同步重算。
+  const leftRail=8,rightRail=size.x-8;
   const projected=mainStationValueRecords.map(record=>({...record,pixel:map.latLngToContainerPoint(record.point)}));
   const left=[],right=[];
   projected.forEach((record,index)=>{
