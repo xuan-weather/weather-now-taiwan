@@ -5725,12 +5725,13 @@ async function toggleContinuousAqi(){
 const TEMPERATURE_FLATLAND_MAX_ALTITUDE=100;
 let temperatureRankingPanel=null,temperatureRankingList=null,temperatureRankingLayer=null;
 let temperatureRankingVisible=false,temperatureHighLabelsVisible=false,temperatureLowLabelsVisible=false,temperatureRankingMode='high';
+let allTaiwanTemperatureRankingPanel=null,allTaiwanTemperatureRankingList=null,allTaiwanTemperatureRankingVisible=false,allTaiwanTemperatureRankingMode='high';
 let coldStationBreathingEnabled=false;
 let temperatureRankingRows={high:[],low:[],mountainLow:[]};
 let rainfallRankingPanel=null,rainfallRankingList=null,rainfallRankingVisible=false,rainfallRankingRows=[];
 let rainfallTop10LabelsVisible=false,rainfallTop10LabelsLayer=null;
 let rainAccumulationMode='now',rainLegendIntervalMode='large';
-function getTemperatureRankingRows(){
+function getTemperatureRankingRows({allTaiwan=false}={}){
  const rankingStations=mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):(cwaStations||[]);
  const observedRows=rankingStations.map(station=>{
   const altitude=Number(station?.GeoInfo?.StationAltitude),point=cwaCoordinate(station);
@@ -5742,7 +5743,7 @@ function getTemperatureRankingRows(){
  }).filter(Boolean);
  // 先以全台資料決定最新共同觀測時刻，再套用縣市篩選，避免各縣市混入不同時間。
  const latestObservationMs=observedRows.reduce((latest,row)=>Math.max(latest,row.observationMs),-Infinity);
- const allRows=observedRows.filter(row=>row.observationMs===latestObservationMs&&stationMatchesSelectedArea(row.station));
+ const allRows=observedRows.filter(row=>row.observationMs===latestObservationMs&&(allTaiwan||stationMatchesSelectedArea(row.station)));
  const flatRows=allRows.filter(row=>row.altitude<=TEMPERATURE_FLATLAND_MAX_ALTITUDE);
  const mountainRows=allRows.filter(row=>row.altitude>TEMPERATURE_FLATLAND_MAX_ALTITUDE);
  // 全台高溫不限制海拔；平地／山區低溫分開排名。
@@ -5862,6 +5863,19 @@ function updateTemperatureRankingPanel(){
  if(!rows.length){temperatureRankingList.innerHTML='<div class="xuan-temp-rank-empty">'+(temperatureRankingMode==='mountainLow'?'目前沒有符合條件的有效山區測站資料':'目前沒有符合條件的有效平地測站資料')+'</div>';return}
  const high=temperatureRankingMode==='high';
  temperatureRankingList.innerHTML=rows.map((row,index)=>'<button type="button" class="xuan-temp-rank-row" data-rank-index="'+index+'"><span class="xuan-temp-rank-number">'+(index+1)+'</span><span class="xuan-temp-rank-name"><strong>'+escapeMapHtml(row.station.StationName||row.station.StationId||'測站')+'</strong><small>'+escapeMapHtml((row.station.GeoInfo?.CountyName||'')+' '+(row.station.GeoInfo?.TownName||'')+' · '+formatTemperatureRankingObservationTime(row.observationTime))+'</small></span><strong class="xuan-temp-rank-value '+(high?'high':'low')+'">'+row.value.toFixed(1)+'°C</strong></button>').join('');
+}
+function updateAllTaiwanTemperatureRankingPanel(){
+ if(!allTaiwanTemperatureRankingPanel)return;
+ const visible=allTaiwanTemperatureRankingVisible&&mapMetric==='temperature';
+ allTaiwanTemperatureRankingPanel.classList.toggle('is-visible',visible);
+ allTaiwanTemperatureRankingPanel.style.setProperty('display',visible?'block':'none','important');
+ if(!visible)return;
+ const rowsByMode=getTemperatureRankingRows({allTaiwan:true});
+ allTaiwanTemperatureRankingPanel.querySelectorAll('[data-mode]').forEach(button=>button.classList.toggle('active',button.dataset.mode===allTaiwanTemperatureRankingMode));
+ const rows=rowsByMode[allTaiwanTemperatureRankingMode]||[];
+ if(!rows.length){allTaiwanTemperatureRankingList.innerHTML='<div class="xuan-temp-rank-empty">目前沒有符合條件的全台有效測站資料</div>';return}
+ const high=allTaiwanTemperatureRankingMode==='high';
+ allTaiwanTemperatureRankingList.innerHTML=rows.map((row,index)=>'<button type="button" class="xuan-temp-rank-row" data-rank-index="'+index+'"><span class="xuan-temp-rank-number">'+(index+1)+'</span><span class="xuan-temp-rank-name"><strong>'+escapeMapHtml(row.station.StationName||row.station.StationId||'測站')+'</strong><small>'+escapeMapHtml((row.station.GeoInfo?.CountyName||'')+' '+(row.station.GeoInfo?.TownName||'')+' · 海拔 '+Math.round(row.altitude)+' m · '+formatTemperatureRankingObservationTime(row.observationTime))+'</small></span><strong class="xuan-temp-rank-value '+(high?'high':'low')+'">'+row.value.toFixed(1)+'°C</strong></button>').join('');
 }
 function updateTemperatureRankingMapLabels(){
  if(!temperatureRankingLayer||!map)return;
