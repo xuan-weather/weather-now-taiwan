@@ -15,12 +15,12 @@ URLS={
 }
 # Official WRA legacy OpenData downloads are fallback sources when the v2 gateway disconnects.
 LEGACY_URLS={
- "river":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
- "reservoir":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
+ "river":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
+ "reservoir":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
 }
 
 def fetch(name):
- url=BASE+URLS[name]+"?format=JSON"
+ url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
  urls=[url]
  if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
@@ -33,7 +33,7 @@ def fetch(name):
      "Accept":"application/json",
      "Cache-Control":"no-cache",
     })
-    with urllib.request.urlopen(req,timeout=15) as response:
+    with urllib.request.urlopen(req,timeout=30) as response:
      raw=response.read()
      if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
     payload=json.loads(raw.decode("utf-8-sig"))
@@ -141,14 +141,14 @@ def main():
  previous_rivers=previous.get("riverStations",[]) if isinstance(previous,dict) else []
  previous_reservoirs=previous.get("reservoirs",[]) if isinstance(previous,dict) else []
  payloads={}
- # Fetch feeds independently and concurrently: one stalled endpoint must not
- # delay the other feeds. Each feed retains independent v2/legacy retries.
- with ThreadPoolExecutor(max_workers=len(URLS)) as pool:
-  futures={pool.submit(fetch,name):name for name in URLS}
-  for future in as_completed(futures):
-   name=futures[future]
-   try: payloads[name]=future.result()
-   except Exception as e: errors[name]=str(e)
+ # Query the WRA gateway sequentially. The provider documents that excessive
+ # request frequency can trigger security blocking; parallel bursts caused
+ # repeated RemoteDisconnected responses. Each feed still has independent retries.
+ for name in URLS:
+  try:
+   payloads[name]=fetch(name)
+  except Exception as e:
+   errors[name]=str(e)
  meta_rows=records(payloads.get("river_meta",{}))
  meta={}
  for row in meta_rows:
