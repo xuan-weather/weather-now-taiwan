@@ -165,7 +165,7 @@ def main():
  fhy_key=os.environ.get("WRA_FHY_API_KEY","").strip()
  if not fhy_key:
   errors["fhy_fallback"]="未設定 GitHub Actions Secret WRA_FHY_API_KEY；FHY 獨立備援尚未啟用"
- if fhy_key and (not payloads.get("river") or not payloads.get("river_meta")):
+ if fhy_key and (not records(payloads.get("river",{})) or not records(payloads.get("river_meta",{}))):
   try:
    if not payloads.get("river_meta"):
     payloads["river_meta"]={"Data":fhy_data(fetch_fhy("/v2/WaterLevel/Station",fhy_key))}
@@ -175,7 +175,7 @@ def main():
     errors.pop("river",None)
   except Exception as e:
    errors["fhy_river"]=type(e).__name__+": "+str(e)[:240]
- if fhy_key and not payloads.get("reservoir"):
+ if fhy_key and not records(payloads.get("reservoir",{})):
   try:
    payloads["reservoir_meta"]={"Data":fhy_data(fetch_fhy("/v2/Reservoir/Station",fhy_key))}
    payloads["reservoir"]={"Data":fhy_data(fetch_fhy("/v2/Reservoir/Info/RealTime",fhy_key))}
