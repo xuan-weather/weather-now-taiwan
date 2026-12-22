@@ -142,6 +142,7 @@ def main():
    "checkResult":str(val(row,"checkresult") or "")
   })
  # Keep the last known-good river observations if the upstream feed is temporarily unavailable.
+ river_fresh=bool(river_rows)
  if not river_rows and previous_rivers:
   errors["river_fallback"]="本次河川水位資料未取得有效紀錄，沿用上次成功快照"
   river_rows=previous_rivers
@@ -175,6 +176,7 @@ def main():
    "catchmentRain":val(row,"accumulaterainfallincatchment"),
    "time":str(val(row,"observationtime") or "")
   })
+ reservoir_fresh=bool(reservoir_rows)
  if not reservoir_rows and previous_reservoirs:
   errors["reservoir_fallback"]="本次水庫水情資料未取得有效紀錄，沿用上次成功快照"
   reservoir_rows=previous_reservoirs
@@ -183,7 +185,7 @@ def main():
  if not river_rows and not reservoir_rows:
   raise RuntimeError("No valid WRA river or reservoir records; preserving existing snapshot")
 
- primary_fresh=bool(records(payloads.get("river",{})) or records(payloads.get("reservoir",{})))
+ primary_fresh=river_fresh or reservoir_fresh
  now=datetime.now(timezone.utc).isoformat(timespec="seconds")
  out={
   "success":True,
