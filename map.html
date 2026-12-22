@@ -5771,8 +5771,8 @@ function toggleColdStationBreathing(){
 }
 function updateTemperatureRankingToggles(){
  const root=document.querySelector('.leaflet-control-basemap');if(!root)return;
- const panel=root.querySelector('.xuan-temp-ranking-toggle'),allTaiwanPanel=root.querySelector('.xuan-temp-ranking-all-taiwan-toggle'),highLabels=root.querySelector('.xuan-temp-ranking-high-toggle'),lowLabels=root.querySelector('.xuan-temp-ranking-low-toggle');
- [[panel,temperatureRankingVisible,'平地山區氣溫排行'],[allTaiwanPanel,allTaiwanTemperatureRankingVisible,'全台氣溫排行'],[highLabels,temperatureHighLabelsVisible,'標示高溫前 10 名'],[lowLabels,temperatureLowLabelsVisible,'標示低溫前 10 名']].forEach(([button,active,label])=>{
+ const allTaiwanPanel=root.querySelector('.xuan-temp-ranking-all-taiwan-toggle'),highLabels=root.querySelector('.xuan-temp-ranking-high-toggle'),lowLabels=root.querySelector('.xuan-temp-ranking-low-toggle');
+ [[allTaiwanPanel,allTaiwanTemperatureRankingVisible,'全台氣溫排行'],[highLabels,temperatureHighLabelsVisible,'標示高溫前 10 名'],[lowLabels,temperatureLowLabelsVisible,'標示低溫前 10 名']].forEach(([button,active,label])=>{
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
