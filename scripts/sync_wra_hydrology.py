@@ -18,33 +18,31 @@ def fetch(name):
  # Do not guess alternate hosts or dataset IDs: an upstream disconnect must
  # fail quickly and visibly rather than hold the scheduled job for many minutes.
  base=BASE+URLS[name]
- urls=[
-  base+"?format=JSON&sort=_importdate+asc",
-  base+"?limit=1000&sort=_importdate%20desc&format=json",
- ]
+ # The official data.gov.tw resource page links to this exact WRA endpoint.
+ # Retry only this URL; do not probe legacy hosts or guessed parameter variants.
+ url=base+"?format=JSON&sort=_importdate+asc"
  errors=[]
- for url in urls:
-  for attempt in range(2):
-   try:
-    req=urllib.request.Request(url,headers={
-     "User-Agent":"XuanWeather/2.2 (+https://xuan-weather.github.io/weather-now-taiwan/)",
-     "Accept":"application/json",
-     "Accept-Encoding":"identity",
-     "Cache-Control":"no-cache",
-     "Connection":"close",
-    })
-    with urllib.request.urlopen(req,timeout=12) as response:
-     raw=response.read()
-    payload=json.loads(raw.decode("utf-8-sig"))
-    if isinstance(payload,(dict,list)):
-     return payload
-    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
-   except Exception as exc:
-    errors.append(type(exc).__name__+": "+str(exc)[:180])
-    if attempt==0:
-     import time
-     time.sleep(1)
- raise RuntimeError("；".join(errors[-4:]) or "WRA API 無有效回應")
+ for attempt in range(2):
+  try:
+   req=urllib.request.Request(url,headers={
+    "User-Agent":"XuanWeather/2.2 (+https://xuan-weather.github.io/weather-now-taiwan/)",
+    "Accept":"application/json",
+    "Accept-Encoding":"identity",
+    "Cache-Control":"no-cache",
+    "Connection":"close",
+   })
+   with urllib.request.urlopen(req,timeout=10) as response:
+    raw=response.read()
+   payload=json.loads(raw.decode("utf-8-sig"))
+   if isinstance(payload,(dict,list)):
+    return payload
+   raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
+  except Exception as exc:
+   errors.append(type(exc).__name__+": "+str(exc)[:180])
+   if attempt==0:
+    import time
+    time.sleep(2)
+ raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
  found=[]
