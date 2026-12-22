@@ -2,8 +2,8 @@ name: Sync WRA River and Reservoir Observations
 on:
   workflow_dispatch:
   schedule:
-    # WRA datasets are updated hourly at most; avoid frequent calls that may trigger its security throttling.
-    - cron: "0 * * * *"
+    # River observations are recorded every 10 minutes; the public dataset metadata may refresh hourly.
+    - cron: "17 * * * *"
   push:
     branches: [main]
     paths:
@@ -45,9 +45,10 @@ jobs:
           reservoirs = data.get("reservoirs") or []
           if not rivers and not reservoirs:
               raise SystemExit("Snapshot has no river stations or reservoir records.")
-          if data.get("stale") is True:
-              raise SystemExit("Snapshot is stale; refusing to publish it as a fresh sync.")
-          print(f"Validated hydrology snapshot: {len(rivers)} river stations, {len(reservoirs)} reservoirs")
+          freshness = data.get("freshness") or {}
+          if not (freshness.get("river") or freshness.get("reservoir")):
+              raise SystemExit("No fresh river or reservoir feed; refusing to publish a false success.")
+          print(f"Validated hydrology snapshot: {len(rivers)} river stations, {len(reservoirs)} reservoirs; freshness={freshness}")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
