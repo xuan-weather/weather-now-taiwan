@@ -30,11 +30,24 @@ jobs:
           python -u scripts/sync_wra_hydrology.py
       - name: Commit hydrology snapshot
         run: |
-          # Upstream WRA outages must not fail the workflow or create an empty feed.
+          # Never mark a run successful when no real WRA snapshot exists.
           if [ ! -s data/wra-hydrology.json ]; then
-            echo "No hydrology snapshot was produced; keeping the last published data unchanged."
-            exit 0
+            echo "::error::No hydrology snapshot exists. WRA data fetch did not produce valid observations."
+            exit 1
           fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("data/wra-hydrology.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          rivers = data.get("riverStations") or []
+          reservoirs = data.get("reservoirs") or []
+          if not rivers and not reservoirs:
+              raise SystemExit("Snapshot has no river stations or reservoir records.")
+          if data.get("stale") is True:
+              raise SystemExit("Snapshot is stale; refusing to publish it as a fresh sync.")
+          print(f"Validated hydrology snapshot: {len(rivers)} river stations, {len(reservoirs)} reservoirs")
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/wra-hydrology.json
