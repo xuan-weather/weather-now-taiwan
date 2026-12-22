@@ -142,9 +142,14 @@ def main():
  previous_rivers=previous.get("riverStations",[]) if isinstance(previous,dict) else []
  previous_reservoirs=previous.get("reservoirs",[]) if isinstance(previous,dict) else []
  payloads={}
- for name in URLS:
-  try: payloads[name]=fetch(name)
-  except Exception as e: errors[name]=str(e)
+ # Fetch feeds independently and concurrently: one stalled endpoint must not
+ # delay the other feeds. Each feed retains independent v2/legacy retries.
+ with ThreadPoolExecutor(max_workers=len(URLS)) as pool:
+  futures={pool.submit(fetch,name):name for name in URLS}
+  for future in as_completed(futures):
+   name=futures[future]
+   try: payloads[name]=future.result()
+   except Exception as e: errors[name]=str(e)
  meta_rows=records(payloads.get("river_meta",{}))
  meta={}
  for row in meta_rows:
