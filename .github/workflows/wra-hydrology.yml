@@ -2,7 +2,7 @@ name: Sync WRA River and Reservoir Observations
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/10 * * * *"
+    # WRA datasets are updated hourly at most; avoid frequent calls that may trigger its security throttling.\n    - cron: "0 * * * *"
   push:
     branches: [main]
     paths:
