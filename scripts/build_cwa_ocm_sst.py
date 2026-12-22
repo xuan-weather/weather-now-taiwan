@@ -11,6 +11,9 @@ UTC8=timezone(timedelta(hours=8))
 def source_url(day):
  stamp=day.strftime("%Y%m%d")
  return f"https://oceanapi.cwa.gov.tw/opendap/OCM/{stamp}/00/9999/SST.{stamp}00.nc"
+def noaa_url(day):
+ stamp=day.strftime("%Y%m%d")
+ return f"https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/oisst-avhrr-v02r01.{stamp}.nc"
 def colorize(values):
  stops=[(-2,(32,78,150)),(5,(35,143,190)),(12,(70,190,190)),(18,(125,205,130)),(24,(239,220,105)),(28,(241,151,68)),(32,(207,70,70))]
  out=np.zeros((*values.shape,4),dtype=np.uint8)
@@ -26,42 +29,64 @@ def colorize(values):
  return out
 def main():
  today=datetime.now(timezone.utc).date()
- ds=None; used=None; errors=[]
+ ds=None; used=None; source=""; variable_name=""
+ errors=[]
+ # Prefer CWA OCM when today's/previous day's model file is actually published.
  for day in (today,today-timedelta(days=1)):
   url=source_url(day)
   try:
-   req=urllib.request.Request(url+".info",headers={"User-Agent":"XuanWeather/1.0"})
-   with urllib.request.urlopen(req,timeout=30) as r: info=r.read(200000).decode("utf-8","ignore")
-   if "SST" not in info: raise RuntimeError("OCM metadata does not contain SST")
-   ds=Dataset(url);used=day;break
-  except Exception as e: errors.append(f"{url}: {e}")
- if ds is None: raise RuntimeError("Unable to open CWA OCM SST dataset: "+"; ".join(errors))
+   candidate=Dataset(url)
+   if "SST" not in candidate.variables: candidate.close();raise RuntimeError("OCM file has no SST variable")
+   ds=candidate;used=day;source="中央氣象署 OCM 海洋模式";variable_name="SST";break
+  except Exception as e: errors.append(f"CWA OCM {day}: {e}")
+ # OCM may not publish a new run every calendar date. Fall back to the latest available daily satellite analysis,
+ # and identify the source explicitly in the map metadata rather than presenting it as CWA observation.
+ if ds is None:
+  for day in (today-timedelta(days=1),today-timedelta(days=2),today-timedelta(days=3)):
+   url=noaa_url(day)
+   try:
+    import tempfile
+    tmp=tempfile.NamedTemporaryFile(prefix="oisst-",suffix=".nc",delete=False);tmp.close()
+    urllib.request.urlretrieve(url,tmp.name)
+    candidate=Dataset(tmp.name)
+    if "sst" not in candidate.variables:candidate.close();raise RuntimeError("NOAA file has no sst variable")
+    ds=candidate;used=day;source="NOAA OISST v2.1 衛星海表溫度分析";variable_name="sst";break
+   except Exception as e: errors.append(f"NOAA OISST {day}: {e}")
+ if ds is None: raise RuntimeError("無法取得可用海溫資料："+"; ".join(errors))
  try:
   lat=np.asarray(ds.variables["lat"][:],dtype=float)
   lon=np.asarray(ds.variables["lon"][:],dtype=float)
   yi=np.where((lat>=17.0)&(lat<=28.0))[0]
-  xi=np.where((lon>=115.0)&(lon<=127.0))[0]
-  if not len(yi) or not len(xi):raise RuntimeError("OCM grid does not cover Taiwan region")
-  var=ds.variables["SST"]
+  # NOAA OISST uses 0..360 longitudes; CWA OCM uses 0..360 compatible east longitudes too.
+  lon360=np.mod(lon,360.0)
+  xi=np.where((lon360>=115.0)&(lon360<=127.0))[0]
+  if not len(yi) or not len(xi):raise RuntimeError("海溫網格未涵蓋台灣周邊")
+  var=ds.variables[variable_name]
   dims=var.dimensions
   index=[]
   for dim in dims:
    if dim.lower()=="time":index.append(0)
-   elif dim.lower() in ("lev","level","depth"):index.append(0)
+   elif dim.lower() in ("lev","level","depth","zlev"):index.append(0)
    elif dim.lower() in ("lat","latitude"):index.append(slice(int(yi.min()),int(yi.max())+1))
    elif dim.lower() in ("lon","longitude"):index.append(slice(int(xi.min()),int(xi.max())+1))
    else:index.append(0)
   data=np.ma.filled(var[tuple(index)],np.nan).astype(float)
   data=np.squeeze(data)
-  if data.ndim!=2:raise RuntimeError(f"Unexpected SST grid dimensions after squeeze: {data.shape}")
+  if data.ndim!=2:raise RuntimeError(f"海溫網格維度異常：{data.shape}")
   data=np.where((data>-5)&(data<40),data,np.nan)
-  # PNG north is at the top; OCM latitude is ascending.
-  rgba=colorize(np.flipud(data))
+  # Reorder longitude to ascending 115..127 and latitude north-to-south for image overlay.
+  selected_lon=lon360[xi]
+  lon_order=np.argsort(selected_lon)
+  data=data[:,lon_order]
+  selected_lat=lat[yi]
+  lat_order=np.argsort(selected_lat)[::-1]
+  data=data[lat_order,:]
+  rgba=colorize(data)
   image=Image.fromarray(rgba,"RGBA").resize((1200,1100),Image.Resampling.BILINEAR)
   Path("data/cwa-ocm-sst.png").parent.mkdir(exist_ok=True)
   image.save("data/cwa-ocm-sst.png",optimize=True)
-  meta={"success":True,"source":"中央氣象署 OCM 海洋模式","product":"OCM SST","validTime":used.strftime("%Y-%m-%d")+" 08:00 +08:00","updatedAt":datetime.now(UTC8).isoformat(timespec="seconds"),"bounds":{"south":17.0,"west":115.0,"north":28.0,"east":127.0},"unit":"°C","kind":"model-analysis/forecast"}
-  Path("data/cwa-ocm-sst.json").write_text(json.dumps(meta,ensure_ascii=False)+"\n",encoding="utf-8")
+  meta={"success":True,"source":source,"product":"Sea Surface Temperature","validTime":used.strftime("%Y-%m-%d"),"updatedAt":datetime.now(UTC8).isoformat(timespec="seconds"),"bounds":{"south":17.0,"west":115.0,"north":28.0,"east":127.0},"unit":"°C","kind":"model" if "OCM" in source else "satellite-analysis","note":"資料來源及有效日期依實際成功取得的產品標示；非浮標即時實測。"}
+  Path("data/cwa-ocm-sst.json").write_text(json.dumps(meta,ensure_ascii=False)+"\\n",encoding="utf-8")
   print(meta)
  finally: ds.close()
 if __name__=="__main__":main()
