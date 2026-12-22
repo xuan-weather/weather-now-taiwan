@@ -146,25 +146,38 @@ def main():
 
     objects = []
     token = ""
-    while True:
-        page_url = LIST_URL + "&_xuan_refresh=" + str(int(time.time()))
-        if token:
-            page_url += "&continuation-token=" + urllib.parse.quote(token, safe="")
-        page = ET.fromstring(get(page_url))
-        for item in page.findall("s3:Contents", NS):
-            key = (item.findtext("s3:Key", default="", namespaces=NS) or "").strip()
-            if re.fullmatch(r"Warning/W-C003[34]-\d{3}\.(?:cap|zip)", key):
-                objects.append(key)
-        truncated = (page.findtext("s3:IsTruncated", default="false", namespaces=NS) or "false").lower() == "true"
-        if not truncated:
-            break
-        token = (page.findtext("s3:NextContinuationToken", default="", namespaces=NS) or "").strip()
-        if not token:
-            raise RuntimeError("S3 清單標示仍有下一頁，但缺少 continuation token")
+    listing_error = None
+    try:
+        while True:
+            page_url = LIST_URL + "&_xuan_refresh=" + str(int(time.time()))
+            if token:
+                page_url += "&continuation-token=" + urllib.parse.quote(token, safe="")
+            page = ET.fromstring(get(page_url))
+            for item in page.findall("s3:Contents", NS):
+                key = (item.findtext("s3:Key", default="", namespaces=NS) or "").strip()
+                if re.fullmatch(r"Warning/W-C003[34]-\\d{3}\\.(?:cap|zip)", key):
+                    objects.append(key)
+            truncated = (page.findtext("s3:IsTruncated", default="false", namespaces=NS) or "false").lower() == "true"
+            if not truncated:
+                break
+            token = (page.findtext("s3:NextContinuationToken", default="", namespaces=NS) or "").strip()
+            if not token:
+                raise RuntimeError("S3 清單標示仍有下一頁，但缺少 continuation token")
+    except Exception as exc:
+        listing_error = exc
+        print(f"警告：S3 清單 API 無法使用，改以官方固定產品路徑逐項探測：{exc}")
+
+    # S3 ListObjectsV2 若暫時回 404，仍可直接讀取 CWA 公開的固定 CAP 產品物件。
+    if not objects:
+        for product_id in (
+            "W-C0033-003", "W-C0033-004", "W-C0033-005", "W-C0033-006",
+            "W-C0033-007", "W-C0033-008", "W-C0033-009", "W-C0033-010",
+            "W-C0034-001",
+        ):
+            ext = "zip" if product_id == "W-C0033-007" else "cap"
+            objects.append(f"Warning/{product_id}.{ext}")
 
     objects = sorted(set(objects))
-    if not objects:
-        raise RuntimeError("官方 Warning/ 清單沒有回傳任何 W-C0033/W-C0034 CAP，拒絕發布空快取")
 
     feeds = {}
     diagnostics = []
@@ -172,7 +185,13 @@ def main():
         filename = object_key.rsplit("/", 1)[-1]
         data_id = filename.rsplit(".", 1)[0]
         url = BASE + urllib.parse.quote(object_key, safe="/") + "?_xuan_refresh=" + str(int(time.time()))
-        downloaded = get(url)
+        try:
+            downloaded = get(url)
+        except RuntimeError as exc:
+            if "HTTP Error 404" in str(exc) or "Not Found" in str(exc):
+                print(f"略過未發布的 CAP 產品：{object_key}")
+                continue
+            raise
         cap_files = []
         if filename.lower().endswith(".zip"):
             if data_id != "W-C0033-007":
