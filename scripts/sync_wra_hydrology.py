@@ -20,21 +20,20 @@ LEGACY_URLS={
 }
 
 def fetch(name):
- url=BASE+URLS[name]+"?format=JSON&sort=_importdate%20asc"
+ url=BASE+URLS[name]+"?format=JSON"
  urls=[url]
  if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
  import time
  for endpoint_index,endpoint in enumerate(urls):
-  for attempt in range(4):
+  for attempt in range(3):
    try:
     req=urllib.request.Request(endpoint,headers={
      "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3)",
-     "Accept":"application/json, */*",
-     "Accept-Encoding":"identity",
-     "Connection":"close",
+     "Accept":"application/json",
+     "Cache-Control":"no-cache",
     })
-    with urllib.request.urlopen(req,timeout=25) as response:
+    with urllib.request.urlopen(req,timeout=15) as response:
      raw=response.read()
      if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
     payload=json.loads(raw.decode("utf-8-sig"))
@@ -42,7 +41,7 @@ def fetch(name):
     raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
    except Exception as exc:
     errors.append(("legacy" if endpoint_index else "v2")+" "+type(exc).__name__+": "+str(exc)[:180])
-    if attempt < 3: time.sleep((2 ** (attempt + 1)) + (attempt * 0.5))
+    if attempt < 2: time.sleep(2 ** (attempt + 1))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
