@@ -20,7 +20,7 @@ LEGACY_URLS={
 }
 
 def fetch(name):
- url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
+ url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
  urls=[url]
  if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
@@ -44,6 +44,24 @@ def fetch(name):
     if attempt < 2: time.sleep(2 ** (attempt + 1))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
+FHY_BASE="https://fhy.wra.gov.tw/openapiv3"
+
+def fetch_fhy(path, api_key):
+ req=urllib.request.Request(FHY_BASE+path,headers={
+  "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.4)",
+  "Accept":"application/json",
+  "apikey":api_key,
+ })
+ with urllib.request.urlopen(req,timeout=30) as response:
+  if response.status != 200: raise RuntimeError("FHY HTTP status "+str(response.status))
+  payload=json.loads(response.read().decode("utf-8-sig"))
+ if not isinstance(payload,dict) or not isinstance(payload.get("Data"),list):
+  raise RuntimeError("FHY 回傳格式不符預期")
+ return payload
+
+def fhy_data(payload):
+ return payload.get("Data",[]) if isinstance(payload,dict) else []
+
 def records(obj):
  found=[]
  def walk(x):
@@ -52,7 +70,7 @@ def records(obj):
   elif isinstance(x,list):
    if x and all(isinstance(i,dict) for i in x):
     keys=set().union(*(i.keys() for i in x))
-    if keys & {"waterlevel","WaterLevel","observatoryidentifier","ReservoirIdentifier","reservoiridentifier","StationIdentifier","stationidentifier","stationid","StationID"}:
+    if keys & {"waterlevel","WaterLevel","waterheight","WaterHeight","observatoryidentifier","ReservoirIdentifier","reservoiridentifier","StationIdentifier","stationidentifier","stationid","StationID","StationNo","stationno"}:
      found.extend(x); return
    for v in x: walk(v)
  walk(obj)
@@ -149,6 +167,33 @@ def main():
    payloads[name]=fetch(name)
   except Exception as e:
    errors[name]=str(e)
+
+ # FHY is a separate official gateway and requires a registered API key.
+ # Credentials are supplied through GitHub Actions secrets, never hard-coded.
+ fhy_key=os.environ.get("WRA_FHY_API_KEY","").strip()
+ if fhy_key and (not payloads.get("river") or not payloads.get("river_meta")):
+  try:
+   if not payloads.get("river_meta"):
+    payloads["river_meta"]={"Data":fhy_data(fetch_fhy("/v2/WaterLevel/Station",fhy_key))}
+    errors.pop("river_meta",None)
+   if not payloads.get("river"):
+    payloads["river"]={"Data":fhy_data(fetch_fhy("/v2/WaterLevel/Info/RealTime",fhy_key))}
+    errors.pop("river",None)
+  except Exception as e:
+   errors["fhy_river"]=type(e).__name__+": "+str(e)[:240]
+ if fhy_key and not payloads.get("reservoir"):
+  try:
+   payloads["reservoir_meta"]={"Data":fhy_data(fetch_fhy("/v2/Reservoir/Station",fhy_key))}
+   payloads["reservoir"]={"Data":fhy_data(fetch_fhy("/v2/Reservoir/Info/RealTime",fhy_key))}
+   errors.pop("reservoir",None)
+   try:
+    payloads["reservoir_daily"]={"Data":fhy_data(fetch_fhy("/v2/Reservoir/Daily",fhy_key))}
+    errors.pop("reservoir_daily",None)
+   except Exception as e:
+    errors["fhy_reservoir_daily"]=type(e).__name__+": "+str(e)[:240]
+  except Exception as e:
+   errors["fhy_reservoir"]=type(e).__name__+": "+str(e)[:240]
+
  meta_rows=records(payloads.get("river_meta",{}))
  meta={}
  for row in meta_rows:
@@ -183,30 +228,33 @@ def main():
  reservoir_rows=[]
  for row in records(payloads.get("reservoir",{})):
   ident=str(val(row,"reservoiridentifier") or "")
-  daily_by_id={str(val(item,"reservoiridentifier") or ""):item for item in records(payloads.get("reservoir_daily",{}))}
+  daily_by_id={str(val(item,"reservoiridentifier","stationno","StationNo") or ""):item for item in records(payloads.get("reservoir_daily",{}))}
   daily=daily_by_id.get(ident,{})
-  name=str(val(row,"reservoirname","name","reservoir_name") or val(daily,"reservoirname") or ident or "水庫")
-  try: level=float(val(row,"waterlevel"))
+  reservoir_meta_by_id={str(val(item,"reservoiridentifier","stationno","StationNo") or ""):item for item in records(payloads.get("reservoir_meta",{}))}
+  reservoir_meta=reservoir_meta_by_id.get(ident,{})
+  merged_reservoir={**reservoir_meta,**row}
+  name=str(val(merged_reservoir,"reservoirname","name","reservoir_name","stationname","StationName") or val(daily,"reservoirname") or ident or "水庫")
+  try: level=float(val(row,"waterlevel","waterheight","WaterHeight"))
   except: level=None
-  try: storage=float(val(row,"effectivewaterstoragecapacity"))
+  try: storage=float(val(row,"effectivewaterstoragecapacity","effectivestorage","storage"))
   except: storage=None
-  try: percent=float(val(row,"percentageofeffectivewaterstoragecapacity","effectivewaterstoragepercentage","waterstoragepercentage","percentage"))
+  try: percent=float(val(row,"percentageofeffectivewaterstoragecapacity","effectivewaterstoragepercentage","waterstoragepercentage","percentage","percentageofstorage"))
   except: percent=None
   if percent is None:
    try:
-    full_capacity=float(val(daily,"capacity"))
+    full_capacity=float(val(daily,"capacity","effectivecapacity"))
     if storage is not None and full_capacity>0: percent=storage/full_capacity*100
    except: pass
   if percent is not None and not (0<=percent<=100):percent=None
-  point=reservoir_point(name,ident)
+  point=station_point(merged_reservoir) or reservoir_point(name,ident)
   reservoir_rows.append({
    "id":ident,"name":name,"lat":point[0] if point else None,"lon":point[1] if point else None,
    "waterLevel":round(level,2) if level is not None else None,
    "storage":round(storage,2) if storage is not None else None,
    "storagePercent":round(percent,1) if percent is not None else None,
-   "inflow":val(row,"inflowdischarge"),"outflow":val(row,"totaloutflow"),
-   "catchmentRain":val(row,"accumulaterainfallincatchment"),
-   "time":str(val(row,"observationtime") or "")
+   "inflow":val(row,"inflowdischarge","inflow"),"outflow":val(row,"totaloutflow","outflow","discharge"),
+   "catchmentRain":val(row,"accumulaterainfallincatchment","accumulatedrainfall"),
+   "time":str(val(row,"observationtime","datetime","time","Time") or "")
   })
  reservoir_fresh=bool(reservoir_rows)
  if not reservoir_rows and previous_reservoirs:
@@ -239,7 +287,7 @@ def main():
   "freshness":{"river":river_fresh,"reservoir":reservoir_fresh},
   "observedAt":{"river":latest_time(river_rows) if river_fresh else previous.get("observedAt",{}).get("river"),
                 "reservoir":latest_time(reservoir_rows) if reservoir_fresh else previous.get("observedAt",{}).get("reservoir")},
-  "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料","reservoirDaily":"經濟部水利署水庫每日營運狀況"},
+  "sources":{"river":"經濟部水利署即時水位資料（備援：FHY 水利防災 API）","riverMeta":"經濟部水利署河川水位測站站況／FHY 測站基本資料","reservoir":"經濟部水利署水庫水情資料（備援：FHY 水利防災 API）","reservoirDaily":"經濟部水利署水庫每日營運狀況／FHY 水庫每日統計"},
   "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
  }
  snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
