@@ -325,18 +325,22 @@ header .head-btn {
 .region-card p{margin-top:5px}
 .region-card>strong{font-size:clamp(19px,2.2vw,24px);white-space:nowrap}
 .overview-source{margin:0;color:var(--muted,#718198);font-size:11px;line-height:1.5}
-.overview-extreme-hint{margin:-3px 0 10px;color:var(--muted,#718198);font-size:11px;line-height:1.55}
-.overview-county-extremes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.overview-county-card{min-width:0;padding:11px;border:1px solid var(--border,rgba(125,151,183,.22));border-radius:15px;background:var(--card,rgba(255,255,255,.94));box-shadow:0 5px 14px rgba(30,55,85,.04)}
-.overview-county-card h3{margin:0 0 8px;color:var(--text,#18263a);font-size:14px;font-weight:850}
-.overview-county-metric{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:6px 0;border-top:1px solid rgba(125,151,183,.15)}
-.overview-county-metric span{color:var(--muted,#718198);font-size:10px}
-.overview-county-metric strong{color:var(--text,#18263a);font-size:14px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
-.overview-county-metric small{grid-column:1/-1;overflow:hidden;color:var(--muted,#718198);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.overview-extreme-hint{margin:-2px 0 13px;padding:10px 13px;border-left:3px solid #3292c7;border-radius:0 10px 10px 0;background:rgba(50,146,199,.07);color:var(--muted,#718198);font-size:12px;line-height:1.6}
+.overview-county-extremes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.overview-county-card{position:relative;min-width:0;padding:13px 14px 14px;border:1px solid var(--border,rgba(125,151,183,.22));border-radius:17px;background:var(--card,rgba(255,255,255,.96));box-shadow:0 7px 20px rgba(30,55,85,.055);overflow:hidden}
+.overview-county-card:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#2d91c5,#72c6b0);border-radius:4px}
+.overview-county-card h3{display:flex;align-items:center;gap:8px;margin:0 0 11px;padding:0 0 9px 3px;border-bottom:1px solid rgba(125,151,183,.18);color:var(--text,#18263a);font-size:16px;font-weight:850}
+.overview-county-metric{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;min-width:0;padding:8px 4px;border:0;border-radius:10px;background:rgba(125,151,183,.055)}
+.overview-county-metric+.overview-county-metric{margin-top:6px}
+.overview-county-metric span{color:var(--muted,#718198);font-size:12px;font-weight:650}
+.overview-county-metric strong{color:var(--text,#18263a);font-size:16px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+.overview-county-metric small{grid-column:1/-1;overflow:hidden;padding-left:1px;color:var(--muted,#718198);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .overview-county-empty{grid-column:1/-1;padding:18px;text-align:center;color:var(--muted,#718198)}
 body:not(.light) .overview-county-card{background:linear-gradient(145deg,#142940,#102238);border-color:rgba(139,177,211,.2)}
 body:not(.light) .overview-county-card h3,body:not(.light) .overview-county-metric strong{color:#f0f6ff}
-@media(max-width:540px){.overview-county-extremes{gap:7px}.overview-county-card{padding:9px;border-radius:13px}.overview-county-card h3{font-size:12px;margin-bottom:6px}.overview-county-metric{gap:3px;padding:5px 0}.overview-county-metric span{font-size:9px}.overview-county-metric strong{font-size:12px}.overview-county-metric small{font-size:8px}}
+body:not(.light) .overview-county-metric{background:rgba(139,177,211,.07)}
+@media(min-width:760px){.overview-county-extremes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.overview-county-extremes{gap:9px}.overview-county-card{padding:11px 12px 12px;border-radius:15px}.overview-county-card h3{font-size:15px;margin-bottom:9px}.overview-county-metric{padding:7px 8px}.overview-county-metric span{font-size:11px}.overview-county-metric strong{font-size:15px}.overview-county-metric small{font-size:10px}}
 
 body:not(.light) .overview-group h2{color:#edf5ff}
 body:not(.light) .overview-card{background:linear-gradient(145deg,#142940,#102238);border-color:rgba(139,177,211,.2);box-shadow:0 8px 22px rgba(0,0,0,.12)}
