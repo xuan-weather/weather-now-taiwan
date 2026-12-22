@@ -5566,7 +5566,6 @@ function syncMapMetricToggleVisibility(){
   '.xuan-town-temp-toggle':mapMetric==='temperature',
   '.xuan-town-feels-fill-toggle':mapMetric==='feels',
   '.xuan-station-dots-toggle':mapMetric==='temperature',
-  '.xuan-temp-ranking-toggle':mapMetric==='temperature',
   '.xuan-regional-temperature-toggle':mapMetric==='temperature',
   '.xuan-temp-label-toggle':mapMetric==='temperature',
   '.xuan-cold-station-breathing-toggle':mapMetric==='temperature',
@@ -5782,26 +5781,10 @@ function updateTemperatureRankingToggles(){
 }
 function ensureTemperatureRankingControl(){
  if(!map||temperatureRankingPanel)return;
- const control=L.control({position:'bottomleft'});
- control.onAdd=function(){
-  const root=L.DomUtil.create('section','xuan-temperature-ranking-panel');
-  root.innerHTML='<div class="xuan-temp-rank-head"><strong>測站氣溫排名</strong><button type="button" class="xuan-temp-rank-close" aria-label="關閉排名">×</button></div><div class="xuan-temp-rank-tabs"><button type="button" data-mode="high" class="active">全台高溫 TOP 10</button><button type="button" data-mode="low">平地低溫 TOP 10</button><button type="button" data-mode="mountainLow">山區低溫 TOP 10</button></div><div class="xuan-temp-rank-list">載入測站資料中…</div>';
-  temperatureRankingPanel=root;temperatureRankingList=root.querySelector('.xuan-temp-rank-list');
-  L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
-  root.querySelectorAll('[data-mode]').forEach(button=>L.DomEvent.on(button,'click',()=>{temperatureRankingMode=button.dataset.mode;updateTemperatureRankingPanel()}));
-  L.DomEvent.on(root.querySelector('.xuan-temp-rank-close'),'click',()=>{temperatureRankingVisible=false;updateTemperatureRankingToggles();updateTemperatureRankingPanel()});
-  L.DomEvent.on(temperatureRankingList,'click',event=>{
-   const button=event.target.closest('[data-rank-index]');if(!button)return;
-   const row=temperatureRankingRows[temperatureRankingMode]?.[Number(button.dataset.rankIndex)];if(!row)return;
-   map.setView(row.point,Math.max(11,map.getZoom()),{animate:true});
-  });
-  return root;
- };
- control.addTo(map);
  const allTaiwanControl=L.control({position:'bottomleft'});
  allTaiwanControl.onAdd=function(){
   const root=L.DomUtil.create('section','xuan-temperature-ranking-panel xuan-temperature-ranking-panel-all-taiwan');
-  root.innerHTML='<div class="xuan-temp-rank-head"><strong>全台測站氣溫排名</strong><button type="button" class="xuan-temp-rank-close" aria-label="關閉全台排行">×</button></div><div class="xuan-temp-rank-tabs"><button type="button" data-mode="high" class="active">全台高溫 TOP 10</button><button type="button" data-mode="low">平地低溫 TOP 10</button><button type="button" data-mode="mountainLow">山區低溫 TOP 10</button></div><div class="xuan-temp-rank-list">載入全台測站資料中…</div><div class="xuan-temp-rank-foot">統計全台有效測站，不受縣市篩選影響</div>';
+  root.innerHTML='<div class="xuan-temp-rank-head"><strong>全台測站氣溫排名</strong><button type="button" class="xuan-temp-rank-close" aria-label="關閉全台排行">×</button></div><div class="xuan-temp-rank-tabs"><button type="button" data-mode="high" class="active">全台高溫 TOP 10</button><button type="button" data-mode="low">平地低溫 TOP 10</button><button type="button" data-mode="mountainLow">山區低溫 TOP 10</button></div><div class="xuan-temp-rank-list">載入全台測站資料中…</div>';
   allTaiwanTemperatureRankingPanel=root;allTaiwanTemperatureRankingList=root.querySelector('.xuan-temp-rank-list');
   L.DomEvent.disableClickPropagation(root);L.DomEvent.disableScrollPropagation(root);
   root.querySelectorAll('[data-mode]').forEach(button=>L.DomEvent.on(button,'click',()=>{allTaiwanTemperatureRankingMode=button.dataset.mode;updateAllTaiwanTemperatureRankingPanel()}));
@@ -5996,7 +5979,6 @@ const coldStationBreathingToggle=L.DomUtil.create('button','xuan-station-dots-to
 const feelsFillToggle=L.DomUtil.create('button','xuan-town-temp-toggle xuan-town-feels-fill-toggle',basemapMenu);feelsFillToggle.type='button';feelsFillToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipFeelsFill()});
 const feelsLabelToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-feels-label-toggle',basemapMenu);feelsLabelToggle.type='button';feelsLabelToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTownshipFeelsLabels()});
 const feelsStationDotsToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-feels-station-dots-toggle',basemapMenu);feelsStationDotsToggle.type='button';feelsStationDotsToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFeelsStationDots()});
-const tempRankingToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-toggle',basemapMenu);tempRankingToggle.type='button';tempRankingToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureRanking()});
 const allTaiwanTempRankingToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-all-taiwan-toggle',basemapMenu);allTaiwanTempRankingToggle.type='button';allTaiwanTempRankingToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleAllTaiwanTemperatureRanking()});
  const tempRankingHighToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-high-toggle',basemapMenu);tempRankingHighToggle.type='button';tempRankingHighToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureHighLabels()});
 const tempRankingLowToggle=L.DomUtil.create('button','xuan-station-dots-toggle xuan-temp-ranking-low-toggle',basemapMenu);tempRankingLowToggle.type='button';tempRankingLowToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleTemperatureLowLabels()});
