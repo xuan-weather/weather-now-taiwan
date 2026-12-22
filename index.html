@@ -1103,6 +1103,65 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
  .xuan-ecmwf-chart-detail strong{font-size:23px}
 }
 </style>
+<style id="xuan-extremes-dashboard-redesign">
+/* 全台即時極值｜精簡儀表板卡片 */
+#extreme-heading{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:20px;letter-spacing:-.02em}
+#extreme-heading::before{content:"";display:block;flex:0 0 5px;width:5px;height:25px;border-radius:8px;background:linear-gradient(180deg,#ef765d,#e9b34b,#36a8ad)}
+.overview-extreme-hint{margin:0 0 14px;padding:10px 13px;border:1px solid rgba(69,151,188,.15);border-left:0;border-radius:12px;background:linear-gradient(110deg,rgba(61,151,197,.10),rgba(82,184,171,.055));font-size:11px;line-height:1.65}
+.overview-county-filters{display:flex;flex-wrap:nowrap;gap:8px;margin:0 -2px 14px;padding:2px 2px 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scroll-snap-type:x proximity}
+.overview-county-filters::-webkit-scrollbar{height:3px}
+.overview-county-filters::-webkit-scrollbar-thumb{border-radius:4px;background:rgba(100,130,160,.35)}
+.overview-county-filter{flex:0 0 auto;min-height:36px;padding:8px 13px;border:1px solid rgba(122,151,180,.23);border-radius:12px;background:rgba(255,255,255,.78);color:#60758b;font-size:11px;font-weight:750;white-space:nowrap;scroll-snap-align:start;transition:background .18s,border-color .18s,transform .18s}
+.overview-county-filter.active{background:linear-gradient(135deg,#176fa9,#2699ad);border-color:transparent;color:#fff;box-shadow:0 5px 13px rgba(28,125,164,.2)}
+.overview-county-filter:active{transform:scale(.97)}
+.overview-county-extremes{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.overview-county-card{padding:14px 14px 13px;border:1px solid rgba(126,153,180,.19);border-radius:19px;background:linear-gradient(150deg,rgba(255,255,255,.99),rgba(246,250,254,.96));box-shadow:0 8px 24px rgba(28,55,83,.065)}
+.overview-county-card::before{width:4px;background:linear-gradient(180deg,#2b91c5 0%,#42b5a5 55%,#9acb9e 100%)}
+.overview-county-card h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:0 0 11px 2px;border-bottom:1px solid rgba(123,151,179,.17);font-size:16px;letter-spacing:.01em}
+.overview-county-card h3>span{display:flex;align-items:center;gap:8px}
+.overview-county-card h3>span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2a9db0;box-shadow:0 0 0 4px rgba(42,157,176,.11)}
+.overview-county-card h3 small{margin-left:auto;padding:5px 9px;border:1px solid rgba(46,147,176,.13);border-radius:999px;background:#edf8fa;color:#32849a;font-size:10px;font-weight:850}
+.overview-county-metric{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:5px 8px;min-height:78px;padding:10px 11px;border:1px solid rgba(130,154,180,.11);border-radius:13px;background:linear-gradient(145deg,#f5f8fb,#f9fbfd);overflow:hidden}
+.overview-county-metric+.overview-county-metric{margin-top:0}
+.overview-county-metric span{display:flex;align-items:center;gap:6px;color:#61758a;font-size:11px;font-weight:800}
+.overview-county-metric strong{color:#1b344c;font-size:19px;font-weight:900;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.overview-county-metric small{grid-column:1/-1;padding-left:1px;color:#8292a3;font-size:10px;line-height:1.35}
+.overview-county-metric:nth-of-type(2){background:linear-gradient(145deg,#fff6f1,#fffaf7);border-color:rgba(235,130,91,.13)}
+.overview-county-metric:nth-of-type(3){background:linear-gradient(145deg,#f1f7ff,#f8fbff);border-color:rgba(93,151,207,.13)}
+.overview-county-metric:nth-of-type(4){background:linear-gradient(145deg,#f1f8fc,#f8fbfd);border-color:rgba(74,151,185,.13)}
+.overview-county-metric:nth-of-type(5){background:linear-gradient(145deg,#f0faf7,#f8fcfa);border-color:rgba(73,167,139,.13)}
+.overview-county-empty{padding:22px 14px;border:1px dashed rgba(125,151,183,.35);border-radius:15px;background:rgba(255,255,255,.55);font-size:12px}
+.overview-county-pagination{gap:14px;margin:13px 0 1px}
+.overview-county-pagination button{width:36px;height:36px;border-radius:12px;font-size:23px}
+body:not(.light) .overview-extreme-hint{background:linear-gradient(110deg,rgba(45,132,177,.17),rgba(49,151,142,.09));border-color:rgba(104,176,204,.16);color:#b6c8da}
+body:not(.light) .overview-county-filter{background:#172b42;border-color:#2a4560;color:#b9cadd}
+body:not(.light) .overview-county-filter.active{background:linear-gradient(135deg,#176fa9,#238c9e);color:#fff}
+body:not(.light) .overview-county-card{background:linear-gradient(150deg,#142b43,#102238);border-color:rgba(139,177,211,.18);box-shadow:0 10px 26px rgba(0,0,0,.13)}
+body:not(.light) .overview-county-card h3{border-color:rgba(160,188,215,.14);color:#edf5ff}
+body:not(.light) .overview-county-card h3 small{background:#173b50;border-color:#28566a;color:#8bd2e2}
+body:not(.light) .overview-county-metric{background:linear-gradient(145deg,#1a344d,#172c43);border-color:rgba(139,177,211,.12)}
+body:not(.light) .overview-county-metric span,body:not(.light) .overview-county-metric small{color:#a8bdd0}
+body:not(.light) .overview-county-metric strong{color:#f1f7ff}
+body:not(.light) .overview-county-metric:nth-of-type(2){background:linear-gradient(145deg,#3a2d34,#2a2939)}
+body:not(.light) .overview-county-metric:nth-of-type(3){background:linear-gradient(145deg,#1c3550,#1b2d46)}
+body:not(.light) .overview-county-metric:nth-of-type(4){background:linear-gradient(145deg,#1a354b,#172c43)}
+body:not(.light) .overview-county-metric:nth-of-type(5){background:linear-gradient(145deg,#193b3a,#172f3b)}
+body:not(.light) .overview-county-empty{background:rgba(19,39,60,.55);border-color:#38536e;color:#b7c8d9}
+@media(min-width:760px){.overview-county-extremes{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:540px){
+ #extreme-heading{font-size:18px}
+ .overview-extreme-hint{padding:9px 11px;margin-bottom:12px;font-size:10px}
+ .overview-county-filters{gap:7px;margin-bottom:11px}
+ .overview-county-filter{min-height:34px;padding:7px 11px;border-radius:11px;font-size:10px}
+ .overview-county-extremes{gap:10px}
+ .overview-county-card{padding:12px 11px 11px;border-radius:16px}
+ .overview-county-card h3{font-size:15px;margin-bottom:10px;padding-bottom:9px}
+ .overview-county-metric{min-height:70px;padding:9px 10px;border-radius:11px}
+ .overview-county-metric span{font-size:10px}
+ .overview-county-metric strong{font-size:17px}
+ .overview-county-metric small{font-size:9px}
+}
+</style>
 </head>
 
 <body>
