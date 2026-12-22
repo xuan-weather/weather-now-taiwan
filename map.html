@@ -4459,17 +4459,66 @@ function townshipFeelsTemperatureStyle(feature,temperatureByTown){
 async function refreshTownshipFeelsFillLayer(){
  if(!map)return;
  if(mapMetric!=='feels'||!townshipFeelsFillEnabled||!cwaStations.length){if(townshipFeelsFillLayer&&map.hasLayer(townshipFeelsFillLayer))map.removeLayer(townshipFeelsFillLayer);return}
- const values=new Map(),stats=new Map();
+ const values=new Map(),stats=new Map(),interpolationSamples=[];
  cwaStations.filter(stationMatchesSelectedArea).forEach(station=>{
   const geo=station.GeoInfo||{},county=normalizeAdminJoinName(geo.CountyName),town=normalizeAdminJoinName(geo.TownName);
   const value=cwaFeelsTemperature(station.WeatherElement||{});
   if(!county||!town||!Number.isFinite(value))return;
   const key=county+'|'+town,item=stats.get(key)||{sum:0,count:0};item.sum+=value;item.count++;stats.set(key,item);
+  const point=cwaCoordinate(station);
+  if(point&&Number.isFinite(Number(point[0]))&&Number.isFinite(Number(point[1])))interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),value});
  });
  stats.forEach((item,key)=>{if(item.count)values.set(key,item.sum/item.count)});
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const geo=await townshipGeoJsonPromise;
+  if(mapMetric!=='feels'||!townshipFeelsFillEnabled)return;
+  // 與氣溫鄉鎮填色採用相同的鄰近測站普通克利金推估；
+  // 僅補上沒有有效體感溫度測站的鄉鎮，絕不覆蓋當地實測值。
+  if(interpolationSamples.length>=4){
+   const covariance=d=>Math.exp(-3*d/115);
+   const solve=(matrix,rhs)=>{
+    const n=rhs.length,A=matrix.map((row,i)=>row.slice().concat(rhs[i]));
+    for(let col=0;col<n;col++){
+     let pivot=col;for(let row=col+1;row<n;row++)if(Math.abs(A[row][col])>Math.abs(A[pivot][col]))pivot=row;
+     if(Math.abs(A[pivot][col])<1e-10)return null;
+     if(pivot!==col)[A[pivot],A[col]]=[A[col],A[pivot]];
+     const div=A[col][col];for(let k=col;k<=n;k++)A[col][k]/=div;
+     for(let row=0;row<n;row++){if(row===col)continue;const factor=A[row][col];if(Math.abs(factor)<1e-14)continue;for(let k=col;k<=n;k++)A[row][k]-=factor*A[col][k]}
+    }
+    return A.map(row=>row[n]);
+   };
+   const geometryCenter=geometry=>{
+    const coords=[];
+    const walk=node=>{if(!Array.isArray(node))return;if(typeof node[0]==='number'&&typeof node[1]==='number'){coords.push(node);return}node.forEach(walk)};
+    walk(geometry?.coordinates);if(!coords.length)return null;
+    const lons=coords.map(c=>c[0]),lats=coords.map(c=>c[1]);
+    return {lon:(Math.min(...lons)+Math.max(...lons))/2,lat:(Math.min(...lats)+Math.max(...lats))/2};
+   };
+   (geo.features||[]).forEach(feature=>{
+    const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+    const town=normalizeAdminJoinName(townshipFeatureName(feature)),key=county+'|'+town;
+    if(!county||!town||values.has(key))return;
+    const center=geometryCenter(feature.geometry);if(!center)return;
+    const cosLat=Math.cos(center.lat*Math.PI/180);
+    const nearest=interpolationSamples.map(st=>{
+     const dx=(center.lon-st.lon)*111.32*cosLat,dy=(center.lat-st.lat)*111.32;
+     return {distance:Math.hypot(dx,dy),value:st.value,lon:st.lon,lat:st.lat};
+    }).sort((a,b)=>a.distance-b.distance).slice(0,Math.min(8,interpolationSamples.length));
+    if(nearest.length<4||nearest[3].distance>180)return;
+    const n=nearest.length,matrix=Array.from({length:n+1},()=>new Array(n+1).fill(0)),rhs=new Array(n+1).fill(0);
+    for(let i=0;i<n;i++){
+     for(let j=0;j<n;j++){
+      const dx=(nearest[i].lon-nearest[j].lon)*111.32*cosLat,dy=(nearest[i].lat-nearest[j].lat)*111.32;
+      matrix[i][j]=covariance(Math.hypot(dx,dy))+(i===j?.035:0);
+     }
+     matrix[i][n]=1;matrix[n][i]=1;rhs[i]=covariance(nearest[i].distance);
+    }
+    rhs[n]=1;const weights=solve(matrix,rhs);if(!weights)return;
+    let estimate=0;for(let i=0;i<n;i++)estimate+=weights[i]*nearest[i].value;
+    if(Number.isFinite(estimate))values.set(key,estimate);
+   });
+  }
   if(mapMetric!=='feels'||!townshipFeelsFillEnabled)return;
   if(!map.getPane('townshipFeelsFillPane'))map.createPane('townshipFeelsFillPane');
   const pane=map.getPane('townshipFeelsFillPane');pane.style.zIndex='364';pane.style.pointerEvents='none';
