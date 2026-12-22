@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch WRA open river/reservoir observations and normalize them for Xuan Weather."""
-import json, os, re, sys, urllib.request
+import json, os, re, sys, urllib.request, subprocess, tempfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from pyproj import Transformer
@@ -13,10 +13,16 @@ URLS={
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
 def fetch(name):
- url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
- req=urllib.request.Request(url,headers={"User-Agent":"XuanWeather/1.0","Accept":"application/json"})
- with urllib.request.urlopen(req,timeout=45) as response:
-  return json.loads(response.read().decode("utf-8-sig"))
+ url=BASE+URLS[name]+"?format=JSON&sort=_importdate%20asc"
+ with tempfile.NamedTemporaryFile(prefix="wra-",suffix=".json",delete=False) as tmp:
+  target=tmp.name
+ try:
+  result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--retry","4","--retry-all-errors","--retry-delay","3","--max-time","55",url,"-o",target],capture_output=True,text=True)
+  if result.returncode: raise RuntimeError((result.stderr or "curl failed").strip())
+  return json.loads(Path(target).read_text(encoding="utf-8-sig"))
+ finally:
+  try: os.unlink(target)
+  except OSError: pass
 
 def records(obj):
  found=[]
