@@ -19,7 +19,7 @@ LEGACY_URLS={
 }
 
 def fetch(name):
- url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
+ url=BASE+URLS[name]+"?format=JSON&page=1&size=1000"
  urls=[url]
  if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
