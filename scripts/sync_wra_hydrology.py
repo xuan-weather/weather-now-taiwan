@@ -215,7 +215,7 @@ def main():
    "lat":point[0] if point else None,"lon":point[1] if point else None,
    "waterLevel":round(level,2),
    "time":str(val(row,"datetime","observationtime","obsTime","recordtime","RecordTime","Time") or ""),
-   "alert1":val(merged,"alertlevel1"),"alert2":val(merged,"alertlevel2"),"alert3":val(merged,"alertlevel3"),
+   "alert1":val(merged,"alertlevel1","warninglevel1"),"alert2":val(merged,"alertlevel2","warninglevel2"),"alert3":val(merged,"alertlevel3","warninglevel3"),
    "checkResult":str(val(row,"checkresult") or "")
   })
  # Keep the last known-good river observations if the upstream feed is temporarily unavailable.
@@ -227,7 +227,7 @@ def main():
  # Reservoir records include different update cadences; preserve each source timestamp.
  reservoir_rows=[]
  for row in records(payloads.get("reservoir",{})):
-  ident=str(val(row,"reservoiridentifier") or "")
+  ident=str(val(row,"reservoiridentifier","stationno","StationNo") or "")
   daily_by_id={str(val(item,"reservoiridentifier","stationno","StationNo") or ""):item for item in records(payloads.get("reservoir_daily",{}))}
   daily=daily_by_id.get(ident,{})
   reservoir_meta_by_id={str(val(item,"reservoiridentifier","stationno","StationNo") or ""):item for item in records(payloads.get("reservoir_meta",{}))}
