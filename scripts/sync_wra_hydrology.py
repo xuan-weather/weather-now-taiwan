@@ -12,44 +12,39 @@ URLS={
  "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
-LEGACY_URLS={
- "river":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
- "reservoir":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
-}
+
 def fetch(name):
- # Primary WRA Open Data API plus the agency's legacy download gateway.
- # The legacy URLs are official dataset resources and provide host failover
- # when opendata.wra.gov.tw closes connections from hosted CI runners.
+ # Use only the dataset resource endpoints published by data.gov.tw.
+ # Do not guess alternate hosts or dataset IDs: an upstream disconnect must
+ # fail quickly and visibly rather than hold the scheduled job for many minutes.
  base=BASE+URLS[name]
  urls=[
+  base+"?format=JSON&sort=_importdate+asc",
   base+"?limit=1000&sort=_importdate%20desc&format=json",
-  "https://data.wra.gov.tw/api/v2/"+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json",
-  LEGACY_URLS.get(name,""),
  ]
  errors=[]
- for url in [u for u in urls if u]:
+ for url in urls:
   for attempt in range(2):
    try:
     req=urllib.request.Request(url,headers={
-     "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
-     "Accept":"application/json, text/plain, */*",
+     "User-Agent":"XuanWeather/2.2 (+https://xuan-weather.github.io/weather-now-taiwan/)",
+     "Accept":"application/json",
      "Accept-Encoding":"identity",
      "Cache-Control":"no-cache",
-     "Referer":"https://data.gov.tw/",
      "Connection":"close",
     })
-    with urllib.request.urlopen(req,timeout=25) as response:
+    with urllib.request.urlopen(req,timeout=12) as response:
      raw=response.read()
     payload=json.loads(raw.decode("utf-8-sig"))
     if isinstance(payload,(dict,list)):
      return payload
     raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
    except Exception as exc:
-    errors.append(url.split("?")[0]+": "+type(exc).__name__+": "+str(exc)[:150])
+    errors.append(type(exc).__name__+": "+str(exc)[:180])
     if attempt==0:
      import time
-     time.sleep(2)
- raise RuntimeError("；".join(errors[-6:]) or "WRA API 無有效回應")
+     time.sleep(1)
+ raise RuntimeError("；".join(errors[-4:]) or "WRA API 無有效回應")
 
 def records(obj):
  found=[]
