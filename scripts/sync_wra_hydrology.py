@@ -15,8 +15,8 @@ URLS={
 
 def fetch(name):
  # Use the documented WRA Open Data v2 query parameters. Newest records first;
- # cap each response to a predictable size instead of requesting the full history.
- url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
+ # use the WRA API documented page/size parameters for bounded responses.
+ url=BASE+URLS[name]+"?format=JSON&page=1&size=1000"
  errors=[]
  import time
  for attempt in range(4):
