@@ -7207,9 +7207,9 @@ function buildTemperatureChangeValues(){
   if(Number.isFinite(past))next.set(id,Number((now-past).toFixed(1)));
  });
  temperatureChangeValues=next;
- // 近時變溫預設採 ±15°C；只要任一有效測站超出此範圍，整張圖例與測站色階同步擴展至 ±20°C。
+ // 近 1 小時變溫維持 ±10°C；3／6 小時預設 ±15°C，超出時再同步擴展至 ±20°C。
  const maxAbs=[...next.values()].reduce((max,value)=>Number.isFinite(value)?Math.max(max,Math.abs(value)):max,0);
- temperatureChangeScaleLimit=maxAbs>15?20:15;
+ temperatureChangeScaleLimit=hours===1?10:(maxAbs>15?20:15);
  return next;
 }
 let temperatureChangeScaleLimit=15;
