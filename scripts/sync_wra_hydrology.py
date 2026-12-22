@@ -13,35 +13,30 @@ URLS={
  "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
-# Official WRA legacy OpenData downloads are fallback sources when the v2 gateway disconnects.
-LEGACY_URLS={
- "river":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
- "reservoir":"https://opendata.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
-}
 
 def fetch(name):
  url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
- urls=[url]
- if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
+ # The legacy URL used the same WRA host, so it is not an independent backup.
+ # Retry the primary once, then let the separate FHY gateway handle fallback.
  errors=[]
  import time
- for endpoint_index,endpoint in enumerate(urls):
-  for attempt in range(3):
+ for attempt in range(2):
+  endpoint=url
    try:
     req=urllib.request.Request(endpoint,headers={
      "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3)",
      "Accept":"application/json",
      "Cache-Control":"no-cache",
     })
-    with urllib.request.urlopen(req,timeout=30) as response:
+    with urllib.request.urlopen(req,timeout=12) as response:
      raw=response.read()
      if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
     payload=json.loads(raw.decode("utf-8-sig"))
     if isinstance(payload,(dict,list)): return payload
     raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
    except Exception as exc:
-    errors.append(("legacy" if endpoint_index else "v2")+" "+type(exc).__name__+": "+str(exc)[:180])
-    if attempt < 2: time.sleep(2 ** (attempt + 1))
+    errors.append("v2 "+" "+type(exc).__name__+": "+str(exc)[:180])
+    if attempt < 1: time.sleep(1)
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 FHY_BASE="https://fhy.wra.gov.tw/openapiv3"
@@ -171,6 +166,8 @@ def main():
  # FHY is a separate official gateway and requires a registered API key.
  # Credentials are supplied through GitHub Actions secrets, never hard-coded.
  fhy_key=os.environ.get("WRA_FHY_API_KEY","").strip()
+ if not fhy_key:
+  errors["fhy_fallback"]="未設定 GitHub Actions Secret WRA_FHY_API_KEY；FHY 獨立備援尚未啟用"
  if fhy_key and (not payloads.get("river") or not payloads.get("river_meta")):
   try:
    if not payloads.get("river_meta"):
