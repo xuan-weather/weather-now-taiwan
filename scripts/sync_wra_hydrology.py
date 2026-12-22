@@ -8,7 +8,7 @@ from pyproj import Transformer
 BASE="https://opendata.wra.gov.tw/api/v2/"
 URLS={
  "river":"73c4c3de-4045-4765-abeb-89f9f9cd5ff0",
- "river_meta":"c7148a41-3702-4e85-a734-c2fe85fbccbc",
+ "river_meta":"c4acc691-7416-40ca-9464-292c0c00da92",
  "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
