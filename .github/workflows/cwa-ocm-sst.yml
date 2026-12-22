@@ -1,0 +1,49 @@
+name: Build CWA OCM Sea Surface Temperature Overlay
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "35 1 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cwa-ocm-sst.yml"
+      - "scripts/build_cwa_ocm_sst.py"
+permissions:
+  contents: write
+concurrency:
+  group: xuan-cwa-ocm-sst
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SST processing libraries
+        run: python -m pip install numpy pillow netCDF4
+      - name: Download OCM grid and render Taiwan SST overlay
+        run: python -u scripts/build_cwa_ocm_sst.py
+      - name: Commit SST overlay
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cwa-ocm-sst.png data/cwa-ocm-sst.json
+          if git diff --cached --quiet; then exit 0; fi
+          cp data/cwa-ocm-sst.png /tmp/cwa-ocm-sst.png
+          cp data/cwa-ocm-sst.json /tmp/cwa-ocm-sst.json
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/cwa-ocm-sst.png data/cwa-ocm-sst.png
+            cp /tmp/cwa-ocm-sst.json data/cwa-ocm-sst.json
+            git add data/cwa-ocm-sst.png data/cwa-ocm-sst.json
+            git diff --cached --quiet && exit 0
+            git commit -m "chore: publish CWA OCM sea surface temperature overlay"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          echo "Failed to publish SST overlay after retries"
+          exit 1
