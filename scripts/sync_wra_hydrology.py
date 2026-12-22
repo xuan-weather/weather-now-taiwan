@@ -10,6 +10,7 @@ URLS={
  "river":"73c4c3de-4045-4765-abeb-89f9f9cd5ff0",
  "river_meta":"c7148a41-3702-4e85-a734-c2fe85fbccbc",
  "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
+ "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
 def fetch(name):
  url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
@@ -130,14 +131,21 @@ def main():
  # Reservoir records include different update cadences; preserve each source timestamp.
  reservoir_rows=[]
  for row in records(payloads.get("reservoir",{})):
-  name=str(val(row,"reservoirname","name","reservoir_name") or val(row,"reservoiridentifier") or "水庫")
   ident=str(val(row,"reservoiridentifier") or "")
+  daily_by_id={str(val(item,"reservoiridentifier") or ""):item for item in records(payloads.get("reservoir_daily",{}))}
+  daily=daily_by_id.get(ident,{})
+  name=str(val(row,"reservoirname","name","reservoir_name") or val(daily,"reservoirname") or ident or "水庫")
   try: level=float(val(row,"waterlevel"))
   except: level=None
   try: storage=float(val(row,"effectivewaterstoragecapacity"))
   except: storage=None
   try: percent=float(val(row,"percentageofeffectivewaterstoragecapacity","effectivewaterstoragepercentage","waterstoragepercentage","percentage"))
   except: percent=None
+  if percent is None:
+   try:
+    full_capacity=float(val(daily,"capacity"))
+    if storage is not None and full_capacity>0: percent=storage/full_capacity*100
+   except: pass
   if percent is not None and not (0<=percent<=100):percent=None
   point=reservoir_point(name,ident)
   reservoir_rows.append({
