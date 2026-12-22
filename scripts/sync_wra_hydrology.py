@@ -215,6 +215,9 @@ def main():
   raise SystemExit(2)
 
  primary_fresh=river_fresh or reservoir_fresh
+ if not primary_fresh:
+  print("ERROR: upstream returned no fresh river or reservoir observations; keeping the last snapshot unchanged.",file=sys.stderr)
+  raise SystemExit(3)
  now=datetime.now(timezone.utc).isoformat(timespec="seconds")
  out={
   "success":True,
