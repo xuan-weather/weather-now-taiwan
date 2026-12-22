@@ -5328,6 +5328,7 @@ function updateMainStationValueLabels(){
    const anchor=position.side==='left'?[0,height/2]:[width,height/2];
    L.marker(labelPoint,{pane:'mainStationValuePane',interactive:false,keyboard:false,riseOnHover:false,icon:L.divIcon({className:'',html:'<span class="cwa-main-station-value-label" style="text-align:'+(position.side==='left'?'left':'right')+'">'+escapeMapHtml(labelText)+'</span>',iconSize:[width,height],iconAnchor:anchor})}).addTo(mainStationValueLayer);
   });
+ }
  function toggleMainStations(){mainStationsVisible=!mainStationsVisible;mainStationValueLabelPositions.clear();updateMainStationsToggle();showMapToast('主要測站已'+(mainStationsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function toggleStationDots(){stationDotsVisible=!stationDotsVisible;updateStationDotsToggle();showMapToast('測站圓點已'+(stationDotsVisible?'開啟':'關閉'));if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations()}
 function updateRainStationDotsToggle(){const root=document.querySelector('.leaflet-control-basemap'),button=root?.querySelector('.xuan-rain-station-dots-toggle');if(!button)return;button.hidden=mapMetric!=='rain';button.setAttribute('aria-pressed',String(rainStationDotsVisible));applyLayerToggleOutline(button,rainStationDotsVisible);setMapToggleCopy(button,'測站圓點','顯示氣象測站位置與即時雨量資訊');button.title=rainStationDotsVisible?'隱藏雨量測站圓點':'顯示雨量測站圓點'}
