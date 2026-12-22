@@ -12,38 +12,43 @@ URLS={
  "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
+LEGACY_URLS={
+ "river":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
+ "reservoir":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
+}
 def fetch(name):
- # Follow the exact download URL pattern published by data.gov.tw first,
- # then try the paged v2 form. WRA occasionally resets connections from
- # cloud runners, so retry with bounded backoff and a fresh TCP connection.
+ # Primary WRA Open Data API plus the agency's legacy download gateway.
+ # The legacy URLs are official dataset resources and provide host failover
+ # when opendata.wra.gov.tw closes connections from hosted CI runners.
  base=BASE+URLS[name]
  urls=[
-  base+"?format=JSON&sort=_importdate+asc",
   base+"?limit=1000&sort=_importdate%20desc&format=json",
-  base+"?format=JSON",
+  "https://data.wra.gov.tw/api/v2/"+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json",
+  LEGACY_URLS.get(name,""),
  ]
  errors=[]
- for url in urls:
-  for attempt in range(3):
+ for url in [u for u in urls if u]:
+  for attempt in range(2):
    try:
     req=urllib.request.Request(url,headers={
-     "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 XuanWeather/2.1",
+     "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
      "Accept":"application/json, text/plain, */*",
      "Accept-Encoding":"identity",
      "Cache-Control":"no-cache",
+     "Referer":"https://data.gov.tw/",
      "Connection":"close",
     })
-    with urllib.request.urlopen(req,timeout=22) as response:
+    with urllib.request.urlopen(req,timeout=25) as response:
      raw=response.read()
     payload=json.loads(raw.decode("utf-8-sig"))
     if isinstance(payload,(dict,list)):
      return payload
     raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
    except Exception as exc:
-    errors.append(type(exc).__name__+": "+str(exc)[:180])
-    if attempt<2:
+    errors.append(url.split("?")[0]+": "+type(exc).__name__+": "+str(exc)[:150])
+    if attempt==0:
      import time
-     time.sleep(2*(attempt+1))
+     time.sleep(2)
  raise RuntimeError("；".join(errors[-6:]) or "WRA API 無有效回應")
 
 def records(obj):
@@ -160,7 +165,7 @@ def main():
    "county":str(val(merged,"countyname","county","city") or ""),
    "lat":point[0] if point else None,"lon":point[1] if point else None,
    "waterLevel":round(level,2),
-   "time":str(val(row,"datetime","observationtime","obsTime") or ""),
+   "time":str(val(row,"datetime","observationtime","obsTime","recordtime") or ""),
    "alert1":val(merged,"alertlevel1"),"alert2":val(merged,"alertlevel2"),"alert3":val(merged,"alertlevel3"),
    "checkResult":str(val(row,"checkresult") or "")
   })
