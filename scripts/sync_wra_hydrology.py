@@ -13,35 +13,30 @@ URLS={
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
 def fetch(name):
- # The WRA Open Data API occasionally closes long-lived connections. Prefer the
- # simplest documented JSON endpoint, then retry the sorted variant as fallback.
- urls=[BASE+URLS[name]+"?format=JSON",BASE+URLS[name]+"?format=JSON&sort=_importdate%20asc"]
+ # WRA's current v2 examples use limit + newest-first import sorting.
+ # Keep a short fallback request, but never spend several minutes retrying
+ # an upstream endpoint that is resetting connections.
+ urls=[
+  BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json",
+  BASE+URLS[name]+"?format=JSON",
+ ]
  errors=[]
- with tempfile.NamedTemporaryFile(prefix="wra-",suffix=".json",delete=False) as tmp:
-  target=tmp.name
- try:
-  for url in urls:
-   result=subprocess.run([
-    "curl","--fail","--location","--silent","--show-error",
-    "--connect-timeout","20","--retry","6","--retry-all-errors",
-    "--retry-delay","4","--retry-max-time","100","--max-time","130",
-    "--user-agent","Mozilla/5.0 (compatible; XuanWeather-HydrologySync/1.1)",
-    url,"-o",target
-   ],capture_output=True,text=True)
-   if result.returncode:
-    errors.append((result.stderr or "curl failed").strip())
-    continue
-   try:
-    payload=json.loads(Path(target).read_text(encoding="utf-8-sig"))
-    if isinstance(payload,(dict,list)):
-     return payload
-    errors.append("API 回傳格式不是 JSON 物件或陣列")
-   except Exception as exc:
-    errors.append("JSON decode: "+str(exc))
-  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
- finally:
-  try: os.unlink(target)
-  except OSError: pass
+ for url in urls:
+  try:
+   req=urllib.request.Request(url,headers={
+    "User-Agent":"Mozilla/5.0 (compatible; XuanWeather-HydrologySync/2.0)",
+    "Accept":"application/json",
+    "Connection":"close",
+   })
+   with urllib.request.urlopen(req,timeout=18) as response:
+    raw=response.read()
+   payload=json.loads(raw.decode("utf-8-sig"))
+   if isinstance(payload,(dict,list)):
+    return payload
+   errors.append("API 回傳格式不是 JSON 物件或陣列")
+  except Exception as exc:
+   errors.append(type(exc).__name__+": "+str(exc)[:240])
+ raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
  found=[]
@@ -206,7 +201,10 @@ def main():
  if not river_rows and not reservoir_rows:
   print("WRA endpoint diagnostics:",json.dumps(errors,ensure_ascii=False),file=sys.stderr)
   print("WRA payload record counts:",json.dumps({name:len(records(payload)) for name,payload in payloads.items()},ensure_ascii=False),file=sys.stderr)
-  raise RuntimeError("No valid WRA river or reservoir records; preserving existing snapshot")
+  print("WARNING: no fresh WRA records; existing snapshot was not modified.")
+  # Treat upstream downtime as a data-source outage, not a broken build.
+  # Do not create or publish an empty snapshot.
+  return
 
  primary_fresh=river_fresh or reservoir_fresh
  now=datetime.now(timezone.utc).isoformat(timespec="seconds")
