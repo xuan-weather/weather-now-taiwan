@@ -17,7 +17,10 @@ def fetch(name):
  with tempfile.NamedTemporaryFile(prefix="wra-",suffix=".json",delete=False) as tmp:
   target=tmp.name
  try:
-  result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--retry","8","--retry-all-errors","--retry-delay","5","--connect-timeout","20","--max-time","120","--user-agent","XuanWeather-HydrologySync/1.0",url,"-o",target],capture_output=True,text=True)
+  result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--connect-timeout","8","--retry","1","--retry-all-errors","--retry-delay","2","--max-time","18","--user-agent","XuanWeather-HydrologySync/1.0",url,"-o",target],capture_output=True,text=True)
+  if result.returncode:
+   fallback=BASE+URLS[name]+"?format=JSON"
+   result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--connect-timeout","8","--max-time","18","--user-agent","XuanWeather-HydrologySync/1.0",fallback,"-o",target],capture_output=True,text=True)
   if result.returncode: raise RuntimeError((result.stderr or "curl failed").strip())
   return json.loads(Path(target).read_text(encoding="utf-8-sig"))
  finally:
@@ -65,21 +68,22 @@ def parse_xy(value):
    except:return None
  return None
 
-to_wgs=Transformer.from_crs("EPSG:3826","EPSG:4326",always_xy=True)
+to_wgs97=Transformer.from_crs("EPSG:3826","EPSG:4326",always_xy=True)
+to_wgs67=Transformer.from_crs("EPSG:3828","EPSG:4326",always_xy=True)
 def station_point(row):
  # Prefer explicit geographic coordinates when supplied.
  for latk,lonk in [("latitude","longitude"),("lat","lon"),("stationlatitude","stationlongitude")]:
   lat=val(row,latk);lon=val(row,lonk)
   try:
    lat=float(lat);lon=float(lon)
-   if 20<lat<27.5 and 118<lon<123:return [round(lat,6),round(lon,6)]
+   if 5<=lat<=35 and 110<=lon<=130:return [round(lat,6),round(lon,6)]
   except:pass
- for key in ("locationbytwd97_xy","locationbytwd67_xy","coordinates","coordinate"):
+ for key,transformer in (("locationbytwd97_xy",to_wgs97),("locationbytwd67_xy",to_wgs67),("coordinates",to_wgs97),("coordinate",to_wgs97)):
   xy=parse_xy(val(row,key))
   if not xy:continue
   x,y=xy
   try:
-   lon,lat=to_wgs.transform(x,y)
+   lon,lat=transformer.transform(x,y)
    if 20<lat<27.5 and 118<lon<123:return [round(lat,6),round(lon,6)]
   except:pass
  return None
