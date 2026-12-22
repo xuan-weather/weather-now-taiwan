@@ -17,7 +17,7 @@ def fetch(name):
  with tempfile.NamedTemporaryFile(prefix="wra-",suffix=".json",delete=False) as tmp:
   target=tmp.name
  try:
-  result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--retry","4","--retry-all-errors","--retry-delay","3","--max-time","55",url,"-o",target],capture_output=True,text=True)
+  result=subprocess.run(["curl","--fail","--location","--silent","--show-error","--retry","8","--retry-all-errors","--retry-delay","5","--connect-timeout","20","--max-time","120","--user-agent","XuanWeather-HydrologySync/1.0",url,"-o",target],capture_output=True,text=True)
   if result.returncode: raise RuntimeError((result.stderr or "curl failed").strip())
   return json.loads(Path(target).read_text(encoding="utf-8-sig"))
  finally:
@@ -106,6 +106,13 @@ def reservoir_point(name,identifier):
 
 def main():
  errors={}
+ snapshot_path=Path("data/wra-hydrology.json")
+ try:
+  previous=json.loads(snapshot_path.read_text(encoding="utf-8"))
+ except Exception:
+  previous={}
+ previous_rivers=previous.get("riverStations",[]) if isinstance(previous,dict) else []
+ previous_reservoirs=previous.get("reservoirs",[]) if isinstance(previous,dict) else []
  payloads={}
  for name in URLS:
   try: payloads[name]=fetch(name)
@@ -134,6 +141,11 @@ def main():
    "alert1":val(merged,"alertlevel1"),"alert2":val(merged,"alertlevel2"),"alert3":val(merged,"alertlevel3"),
    "checkResult":str(val(row,"checkresult") or "")
   })
+ # Keep the last known-good river observations if the upstream feed is temporarily unavailable.
+ if not river_rows and previous_rivers:
+  errors["river_fallback"]="本次河川水位資料未取得有效紀錄，沿用上次成功快照"
+  river_rows=previous_rivers
+
  # Reservoir records include different update cadences; preserve each source timestamp.
  reservoir_rows=[]
  for row in records(payloads.get("reservoir",{})):
@@ -163,13 +175,25 @@ def main():
    "catchmentRain":val(row,"accumulaterainfallincatchment"),
    "time":str(val(row,"observationtime") or "")
   })
+ if not reservoir_rows and previous_reservoirs:
+  errors["reservoir_fallback"]="本次水庫水情資料未取得有效紀錄，沿用上次成功快照"
+  reservoir_rows=previous_reservoirs
+
+ # Never publish an empty snapshot. Keep the prior file untouched on a complete outage.
+ if not river_rows and not reservoir_rows:
+  raise RuntimeError("No valid WRA river or reservoir records; preserving existing snapshot")
+
+ primary_fresh=bool(records(payloads.get("river",{})) or records(payloads.get("reservoir",{})))
+ now=datetime.now(timezone.utc).isoformat(timespec="seconds")
  out={
-  "success":True,"updatedAt":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+  "success":True,
+  "updatedAt":now if primary_fresh else previous.get("updatedAt",now),
+  "checkedAt":now,
+  "stale":not primary_fresh,
   "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料"},
   "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
  }
- Path("data/wra-hydrology.json").write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
- print("WRA hydrology:",len(river_rows),"river stations;",len(reservoir_rows),"reservoir rows; errors:",errors)
- if not river_rows and not reservoir_rows: raise RuntimeError("No valid WRA river or reservoir records; refusing empty update")
+ snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8")
+ print("WRA hydrology:",len(river_rows),"river stations;",len(reservoir_rows),"reservoir rows; fresh:",primary_fresh,"; errors:",errors)
 
 if __name__=="__main__": main()
