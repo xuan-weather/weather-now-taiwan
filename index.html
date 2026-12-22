@@ -325,6 +325,19 @@ header .head-btn {
 .region-card p{margin-top:5px}
 .region-card>strong{font-size:clamp(19px,2.2vw,24px);white-space:nowrap}
 .overview-source{margin:0;color:var(--muted,#718198);font-size:11px;line-height:1.5}
+.overview-extreme-hint{margin:-3px 0 10px;color:var(--muted,#718198);font-size:11px;line-height:1.55}
+.overview-county-extremes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.overview-county-card{min-width:0;padding:11px;border:1px solid var(--border,rgba(125,151,183,.22));border-radius:15px;background:var(--card,rgba(255,255,255,.94));box-shadow:0 5px 14px rgba(30,55,85,.04)}
+.overview-county-card h3{margin:0 0 8px;color:var(--text,#18263a);font-size:14px;font-weight:850}
+.overview-county-metric{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:6px 0;border-top:1px solid rgba(125,151,183,.15)}
+.overview-county-metric span{color:var(--muted,#718198);font-size:10px}
+.overview-county-metric strong{color:var(--text,#18263a);font-size:14px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+.overview-county-metric small{grid-column:1/-1;overflow:hidden;color:var(--muted,#718198);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.overview-county-empty{grid-column:1/-1;padding:18px;text-align:center;color:var(--muted,#718198)}
+body:not(.light) .overview-county-card{background:linear-gradient(145deg,#142940,#102238);border-color:rgba(139,177,211,.2)}
+body:not(.light) .overview-county-card h3,body:not(.light) .overview-county-metric strong{color:#f0f6ff}
+@media(max-width:540px){.overview-county-extremes{gap:7px}.overview-county-card{padding:9px;border-radius:13px}.overview-county-card h3{font-size:12px;margin-bottom:6px}.overview-county-metric{gap:3px;padding:5px 0}.overview-county-metric span{font-size:9px}.overview-county-metric strong{font-size:12px}.overview-county-metric small{font-size:8px}}
+
 body:not(.light) .overview-group h2{color:#edf5ff}
 body:not(.light) .overview-card{background:linear-gradient(145deg,#142940,#102238);border-color:rgba(139,177,211,.2);box-shadow:0 8px 22px rgba(0,0,0,.12)}
 body:not(.light) .overview-card>strong{color:#f0f6ff}
@@ -1253,12 +1266,8 @@ body:not(.light) .xuan-ecmwf-chart-detail span{color:#bdcde0}
     </section>
     <section class="overview-group" aria-labelledby="extreme-heading">
       <h2 id="extreme-heading">🌡️ 全台即時極值</h2>
-      <div class="overview-grid">
-        <article class="overview-card extreme-card"><span class="overview-label">🔥 最高氣溫</span><strong id="overview-max-temp">--</strong><b id="overview-max-temp-station">等待資料</b><p id="overview-max-temp-location">--</p></article>
-        <article class="overview-card extreme-card"><span class="overview-label">❄️ 最低氣溫</span><strong id="overview-min-temp">--</strong><b id="overview-min-temp-station">等待資料</b><p id="overview-min-temp-location">--</p></article>
-        <article class="overview-card extreme-card"><span class="overview-label">💨 最大陣風</span><strong id="overview-max-gust">--</strong><b id="overview-max-gust-station">等待資料</b><p id="overview-max-gust-location">--</p></article>
-        <article class="overview-card extreme-card"><span class="overview-label">🌧️ 最大雨量</span><strong id="overview-max-rain">--</strong><b id="overview-max-rain-station">等待資料</b><p id="overview-max-rain-location">--</p></article>
-      </div>
+      <p class="overview-extreme-hint">依縣市分組顯示各縣市即時最高／最低氣溫、最大陣風及最大雨量；各項目只列有有效觀測值的測站。</p>
+      <div id="overview-county-extremes" class="overview-county-extremes"><div class="overview-county-empty">等待測站資料…</div></div>
     </section>
     <section class="overview-group" aria-labelledby="region-heading">
       <h2 id="region-heading">🧭 各區平均氣溫</h2>
@@ -2864,15 +2873,7 @@ function renderNationwideOverview() {
   set('overview-total-stations','總測站 '+stations.length.toLocaleString('zh-TW')+' 站');
   set('overview-rain-stations',rain.length.toLocaleString('zh-TW')+' 站');
   set('overview-wind-stations',wind.length.toLocaleString('zh-TW')+' 站');
-  const putExtreme=(prefix,item,key,unit)=>{
-    set(prefix,item?item[key].toFixed(1)+' '+unit:'--');
-    set(prefix+'-station',item?item.name:'無有效資料');
-    set(prefix+'-location',item?[item.county,item.town].filter(Boolean).join(' '):'--');
-  };
-  putExtreme('overview-max-temp',extreme('temperature','max'),'temperature','°C');
-  putExtreme('overview-min-temp',extreme('temperature','min'),'temperature','°C');
-  putExtreme('overview-max-gust',extreme('gust','max'),'gust','m/s');
-  putExtreme('overview-max-rain',extreme('rain','max'),'rain','mm');
+  renderCountyExtremeCards();
   const regionMap={
     north:['基隆市','臺北市','台北市','新北市','桃園市','新竹市','新竹縣','宜蘭縣'],
     central:['苗栗縣','臺中市','台中市','彰化縣','南投縣','雲林縣'],
@@ -2886,6 +2887,42 @@ function renderNationwideOverview() {
     set('overview-region-'+region+'-count',items.length.toLocaleString('zh-TW')+' 站');
     set('overview-region-'+region+'-temp',mean===null?'--°C':mean.toFixed(1)+'°C');
   });
+}
+
+function renderCountyExtremeCards(){
+  const host=document.getElementById('overview-county-extremes');
+  if(!host)return;
+  const counties=['基隆市','臺北市','新北市','桃園市','新竹市','新竹縣','苗栗縣','臺中市','彰化縣','南投縣','雲林縣','嘉義市','嘉義縣','臺南市','高雄市','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣'];
+  const aliases={'台北市':'臺北市','台中市':'臺中市','台南市':'臺南市','台東縣':'臺東縣'};
+  const normalized=value=>aliases[String(value||'').trim()]||String(value||'').trim();
+  const metric=(items,key,mode,unit,label)=>{
+    const available=items.filter(item=>Number.isFinite(item[key]));
+    if(!available.length)return {label,value:'—',detail:'無有效資料'};
+    const best=available.reduce((a,b)=>!a||(mode==='max'?b[key]>a[key]:b[key]<a[key])?b:a,null);
+    return {label,value:best[key].toFixed(1)+' '+unit,detail:[best.name,best.town].filter(Boolean).join(' · ')};
+  };
+  const fragment=document.createDocumentFragment();let count=0;
+  counties.forEach(county=>{
+    const items=stations.filter(station=>normalized(station.county)===county);
+    if(!items.length)return;count++;
+    const card=document.createElement('article');card.className='overview-county-card';
+    const heading=document.createElement('h3');heading.textContent=county;card.appendChild(heading);
+    [
+      metric(items,'temperature','max','°C','🔥 最高氣溫'),
+      metric(items,'temperature','min','°C','❄️ 最低氣溫'),
+      metric(items,'gust','max','m/s','💨 最大陣風'),
+      metric(items,'rain','max','mm','🌧️ 最大雨量')
+    ].forEach(info=>{
+      const row=document.createElement('div');row.className='overview-county-metric';
+      const label=document.createElement('span');label.textContent=info.label;
+      const value=document.createElement('strong');value.textContent=info.value;
+      const detail=document.createElement('small');detail.textContent=info.detail;
+      row.append(label,value,detail);card.appendChild(row);
+    });
+    fragment.appendChild(card);
+  });
+  host.replaceChildren(fragment);
+  if(!count){const empty=document.createElement('div');empty.className='overview-county-empty';empty.textContent='目前沒有縣市極值資料';host.replaceChildren(empty);}
 }
 
 /* 讀取官方整合資料 */
