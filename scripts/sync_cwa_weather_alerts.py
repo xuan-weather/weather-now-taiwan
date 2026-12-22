@@ -226,6 +226,9 @@ def main():
             feeds[key] = body.decode("utf-8-sig")
             diagnostics.append((data_id + ":" + identifier, sent, msg_type, len(body)))
 
+    if not feeds:
+        raise RuntimeError("S3 清單不可用且所有固定 CAP 產品皆未取得，拒絕發布空快取；保留上一版資料")
+
     now_tw = datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
     payload = {
         "updatedAt": now_tw,
