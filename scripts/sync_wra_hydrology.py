@@ -12,34 +12,36 @@ URLS={
  "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
  "reservoir_daily":"51023e88-4c76-4dbc-bbb9-470da690d539",
 }
+# Official WRA legacy OpenData downloads are fallback sources when the v2 gateway disconnects.
+LEGACY_URLS={
+ "river":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=2D09DB8B-6A1B-485E-88B5-923A462F475C",
+ "reservoir":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=1602CA19-B224-4CC3-AA31-11B1B124530F",
+ "reservoir_daily":"https://data.wra.gov.tw/Service/OpenData.aspx?format=json&id=50C8256D-30C5-4B8D-9B84-2E14D5C6DF71",
+}
 
 def fetch(name):
- # WRA's official dataset maintainer documents limit/sort/format for this API.
- # The previous page/size parameters are not the documented query contract.
- # Match the exact public JSON resource URL published by data.gov.tw.
- # Avoid undocumented limit parameters; they can cause the WRA gateway to reset large requests.
  url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
+ urls=[url]
+ if name in LEGACY_URLS: urls.append(LEGACY_URLS[name])
  errors=[]
  import time
- for attempt in range(3):
-  try:
-   req=urllib.request.Request(url,headers={
-    "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3; +https://xuan-weather.github.io/weather-now-taiwan/)",
-    "Accept":"application/json, */*",
-    "Accept-Encoding":"identity",
-   })
-   with urllib.request.urlopen(req,timeout=35) as response:
-    raw=response.read()
-    if response.status != 200:
-     raise RuntimeError("HTTP status "+str(response.status))
-   payload=json.loads(raw.decode("utf-8-sig"))
-   if isinstance(payload,(dict,list)):
-    return payload
-   raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
-  except Exception as exc:
-   errors.append(type(exc).__name__+": "+str(exc)[:180])
-   if attempt < 2:
-    time.sleep(6*(attempt+1))
+ for endpoint_index,endpoint in enumerate(urls):
+  for attempt in range(3):
+   try:
+    req=urllib.request.Request(endpoint,headers={
+     "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3)",
+     "Accept":"application/json, */*",
+     "Accept-Encoding":"identity",
+    })
+    with urllib.request.urlopen(req,timeout=35) as response:
+     raw=response.read()
+     if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
+    payload=json.loads(raw.decode("utf-8-sig"))
+    if isinstance(payload,(dict,list)): return payload
+    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
+   except Exception as exc:
+    errors.append(("legacy" if endpoint_index else "v2")+" "+type(exc).__name__+": "+str(exc)[:180])
+    if attempt < 2: time.sleep(5*(attempt+1))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
@@ -50,7 +52,7 @@ def records(obj):
   elif isinstance(x,list):
    if x and all(isinstance(i,dict) for i in x):
     keys=set().union(*(i.keys() for i in x))
-    if keys & {"waterlevel","WaterLevel","observatoryidentifier","ReservoirIdentifier","reservoiridentifier"}:
+    if keys & {"waterlevel","WaterLevel","observatoryidentifier","ReservoirIdentifier","reservoiridentifier","StationIdentifier","stationidentifier"}:
      found.extend(x); return
    for v in x: walk(v)
  walk(obj)
@@ -110,7 +112,7 @@ def station_point(row):
  return None
 
 def key_id(row):
- return str(val(row,"observatoryidentifier","stationid","station_id","stationno","stationcode","StationNo") or "").strip().lower()
+ return str(val(row,"observatoryidentifier","stationidentifier","stationid","station_id","stationno","stationcode","StationNo") or "").strip().lower()
 
 def reservoir_point(name,identifier):
  # Approximate reservoir-centre coordinates used only to place the symbol, not as a measurement.
@@ -162,7 +164,7 @@ def main():
    "county":str(val(merged,"countyname","county","city") or ""),
    "lat":point[0] if point else None,"lon":point[1] if point else None,
    "waterLevel":round(level,2),
-   "time":str(val(row,"datetime","observationtime","obsTime","recordtime","Time") or ""),
+   "time":str(val(row,"datetime","observationtime","obsTime","recordtime","RecordTime","Time") or ""),
    "alert1":val(merged,"alertlevel1"),"alert2":val(merged,"alertlevel2"),"alert3":val(merged,"alertlevel3"),
    "checkResult":str(val(row,"checkresult") or "")
   })
