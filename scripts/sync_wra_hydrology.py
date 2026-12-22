@@ -14,34 +14,32 @@ URLS={
 }
 
 def fetch(name):
- # Use only the dataset resource endpoints published by data.gov.tw.
- # Do not guess alternate hosts or dataset IDs: an upstream disconnect must
- # fail quickly and visibly rather than hold the scheduled job for many minutes.
- base=BASE+URLS[name]
- # The official data.gov.tw resource page links to this exact WRA endpoint.
- # Retry only this URL; do not probe legacy hosts or guessed parameter variants.
- url=base+"?page=1&size=1000"
+ # Use the exact JSON resource URL published on the official data.gov.tw dataset page.
+ # The official resource uses format=JSON and sort=_importdate asc; do not append
+ # undocumented page/size parameters.
+ url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
  errors=[]
- for attempt in range(2):
+ import time
+ for attempt in range(3):
   try:
    req=urllib.request.Request(url,headers={
-    "User-Agent":"XuanWeather/2.2 (+https://xuan-weather.github.io/weather-now-taiwan/)",
-    "Accept":"application/json",
+    "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3; +https://xuan-weather.github.io/weather-now-taiwan/)",
+    "Accept":"application/json, */*",
     "Accept-Encoding":"identity",
-    "Cache-Control":"no-cache",
     "Connection":"close",
    })
-   with urllib.request.urlopen(req,timeout=10) as response:
+   with urllib.request.urlopen(req,timeout=30) as response:
     raw=response.read()
+    if response.status != 200:
+     raise RuntimeError("HTTP status "+str(response.status))
    payload=json.loads(raw.decode("utf-8-sig"))
    if isinstance(payload,(dict,list)):
     return payload
    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
   except Exception as exc:
    errors.append(type(exc).__name__+": "+str(exc)[:180])
-   if attempt==0:
-    import time
-    time.sleep(2)
+   if attempt < 2:
+    time.sleep(3*(attempt+1))
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
