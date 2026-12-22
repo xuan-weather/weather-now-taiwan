@@ -20,7 +20,7 @@ def fetch(name):
  base=BASE+URLS[name]
  # The official data.gov.tw resource page links to this exact WRA endpoint.
  # Retry only this URL; do not probe legacy hosts or guessed parameter variants.
- url=base+"?format=JSON&sort=_importdate+asc"
+ url=base+"?page=1&size=1000"
  errors=[]
  for attempt in range(2):
   try:
