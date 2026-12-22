@@ -3867,7 +3867,8 @@ startWeather();
     const items=type==='reservoir'?(hydroData?.reservoirs||[]):(hydroData?.rivers||[]);const filtered=items.filter(x=>[x.name,x.county,x.stationId].join(' ').toLowerCase().includes(q));
     if(!filtered.length){showEmpty('xuan-hydro-list',hydroData?'目前沒有符合條件的水文資料':'水文資料尚未同步，請確認水利署資料擷取工作流程');return;}
     list.innerHTML=filtered.slice(0,80).map(x=>type==='reservoir'?row(x.name,`${x.county||'全台'}・觀測 ${timeLabel(x.time)}・有效蓄水量 ${x.storage??'--'} 萬m³`,x.percent===null?'--':x.percent+'%'):row(x.name,`${x.county||''}・站號 ${x.stationId||'--'}・觀測 ${timeLabel(x.time)}`,x.level===null?'--':x.level+' m')).join('');
-    setText('xuan-hydro-meta',`資料來源：經濟部水利署開放資料｜水庫 ${hydroData?.reservoirs?.length||0} 筆、河川水位 ${hydroData?.rivers?.length||0} 筆｜擷取時間：${hydroData?.fetchedAt||'--'}｜水位原始資料未經完整品管，請以官方公告為準`);
+    const fresh=hydroData?.freshness||{},errText=Object.keys(hydroData?.errors||{}).length?'｜部分來源異常：'+Object.keys(hydroData.errors).join('、'):'';
+    setText('xuan-hydro-meta',`資料來源：經濟部水利署｜水庫 ${hydroData?.reservoirs?.length||0} 筆（${fresh.reservoir?'本次更新':'沿用上次資料'}）、河川水位 ${hydroData?.rivers?.length||0} 筆（${fresh.river?'本次更新':'沿用上次資料'}）｜檢查時間：${hydroData?.fetchedAt||'--'}${errText}｜水位原始資料未經完整品管，請以官方公告為準`);
   }
   async function loadHydro(){
     try{
@@ -3876,7 +3877,9 @@ startWeather();
       catch(primaryError){raw=await fetchJSON('./data/hydrology-monitoring.json');}
       // Normalize the WRA map snapshot into the list page's legacy field names.
       hydroData={
-        fetchedAt:raw.updatedAt||raw.checkedAt||raw.fetchedAt||null,
+        fetchedAt:raw.checkedAt||raw.updatedAt||raw.fetchedAt||null,
+        freshness:raw.freshness||{river:true,reservoir:true},
+        observedAt:raw.observedAt||{},errors:raw.errors||{},
         rivers:(raw.riverStations||raw.rivers||[]).map(x=>({...x,stationId:x.stationId||x.id,level:x.level??x.waterLevel,county:x.county||'',time:x.time||''})),
         reservoirs:(raw.reservoirs||[]).map(x=>({...x,percent:x.percent??x.storagePercent,level:x.level??x.waterLevel,county:x.county||'',time:x.time||''}))
       };
