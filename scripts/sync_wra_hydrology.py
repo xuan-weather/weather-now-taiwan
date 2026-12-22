@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fetch WRA open river/reservoir observations and normalize them for Xuan Weather."""
-import json, os, re, sys, urllib.request, subprocess, tempfile\nfrom concurrent.futures import ThreadPoolExecutor, as_completed
+import json, os, re, sys, urllib.request, subprocess, tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from pyproj import Transformer
@@ -30,7 +31,8 @@ def fetch(name):
     req=urllib.request.Request(endpoint,headers={
      "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3)",
      "Accept":"application/json, */*",
-     "Accept-Encoding":"identity",\n     "Connection":"close",
+     "Accept-Encoding":"identity",
+     "Connection":"close",
     })
     with urllib.request.urlopen(req,timeout=25) as response:
      raw=response.read()
@@ -236,7 +238,8 @@ def main():
   "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料","reservoirDaily":"經濟部水利署水庫每日營運狀況"},
   "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
  }
- snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+ snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"
+",encoding="utf-8")
  print("WRA hydrology:",len(river_rows),"river stations;",len(reservoir_rows),"reservoir rows; fresh:",primary_fresh,"; errors:",errors)
 
 if __name__=="__main__": main()
