@@ -19,7 +19,7 @@ def fetch(name):
  url=BASE+URLS[name]+"?limit=1000&sort=_importdate%20desc&format=json"
  errors=[]
  import time
- for attempt in range(4):
+ for attempt in range(2):
   try:
    req=urllib.request.Request(url,headers={
     "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3; +https://xuan-weather.github.io/weather-now-taiwan/)",
@@ -27,7 +27,7 @@ def fetch(name):
     "Accept-Encoding":"identity",
     "Connection":"close",
    })
-   with urllib.request.urlopen(req,timeout=25) as response:
+   with urllib.request.urlopen(req,timeout=35) as response:
     raw=response.read()
     if response.status != 200:
      raise RuntimeError("HTTP status "+str(response.status))
@@ -37,8 +37,8 @@ def fetch(name):
    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
   except Exception as exc:
    errors.append(type(exc).__name__+": "+str(exc)[:180])
-   if attempt < 3:
-    time.sleep(2*(attempt+1))
+   if attempt < 1:
+    time.sleep(12)
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 def records(obj):
