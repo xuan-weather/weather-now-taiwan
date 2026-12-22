@@ -1,0 +1,47 @@
+name: Validate Map Inline JavaScript
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "map.html"
+      - ".github/workflows/map-js-syntax.yml"
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Extract and syntax-check inline scripts
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.items=[]; self.current=None
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      a=dict(attrs)
+                      if "src" not in a and a.get("type","text/javascript").lower() in ("text/javascript","application/javascript","module"):
+                          self.current=[]
+              def handle_data(self, data):
+                  if self.current is not None: self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower()=="script" and self.current is not None:
+                      self.items.append("".join(self.current)); self.current=None
+          parser=Scripts(); parser.feed(Path("map.html").read_text(encoding="utf-8"))
+          if not parser.items: raise SystemExit("No inline JavaScript found")
+          out=Path("/tmp/map-js"); out.mkdir(exist_ok=True)
+          for i,script in enumerate(parser.items):
+              (out/f"script-{i}.js").write_text(script,encoding="utf-8")
+          print(f"Extracted {len(parser.items)} inline JavaScript blocks")
+          PY
+          for file in /tmp/map-js/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
