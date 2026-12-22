@@ -243,8 +243,7 @@ def main():
   "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料","reservoirDaily":"經濟部水利署水庫每日營運狀況"},
   "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
  }
- snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"
-",encoding="utf-8")
+ snapshot_path.write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\\n",encoding="utf-8")
  print("WRA hydrology:",len(river_rows),"river stations;",len(reservoir_rows),"reservoir rows; fresh:",primary_fresh,"; errors:",errors)
 
 if __name__=="__main__": main()
