@@ -15,17 +15,16 @@ def noaa_url(day):
  stamp=day.strftime("%Y%m%d")
  return f"https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/oisst-avhrr-v02r01.{stamp}.nc"
 def colorize(values):
+ values=np.asarray(values,dtype=float)
  stops=[(-2,(32,78,150)),(5,(35,143,190)),(12,(70,190,190)),(18,(125,205,130)),(24,(239,220,105)),(28,(241,151,68)),(32,(207,70,70))]
- out=np.zeros((*values.shape,4),dtype=np.uint8)
  valid=np.isfinite(values)&(values>-5)&(values<40)
- for idx,v in np.ndenumerate(values):
-  if not valid[idx]:continue
-  j=1
-  while j<len(stops) and stops[j][0]<v:j+=1
-  a,ca=stops[j-1];b,cb=stops[min(j,len(stops)-1)]
-  t=0 if b==a else max(0,min(1,(v-a)/(b-a)))
-  out[idx,:3]=[round(ca[k]+(cb[k]-ca[k])*t) for k in range(3)]
-  out[idx,3]=210
+ out=np.zeros(values.shape+(4,),dtype=np.uint8)
+ clipped=np.clip(np.nan_to_num(values,nan=0.0),stops[0][0],stops[-1][0])
+ xp=np.asarray([x for x,_ in stops],dtype=float)
+ for channel in range(3):
+  fp=np.asarray([rgb[channel] for _,rgb in stops],dtype=float)
+  out[...,channel]=np.interp(clipped,xp,fp).astype(np.uint8)
+ out[...,3]=np.where(valid,210,0).astype(np.uint8)
  return out
 def main():
  today=datetime.now(timezone.utc).date()
