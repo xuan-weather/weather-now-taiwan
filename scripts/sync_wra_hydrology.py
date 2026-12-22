@@ -16,27 +16,24 @@ URLS={
 
 def fetch(name):
  url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
- # The legacy URL used the same WRA host, so it is not an independent backup.
- # Retry the primary once, then let the separate FHY gateway handle fallback.
  errors=[]
  import time
  for attempt in range(2):
-  endpoint=url
-   try:
-    req=urllib.request.Request(endpoint,headers={
-     "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.3)",
-     "Accept":"application/json",
-     "Cache-Control":"no-cache",
-    })
-    with urllib.request.urlopen(req,timeout=12) as response:
-     raw=response.read()
-     if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
-    payload=json.loads(raw.decode("utf-8-sig"))
-    if isinstance(payload,(dict,list)): return payload
-    raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
-   except Exception as exc:
-    errors.append("v2 "+" "+type(exc).__name__+": "+str(exc)[:180])
-    if attempt < 1: time.sleep(1)
+  try:
+   req=urllib.request.Request(url,headers={
+    "User-Agent":"Mozilla/5.0 (compatible; XuanWeather/2.4)",
+    "Accept":"application/json",
+    "Cache-Control":"no-cache",
+   })
+   with urllib.request.urlopen(req,timeout=12) as response:
+    raw=response.read()
+    if response.status != 200: raise RuntimeError("HTTP status "+str(response.status))
+   payload=json.loads(raw.decode("utf-8-sig"))
+   if isinstance(payload,(dict,list)): return payload
+   raise RuntimeError("API 回傳格式不是 JSON 物件或陣列")
+  except Exception as exc:
+   errors.append("v2 "+type(exc).__name__+": "+str(exc)[:180])
+   if attempt < 1: time.sleep(1)
  raise RuntimeError("；".join(errors) or "WRA API 無有效回應")
 
 FHY_BASE="https://fhy.wra.gov.tw/openapiv3"
