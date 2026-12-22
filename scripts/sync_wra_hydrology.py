@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Fetch WRA open river/reservoir observations and normalize them for Xuan Weather."""
+import json, os, re, sys, urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from pyproj import Transformer
+
+BASE="https://opendata.wra.gov.tw/api/v2/"
+URLS={
+ "river":"73c4c3de-4045-4765-abeb-89f9f9cd5ff0",
+ "river_meta":"c7148a41-3702-4e85-a734-c2fe85fbccbc",
+ "reservoir":"2be9044c-6e44-4856-aad5-dd108c2e6679",
+}
+def fetch(name):
+ url=BASE+URLS[name]+"?format=JSON&sort=_importdate+asc"
+ req=urllib.request.Request(url,headers={"User-Agent":"XuanWeather/1.0","Accept":"application/json"})
+ with urllib.request.urlopen(req,timeout=45) as response:
+  return json.loads(response.read().decode("utf-8-sig"))
+
+def records(obj):
+ found=[]
+ def walk(x):
+  if isinstance(x,dict):
+   for v in x.values(): walk(v)
+  elif isinstance(x,list):
+   if x and all(isinstance(i,dict) for i in x):
+    keys=set().union(*(i.keys() for i in x))
+    if keys & {"waterlevel","WaterLevel","observatoryidentifier","ReservoirIdentifier","reservoiridentifier"}:
+     found.extend(x); return
+   for v in x: walk(v)
+ walk(obj)
+ # de-duplicate by stable JSON
+ out=[];seen=set()
+ for row in found:
+  key=json.dumps(row,sort_keys=True,ensure_ascii=False)
+  if key not in seen: seen.add(key);out.append(row)
+ return out
+
+def val(row,*keys):
+ for k in keys:
+  if row.get(k) not in (None,""): return row[k]
+ low={str(k).lower():v for k,v in row.items()}
+ for k in keys:
+  if low.get(k.lower()) not in (None,""): return low[k.lower()]
+ return None
+
+def parse_xy(value):
+ if isinstance(value,(list,tuple)) and len(value)>=2:
+  try:return float(value[0]),float(value[1])
+  except:return None
+ if isinstance(value,dict):
+  for a,b in [("x","y"),("X","Y")]:
+   if a in value and b in value:return parse_xy([value[a],value[b]])
+ if isinstance(value,str):
+  nums=re.findall(r"-?\d+(?:\.\d+)?",value)
+  if len(nums)>=2:
+   try:return float(nums[0]),float(nums[1])
+   except:return None
+ return None
+
+to_wgs=Transformer.from_crs("EPSG:3826","EPSG:4326",always_xy=True)
+def station_point(row):
+ # Prefer explicit geographic coordinates when supplied.
+ for latk,lonk in [("latitude","longitude"),("lat","lon"),("stationlatitude","stationlongitude")]:
+  lat=val(row,latk);lon=val(row,lonk)
+  try:
+   lat=float(lat);lon=float(lon)
+   if 20<lat<27.5 and 118<lon<123:return [round(lat,6),round(lon,6)]
+  except:pass
+ for key in ("locationbytwd97_xy","locationbytwd67_xy","coordinates","coordinate"):
+  xy=parse_xy(val(row,key))
+  if not xy:continue
+  x,y=xy
+  try:
+   lon,lat=to_wgs.transform(x,y)
+   if 20<lat<27.5 and 118<lon<123:return [round(lat,6),round(lon,6)]
+  except:pass
+ return None
+
+def key_id(row):
+ return str(val(row,"observatoryidentifier","stationid","station_id","stationno","stationcode") or "").strip().lower()
+
+def reservoir_point(name,identifier):
+ # Approximate reservoir-centre coordinates used only to place the symbol, not as a measurement.
+ text=(str(name or "")+str(identifier or "")).replace("臺","台")
+ places={
+  "石門":[24.810,121.245],"翡翠":[24.910,121.575],"寶山":[24.735,121.090],
+  "寶山第二":[24.720,121.075],"永和山":[24.690,120.930],"明德":[24.580,120.930],
+  "鯉魚潭":[24.340,120.750],"德基":[24.250,121.170],"日月潭":[23.865,120.915],
+  "霧社":[24.020,121.130],"仁義潭":[23.470,120.570],"蘭潭":[23.490,120.480],
+  "曾文":[23.230,120.560],"烏山頭":[23.370,120.420],"南化":[22.960,120.550],
+  "阿公店":[22.800,120.370],"牡丹":[22.130,120.790],"鳳山":[22.620,120.390],
+  "白河":[23.350,120.470],"尖山埤":[23.270,120.380],"湖山":[23.650,120.600],
+  "新山":[25.120,121.700],"羅東":[24.670,121.730],"龍鑾潭":[21.950,120.750]
+ }
+ for k,p in places.items():
+  if k in text:return p
+ return None
+
+def main():
+ errors={}
+ payloads={}
+ for name in URLS:
+  try: payloads[name]=fetch(name)
+  except Exception as e: errors[name]=str(e)
+ meta_rows=records(payloads.get("river_meta",{}))
+ meta={}
+ for row in meta_rows:
+  ident=key_id(row)
+  if ident: meta[ident]=row
+ river_rows=[]
+ for row in records(payloads.get("river",{})):
+  ident=key_id(row)
+  station_meta=meta.get(ident,{})
+  merged={**station_meta,**row}
+  point=station_point(merged)
+  try: level=float(val(row,"waterlevel"))
+  except: continue
+  if not (-5<=level<=100):continue
+  river_rows.append({
+   "id":ident,"name":str(val(merged,"observatoryname","stationname","station_name") or ident or "河川水位站"),
+   "river":str(val(merged,"rivername","affiliatedbasin") or ""),
+   "county":str(val(merged,"countyname","county","city") or ""),
+   "lat":point[0] if point else None,"lon":point[1] if point else None,
+   "waterLevel":round(level,2),
+   "time":str(val(row,"datetime","observationtime","obsTime") or ""),
+   "alert1":val(merged,"alertlevel1"),"alert2":val(merged,"alertlevel2"),"alert3":val(merged,"alertlevel3"),
+   "checkResult":str(val(row,"checkresult") or "")
+  })
+ # Reservoir records include different update cadences; preserve each source timestamp.
+ reservoir_rows=[]
+ for row in records(payloads.get("reservoir",{})):
+  name=str(val(row,"reservoirname","name","reservoir_name") or val(row,"reservoiridentifier") or "水庫")
+  ident=str(val(row,"reservoiridentifier") or "")
+  try: level=float(val(row,"waterlevel"))
+  except: level=None
+  try: storage=float(val(row,"effectivewaterstoragecapacity"))
+  except: storage=None
+  try: percent=float(val(row,"percentageofeffectivewaterstoragecapacity","effectivewaterstoragepercentage","waterstoragepercentage","percentage"))
+  except: percent=None
+  if percent is not None and not (0<=percent<=100):percent=None
+  point=reservoir_point(name,ident)
+  reservoir_rows.append({
+   "id":ident,"name":name,"lat":point[0] if point else None,"lon":point[1] if point else None,
+   "waterLevel":round(level,2) if level is not None else None,
+   "storage":round(storage,2) if storage is not None else None,
+   "storagePercent":round(percent,1) if percent is not None else None,
+   "inflow":val(row,"inflowdischarge"),"outflow":val(row,"totaloutflow"),
+   "catchmentRain":val(row,"accumulaterainfallincatchment"),
+   "time":str(val(row,"observationtime") or "")
+  })
+ out={
+  "success":True,"updatedAt":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+  "sources":{"river":"經濟部水利署即時水位資料","riverMeta":"經濟部水利署河川水位測站站況","reservoir":"經濟部水利署水庫水情資料"},
+  "riverStations":river_rows,"reservoirs":reservoir_rows,"errors":errors
+ }
+ Path("data/wra-hydrology.json").write_text(json.dumps(out,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
+ print("WRA hydrology:",len(river_rows),"river stations;",len(reservoir_rows),"reservoir rows; errors:",errors)
+ if not river_rows and not reservoir_rows: raise RuntimeError("No valid WRA river or reservoir records; refusing empty update")
+
+if __name__=="__main__": main()
