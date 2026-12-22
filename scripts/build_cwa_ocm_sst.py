@@ -52,7 +52,8 @@ def main():
    elif dim.lower() in ("lon","longitude"):index.append(slice(int(xi.min()),int(xi.max())+1))
    else:index.append(0)
   data=np.ma.filled(var[tuple(index)],np.nan).astype(float)
-  if data.ndim!=2:raise RuntimeError(f"Unexpected SST grid dimensions: {data.shape}")
+  data=np.squeeze(data)
+  if data.ndim!=2:raise RuntimeError(f"Unexpected SST grid dimensions after squeeze: {data.shape}")
   data=np.where((data>-5)&(data<40),data,np.nan)
   # PNG north is at the top; OCM latitude is ascending.
   rgba=colorize(np.flipud(data))
