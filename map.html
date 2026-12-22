@@ -5508,7 +5508,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
  continuousTemperatureLayer=L.imageOverlay(continuousTemperatureImageUrl,[[south,west],[north,east]],{opacity:1,interactive:false,pane:'temperatureContinuousPane'});
  continuousTemperatureLayer.addTo(map);
  updateContinuousTemperatureToggle();
- const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜'+(modelMetric?'DEM 降尺度多點地形感知克利金':'測站普通克利金')+' · '+samples.length+' 個有效樣本';
+ const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜'+(cwaForecastMetric?'中央氣象署鄉鎮預報值內插':modelMetric?'DEM 降尺度多點地形感知克利金':'測站普通克利金')+' · '+samples.length+' 個有效樣本';
 }
 async function refreshContinuousTemperatureLayer(){
  const token=++continuousTemperatureRenderToken;
@@ -6587,6 +6587,7 @@ async function refreshTownshipForecastLayer(force=false){
    townshipForecastLayer.bringToFront();
    updateTownshipForecastNumberLabels();
    updateTownshipHourlyForecastControl();
+   if(continuousTemperatureEnabled){townshipForecastLayer.setStyle({fillOpacity:0});refreshContinuousTemperatureLayer();}
    const label=document.getElementById('map-status');
    const forecastName=townshipForecastMode==='feels'?townshipForecastDate+' '+(townshipFeelsMode==='high'?'體感最高溫':townshipFeelsMode==='low'?'體感最低溫':'逐時體感溫度'):townshipForecastMode==='hourly'?townshipForecastDate+' 逐時／逐3小時氣溫':townshipForecastDate+' '+(townshipForecastMode==='high'?'最高溫':'最低溫');
    if(label)label.textContent='全台'+forecastName+'｜'+values.size+' 個鄉鎮有資料｜點選鄉鎮查看數值';
