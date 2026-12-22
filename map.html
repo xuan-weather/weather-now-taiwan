@@ -5776,7 +5776,7 @@ function updateTemperatureRankingToggles(){
   if(!button)return;
   button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(active));
   applyLayerToggleOutline(button,active);
-  const description=button===panel?'開啟依目前縣市篩選的平地與山區測站排行面板':button===allTaiwanPanel?'開啟不受縣市篩選影響的全台測站氣溫排行面板':button===highLabels?'在地圖標示目前氣溫最高的 10 個測站':'在地圖標示目前氣溫最低的 10 個測站';setMapToggleCopy(button,label,description);
+  const description=button===allTaiwanPanel?'開啟不受縣市篩選影響的全台測站氣溫排行面板':button===highLabels?'在地圖標示目前氣溫最高的 10 個測站':'在地圖標示目前氣溫最低的 10 個測站';setMapToggleCopy(button,label,description);
  });
 }
 function ensureTemperatureRankingControl(){
