@@ -5338,10 +5338,10 @@ function updateContinuousTemperatureToggle(){
  // 以實際地圖圖層作為顯示狀態的校正依據，避免影像已顯示但開關仍為關閉。
  const layerVisible=!!(continuousTemperatureLayer&&map&&map.hasLayer(continuousTemperatureLayer));
  if(layerVisible)continuousTemperatureEnabled=true;
- button.hidden=mapMetric!=='temperature'&&!['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
+ button.hidden=mapMetric!=='temperature'&&!['temperature-forecast','ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
  button.setAttribute('aria-pressed',String(continuousTemperatureEnabled));
  applyLayerToggleOutline(button,continuousTemperatureEnabled);
- setMapToggleCopy(button,'氣溫連續分佈圖',(['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric)?'依模式鄉鎮預報值內插呈現連續氣溫漸層':'依測站資料內插呈現區域氣溫漸層'));
+ setMapToggleCopy(button,'氣溫連續分佈圖',mapMetric==='temperature-forecast'?'依中央氣象署鄉鎮氣溫預報值內插呈現連續氣溫漸層':(['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric)?'依模式鄉鎮預報值內插呈現連續氣溫漸層':'依測站資料內插呈現區域氣溫漸層'));
  button.title=continuousTemperatureEnabled?'關閉氣溫連續分佈圖':'顯示氣溫連續分佈圖';
 }
 function continuousTemperatureRgb(value){
@@ -5352,8 +5352,8 @@ function continuousTemperatureRgb(value){
  const a=rgb(c1),b=rgb(c2);return a.map((x,j)=>Math.round(x+(b[j]-x)*t));
 }
 async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
- const modelMetric=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
- if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
+ const modelMetric=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric),cwaForecastMetric=mapMetric==='temperature-forecast',forecastMetric=modelMetric||cwaForecastMetric;
+ if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!forecastMetric))return;
  // 提高網格解析度，減少低解析度色塊；仍與 Leaflet EPSG:3857 圖層使用同一個墨卡托投影。
  const mercatorY=lat=>Math.log(Math.tan(Math.PI/4+Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/360));
  const inverseMercatorY=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
@@ -5412,7 +5412,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
  if(samples.length<3){const status=$('map-status');if(status)status.textContent='有效氣溫測站不足 3 站，暫時無法繪製連續分佈';return}
  const latest=displayStations.map(x=>x.ObsTime?.DateTime||'').sort().at(-1)||'';
  const sampleKey=samples.map(x=>[x.lat.toFixed(4),x.lon.toFixed(4),x.temp.toFixed(1)].join(',')).join(';');
- const dataKey=(temperatureHistoryCurrent?'live':String(temperatureHistorySelectedTime))+'|'+latest+'|'+maskKey+'|'+sampleKey;
+ const dataKey=mapMetric+'|'+(cwaForecastMetric?(townshipForecastSelectedDateKey+'|'+townshipForecastMode+'|'+townshipHourlyForecastSelectedTime):(temperatureHistoryCurrent?'live':String(temperatureHistorySelectedTime)))+'|'+latest+'|'+maskKey+'|'+sampleKey;
  if(!continuousTemperatureImageUrl||continuousTemperatureDataKey!==dataKey){
   const cachedFrame=continuousTemperatureFrameCache.get(dataKey);
   if(cachedFrame){
@@ -5447,7 +5447,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
   };
   const covariance=distanceKm=>Math.exp(-3*distanceKm/variogramRangeKm);
   for(let y0=0;y0<height;y0+=3){
-   if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
+   if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!forecastMetric))return;
    for(let y=y0;y<Math.min(height,y0+3);y++){
     const lat=inverseMercatorY(northY-(y+.5)/height*spanY),cosLat=Math.cos(lat*Math.PI/180);
     for(let x=0;x<width;x++){
@@ -5485,7 +5485,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
    }
    await new Promise(resolve=>(window.requestAnimationFrame||((fn)=>setTimeout(fn,0)))(resolve));
   }
-  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
+  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!forecastMetric))return;
   out.putImageData(image,0,0);
   continuousTemperatureImageUrl=output.toDataURL('image/png');
   continuousTemperatureDataKey=dataKey;
@@ -5496,7 +5496,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
   }
   }
  }
- if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!modelMetric))return;
+ if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!forecastMetric))return;
  if(!map.getPane('temperatureContinuousPane'))map.createPane('temperatureContinuousPane');
  map.getPane('temperatureContinuousPane').style.zIndex='390';
  // 連續色圖固定在底層，測站標籤與圓點永遠疊在色圖上方。
@@ -5512,17 +5512,18 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
 }
 async function refreshContinuousTemperatureLayer(){
  const token=++continuousTemperatureRenderToken;
- if(!map||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric))){  if(continuousTemperatureLayer&&map?.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
+ if(!map||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!['temperature-forecast','ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric))){  if(continuousTemperatureLayer&&map?.hasLayer(continuousTemperatureLayer))map.removeLayer(continuousTemperatureLayer);
   return;
  }
  const status=$('map-status');if(status)status.textContent='正在計算氣溫連續分佈圖…';
- const isModel=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
- if(!isModel&&!cwaStations.length){if(status)status.textContent='正在等待中央氣象署測站資料，資料載入後會自動繪製';return}
+ const isModel=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric),isCwaForecast=mapMetric==='temperature-forecast';
+ if(!isModel&&!isCwaForecast&&!cwaStations.length){if(status)status.textContent='正在等待中央氣象署測站資料，資料載入後會自動繪製';return}
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
   const geojson=await townshipGeoJsonPromise;if(token!==continuousTemperatureRenderToken)return;
   let modelSamples=null;
-  if(isModel){const modelState=window.xuanModelForecastState||{},spatial=Array.isArray(modelState.spatialSamples)?modelState.spatialSamples:[];modelSamples=spatial.map(sample=>{const item=sample?.daily?.[modelState.date],value=item?.[modelState.mode];return Number.isFinite(Number(sample?.lat))&&Number.isFinite(Number(sample?.lon))&&Number.isFinite(Number(value))?{lat:Number(sample.lat),lon:Number(sample.lon),temp:Number(value),elevation:Number.isFinite(Number(sample.elevation))?Number(sample.elevation):null}:null}).filter(Boolean);if(modelSamples.length<300)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean)}
+  if(isModel){const modelState=window.xuanModelForecastState||{},spatial=Array.isArray(modelState.spatialSamples)?modelState.spatialSamples:[];modelSamples=spatial.map(sample=>{const item=sample?.daily?.[modelState.date],value=item?.[modelState.mode];return Number.isFinite(Number(sample?.lat))&&Number.isFinite(Number(sample?.lon))&&Number.isFinite(Number(value))?{lat:Number(sample.lat),lon:Number(sample.lon),temp:Number(value),elevation:Number.isFinite(Number(sample.elevation))?Number(sample.elevation):null}:null}).filter(Boolean)}
+  if(isModel&&modelSamples.length<300||isCwaForecast)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean);
   await drawContinuousTemperatureCanvas(geojson,token,modelSamples);
  }catch(error){
   console.warn('[Xuan Weather] 氣溫連續分佈圖載入失敗',error);
@@ -5532,7 +5533,7 @@ async function refreshContinuousTemperatureLayer(){
 function toggleContinuousTemperature(){
  continuousTemperatureEnabled=!continuousTemperatureEnabled;
  continuousTemperatureRenderToken++;
- const modelForecast=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
+ const modelForecast=['temperature-forecast','ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric);
  if(continuousTemperatureEnabled){
   townshipTemperatureEnabled=false;
   if(townshipTemperatureLayer&&map.hasLayer(townshipTemperatureLayer))map.removeLayer(townshipTemperatureLayer);
@@ -5545,7 +5546,7 @@ function toggleContinuousTemperature(){
  }
  updateContinuousTemperatureToggle();
  showMapToast('氣溫連續分佈圖已'+(continuousTemperatureEnabled?'開啟':'關閉'));
- if(cwaStations.length)renderCwaStations(cwaStations);
+ if(mapMetric==='temperature-forecast')updateTownshipForecastNumberLabels();else if(cwaStations.length)renderCwaStations(cwaStations);
  refreshContinuousTemperatureLayer();
  if(modelForecast)updateTownshipForecastNumberLabels();
 }
@@ -5575,7 +5576,7 @@ function syncMapMetricToggleVisibility(){
   '.xuan-temp-ranking-low-toggle':mapMetric==='temperature',
   '.xuan-forecast-number-toggle':mapMetric==='temperature-forecast'||mapMetric==='ecmwf-temp-forecast'||mapMetric==='gfs-temp-forecast',
   '.xuan-max-wind-label-toggle':mapMetric==='max-wind-forecast',
-  '.xuan-continuous-temp-toggle':mapMetric==='temperature'||mapMetric==='ecmwf-temp-forecast'||mapMetric==='gfs-temp-forecast',
+  '.xuan-continuous-temp-toggle':mapMetric==='temperature'||mapMetric==='temperature-forecast'||mapMetric==='ecmwf-temp-forecast'||mapMetric==='gfs-temp-forecast',
   '.xuan-continuous-rain-toggle':mapMetric==='rain',
   '.xuan-rain-station-dots-toggle':mapMetric==='rain',
   '.xuan-rain-ranking-toggle':mapMetric==='rain',
