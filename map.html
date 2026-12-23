@@ -2632,6 +2632,38 @@ body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;bor
 .xuan-model-forecast-date-label{display:grid;gap:5px;color:#a8bbcB;font-size:9px;font-weight:750}
 .xuan-model-forecast-date{width:100%;padding:7px 8px;border:1px solid rgba(130,190,220,.3);border-radius:8px;background:#10263a;color:#eaf6ff;font-size:10px}
 </style>
+
+<style id="xuan-temperature-station-search">
+.leaflet-control-temperature-station-search{position:relative;margin:0 0 9px 0!important}
+.leaflet-control-temperature-station-search .xuan-station-search-trigger,
+.leaflet-control-temperature-station-search .xuan-station-search-close{
+ width:42px;height:42px;display:grid;place-items:center;border:1px solid #B8CBD7;border-radius:10px;
+ background:rgba(255,255,255,.97);color:#18364D;box-shadow:0 2px 8px rgba(20,45,60,.24);
+ font-size:17px;cursor:pointer
+}
+.leaflet-control-temperature-station-search .xuan-station-search-panel{
+ position:absolute;right:52px;bottom:0;width:min(300px,calc(100vw - 90px));padding:10px;
+ border:1px solid #B8CBD7;border-radius:14px;background:rgba(255,255,255,.98);
+ box-shadow:0 8px 28px rgba(12,35,52,.28);color:#18364D;display:none;z-index:1200
+}
+.leaflet-control-temperature-station-search.is-open .xuan-station-search-panel{display:block}
+.xuan-station-search-input-wrap{display:flex;align-items:center;gap:7px}
+.xuan-station-search-input{width:100%;min-width:0;height:39px;padding:0 10px;border:1px solid #C7D7E0;border-radius:9px;background:#F5F9FB;color:#18364D;font:500 13px 'Noto Sans TC',sans-serif;outline:none}
+.xuan-station-search-input:focus{border-color:#168B9B;box-shadow:0 0 0 2px #168b9b22}
+.xuan-station-search-results{display:grid;gap:4px;max-height:min(280px,42vh);overflow:auto;margin-top:8px}
+.xuan-station-search-result{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:#F0F6F8;color:#18364D;text-align:left;font:500 12px 'Noto Sans TC',sans-serif;cursor:pointer}
+.xuan-station-search-result:active,.xuan-station-search-result:hover{background:#DDF1F4}
+.xuan-station-search-result small{color:#60798A;font-size:10px;white-space:nowrap}
+.xuan-station-search-empty{padding:10px 5px;color:#647D8D;font-size:11px}
+body:not(.light-mode) .leaflet-control-temperature-station-search .xuan-station-search-trigger{background:#102B40;color:#EAF7FC;border-color:#35647B}
+body:not(.light-mode) .leaflet-control-temperature-station-search .xuan-station-search-panel{background:rgba(12,31,47,.98);color:#EAF7FC;border-color:#35647B}
+body:not(.light-mode) .xuan-station-search-input{background:#10243A;color:#EAF7FC;border-color:#35566C}
+body:not(.light-mode) .xuan-station-search-result{background:#17364D;color:#EAF7FC}
+body:not(.light-mode) .xuan-station-search-result:hover{background:#20516A}
+body:not(.light-mode) .xuan-station-search-result small,.xuan-station-search-empty{color:#A8BBCB}
+@media(max-width:700px){.leaflet-control-temperature-station-search .xuan-station-search-trigger{width:42px;height:42px}.leaflet-control-temperature-station-search .xuan-station-search-panel{width:min(290px,calc(100vw - 84px));right:50px}}
+</style>
+
 </head>
 <body class="map-only">
 <div class="layout">
@@ -8404,7 +8436,7 @@ async function renderXuanSpecialMetric(metric,selectionToken){
  }
 }
 
-function renderCwaStations(stations){if(!map)return;if(['cloud-cover','sst','river-level','reservoir-level'].includes(mapMetric))return;if(mapMetric!=='temperature')clearTownshipTemperatureLabels();if(mapMetric==='earthquake'){refreshEarthquakeLayer();return;}if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
+function renderCwaStations(stations){updateTemperatureStationSearchVisibility();if(!map)return;if(['cloud-cover','sst','river-level','reservoir-level'].includes(mapMetric))return;if(mapMetric!=='temperature')clearTownshipTemperatureLabels();if(mapMetric==='earthquake'){refreshEarthquakeLayer();return;}if(mapMetric==='temperature-change')buildTemperatureChangeValues();if(mapMetric==='temperature'&&!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime))stations=buildTemperatureHistoryStations(stations,temperatureHistorySelectedTime);if(mapMetric==='weather-alert'){renderWeatherAlerts();return;}if(mapMetric==='temperature-forecast'){refreshTownshipForecastLayer();return;}if(weatherAlertLayer&&map.hasLayer(weatherAlertLayer))weatherAlertLayer.clearLayers();mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];let valid=0;
  if(mapMetric==='radar'){
   if(stationLabelLayer)stationLabelLayer.clearLayers();
   refreshRadarEchoLayer();
@@ -8806,6 +8838,61 @@ function locateMapUser(button){
   alert(message);
  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
 }
+
+let stationSearchControlElement=null,stationSearchResultMarker=null;
+function updateTemperatureStationSearchVisibility(){
+ if(stationSearchControlElement)stationSearchControlElement.style.display=mapMetric==='temperature'?'block':'none';
+}
+function addTemperatureStationSearchControl(){
+ const control=L.control({position:'bottomright'});
+ control.onAdd=function(){
+  const wrap=L.DomUtil.create('div','leaflet-control-temperature-station-search');
+  const trigger=L.DomUtil.create('button','xuan-station-search-trigger',wrap);
+  trigger.type='button';trigger.title='搜尋氣象測站';trigger.setAttribute('aria-label','搜尋氣象測站');trigger.innerHTML='<i class="fas fa-magnifying-glass" aria-hidden="true"></i>';
+  const panel=L.DomUtil.create('div','xuan-station-search-panel',wrap);
+  panel.innerHTML='<div class="xuan-station-search-input-wrap"><input class="xuan-station-search-input" type="search" autocomplete="off" placeholder="搜尋測站名稱、縣市、鄉鎮或站號" aria-label="搜尋測站名稱、縣市、鄉鎮或站號"></div><div class="xuan-station-search-results" role="listbox" aria-label="測站搜尋結果"></div>';
+  const input=panel.querySelector('input'),results=panel.querySelector('.xuan-station-search-results');
+  const close=()=>{wrap.classList.remove('is-open');trigger.setAttribute('aria-expanded','false')};
+  const render=()=>{
+   const query=String(input.value||'').trim().toLocaleLowerCase('zh-TW');results.replaceChildren();
+   if(!query){const hint=document.createElement('div');hint.className='xuan-station-search-empty';hint.textContent='輸入測站名稱，例如：玉山、臺北、鞍部';results.appendChild(hint);return}
+   const matches=(cwaStations||[]).map(station=>({station,point:cwaCoordinate(station)})).filter(item=>{
+    if(!item.point)return false;
+    const st=item.station,haystack=[st.StationName,st.StationId,st.GeoInfo?.CountyName,st.GeoInfo?.TownName,st.GeoInfo?.CountyName+st.GeoInfo?.TownName].join(' ').toLocaleLowerCase('zh-TW');
+    return haystack.includes(query);
+   }).sort((a,b)=>{
+    const an=String(a.station.StationName||''),bn=String(b.station.StationName||'');
+    const ae=an.toLocaleLowerCase('zh-TW').startsWith(query)?0:1,be=bn.toLocaleLowerCase('zh-TW').startsWith(query)?0:1;
+    return ae-be||an.localeCompare(bn,'zh-TW');
+   }).slice(0,10);
+   if(!matches.length){const empty=document.createElement('div');empty.className='xuan-station-search-empty';empty.textContent='找不到符合的測站，請確認名稱或站號。';results.appendChild(empty);return}
+   matches.forEach(({station,point})=>{
+    const row=document.createElement('button');row.type='button';row.className='xuan-station-search-result';row.setAttribute('role','option');
+    const name=document.createElement('span');name.textContent=String(station.StationName||station.StationId||'未命名測站');
+    const meta=document.createElement('small');meta.textContent=[station.GeoInfo?.CountyName,station.GeoInfo?.TownName].filter(Boolean).join('・')||String(station.StationId||'');
+    row.append(name,meta);
+    row.addEventListener('click',()=>{
+     close();input.blur();
+     if(stationSearchResultMarker&&map.hasLayer(stationSearchResultMarker))map.removeLayer(stationSearchResultMarker);
+     stationSearchResultMarker=L.marker(point,{pane:'stationDotsPane',zIndexOffset:12000,keyboard:true}).addTo(map);
+     stationSearchResultMarker.bindPopup(cwaPopup(station),{pane:'stationPopupPane',maxWidth:360,closeButton:true,autoPan:true,keepInView:true});
+     stationSearchResultMarker.on('popupopen',()=>{const popup=stationSearchResultMarker.getPopup();requestAnimationFrame(()=>{loadStationRainProbability(station,popup);loadStationAirQuality(station,popup)})});
+     const targetZoom=Math.max(map.getZoom(),12);
+     map.flyTo(point,targetZoom,{animate:true,duration:1.1});
+     map.once('moveend',()=>stationSearchResultMarker?.openPopup());
+    });
+    results.appendChild(row);
+   });
+  };
+  L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(panel);
+  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();input.focus();render()}});
+  input.addEventListener('input',render);
+  input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus()}else if(e.key==='Enter'){const first=results.querySelector('.xuan-station-search-result');if(first)first.click()}});
+  stationSearchControlElement=wrap;return wrap;
+ };
+ control.addTo(map);updateTemperatureStationSearchVisibility();
+}
+
 function initMap(){map=L.map('weather-map',{zoomControl:false,dragging:true,touchZoom:true,scrollWheelZoom:true,doubleClickZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);
  // 最後一道保護：任何情況下，非警特報模式都不允許 CAP 警特報彈窗出現在地圖上。
  map.on('popupopen',event=>{
@@ -8844,7 +8931,7 @@ baseLayers['衛星影像'].on('tileerror',()=>{
  if(status)status.textContent='正在切換衛星影像備援來源…';
 });
 baseLayers['衛星影像'].addTo(map);
-map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','670','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';showTownshipBoundaries('satellite').then(()=>updateBasemapMenu()).catch(error=>console.warn('[Xuan Weather] 預設衛星影像行政區界線載入失敗',error));stationLabelLayer=L.layerGroup().addTo(map);enableRadarClickInfo();addBasemapControl();addTemperatureLegendControl();addRadarTimelineControl();addTemperatureTimelineControl();if(mapMetric==='temperature')loadTemperatureHistory(true);syncMapBottomPanels();addContinuousAqiLegendControl();addCwaAlertLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels();updateTownshipWindLevelLabels();updateTownshipForecastNumberLabels();updateTownshipTemperatureLabels();updateTownshipFeelsTemperatureLabels();updateTemperatureRankingMapLabels();if(mapMetric==='radar'&&radarEchoLayer){if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);radarEchoLayer.bringToFront()}});loadTownshipLabelData();const mapZoomControl=L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');try{window.parent.document.body.classList.toggle('xuan-map-fullscreen-active',enabled);window.parent.document.documentElement.style.overflow=enabled?'hidden':'';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:enabled},'*');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);const userLocationControl=L.control({position:'bottomright'});userLocationControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-control main-map-location-control');const button=L.DomUtil.create('button','main-map-location-button',wrap);button.type='button';button.title='定位所在地';button.setAttribute('aria-label','定位所在地');button.innerHTML='<i class="fas fa-location-crosshairs"></i>';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.stopPropagation(e);locateMapUser(button)});return wrap};userLocationControl.addTo(map);const bottomRight=map._controlCorners&&map._controlCorners.bottomright;const locationEl=userLocationControl.getContainer&&userLocationControl.getContainer();const zoomEl=mapZoomControl.getContainer&&mapZoomControl.getContainer();const fullscreenEl=fullscreenControl.getContainer&&fullscreenControl.getContainer();if(bottomRight&&locationEl&&zoomEl&&fullscreenEl){bottomRight.appendChild(locationEl);bottomRight.appendChild(fullscreenEl);bottomRight.appendChild(zoomEl);locationEl.style.marginTop='0';fullscreenEl.style.marginTop='10px';zoomEl.style.marginTop='10px';locationEl.style.transform='translateY(6px)';zoomEl.style.transform='translateY(-10px)'}document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');try{window.parent.document.body.classList.remove('xuan-map-fullscreen-active');window.parent.document.documentElement.style.overflow='';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:false},'*');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
+map.createPane('stationLabelsPane');map.getPane('popupPane').style.setProperty('z-index','2147483000','important');map.getPane('stationLabelsPane').style.zIndex='650';map.getPane('stationLabelsPane').style.pointerEvents='none';map.createPane('stationPopupPane');map.getPane('stationPopupPane').style.setProperty('z-index','10000','important');map.getPane('stationPopupPane').style.isolation='isolate';map.createPane('stationDotsPane');map.getPane('stationDotsPane').style.setProperty('z-index','670','important');map.getPane('stationDotsPane').style.pointerEvents='auto';function updatePopupMarkerOcclusion(){if(!map)return;const popup=map.getContainer().querySelector('.leaflet-stationPopupPane .leaflet-popup');if(!popup){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''});return}const p=popup.getBoundingClientRect();mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(!el)return;const r=el.getBoundingClientRect();const overlap=r.width>0&&r.height>0&&r.right>p.left&&r.left<p.right&&r.bottom>p.top&&r.top<p.bottom;el.style.visibility=overlap?'hidden':''})}map.on('popupopen',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.on('popupclose',function(){mapMarkers.forEach(marker=>{const el=marker.getElement?.();if(el)el.style.visibility=''})});map.on('moveend zoomend',function(){requestAnimationFrame(updatePopupMarkerOcclusion)});map.createPane('townshipLabelsPane');map.getPane('townshipLabelsPane').style.zIndex='640';map.getPane('townshipLabelsPane').style.pointerEvents='none';showTownshipBoundaries('satellite').then(()=>updateBasemapMenu()).catch(error=>console.warn('[Xuan Weather] 預設衛星影像行政區界線載入失敗',error));stationLabelLayer=L.layerGroup().addTo(map);enableRadarClickInfo();addBasemapControl();addTemperatureLegendControl();addRadarTimelineControl();addTemperatureTimelineControl();if(mapMetric==='temperature')loadTemperatureHistory(true);syncMapBottomPanels();addContinuousAqiLegendControl();addCwaAlertLegendControl();map.on('zoomend moveend',()=>{keepStationMarkerSize();updateStationNameLabels();updateTownshipLabels();updateTownshipWindLevelLabels();updateTownshipForecastNumberLabels();updateTownshipTemperatureLabels();updateTownshipFeelsTemperatureLabels();updateTemperatureRankingMapLabels();if(mapMetric==='radar'&&radarEchoLayer){if(!map.hasLayer(radarEchoLayer))radarEchoLayer.addTo(map);radarEchoLayer.bringToFront()}});loadTownshipLabelData();const mapZoomControl=L.control.zoom({position:'bottomright'}).addTo(map);const fullscreenControl=L.control({position:'bottomright'});fullscreenControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-bar leaflet-control leaflet-control-mapfullscreen');const button=L.DomUtil.create('a','',wrap);button.href='#';button.setAttribute('role','button');button.setAttribute('aria-label','進入地圖全螢幕');button.setAttribute('title','全螢幕');button.textContent='⛶';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.preventDefault(e);const enabled=document.body.classList.toggle('map-fullscreen');try{window.parent.document.body.classList.toggle('xuan-map-fullscreen-active',enabled);window.parent.document.documentElement.style.overflow=enabled?'hidden':'';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:enabled},'*');button.textContent=enabled?'⤢':'⛶';button.setAttribute('aria-label',enabled?'退出地圖全螢幕':'進入地圖全螢幕');button.setAttribute('title',enabled?'退出全螢幕':'全螢幕');setTimeout(()=>map.invalidateSize({pan:false}),180)});return wrap};fullscreenControl.addTo(map);const userLocationControl=L.control({position:'bottomright'});userLocationControl.onAdd=function(){const wrap=L.DomUtil.create('div','leaflet-control main-map-location-control');const button=L.DomUtil.create('button','main-map-location-button',wrap);button.type='button';button.title='定位所在地';button.setAttribute('aria-label','定位所在地');button.innerHTML='<i class="fas fa-location-crosshairs"></i>';L.DomEvent.disableClickPropagation(wrap);L.DomEvent.on(button,'click',function(e){L.DomEvent.stopPropagation(e);locateMapUser(button)});return wrap};userLocationControl.addTo(map);addTemperatureStationSearchControl();const bottomRight=map._controlCorners&&map._controlCorners.bottomright;const locationEl=userLocationControl.getContainer&&userLocationControl.getContainer();const zoomEl=mapZoomControl.getContainer&&mapZoomControl.getContainer();const fullscreenEl=fullscreenControl.getContainer&&fullscreenControl.getContainer();if(bottomRight&&locationEl&&zoomEl&&fullscreenEl){bottomRight.appendChild(locationEl);bottomRight.appendChild(fullscreenEl);bottomRight.appendChild(zoomEl);locationEl.style.marginTop='0';fullscreenEl.style.marginTop='10px';zoomEl.style.marginTop='10px';locationEl.style.transform='translateY(6px)';zoomEl.style.transform='translateY(-10px)'}document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('map-fullscreen')){document.body.classList.remove('map-fullscreen');try{window.parent.document.body.classList.remove('xuan-map-fullscreen-active');window.parent.document.documentElement.style.overflow='';}catch(_){}window.parent.postMessage({type:'xuan-map-fullscreen',active:false},'*');const b=document.querySelector('.leaflet-control-mapfullscreen a');if(b){b.textContent='⛶';b.setAttribute('aria-label','進入地圖全螢幕');b.title='全螢幕'}setTimeout(()=>map.invalidateSize({pan:false}),180)}});setTimeout(()=>{map.invalidateSize();loadCwaStations()},350)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeStationTemperatureHistoryModal()});
 document.addEventListener('click',e=>{
  const historyToggle=e.target.closest('.cwa-station-temp-history-toggle');
