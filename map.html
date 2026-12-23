@@ -2648,7 +2648,7 @@ body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;bor
 }
 .leaflet-control-temperature-station-search.is-open .xuan-station-search-panel{display:block}
 .xuan-station-search-input-wrap{display:flex;align-items:center;gap:7px}
-.xuan-station-search-input{width:100%;min-width:0;height:39px;padding:0 10px;border:1px solid #C7D7E0;border-radius:9px;background:#F5F9FB;color:#18364D;font:500 13px 'Noto Sans TC',sans-serif;outline:none}
+.xuan-station-search-input{width:100%;min-width:0;height:39px;padding:0 10px;border:1px solid #C7D7E0;border-radius:9px;background:#F5F9FB;color:#18364D;font:500 16px 'Noto Sans TC',sans-serif;outline:none;box-sizing:border-box}
 .xuan-station-search-input:focus{border-color:#168B9B;box-shadow:0 0 0 2px #168b9b22}
 .xuan-station-search-results{display:grid;gap:4px;max-height:min(280px,42vh);overflow:auto;margin-top:8px}
 .xuan-station-search-result{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:#F0F6F8;color:#18364D;text-align:left;font:500 12px 'Noto Sans TC',sans-serif;cursor:pointer}
@@ -8895,7 +8895,7 @@ function addTemperatureStationSearchControl(){
    });
   };
   L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(panel);
-  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();input.focus();render()}else{clearStationSearchMarker();input.value='';render()}});
+  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();render()}else{clearStationSearchMarker();input.value='';render()}});
   input.addEventListener('input',render);
   input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus()}else if(e.key==='Enter'){const first=results.querySelector('.xuan-station-search-result');if(first)first.click()}});
   stationSearchControlElement=wrap;return wrap;
