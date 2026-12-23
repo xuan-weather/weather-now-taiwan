@@ -2634,7 +2634,7 @@ body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;bor
 </style>
 
 <style id="xuan-temperature-station-search">
-.leaflet-control-temperature-station-search{position:relative;margin:0 0 9px 0!important}
+.leaflet-control-temperature-station-search{position:relative;display:flex;align-items:flex-start;margin:0!important;flex:none}
 .leaflet-control-temperature-station-search .xuan-station-search-trigger,
 .leaflet-control-temperature-station-search .xuan-station-search-close{
  width:42px;height:42px;display:grid;place-items:center;border:1px solid #B8CBD7;border-radius:10px;
@@ -2642,7 +2642,7 @@ body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;bor
  font-size:17px;cursor:pointer
 }
 .leaflet-control-temperature-station-search .xuan-station-search-panel{
- position:absolute;right:52px;bottom:0;width:min(300px,calc(100vw - 90px));padding:10px;
+ position:absolute;left:0;right:auto;top:48px;bottom:auto;width:min(300px,calc(100vw - 100px));padding:10px;
  border:1px solid #B8CBD7;border-radius:14px;background:rgba(255,255,255,.98);
  box-shadow:0 8px 28px rgba(12,35,52,.28);color:#18364D;display:none;z-index:1200
 }
@@ -2661,7 +2661,7 @@ body:not(.light-mode) .xuan-station-search-input{background:#10243A;color:#EAF7F
 body:not(.light-mode) .xuan-station-search-result{background:#17364D;color:#EAF7FC}
 body:not(.light-mode) .xuan-station-search-result:hover{background:#20516A}
 body:not(.light-mode) .xuan-station-search-result small,.xuan-station-search-empty{color:#A8BBCB}
-@media(max-width:700px){.leaflet-control-temperature-station-search .xuan-station-search-trigger{width:42px;height:42px}.leaflet-control-temperature-station-search .xuan-station-search-panel{width:min(290px,calc(100vw - 84px));right:50px}}
+@media(max-width:700px){.leaflet-control-temperature-station-search .xuan-station-search-trigger{width:40px;height:40px}.leaflet-control-temperature-station-search .xuan-station-search-panel{left:0;right:auto;top:47px;width:min(290px,calc(100vw - 100px))}}
 </style>
 
 </head>
@@ -8839,9 +8839,19 @@ function locateMapUser(button){
  },{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
 }
 
-let stationSearchControlElement=null,stationSearchResultMarker=null;
+let stationSearchControlElement=null,stationSearchResultMarker=null,stationSearchControl=null;
+function clearStationSearchMarker(){
+ if(!stationSearchResultMarker)return;
+ try{if(map&&map.hasLayer(stationSearchResultMarker)){stationSearchResultMarker.closePopup();map.removeLayer(stationSearchResultMarker)}}catch(_){}
+ stationSearchResultMarker=null;
+}
 function updateTemperatureStationSearchVisibility(){
- if(stationSearchControlElement)stationSearchControlElement.style.display=mapMetric==='temperature'?'block':'none';
+ if(stationSearchControlElement)stationSearchControlElement.style.display=mapMetric==='temperature'?'flex':'none';
+ if(mapMetric!=='temperature'&&stationSearchControlElement){
+  stationSearchControlElement.classList.remove('is-open');
+  stationSearchControlElement.querySelector('.xuan-station-search-trigger')?.setAttribute('aria-expanded','false');
+  clearStationSearchMarker();
+ }
 }
 function addTemperatureStationSearchControl(){
  const control=L.control({position:'bottomright'});
@@ -8852,7 +8862,7 @@ function addTemperatureStationSearchControl(){
   const panel=L.DomUtil.create('div','xuan-station-search-panel',wrap);
   panel.innerHTML='<div class="xuan-station-search-input-wrap"><input class="xuan-station-search-input" type="search" autocomplete="off" placeholder="搜尋測站名稱、縣市、鄉鎮或站號" aria-label="搜尋測站名稱、縣市、鄉鎮或站號"></div><div class="xuan-station-search-results" role="listbox" aria-label="測站搜尋結果"></div>';
   const input=panel.querySelector('input'),results=panel.querySelector('.xuan-station-search-results');
-  const close=()=>{wrap.classList.remove('is-open');trigger.setAttribute('aria-expanded','false')};
+  const close=()=>{wrap.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');clearStationSearchMarker()};
   const render=()=>{
    const query=String(input.value||'').trim().toLocaleLowerCase('zh-TW');results.replaceChildren();
    if(!query){const hint=document.createElement('div');hint.className='xuan-station-search-empty';hint.textContent='輸入測站名稱，例如：玉山、臺北、鞍部';results.appendChild(hint);return}
@@ -8885,12 +8895,20 @@ function addTemperatureStationSearchControl(){
    });
   };
   L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(panel);
-  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();input.focus();render()}});
+  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();input.focus();render()}else{clearStationSearchMarker();input.value='';render()}});
   input.addEventListener('input',render);
   input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus()}else if(e.key==='Enter'){const first=results.querySelector('.xuan-station-search-result');if(first)first.click()}});
   stationSearchControlElement=wrap;return wrap;
  };
- control.addTo(map);updateTemperatureStationSearchVisibility();
+ control.addTo(map);stationSearchControl=control;
+ const searchContainer=control.getContainer?.();
+ const basemapRoot=document.querySelector('.leaflet-control-basemap');
+ const countyTrigger=basemapRoot?.querySelector('.xuan-county-trigger');
+ if(searchContainer&&basemapRoot&&countyTrigger){
+  searchContainer.style.margin='0';searchContainer.style.padding='0';searchContainer.style.flex='none';
+  basemapRoot.insertBefore(searchContainer,countyTrigger);
+ }
+ updateTemperatureStationSearchVisibility();
 }
 
 function initMap(){map=L.map('weather-map',{zoomControl:false,dragging:true,touchZoom:true,scrollWheelZoom:true,doubleClickZoom:true,zoomSnap:.25,zoomDelta:.25,preferCanvas:true,attributionControl:true}).setView([23.7,120.9],8);
