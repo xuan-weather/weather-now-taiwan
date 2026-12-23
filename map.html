@@ -2642,7 +2642,7 @@ body.light-mode .cwa-popup-metric.rain-selected{background:#e6f6fb!important;bor
  font-size:17px;cursor:pointer
 }
 .leaflet-control-temperature-station-search .xuan-station-search-panel{
- position:fixed;left:12px;right:auto;top:120px;bottom:auto;width:min(360px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 150px);overflow-y:auto;box-sizing:border-box;padding:10px;
+ position:fixed;left:12px;right:auto;top:120px;bottom:auto;width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 150px);overflow-y:auto;box-sizing:border-box;padding:10px;
  border:1px solid #B8CBD7;border-radius:14px;background:rgba(255,255,255,.98);
  box-shadow:0 8px 28px rgba(12,35,52,.28);color:#18364D;display:none;z-index:1200
 }
@@ -8895,7 +8895,7 @@ function addTemperatureStationSearchControl(){
    });
   };
   L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(panel);
-  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();render();const anchor=trigger.getBoundingClientRect(),panelWidth=Math.min(360,window.innerWidth-24),left=Math.max(12,Math.min(anchor.left+anchor.width/2-panelWidth/2,window.innerWidth-panelWidth-12)),top=Math.min(anchor.bottom+10,Math.max(12,window.innerHeight-180));panel.style.left=left+'px';panel.style.top=top+'px';panel.style.width=panelWidth+'px'}else{clearStationSearchMarker();input.value='';render()}});
+  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();render();const anchor=trigger.getBoundingClientRect(),panelWidth=Math.min(300,window.innerWidth-24),left=Math.max(12,Math.min(anchor.left+anchor.width/2-panelWidth/2+24,window.innerWidth-panelWidth-12)),top=Math.min(anchor.bottom+10,Math.max(12,window.innerHeight-180));panel.style.left=left+'px';panel.style.top=top+'px';panel.style.width=panelWidth+'px'}else{clearStationSearchMarker();input.value='';render()}});
   input.addEventListener('input',render);
   input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus()}else if(e.key==='Enter'){const first=results.querySelector('.xuan-station-search-result');if(first)first.click()}});
   stationSearchControlElement=wrap;return wrap;
