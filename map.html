@@ -2806,7 +2806,7 @@ body:not(.light-mode) .xuan-station-search-result small,.xuan-station-search-emp
 <section class="page" id="page-radar">
 <div class="map-hero-head"><div><small>TAIWAN WEATHER MAP</small><h2>全台測站觀測地圖</h2><p>中央氣象署即時測站觀測 · 點選測站圓點查看數值</p></div><span class="live">CWA LIVE</span></div>
 <div class="map-toolbar"><span class="map-layer-label">●　中央氣象署測站</span></div>
-<div class="card map-stage"><div class="map-stage-head"><div><b>台灣全境測站分布</b><span id="map-status">正在載入中央氣象署測站資料…</span></div><div class="map-key"><i></i>有效觀測測站</div></div><div id="weather-map"></div><div class="map-stage-foot"><span>資料來源：中央氣象署 O-A0003-001</span><span id="map-data-time">更新頻率：每 10 分鐘</span></div></div>
+<div class="card map-stage"><div class="map-stage-head"><div><b>台灣全境測站分布</b><span id="map-status">正在載入中央氣象署測站資料…</span></div><div class="map-key"><i></i>有效觀測測站</div></div><div id="weather-map"></div><div class="map-stage-foot"><span>資料來源：中央氣象署 O-A0003-001</span><span id="map-data-time">更新頻率：每 10 分鐘</span></div><div id="township-forecast-freshness" class="township-forecast-freshness" hidden aria-live="polite"></div></div>
 <div class="card map-selected section"><div><small>目前選取縣市</small><b id="map-place">臺北市</b></div><div><small>目前氣溫</small><b id="map-temp">--°C</b></div><div><small>天氣狀態</small><b id="map-condition">載入中</b></div><button class="btn primary" data-page="current">查看即時天氣　→</button></div>
 <p class="notice">地圖圓點代表中央氣象署實際觀測站位置；點選圓點可查看該站觀測時間、氣溫、雨量、風向風速、濕度與氣壓。無有效座標或缺測資料的測站不會以假數值呈現。</p>
 </section>
@@ -6150,6 +6150,22 @@ let cwaTownshipRainData=null,cwaTownshipRainPromise=null,cwaTownshipRainFetchedA
 let townshipForecastLayer=null,townshipForecastNumberLayer=null,townshipForecastNumberLabelsEnabled=false,townshipMaxWindNumberLabelsEnabled=false,townshipForecastValues=new Map(),townshipForecastFetchedAt=0,townshipForecastLoading=null,townshipForecastMode='high',townshipFeelsMode='hourly',townshipForecastDate='',townshipForecastSelectedDateKey='',townshipFeelsSelectedDateKey='';
 
 const CWA_TOWNSHIP_FORECAST_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093.json';
+const CWA_TOWNSHIP_FORECAST_META_URL='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-093-web.json';
+let townshipForecastSourceMeta=null,townshipForecastSourceMetaFetchedAt=0;
+function formatTownshipForecastTaiwanTime(value){const date=new Date(value);return Number.isNaN(date.getTime())?'時間未知':new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(date)}
+function inferTownshipForecastIssueTime(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return null;const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const base=new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)));const minutes=Number(p.hour)*60+Number(p.minute);const slots=[330,690,1050,1410];let chosen=slots.filter(x=>x<=minutes).pop();if(chosen===undefined){base.setUTCDate(base.getUTCDate()-1);chosen=1410;}base.setUTCHours(0,chosen,0,0);return new Date(base.getTime()-8*60*60*1000)}
+async function updateTownshipForecastFreshness(state='success',errorMessage=''){
+ const node=document.getElementById('township-forecast-freshness');if(!node)return;
+ try{if(!townshipForecastSourceMeta||Date.now()-townshipForecastSourceMetaFetchedAt>5*60*1000){const response=await fetch(CWA_TOWNSHIP_FORECAST_META_URL+'?t='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('同步紀錄 HTTP '+response.status);const meta=await response.json();if(!meta?.generatedAt)throw Error('缺少資料整合時間');townshipForecastSourceMeta=meta;townshipForecastSourceMetaFetchedAt=Date.now();}}
+ catch(error){if(!townshipForecastSourceMeta)console.warn('[Xuan Weather] 無法取得鄉鎮預報同步時間',error);}
+ const generated=townshipForecastSourceMeta?.generatedAt,issued=generated?inferTownshipForecastIssueTime(generated):null,age=generated?Date.now()-Date.parse(generated):Infinity,stale=!Number.isFinite(age)||age>8*60*60*1000;
+ const status=state==='error'?'warning':stale?'warning':'success';
+ const issueText=issued?formatTownshipForecastTaiwanTime(issued):'無法判定';
+ const syncText=generated?formatTownshipForecastTaiwanTime(generated):'暫時無法取得';
+ node.hidden=false;node.dataset.state=status;
+ node.style.cssText='display:block;margin:7px 10px 9px;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.7;white-space:normal;'+(status==='success'?'background:#eaf7ef;color:#236b43;border:1px solid #c8e8d3;':'background:#fff4e5;color:#985b12;border:1px solid #f2d5a9;');
+ node.innerHTML='<strong>'+(status==='success'?'● 氣象署預報資料正常':'⚠ 氣象署預報資料需留意')+'</strong><br>預報發布時次（依同步批次推定）：'+issueText+'<br>網站資料同步時間：'+syncText+(state==='error'?' <br>最新更新失敗：'+escapeMapHtml(errorMessage||'資料讀取失敗')+'；地圖保留上次成功資料。':stale?' <br>資料超過 8 小時未同步，請留意預報可能不是最新版本。':'');
+}
 // 兩日逐時預報：各縣市資料集由上游 xuan-weather 工作流程每 6 小時同步。
 const CWA_TOWNSHIP_SHORT_FORECAST_BASE='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-';
 const CWA_TOWNSHIP_SHORT_FORECAST_IDS=['001','005','009','013','017','021','025','029','033','037','041','045','049','053','057','061','065','069','073','077','081','085'];
@@ -6625,6 +6641,7 @@ async function refreshTownshipForecastLayer(force=false){
    if(label)label.textContent='全台'+forecastName+'｜'+values.size+' 個鄉鎮有資料｜點選鄉鎮查看數值';
    const dataTime=document.getElementById('map-data-time');
    if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜預報日期 '+townshipForecastDate+'｜'+forecastName;
+   await updateTownshipForecastFreshness('success');
    return true;
   }catch(error){
    console.warn('[Xuan Weather] 鄉鎮氣溫預報載入失敗',error);
@@ -6634,7 +6651,8 @@ async function refreshTownshipForecastLayer(force=false){
     townshipForecastLayer=null;updateTownshipHourlyForecastControl();
    }
    if(status)status.textContent='鄉鎮氣溫預報載入失敗：'+(error?.message||'未知錯誤');
-   const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜所選日期 '+(townshipForecastSelectedDateKey||'')+'｜目前無可用逐時資料';
+   const dataTime=document.getElementById('map-data-time');if(dataTime)dataTime.textContent='資料來源：中央氣象署官方鄉鎮預報｜更新失敗，保留上次成功資料';
+   await updateTownshipForecastFreshness('error',error?.message||'未知錯誤');
    return false;
   }finally{townshipForecastLoading=null}
  })();
