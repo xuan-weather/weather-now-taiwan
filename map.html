@@ -6156,6 +6156,9 @@ function formatTownshipForecastTaiwanTime(value){const date=new Date(value);retu
 function inferTownshipForecastIssueTime(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return null;const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const base=new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)));const minutes=Number(p.hour)*60+Number(p.minute);const slots=[330,690,1050,1410];let chosen=slots.filter(x=>x<=minutes).pop();if(chosen===undefined){base.setUTCDate(base.getUTCDate()-1);chosen=1410;}base.setUTCHours(0,chosen,0,0);return new Date(base.getTime()-8*60*60*1000)}
 async function updateTownshipForecastFreshness(state='success',errorMessage=''){
  const node=document.getElementById('township-forecast-freshness');if(!node)return;
+ // 全螢幕地圖會隱藏 map-stage-foot；將狀態卡移入數值預報分類，讓手機側邊面板可直接看到。
+ const forecastOptions=document.querySelector('.metric-category[data-category="forecast"] .metric-category-options');
+ if(forecastOptions&&node.parentElement!==forecastOptions)forecastOptions.appendChild(node);
  try{if(!townshipForecastSourceMeta||Date.now()-townshipForecastSourceMetaFetchedAt>5*60*1000){const response=await fetch(CWA_TOWNSHIP_FORECAST_META_URL+'?t='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('同步紀錄 HTTP '+response.status);const meta=await response.json();if(!meta?.generatedAt)throw Error('缺少資料整合時間');townshipForecastSourceMeta=meta;townshipForecastSourceMetaFetchedAt=Date.now();}}
  catch(error){if(!townshipForecastSourceMeta)console.warn('[Xuan Weather] 無法取得鄉鎮預報同步時間',error);}
  const generated=townshipForecastSourceMeta?.generatedAt,issued=generated?inferTownshipForecastIssueTime(generated):null,age=generated?Date.now()-Date.parse(generated):Infinity,stale=!Number.isFinite(age)||age>8*60*60*1000;
@@ -6163,7 +6166,7 @@ async function updateTownshipForecastFreshness(state='success',errorMessage=''){
  const issueText=issued?formatTownshipForecastTaiwanTime(issued):'無法判定';
  const syncText=generated?formatTownshipForecastTaiwanTime(generated):'暫時無法取得';
  node.hidden=false;node.dataset.state=status;
- node.style.cssText='display:block;margin:7px 10px 9px;padding:8px 10px;border-radius:9px;font-size:11px;line-height:1.7;white-space:normal;'+(status==='success'?'background:#eaf7ef;color:#236b43;border:1px solid #c8e8d3;':'background:#fff4e5;color:#985b12;border:1px solid #f2d5a9;');
+ node.style.cssText='display:block;position:relative;z-index:2;box-sizing:border-box;width:100%;margin:10px 0 8px;padding:10px 11px;border-radius:10px;font-size:11px;line-height:1.8;white-space:normal;overflow-wrap:anywhere;'+(status==='success'?'background:#eaf7ef;color:#236b43;border:1px solid #c8e8d3;':'background:#fff4e5;color:#985b12;border:1px solid #f2d5a9;');
  node.innerHTML='<strong>'+(status==='success'?'● 氣象署預報資料正常':'⚠ 氣象署預報資料需留意')+'</strong><br>預報發布時次（依同步批次推定）：'+issueText+'<br>網站資料同步時間：'+syncText+(state==='error'?' <br>最新更新失敗：'+escapeMapHtml(errorMessage||'資料讀取失敗')+'；地圖保留上次成功資料。':stale?' <br>資料超過 8 小時未同步，請留意預報可能不是最新版本。':'');
 }
 // 兩日逐時預報：各縣市資料集由上游 xuan-weather 工作流程每 6 小時同步。
