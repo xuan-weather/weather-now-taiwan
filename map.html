@@ -8895,7 +8895,7 @@ function addTemperatureStationSearchControl(){
    });
   };
   L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(panel);
-  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();render();const anchor=trigger.getBoundingClientRect(),panelWidth=Math.min(300,window.innerWidth-24),left=Math.max(12,Math.min(anchor.left+anchor.width/2-panelWidth/2+24,window.innerWidth-panelWidth-12)),top=Math.min(anchor.bottom+10,Math.max(12,window.innerHeight-180));panel.style.left=left+'px';panel.style.top=top+'px';panel.style.width=panelWidth+'px'}else{clearStationSearchMarker();input.value='';render()}});
+  L.DomEvent.on(trigger,'click',e=>{L.DomEvent.stopPropagation(e);const opened=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',String(opened));if(opened){if(!cwaStations.length)loadCwaStations();render();const anchor=trigger.getBoundingClientRect(),panelWidth=Math.min(300,window.innerWidth-24),left=Math.max(12,Math.min(anchor.left+anchor.width/2-panelWidth/2+60,window.innerWidth-panelWidth-12)),top=Math.min(anchor.bottom+10,Math.max(12,window.innerHeight-180));panel.style.left=left+'px';panel.style.top=top+'px';panel.style.width=panelWidth+'px'}else{clearStationSearchMarker();input.value='';render()}});
   input.addEventListener('input',render);
   input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus()}else if(e.key==='Enter'){const first=results.querySelector('.xuan-station-search-result');if(first)first.click()}});
   stationSearchControlElement=wrap;return wrap;
