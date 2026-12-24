@@ -7575,6 +7575,7 @@ function updateStationNameLabels(){
  }
 }
 let weatherAlertLayer=null,weatherAlertLoading=null,weatherAlertTownCount=0,cwaAlertLegendRecords=[],cwaAlertRenderToken=0,cwaAlertHasDoubleTown=false;
+let cwaAlertColdTownCounts={orange:0,yellow:0};
 let cwaStrongWindAlertEnabled=true,cwaHeavyRainAlertEnabled=true,cwaDenseFogAlertEnabled=true,cwaThunderstormAlertEnabled=true,cwaLowTemperatureAlertEnabled=true,cwaAlertAvailableKinds=new Set();
 // 各類 CAP 分開保留最後一次成功解析的結果；單一來源短暫失敗時，不把該類有效填色誤判為解除。
 let cwaAlertLastKnownRecordsByKind=new Map();
@@ -7743,6 +7744,7 @@ function updateCwaAlertLegendVisibility(){
    const coldOnlyMode=cwaLowTemperatureAlertEnabled&&!cwaDenseFogAlertEnabled&&!cwaStrongWindAlertEnabled&&!cwaHeavyRainAlertEnabled&&!cwaThunderstormAlertEnabled;
    const coldRanks=coldOnlyMode?[{rank:3,color:'#FF0000',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#FF8000',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#FFFF00',label:'低溫特報｜黃色燈號（寒冷）'}]:[{rank:3,color:'#6D28D9',label:'低溫特報｜紅色燈號（嚴寒）'},{rank:2,color:'#8B5CF6',label:'低溫特報｜橙色燈號（非常寒冷）'},{rank:1,color:'#C4B5FD',label:'低溫特報｜黃色燈號（寒冷）'}];
    coldRanks.forEach(level=>{if(coldRecords.some(record=>cwaAlertColorRank(record)===level.rank))rows.push('<div class="cwa-alert-legend-row"><span class="cwa-alert-legend-swatch" style="background:'+level.color+';border:1px solid rgba(35,45,55,.28)" aria-hidden="true"></span><span>'+level.label+'</span></div>')});
+   if(coldRecords.length){rows.push('<div class="cwa-alert-legend-row"><span>橙色燈號：'+cwaAlertColdTownCounts.orange+' 個鄉鎮市區</span></div>');rows.push('<div class="cwa-alert-legend-row"><span>黃色燈號：'+cwaAlertColdTownCounts.yellow+' 個鄉鎮市區</span></div>')}
    const windRecords=cwaStrongWindAlertEnabled?cwaAlertLegendRecords.filter(record=>record.kind==='strongWind'):[];
    // 強風圖例依官方 CAP 燈號動態列出；橙色固定排在黃色前面，不能把橙色公告誤標成黃色。
    const hasOrangeWind=windRecords.some(record=>cwaAlertColorRank(record)===2);
@@ -8130,6 +8132,7 @@ async function renderWeatherAlerts(){
  if(!map||mapMetric!=='weather-alert')return;
  const renderToken=++cwaAlertRenderToken;
  const isCurrentAlertRender=()=>renderToken===cwaAlertRenderToken&&mapMetric==='weather-alert'&&!!map;
+ cwaAlertColdTownCounts={orange:0,yellow:0};
  map.closePopup();
  mapMarkers.forEach(m=>map.removeLayer(m));mapMarkers=[];
  mainStationMarkers.forEach(m=>map.removeLayer(m));mainStationMarkers=[];
@@ -8289,6 +8292,8 @@ async function renderWeatherAlerts(){
    countyHit.addTo(weatherAlertLayer);
   });
   if(!isCurrentAlertRender())return;
+  cwaAlertColdTownCounts={orange:0,yellow:0};
+  affectedTowns.forEach(item=>{const cold=item.records.filter(record=>record.kind==='lowTemperature'&&cwaAlertIsPublished(record));if(!cold.length)return;const strongestRank=Math.max(...cold.map(cwaAlertColorRank));if(strongestRank===2)cwaAlertColdTownCounts.orange++;else if(strongestRank===1)cwaAlertColdTownCounts.yellow++;});
   cwaAlertHasDoubleTown=Array.from(affectedTowns.values()).some(item=>new Set(item.records.filter(r=>cwaAlertIsPublished(r)).map(r=>r.kind)).size>=2);
   updateCwaAlertLegendVisibility();
   affectedTowns.forEach(item=>{
