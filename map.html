@@ -6164,10 +6164,13 @@ async function updateTownshipForecastFreshness(state='success',errorMessage=''){
  const generated=townshipForecastSourceMeta?.generatedAt,issued=generated?inferTownshipForecastIssueTime(generated):null,age=generated?Date.now()-Date.parse(generated):Infinity,stale=!Number.isFinite(age)||age>8*60*60*1000;
  const status=state==='error'?'warning':stale?'warning':'success';
  const issueText=issued?formatTownshipForecastTaiwanTime(issued):'無法判定';
+ // 氣象署鄉鎮預報發布時次約為每日 05:30、11:30、17:30、23:30；依最近一次推定時次往後推 6 小時。
+ const nextIssue=issued?new Date(issued.getTime()+6*60*60*1000):null;
+ const nextText=nextIssue?formatTownshipForecastTaiwanTime(nextIssue):'暫時無法推估';
  const syncText=generated?formatTownshipForecastTaiwanTime(generated):'暫時無法取得';
  node.hidden=false;node.dataset.state=status;
  node.style.cssText='display:block;position:relative;z-index:2;box-sizing:border-box;width:100%;margin:10px 0 8px;padding:10px 11px;border-radius:10px;font-size:11px;line-height:1.8;white-space:normal;overflow-wrap:anywhere;'+(status==='success'?'background:#eaf7ef;color:#236b43;border:1px solid #c8e8d3;':'background:#fff4e5;color:#985b12;border:1px solid #f2d5a9;');
- node.innerHTML='<strong>'+(status==='success'?'● 氣象署預報資料正常':'⚠ 氣象署預報資料需留意')+'</strong><br>預報發布時次（依同步批次推定）：'+issueText+'<br>網站資料同步時間：'+syncText+(state==='error'?' <br>最新更新失敗：'+escapeMapHtml(errorMessage||'資料讀取失敗')+'；地圖保留上次成功資料。':stale?' <br>資料超過 8 小時未同步，請留意預報可能不是最新版本。':'');
+ node.innerHTML='<strong>'+(status==='success'?'● 氣象署預報資料正常':'⚠ 氣象署預報資料需留意')+'</strong><br>預報發布時次（依同步批次推定）：'+issueText+'<br>下次預計更新時間（依發布時次推估）：'+nextText+'<br>網站資料同步時間：'+syncText+(state==='error'?' <br>最新更新失敗：'+escapeMapHtml(errorMessage||'資料讀取失敗')+'；地圖保留上次成功資料。':stale?' <br>資料超過 8 小時未同步，請留意預報可能不是最新版本。':'');
 }
 // 兩日逐時預報：各縣市資料集由上游 xuan-weather 工作流程每 6 小時同步。
 const CWA_TOWNSHIP_SHORT_FORECAST_BASE='https://raw.githubusercontent.com/xuan-weather/xuan-weather/main/data/cwa-F-D0047-';
