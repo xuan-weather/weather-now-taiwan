@@ -6248,7 +6248,7 @@ function townshipForecastElementValue(element,range,kind,mode){
  return mode==='high'?Math.max(...values):Math.min(...values);
 }
 async function loadCwaTownshipShortForecastData(){
- if(cwaTownshipShortForecastData&&Date.now()-cwaTownshipShortForecastFetchedAt<20*60*1000)return cwaTownshipShortForecastData;
+ if(cwaTownshipShortForecastData&&Date.now()-cwaTownshipShortForecastFetchedAt<5*60*1000)return cwaTownshipShortForecastData;
  if(cwaTownshipShortForecastPromise)return cwaTownshipShortForecastPromise;
  cwaTownshipShortForecastPromise=(async()=>{
   const groupsByDataset=await Promise.all(CWA_TOWNSHIP_SHORT_FORECAST_IDS.map(async id=>{   const response=await fetch(CWA_TOWNSHIP_SHORT_FORECAST_BASE+id+'.json?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
@@ -6309,7 +6309,7 @@ async function buildTownshipHourlyForecast(timeKey,dateKey){
  return values;
 }
 async function loadCwaTownshipWeeklyForecastData(){
- if(cwaTownshipWeeklyForecastData&&Date.now()-cwaTownshipWeeklyForecastFetchedAt<20*60*1000)return cwaTownshipWeeklyForecastData;
+ if(cwaTownshipWeeklyForecastData&&Date.now()-cwaTownshipWeeklyForecastFetchedAt<5*60*1000)return cwaTownshipWeeklyForecastData;
  if(cwaTownshipWeeklyForecastPromise)return cwaTownshipWeeklyForecastPromise;
  cwaTownshipWeeklyForecastPromise=(async()=>{
   const response=await fetch(CWA_TOWNSHIP_FORECAST_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
@@ -6665,8 +6665,48 @@ async function refreshTownshipForecastLayer(force=false){
  return townshipForecastLoading;
 }
 
+
+/* 每 5 分鐘檢查中央氣象署鄉鎮預報整合批次；有新批次時立即清除舊快取並重繪目前預報圖。 */
+let townshipForecastAutoRefreshBusy=false;
+async function pollTownshipForecastUpdates(){
+ if(townshipForecastAutoRefreshBusy)return;
+ townshipForecastAutoRefreshBusy=true;
+ try{
+  const response=await fetch(CWA_TOWNSHIP_FORECAST_META_URL+'?poll='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
+  if(!response.ok)throw Error('官方預報同步紀錄 HTTP '+response.status);
+  const meta=await response.json();
+  if(!meta?.generatedAt||!Number.isFinite(Date.parse(meta.generatedAt)))throw Error('官方預報同步紀錄缺少有效更新時間');
+  const previous=townshipForecastSourceMeta?.generatedAt||'';
+  townshipForecastSourceMeta=meta;
+  townshipForecastSourceMetaFetchedAt=Date.now();
+  if(previous&&meta.generatedAt!==previous){
+   cwaTownshipRainData=null;cwaTownshipRainPromise=null;cwaTownshipRainFetchedAt=0;
+   cwaTownshipWeeklyForecastData=null;cwaTownshipWeeklyForecastPromise=null;cwaTownshipWeeklyForecastFetchedAt=0;
+   cwaTownshipShortForecastData=null;cwaTownshipShortForecastPromise=null;cwaTownshipShortForecastFetchedAt=0;
+   const status=document.getElementById('map-status');
+   if(status&&mapMetric==='temperature-forecast')status.textContent='偵測到氣象署新預報批次，正在更新鄉鎮資料…';
+   if(mapMetric==='temperature-forecast'&&map){
+    if(townshipForecastLoading)await townshipForecastLoading;
+    await refreshTownshipForecastLayer(true);
+   }else{
+    await updateTownshipForecastFreshness('success');
+   }
+  }else{
+   await updateTownshipForecastFreshness('success');
+  }
+ }catch(error){
+  console.warn('[Xuan Weather] 每 5 分鐘檢查鄉鎮預報更新失敗',error);
+  await updateTownshipForecastFreshness('error',error?.message||'無法確認最新預報批次');
+ }finally{
+  townshipForecastAutoRefreshBusy=false;
+ }
+}
+if(!window.__townshipForecastAutoRefreshTimer){
+ window.__townshipForecastAutoRefreshTimer=window.setInterval(pollTownshipForecastUpdates,5*60*1000);
+}
+
 async function loadCwaTownshipRainData(){
- if(cwaTownshipRainData&&Date.now()-cwaTownshipRainFetchedAt<20*60*1000)return cwaTownshipRainData;
+ if(cwaTownshipRainData&&Date.now()-cwaTownshipRainFetchedAt<5*60*1000)return cwaTownshipRainData;
  if(cwaTownshipRainPromise)return cwaTownshipRainPromise;
  cwaTownshipRainPromise=(async()=>{
   const response=await fetch(CWA_TOWNSHIP_FORECAST_URL+'?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}});
