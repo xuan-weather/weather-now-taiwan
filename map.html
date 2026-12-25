@@ -4357,8 +4357,7 @@ function updateTownshipWindLevelLabels(){
   const townCodeKey=keys.find(k=>/^(TOWNCODE|TOWN_CODE)$/i.test(k));
   const countyCode=String(countyCodeKey?props[countyCodeKey]||'':'').trim();
   const townCode=String(townCodeKey?props[townCodeKey]||'':'').trim();
-  const codeValue=countyCode&&townCode?dailyWindLevelValues.get('CODE|'+countyCode+'|'+townCode):undefined;
-  const resolved=Number.isFinite(codeValue)?codeValue:(Number.isFinite(dailyWindLevelValues.get(county+'|'+town))?dailyWindLevelValues.get(county+'|'+town):(dailyWindLevelValues.get('NAME|'+town)??dailyWindLevelValues.get('NAME|'+town.replace(/臺/g,'台'))));
+  const resolved=resolveWindTownshipValue(dailyWindLevelValues,county,town,countyCode,townCode);
   const level=townshipWindBeaufortLevel(resolved);
   if(level===null)return;
   const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast());
@@ -4908,18 +4907,24 @@ async function loadDailyWindData(force=false){
  dailyWindData=payload;dailyWindDataFetchedAt=Date.now();return payload;
 }
 // 日溫差地圖僅顯示測站圓點，不使用鄉鎮填色圖層。
+function windTownshipJoinName(value){return normalizeAdminJoinName(value).replace(/(縣市|鄉鎮市區)$/,'')}
+function resolveWindTownshipValue(values,county,town,countyCode='',townCode=''){
+ const codeKeys=[];
+ if(countyCode&&townCode)codeKeys.push('CODE|'+countyCode+'|'+townCode,'CODE|'+countyCode.replace(/\\D/g,'')+'|'+townCode.replace(/\\D/g,''));
+ if(townCode)codeKeys.push('TOWN|'+townCode,'TOWN|'+townCode.replace(/\\D/g,''));
+ for(const key of codeKeys){const value=values.get(key);if(Number.isFinite(value))return value}
+ const exact=[county+'|'+town,county.replace(/臺/g,'台')+'|'+town.replace(/臺/g,'台'),county+'|'+town.replace(/台/g,'臺')];
+ for(const key of exact){const value=values.get(key);if(Number.isFinite(value))return value}
+ const townKey=windTownshipJoinName(town);
+ for(const [key,value] of values){if(!Number.isFinite(value))continue;if(key.startsWith('NAME|')&&windTownshipJoinName(key.slice(5))===townKey)return value;if(key.includes('|')){const parts=key.split('|');if(parts.length===2&&windTownshipJoinName(parts[1])===townKey&&windTownshipJoinName(parts[0])===windTownshipJoinName(county))return value}}
+ return undefined;
+}
 function townshipDailyWindStyle(feature,values){
  const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
  const town=normalizeAdminJoinName(townshipFeatureName(feature));
  const countyCode=String(featurePropertyByPattern(feature,/^(COUNTYCODE|COUNTY_CODE|COUNTYID|COUNTY_ID)$/i)||'').trim();
  const townCode=String(featurePropertyByPattern(feature,/^(TOWNCODE|TOWN_CODE|TOWNID|TOWN_ID)$/i)||'').trim();
- const codeCandidates=[];
- if(townCode){codeCandidates.push('TOWN|'+townCode);codeCandidates.push('TOWN|'+townCode.replace(/\D/g,''));}
- if(countyCode&&townCode){codeCandidates.push('CODE|'+countyCode+'|'+townCode);codeCandidates.push('CODE|'+countyCode.replace(/\D/g,'')+'|'+townCode.replace(/\D/g,''));}
- const nameCandidates=[county+'|'+town,county.replace(/臺/g,'台')+'|'+town.replace(/臺/g,'台'),county+'|'+town.replace(/台/g,'臺')];
- const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
- const townNameKeys=['NAME|'+town,'NAME|'+town.replace(/臺/g,'台'),'NAME|'+town.replace(/台/g,'臺')];
- const value=Number.isFinite(codeValue)?codeValue:nameCandidates.map(key=>values.get(key)).find(Number.isFinite)??townNameKeys.map(key=>values.get(key)).find(Number.isFinite)??[...values.entries()].find(([key])=>key.endsWith('|'+town))?.[1];
+ const value=resolveWindTownshipValue(values,county,town,countyCode,townCode);
  if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
