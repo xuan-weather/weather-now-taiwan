@@ -6869,7 +6869,7 @@ function getTaipeiColdAirStatus(){
  });
  if(!values.length)return {label:'等待臺北測站日最低溫資料',dailyMin:null,level:null};
  const dailyMin=Math.min(...values);
- const level=dailyMin<=10.4?'寒流':dailyMin<=12.4?'強烈大陸冷氣團':dailyMin<=14.4?'大陸冷氣團':'未達大陸冷氣團門檻';
+ const level=dailyMin<=10.4?'寒流':dailyMin<=12.4?'強烈大陸冷氣團':dailyMin<=14.4?'大陸冷氣團':dailyMin>=14.5?'未達大陸冷氣團':'未達大陸冷氣團';
  return {label:level,dailyMin,level};
 }
 function stationTemperatureHistoryChartHtml(rows,stationName,stationId,coldStatus){
