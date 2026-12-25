@@ -6869,7 +6869,7 @@ function getTaipeiColdAirStatus(){
  });
  if(!values.length)return {label:'等待臺北測站日最低溫資料',dailyMin:null,level:null};
  const dailyMin=Math.min(...values);
- const level=dailyMin<=10?'寒流':dailyMin<=12?'強烈大陸冷氣團':dailyMin<=14?'大陸冷氣團':'未達大陸冷氣團門檻';
+ const level=dailyMin<=10.4?'寒流':dailyMin<=12.4?'強烈大陸冷氣團':dailyMin<=14.4?'大陸冷氣團':'未達大陸冷氣團門檻';
  return {label:level,dailyMin,level};
 }
 function stationTemperatureHistoryChartHtml(rows,stationName,stationId,coldStatus){
@@ -6877,7 +6877,7 @@ function stationTemperatureHistoryChartHtml(rows,stationName,stationId,coldStatu
  const values=rows.map(row=>row.temperature),min=Math.min(...values),max=Math.max(...values);
  const isTaipeiStation=String(stationId||'')==='466920';
  const coldDailyMin=coldStatus&&Number.isFinite(coldStatus.dailyMin)?coldStatus.dailyMin:99;
- const coldThreshold=coldDailyMin<=10?10:coldDailyMin<=12?12:14;
+ const coldThreshold=coldDailyMin<=10.4?10.4:coldDailyMin<=12.4?12.4:14.4;
  const low=isTaipeiStation?coldThreshold-2:Math.floor((min-1)/2)*2,high=isTaipeiStation?Math.max(16,Math.ceil((max+1)/2)*2):Math.ceil((max+1)/2)*2,span=Math.max(1,high-low);
  const first=rows[0].time,last=rows[rows.length-1].time,duration=Math.max(0,(last-first)/3600000);
  const left=35,right=350,top=28,bottom=185;
@@ -6891,8 +6891,8 @@ function stationTemperatureHistoryChartHtml(rows,stationName,stationId,coldStatu
  const paths=segments.map(smoothPath);
  const area=segments.map(part=>part.length>1?'<path class="area" d="'+smoothPath(part)+' L '+part[part.length-1].x.toFixed(1)+' '+bottom+' L '+part[0].x.toFixed(1)+' '+bottom+' Z"/>':'').join('');
  const grid=Array.from({length:Math.floor((high-low)/2)+1},(_,i)=>{const val=high-i*2,y=yAt(val),axisLabel=(!isTaipeiStation||val>=coldThreshold)?val.toFixed(0)+'°':'';return '<line class="grid" x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'"/>'+(axisLabel?'<text class="axis" x="27" y="'+(y+3).toFixed(1)+'" text-anchor="end">'+axisLabel+'</text>':'')}).join('');
- const coldThresholdLabel=coldThreshold===10?'寒流 ≤10°C':coldThreshold===12?'強烈大陸冷氣團 ≤12°C':'大陸冷氣團 ≤14°C';
- const coldThresholdColor=coldThreshold===10?'#963bd0':coldThreshold===12?'#2867d9':'#2388c6';
+ const coldThresholdLabel=coldThreshold===10.4?'寒流 ≤10.4°C':coldThreshold===12.4?'強烈大陸冷氣團 ≤12.4°C':'大陸冷氣團 ≤14.4°C';
+ const coldThresholdColor=coldThreshold===10.4?'#963bd0':coldThreshold===12.4?'#2867d9':'#2388c6';
  const coldBands=isTaipeiStation?'<g class="cold-air-thresholds"><rect x="'+left+'" y="'+yAt(coldThreshold).toFixed(1)+'" width="'+(right-left)+'" height="'+(bottom-yAt(coldThreshold)).toFixed(1)+'" fill="'+coldThresholdColor+'" opacity=".10"/><line x1="'+left+'" y1="'+yAt(coldThreshold).toFixed(1)+'" x2="'+right+'" y2="'+yAt(coldThreshold).toFixed(1)+'" stroke="'+coldThresholdColor+'" stroke-width="1.5" stroke-dasharray="4 3"/><text x="'+(left+5)+'" y="'+(yAt(coldThreshold)-5).toFixed(1)+'" text-anchor="start" fill="'+coldThresholdColor+'" font-size="7.5" font-weight="800">'+coldThresholdLabel+'</text></g>':'';
  const hourMs=3600000,firstHour=Math.ceil(first/hourMs)*hourMs;const hourGuides=Array.from({length:25},(_,i)=>firstHour+i*hourMs).filter(time=>time<=last).map(time=>{const x=xAt(time);return '<line class="hour-grid" x1="'+x.toFixed(1)+'" y1="'+top+'" x2="'+x.toFixed(1)+'" y2="'+bottom+'"/>'}).join('');
  const twoHourMs=2*3600000,firstTick=Math.ceil(first/twoHourMs)*twoHourMs;const xlabels=Array.from({length:13},(_,i)=>firstTick+i*twoHourMs).filter(time=>time<=last).map(time=>{const x=xAt(time),date=new Date(time),label=String(date.getHours()).padStart(2,'0')+':00';return '<text class="axis x-axis" x="'+x.toFixed(1)+'" y="215" text-anchor="middle">'+label+'</text>'}).join('');
