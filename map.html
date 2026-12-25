@@ -6930,11 +6930,11 @@ async function loadStationTemperatureHistoryChart(popup,targetPanel){
   if(range&&readout&&indicator){
    const svg=panel.querySelector('svg'),line=indicator.querySelector('.scrub-guide'),dot=indicator.querySelector('.latest-point');
    const minValue=Math.min(...chartRows.map(row=>row.temperature)),maxValue=Math.max(...chartRows.map(row=>row.temperature));
-   const isTaipeiChart=stationId==='466920',coldStatus=getTaipeiColdAirStatus(),dailyMin=coldStatus&&Number.isFinite(coldStatus.dailyMin)?coldStatus.dailyMin:99,activeThreshold=dailyMin<=10?10:dailyMin<=12?12:14;
-   const minTemp=isTaipeiChart?activeThreshold-2:Math.floor((minValue-1)/2)*2,maxTemp=isTaipeiChart?Math.max(16,Math.ceil((maxValue+1)/2)*2):Math.ceil((maxValue+1)/2)*2;
+   const isTaipeiChart=stationId==='466920',coldStatus=getTaipeiColdAirStatus(),dailyMin=coldStatus&&Number.isFinite(coldStatus.dailyMin)?coldStatus.dailyMin:99,coldThreshold=dailyMin<=10.4?10.4:dailyMin<=12.4?12.4:14.4;
+   const minTemp=isTaipeiChart?coldThreshold-2:Math.floor((minValue-1)/2)*2,maxTemp=isTaipeiChart?Math.max(16,Math.ceil((maxValue+1)/2)*2):Math.ceil((maxValue+1)/2)*2;
    const xLeft=35,xRight=350,yTop=28,yBottom=185,firstTime=chartRows[0].time,lastTime=chartRows[chartRows.length-1].time;
    const updateScrubber=()=>{const index=Math.max(0,Math.min(chartRows.length-1,Number(range.value))),row=chartRows[index],x=xLeft+(xRight-xLeft)*(lastTime===firstTime?1:(row.time-firstTime)/(lastTime-firstTime)),y=yBottom-(row.temperature-minTemp)/Math.max(1,maxTemp-minTemp)*(yBottom-yTop);
-    line.setAttribute('x1',x.toFixed(1));line.setAttribute('x2',x.toFixed(1));dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));dot.style.fill='#f05b32';
+    line.setAttribute('x1',x.toFixed(1));line.setAttribute('x2',x.toFixed(1));dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));dot.style.fill='#000000';
     readout.textContent=stationTemperatureHistoryTimeLabel(row.time,true)+'｜'+row.temperature.toFixed(1)+'°C';
    };
    range.addEventListener('input',updateScrubber);
