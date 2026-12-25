@@ -4358,7 +4358,7 @@ function updateTownshipWindLevelLabels(){
   const countyCode=String(countyCodeKey?props[countyCodeKey]||'':'').trim();
   const townCode=String(townCodeKey?props[townCodeKey]||'':'').trim();
   const codeValue=countyCode&&townCode?dailyWindLevelValues.get('CODE|'+countyCode+'|'+townCode):undefined;
-  const resolved=Number.isFinite(codeValue)?codeValue:dailyWindLevelValues.get(county+'|'+town);
+  const resolved=Number.isFinite(codeValue)?codeValue:(Number.isFinite(dailyWindLevelValues.get(county+'|'+town))?dailyWindLevelValues.get(county+'|'+town):(dailyWindLevelValues.get('NAME|'+town)??dailyWindLevelValues.get('NAME|'+town.replace(/臺/g,'台'))));
   const level=townshipWindBeaufortLevel(resolved);
   if(level===null)return;
   const sw=map.latLngToContainerPoint(b.getSouthWest()),ne=map.latLngToContainerPoint(b.getNorthEast());
@@ -4919,7 +4919,7 @@ function townshipDailyWindStyle(feature,values){
  const nameCandidates=[county+'|'+town,county.replace(/臺/g,'台')+'|'+town.replace(/臺/g,'台'),county+'|'+town.replace(/台/g,'臺')];
  const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
  const townNameKeys=['NAME|'+town,'NAME|'+town.replace(/臺/g,'台'),'NAME|'+town.replace(/台/g,'臺')];
- const value=Number.isFinite(codeValue)?codeValue:nameCandidates.map(key=>values.get(key)).find(Number.isFinite)??townNameKeys.map(key=>values.get(key)).find(Number.isFinite);
+ const value=Number.isFinite(codeValue)?codeValue:nameCandidates.map(key=>values.get(key)).find(Number.isFinite)??townNameKeys.map(key=>values.get(key)).find(Number.isFinite)??[...values.entries()].find(([key])=>key.endsWith('|'+town))?.[1];
  if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
