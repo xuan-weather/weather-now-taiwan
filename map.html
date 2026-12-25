@@ -6885,7 +6885,7 @@ async function loadStationTemperatureHistoryChart(popup,targetPanel){
   if(range&&readout&&indicator){
    const svg=panel.querySelector('svg'),line=indicator.querySelector('.scrub-guide'),dot=indicator.querySelector('.latest-point');
    const minTemp=Math.floor(Math.min(...chartRows.map(row=>row.temperature))-1),maxTemp=Math.ceil(Math.max(...chartRows.map(row=>row.temperature))+1);
-   const xLeft=35,xRight=350,yTop=28,yBottom=165;
+   const xLeft=35,xRight=350,yTop=28,yBottom=198;
    const updateScrubber=()=>{const index=Math.max(0,Math.min(chartRows.length-1,Number(range.value))),row=chartRows[index],x=xLeft+(xRight-xLeft)*(chartRows.length<=1?1:index/(chartRows.length-1)),y=yBottom-(row.temperature-minTemp)/Math.max(1,maxTemp-minTemp)*(yBottom-yTop);
     line.setAttribute('x1',x.toFixed(1));line.setAttribute('x2',x.toFixed(1));dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));
     readout.textContent=stationTemperatureHistoryTimeLabel(row.time,true)+'｜'+row.temperature.toFixed(1)+'°C';
