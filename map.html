@@ -6896,7 +6896,7 @@ function stationTemperatureHistoryChartHtml(rows,stationName,stationId,coldStatu
  const isTaipeiStation=String(stationId||'')==='466920';
  const coldDailyMin=coldStatus&&Number.isFinite(coldStatus.dailyMin)?coldStatus.dailyMin:99;
  const coldThreshold=coldDailyMin<=10.4?10.4:coldDailyMin<=12.4?12.4:14.4;
- const low=isTaipeiStation?Math.min(10,Math.floor((min-1)/2)*2):Math.floor((min-1)/2)*2,high=isTaipeiStation?Math.max(16,Math.ceil((max+1)/2)*2):Math.ceil((max+1)/2)*2,span=Math.max(1,high-low);
+ const low=isTaipeiStation?Math.min(6,Math.floor((min-1)/2)*2):Math.floor((min-1)/2)*2,high=isTaipeiStation?Math.max(16,Math.ceil((max+1)/2)*2):Math.ceil((max+1)/2)*2,span=Math.max(1,high-low);
  const first=rows[0].time,last=rows[rows.length-1].time,duration=Math.max(0,(last-first)/3600000);
  const left=35,right=350,top=28,bottom=185;
  const xAt=time=>left+(right-left)*(last===first?1:(time-first)/(last-first));
@@ -6946,7 +6946,7 @@ async function loadStationTemperatureHistoryChart(popup,targetPanel){
    const svg=panel.querySelector('svg'),line=indicator.querySelector('.scrub-guide'),dot=indicator.querySelector('.latest-point'),valueLabel=indicator.querySelector('.scrub-value-label');
    const minValue=Math.min(...chartRows.map(row=>row.temperature)),maxValue=Math.max(...chartRows.map(row=>row.temperature));
    const isTaipeiChart=stationId==='466920',coldStatus=getTaipeiColdAirStatus(),dailyMin=coldStatus&&Number.isFinite(coldStatus.dailyMin)?coldStatus.dailyMin:99,coldThreshold=dailyMin<=10.4?10.4:dailyMin<=12.4?12.4:14.4;
-   const minTemp=isTaipeiChart?Math.min(10,Math.floor((minValue-1)/2)*2):Math.floor((minValue-1)/2)*2,maxTemp=isTaipeiChart?Math.max(16,Math.ceil((maxValue+1)/2)*2):Math.ceil((maxValue+1)/2)*2;
+   const minTemp=isTaipeiChart?Math.min(6,Math.floor((minValue-1)/2)*2):Math.floor((minValue-1)/2)*2,maxTemp=isTaipeiChart?Math.max(16,Math.ceil((maxValue+1)/2)*2):Math.ceil((maxValue+1)/2)*2;
    const xLeft=35,xRight=350,yTop=28,yBottom=185,firstTime=chartRows[0].time,lastTime=chartRows[chartRows.length-1].time;
    const updateScrubber=()=>{const index=Math.max(0,Math.min(chartRows.length-1,Number(range.value))),row=chartRows[index],x=xLeft+(xRight-xLeft)*(lastTime===firstTime?1:(row.time-firstTime)/(lastTime-firstTime)),y=yBottom-(row.temperature-minTemp)/Math.max(1,maxTemp-minTemp)*(yBottom-yTop);
     line.setAttribute('x1',x.toFixed(1));line.setAttribute('x2',x.toFixed(1));dot.setAttribute('cx',x.toFixed(1));dot.setAttribute('cy',y.toFixed(1));dot.style.fill='#000000';
