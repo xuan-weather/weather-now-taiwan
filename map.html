@@ -1479,8 +1479,8 @@ body.light-mode .cwa-station-temp-history-stat strong{color:#183044}
 .cwa-station-temp-history-legend{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin:0;color:#526f86;font-size:9px;font-weight:700;flex:none}
 .cwa-station-temp-history-legend>span{display:flex;align-items:center;gap:5px}
 .cwa-station-temp-history-legend i{display:inline-block;width:18px;height:8px;border-radius:3px}
-.cwa-station-temp-history-legend .temp-line-key{height:3px;background:#f05b32}
-.cwa-station-temp-history-legend .temp-area-key{background:rgba(255,128,70,.25)}
+.cwa-station-temp-history-legend .temp-line-key{height:4px;background:linear-gradient(90deg,#1B7A90 0%,#3B93A7 5%,#5CA9BD 10%,#77BFCE 15%,#95D4E3 20%,#B3E9F7 25%,#1D9953 30%,#3FA95E 35%,#62BA6A 40%,#85C976 45%,#A7D984 50%,#CCE68D 55%,#ECEBAF 60%,#F5D473 65%,#EFB14C 70%,#E98C27 75%,#F06A32 80%,#F34F45 85%,#D92B49 90%,#A90A34 94%,#A34A83 96%,#9963B1 98%,#6F3389 100%);border-radius:999px}
+.cwa-station-temp-history-legend .temp-area-key{height:9px;background:linear-gradient(90deg,#1B7A90 0%,#3B93A7 5%,#5CA9BD 10%,#77BFCE 15%,#95D4E3 20%,#B3E9F7 25%,#1D9953 30%,#3FA95E 35%,#62BA6A 40%,#85C976 45%,#A7D984 50%,#CCE68D 55%,#ECEBAF 60%,#F5D473 65%,#EFB14C 70%,#E98C27 75%,#F06A32 80%,#F34F45 85%,#D92B49 90%,#A90A34 94%,#A34A83 96%,#9963B1 98%,#6F3389 100%);opacity:.24;border-radius:4px}
 .cwa-station-temp-history-chart{min-height:230px;padding:3px 2px 0;background:#f6f9fc;border-radius:10px}
 .cwa-station-temp-history-chart svg{display:block;width:100%;height:230px;min-height:230px;overflow:visible}
 .cwa-station-temp-history-chart .grid{stroke:#cbdce8;stroke-width:.85;stroke-dasharray:3 4;opacity:1}
@@ -10199,6 +10199,10 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .cwa-station-temp-history .cwa-station-temp-history-stat.high .high-thermometer-svg{display:block!important;width:21px!important;height:24px!important;flex:none!important}
 .cwa-station-temp-history .cwa-station-temp-history-stat.high .high-sun-svg{position:absolute!important;width:13px!important;height:13px!important;top:-3px!important;right:-1px!important;display:block!important;flex:none!important}
 @media(max-width:420px){.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-weather-icon{width:24px!important;height:21px!important;flex-basis:24px!important}.cwa-station-temp-history .cwa-station-temp-history-stat.high .high-thermometer-svg{width:18px!important;height:21px!important}.cwa-station-temp-history .cwa-station-temp-history-stat.high .high-sun-svg{width:11px!important;height:11px!important;top:-2px!important;right:0!important}}
+
+/* Temperature history legend: match the CWA 0–40°C color scale */
+.cwa-station-temp-history-legend .temp-line-key{width:22px!important;min-width:22px!important}
+.cwa-station-temp-history-legend .temp-area-key{width:22px!important;min-width:22px!important}
 </style>
 
 
