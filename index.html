@@ -1247,6 +1247,11 @@ body:not(.light) #overview-temperature-trend{background:#122238;border-color:#29
 <style id="overview-trend-two-column-style">
 #overview-temperature-trend .overview-trend-meta,#overview-temperature-trend .overview-trend-source{display:none!important}#overview-temperature-trend .overview-trend-dual{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:10px}.overview-trend-panel{min-width:0;padding:10px;border:1px solid var(--border,rgba(125,151,183,.2));border-radius:14px;background:var(--card,rgba(255,255,255,.5))}.overview-trend-station-name{display:block;min-height:34px;margin:0 0 6px;color:var(--text,#24364a);font-size:13px;font-weight:800;line-height:1.4}.overview-trend-secondary-label select{display:block;width:100%;margin-top:5px;padding:6px;border:1px solid var(--border,rgba(125,151,183,.3));border-radius:8px;background:var(--card,#fff);color:var(--text,#24364a);font-size:11px}.overview-trend-chart-inner svg{display:block;width:100%;height:auto;overflow:visible}.overview-trend-gold-line{stroke:#C49A45;stroke-width:2.8;fill:none;stroke-linecap:round;stroke-linejoin:round}.overview-trend-chart-inner .grid{stroke:#b9cbd5;stroke-width:.8;stroke-dasharray:3 3}.overview-trend-chart-inner .axis{fill:#8299ad;font-size:9px}.overview-trend-cursor .scrub-guide{stroke:#7c8fa1;stroke-width:1;stroke-dasharray:3 3}.overview-trend-cursor .latest-point{fill:#000;stroke:#fff;stroke-width:1.5}.overview-trend-cursor .scrub-value-label{fill:#25384b;font-size:9px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:2.5px}.overview-trend-range{width:100%;margin:8px 0 2px;accent-color:#C49A45;cursor:ew-resize}.overview-trend-readout{min-height:20px;margin-top:5px;color:var(--text,#24364a);font-size:11px;font-weight:750;text-align:center;white-space:nowrap}.overview-trend-picker select{width:100%}@media(max-width:600px){#overview-temperature-trend .overview-trend-dual{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}.overview-trend-panel{padding:9px 8px 12px;border-radius:13px;min-height:0}.overview-trend-station-name{font-size:12px;min-height:38px;line-height:1.45;margin-bottom:8px}.overview-trend-secondary-label select{font-size:10px;padding:6px 4px;min-height:36px}.overview-trend-chart-inner svg{width:100%;height:clamp(205px,58vw,270px);min-height:205px;preserveAspectRatio:none}.overview-trend-chart-inner .axis{font-size:11px}.overview-trend-chart-inner .grid{stroke-width:1}.overview-trend-gold-line{stroke-width:3.2}.overview-trend-readout{font-size:10px;min-height:34px;display:flex;align-items:center;justify-content:center;white-space:normal;line-height:1.35}.overview-trend-range{margin-top:9px;height:24px;touch-action:pan-x}}
 </style>
+
+<style id="overview-trend-county-all-stations-style">
+#overview-temperature-trend .overview-trend-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#overview-temperature-trend .overview-trend-dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch;margin-top:12px}.overview-trend-panel{min-width:0;padding:12px;border:1px solid var(--border,rgba(125,151,183,.2));border-radius:15px;background:var(--card,rgba(255,255,255,.5))}.overview-trend-station-name{display:block;margin:0 0 8px;color:var(--text,#24364a);font-size:15px;font-weight:800;line-height:1.45}.overview-trend-chart-inner svg{display:block;width:100%;height:235px;overflow:visible}.overview-trend-gold-line{stroke:#C49A45;stroke-width:2.8;fill:none;stroke-linecap:round;stroke-linejoin:round}.overview-trend-chart-inner .grid{stroke:#b9cbd5;stroke-width:.8;stroke-dasharray:3 3}.overview-trend-chart-inner .axis{fill:#8299ad;font-size:9px}.overview-trend-cursor .scrub-guide{stroke:#7c8fa1;stroke-width:1;stroke-dasharray:3 3}.overview-trend-cursor .latest-point{fill:#000;stroke:#fff;stroke-width:1.5}.overview-trend-cursor .scrub-value-label{fill:#25384b;font-size:9px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:2.5px}.overview-trend-range{width:100%;margin:8px 0 2px;accent-color:#C49A45;cursor:ew-resize}.overview-trend-readout{min-height:22px;margin-top:5px;color:var(--text,#24364a);font-size:12px;font-weight:750;text-align:center;white-space:nowrap}.overview-trend-picker select{min-width:180px;width:100%;padding:9px 12px;border:1px solid var(--border,rgba(125,151,183,.3));border-radius:11px;background:var(--card,#fff);color:var(--text,#24364a)}
+@media(max-width:600px){#overview-temperature-trend .overview-trend-dual{grid-template-columns:minmax(0,1fr);gap:12px}.overview-trend-panel{padding:12px 11px 14px;border-radius:15px}.overview-trend-station-name{font-size:15px;margin-bottom:8px}.overview-trend-chart-inner svg{height:clamp(220px,62vw,290px);min-height:220px}.overview-trend-chart-inner .axis{font-size:10px}.overview-trend-gold-line{stroke-width:3}.overview-trend-readout{font-size:13px;min-height:24px}.overview-trend-range{height:26px;touch-action:pan-x}}
+</style>
 </head>
 
 <body>
@@ -1427,20 +1432,13 @@ body:not(.light) #overview-temperature-trend{background:#122238;border-color:#29
     </section>
     <section class="overview-group" id="overview-temperature-trend" aria-labelledby="trend-heading">
       <div class="overview-trend-heading"><div><h2 id="trend-heading">📈 全台過去 24 小時氣溫變化趨勢</h2><p>沿用測站彈窗的香檳金曲線與淡色面積圖｜每 10 分鐘歷史觀測</p></div>
-        <label class="overview-trend-picker">篩選區域／縣市
-          <select id="overview-trend-region" aria-label="選擇氣溫趨勢區域">
-            <option value="全部">全台平均</option><option value="北部">北部</option><option value="中部">中部</option><option value="南部">南部</option><option value="東部">東部</option><option value="離島">離島</option>
-            <option value="基隆市">基隆市</option><option value="臺北市">臺北市</option><option value="新北市">新北市</option><option value="桃園市">桃園市</option><option value="新竹市">新竹市</option><option value="新竹縣">新竹縣</option><option value="苗栗縣">苗栗縣</option><option value="臺中市">臺中市</option><option value="彰化縣">彰化縣</option><option value="南投縣">南投縣</option><option value="雲林縣">雲林縣</option><option value="嘉義市">嘉義市</option><option value="嘉義縣">嘉義縣</option><option value="臺南市">臺南市</option><option value="高雄市">高雄市</option><option value="屏東縣">屏東縣</option><option value="宜蘭縣">宜蘭縣</option><option value="花蓮縣">花蓮縣</option><option value="臺東縣">臺東縣</option><option value="澎湖縣">澎湖縣</option><option value="金門縣">金門縣</option><option value="連江縣">連江縣</option>
+        <label class="overview-trend-picker">選擇縣市
+          <select id="overview-trend-region" aria-label="選擇縣市顯示所有有效測站">
+            <option value="基隆市">基隆市</option><option value="臺北市">臺北市</option><option value="新北市">新北市</option><option value="桃園市">桃園市</option><option value="新竹市">新竹市</option><option value="新竹縣">新竹縣</option><option value="苗栗縣">苗栗縣</option><option value="臺中市">臺中市</option><option value="彰化縣">彰化縣</option><option value="南投縣">南投縣</option><option value="雲林縣">雲林縣</option><option value="嘉義市">嘉義市</option><option value="嘉義縣">嘉義縣</option><option value="臺南市" selected>臺南市</option><option value="高雄市">高雄市</option><option value="屏東縣">屏東縣</option><option value="宜蘭縣">宜蘭縣</option><option value="花蓮縣">花蓮縣</option><option value="臺東縣">臺東縣</option><option value="澎湖縣">澎湖縣</option><option value="金門縣">金門縣</option><option value="連江縣">連江縣</option>
           </select>
         </label>
-        <label class="overview-trend-picker">選擇測站
-          <select id="overview-trend-station" aria-label="選擇單一氣溫測站"><option value="">載入測站清單…</option></select>
-        </label>
       </div>
-      <div class="overview-trend-dual">
-        <section class="overview-trend-panel"><div class="overview-trend-station-name" id="overview-trend-primary-name">主要測站</div><div id="overview-trend-chart" class="overview-trend-chart"><div class="overview-county-empty">正在載入測站曲線…</div></div></section>
-        <section class="overview-trend-panel"><label class="overview-trend-station-name overview-trend-secondary-label">其他測站<select id="overview-trend-secondary-station" aria-label="選擇另一個測站"></select></label><div id="overview-trend-secondary-chart" class="overview-trend-chart"></div></section>
-      </div>
+      <div class="overview-trend-dual" id="overview-trend-stations"><div class="overview-county-empty">正在載入所選縣市的有效測站…</div></div>
       <p class="overview-trend-source">資料來源：中央氣象署測站歷史觀測｜各測站獨立觀測，不計算平均</p>
     </section>
     <section class="overview-group" aria-labelledby="region-heading">
@@ -3063,52 +3061,37 @@ function renderNationwideOverview() {
   });
 }
 
-const overviewTrendRegions={
- '北部':['基隆市','臺北市','台北市','新北市','桃園市','新竹市','新竹縣','宜蘭縣'],
- '中部':['苗栗縣','臺中市','台中市','彰化縣','南投縣','雲林縣'],
- '南部':['嘉義市','嘉義縣','臺南市','台南市','高雄市','屏東縣'],
- '東部':['花蓮縣','臺東縣','台東縣'],
- '離島':['澎湖縣','金門縣','連江縣']
-};
-let overviewTrendFrames=null,overviewTrendLoading=null,overviewTrendStationId='',overviewTrendSecondaryId='';
+let overviewTrendFrames=null,overviewTrendLoading=null;
 function renderOverviewTemperatureTrend(){
- const regionPicker=document.getElementById('overview-trend-region'),stationPicker=document.getElementById('overview-trend-station'),secondaryPicker=document.getElementById('overview-trend-secondary-station');
- if(!regionPicker||!stationPicker||!secondaryPicker)return;
- if(!regionPicker.dataset.bound){regionPicker.addEventListener('change',()=>{overviewTrendStationId='';overviewTrendSecondaryId='';renderOverviewTemperatureTrend()});regionPicker.dataset.bound='1';}
- if(!stationPicker.dataset.bound){stationPicker.addEventListener('change',()=>{overviewTrendStationId=stationPicker.value;drawOverviewStationTrend()});stationPicker.dataset.bound='1';}
- if(!secondaryPicker.dataset.bound){secondaryPicker.addEventListener('change',()=>{overviewTrendSecondaryId=secondaryPicker.value;drawOverviewStationTrend()});secondaryPicker.dataset.bound='1';}
+ const picker=document.getElementById('overview-trend-region'),host=document.getElementById('overview-trend-stations');if(!picker||!host)return;
+ if(!picker.dataset.bound){picker.addEventListener('change',renderOverviewTemperatureTrend);picker.dataset.bound='1';}
  if(!overviewTrendFrames){
   if(overviewTrendLoading)return;
-  overviewTrendLoading=fetch('./data/cwa-temperature-history.json?ts='+Date.now(),{cache:'no-store'}).then(response=>{if(!response.ok)throw Error('歷史氣溫資料 HTTP '+response.status);return response.json()}).then(payload=>{overviewTrendFrames=(payload.frames||[]).filter(f=>f&&f.time&&Array.isArray(f.stations)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));overviewTrendLoading=null;renderOverviewTemperatureTrend()}).catch(error=>{overviewTrendLoading=null;document.getElementById('overview-trend-chart').textContent='測站歷史資料暫時無法載入';console.warn(error)});
+  overviewTrendLoading=fetch('./data/cwa-temperature-history.json?ts='+Date.now(),{cache:'no-store'})
+   .then(response=>{if(!response.ok)throw Error('歷史氣溫資料 HTTP '+response.status);return response.json()})
+   .then(payload=>{overviewTrendFrames=(payload.frames||[]).filter(f=>f&&f.time&&Array.isArray(f.stations)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));overviewTrendLoading=null;renderOverviewTemperatureTrend()})
+   .catch(error=>{overviewTrendLoading=null;host.innerHTML='<div class="overview-county-empty">測站歷史資料暫時無法載入，請稍後重試。</div>';console.warn('[Xuan Weather] 測站歷史資料載入失敗',error)});
   return;
  }
- const aliases={'台北市':'臺北市','台中市':'臺中市','台南市':'臺南市','台東縣':'臺東縣'},normalize=v=>aliases[String(v||'').trim()]||String(v||'').trim(),selected=regionPicker.value,counties=overviewTrendRegions[selected]||[selected],catalog=new Map();
- overviewTrendFrames.forEach(f=>(f.stations||[]).forEach(st=>{if(st.id&&st.name)catalog.set(String(st.id),{id:String(st.id),name:st.name,county:normalize(st.county),town:st.town||''})}));
- const stations=[...catalog.values()].filter(st=>selected==='全部'||counties.includes(st.county)).sort((a,b)=>a.county.localeCompare(b.county,'zh-Hant')||a.name.localeCompare(b.name,'zh-Hant'));
- const fill=(el,chosen)=>{el.innerHTML=stations.map(st=>'<option value="'+st.id+'">'+st.county+'｜'+st.name+(st.town?'・'+st.town:'')+'</option>').join('');el.value=stations.some(st=>st.id===chosen)?chosen:(stations[0]?.id||'')};
- if(!stations.length){document.getElementById('overview-trend-chart').textContent='此區域沒有測站資料';return}
- const oldPrimary=overviewTrendStationId||stationPicker.value,oldSecondary=overviewTrendSecondaryId||secondaryPicker.value;
- overviewTrendStationId=stations.some(st=>st.id===oldPrimary)?oldPrimary:stations.find(st=>st.id==='466920')?.id||stations[0].id;
- overviewTrendSecondaryId=stations.some(st=>st.id===oldSecondary)&&oldSecondary!==overviewTrendStationId?oldSecondary:(stations.find(st=>st.id!==overviewTrendStationId)?.id||overviewTrendStationId);
- fill(stationPicker,overviewTrendStationId);fill(secondaryPicker,overviewTrendSecondaryId);
- drawOverviewStationTrend();
+ const aliases={'台北市':'臺北市','台中市':'臺中市','台南市':'臺南市','台東縣':'臺東縣'},normalize=v=>aliases[String(v||'').trim()]||String(v||'').trim(),county=normalize(picker.value),latest=overviewTrendFrames[overviewTrendFrames.length-1],catalog=new Map();
+ (latest?.stations||[]).forEach(st=>{const temp=Number(st.temperature);if(st.id&&st.name&&normalize(st.county)===county&&Number.isFinite(temp)&&temp>=-10&&temp<=50)catalog.set(String(st.id),{id:String(st.id),name:st.name,county,town:st.town||''})});
+ const stations=[...catalog.values()].sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'));
+ if(!stations.length){host.innerHTML='<div class="overview-county-empty">目前 '+county+' 沒有有效氣溫觀測的測站。</div>';return}
+ host.innerHTML=stations.map((st,i)=>'<section class="overview-trend-panel" data-station-id="'+st.id+'"><div class="overview-trend-station-name">📍 '+st.county+'｜'+st.name+(st.town?'・'+st.town:'')+'</div><div class="overview-trend-chart" id="overview-station-chart-'+i+'"></div></section>').join('');
+ stations.forEach((st,i)=>renderOverviewStationPanel('overview-station-chart-'+i,st.id));
+ document.getElementById('overview-trend-heading')?.replaceChildren();
+ const heading=document.getElementById('overview-trend-count');if(heading)heading.textContent=stations.length+' 站有效測站';
 }
-function drawOverviewStationTrend(){
- const p=document.getElementById('overview-trend-station'),q=document.getElementById('overview-trend-secondary-station');if(!overviewTrendFrames||!p||!q)return;
- renderOverviewStationPanel('overview-trend-chart','overview-trend-primary-name',p.value);
- renderOverviewStationPanel('overview-trend-secondary-chart',null,q.value);
-}
-function renderOverviewStationPanel(hostId,nameId,id){
+function renderOverviewStationPanel(hostId,id){
  const host=document.getElementById(hostId);if(!host||!id)return;
- const all=overviewTrendFrames.flatMap(f=>f.stations||[]),meta=all.find(st=>String(st.id)===id);if(!meta){host.textContent='測站資料不存在';return}
- const rows=overviewTrendFrames.map(f=>{const st=(f.stations||[]).find(x=>String(x.id)===id),v=Number(st?.temperature);return {time:Date.parse(f.time),temperature:Number.isFinite(v)&&v>=-10&&v<=50?v:null}}).filter(r=>Number.isFinite(r.time)&&r.temperature!==null);
- if(!rows.length){host.textContent='此測站沒有有效觀測';return}
+ const latest=overviewTrendFrames[overviewTrendFrames.length-1],meta=(latest?.stations||[]).find(st=>String(st.id)===String(id));if(!meta){host.textContent='測站資料不存在';return}
+ const rows=overviewTrendFrames.map(f=>{const st=(f.stations||[]).find(x=>String(x.id)===String(id)),v=Number(st?.temperature);return {time:Date.parse(f.time),temperature:Number.isFinite(v)&&v>=-10&&v<=50?v:null}}).filter(r=>Number.isFinite(r.time)&&r.temperature!==null);
+ if(!rows.length){host.textContent='此測站過去 24 小時沒有有效觀測';return}
  const low=Math.floor((Math.min(...rows.map(r=>r.temperature))-1)/2)*2,high=Math.ceil((Math.max(...rows.map(r=>r.temperature))+1)/2)*2,span=Math.max(2,high-low),left=30,right=340,top=18,bottom=170,x=i=>left+(right-left)*(rows.length<2?1:i/(rows.length-1)),y=v=>bottom-(v-low)/span*(bottom-top);
  const path=rows.map((r,i)=>(i?'L ':'M ')+x(i).toFixed(1)+' '+y(r.temperature).toFixed(1)).join(' '),area=path+' L '+right+' '+bottom+' L '+left+' '+bottom+' Z';
  const grid=Array.from({length:Math.floor(span/2)+1},(_,i)=>{const v=high-i*2,yy=y(v);return '<line class="grid" x1="'+left+'" y1="'+yy.toFixed(1)+'" x2="'+right+'" y2="'+yy.toFixed(1)+'"/><text class="axis" x="24" y="'+(yy+3).toFixed(1)+'" text-anchor="end">'+v.toFixed(0)+'°</text>'}).join('');
  const fmt=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t));
  const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1],labels=ticks.map((i,j)=>'<text class="axis" x="'+x(i).toFixed(1)+'" y="188" text-anchor="'+(j===0?'start':j===2?'end':'middle')+'">'+fmt(rows[i].time).slice(-5)+'</text>').join('');
- if(nameId)document.getElementById(nameId).textContent=meta.county+'｜'+meta.name;
  host.innerHTML='<div class="overview-trend-chart-inner"><svg viewBox="0 0 360 205" preserveAspectRatio="none" role="img" aria-label="'+meta.name+'測站過去24小時氣溫曲線"><defs><linearGradient id="'+hostId+'Fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C49A45" stop-opacity=".25"/><stop offset="100%" stop-color="#EAD9A8" stop-opacity=".025"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#'+hostId+'Fill)"/><path d="'+path+'" class="overview-trend-gold-line"/><g class="overview-trend-cursor"><line class="scrub-guide" x1="0" y1="'+top+'" x2="0" y2="'+bottom+'"/><circle class="latest-point" cx="0" cy="0" r="4.5"/><text class="scrub-value-label" x="0" y="0"></text></g>'+labels+'</svg></div><div class="overview-trend-readout">--</div><input class="overview-trend-range" type="range" min="0" max="'+(rows.length-1)+'" value="'+(rows.length-1)+'" step="1" aria-label="'+meta.name+'曲線時間選取">';
  const range=host.querySelector('.overview-trend-range'),cursor=host.querySelector('.overview-trend-cursor'),guide=cursor.querySelector('.scrub-guide'),dot=cursor.querySelector('.latest-point'),label=cursor.querySelector('.scrub-value-label');
  range.addEventListener('input',()=>{const i=Number(range.value),r=rows[i],cx=x(i),cy=y(r.temperature),near=cx>right-65;guide.setAttribute('x1',cx);guide.setAttribute('x2',cx);dot.setAttribute('cx',cx);dot.setAttribute('cy',cy);label.setAttribute('x',near?cx-7:cx+7);label.setAttribute('y',Math.max(top+10,cy-9));label.setAttribute('text-anchor',near?'end':'start');label.textContent=r.temperature.toFixed(1)+'°C';host.querySelector('.overview-trend-readout').textContent=fmt(r.time)+'｜'+r.temperature.toFixed(1)+'°C'});
