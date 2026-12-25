@@ -6830,7 +6830,7 @@ function stationTemperatureHistoryTimeLabel(value,includeDate=false){
 function stationTemperatureHistoryChartHtml(rows,stationName){
  if(!rows.length)return '<div class="cwa-station-temp-history-foot">目前尚無此測站可用的歷史氣溫資料。</div>';
  const values=rows.map(row=>row.temperature),min=Math.min(...values),max=Math.max(...values);
- const low=Math.floor(min-1),high=Math.ceil(max+1),span=Math.max(1,high-low);
+ const low=Math.floor((min-1)/2)*2,high=Math.ceil((max+1)/2)*2,span=Math.max(1,high-low);
  const first=rows[0].time,last=rows[rows.length-1].time,duration=Math.max(0,(last-first)/3600000);
  const left=35,right=350,top=28,bottom=165;
  const xAt=time=>left+(right-left)*(last===first?1:(time-first)/(last-first));
@@ -6842,8 +6842,8 @@ function stationTemperatureHistoryChartHtml(rows,stationName){
  const smoothPath=part=>{if(!part.length)return '';if(part.length===1)return 'M '+part[0].x.toFixed(1)+' '+part[0].y.toFixed(1);let d='M '+part[0].x.toFixed(1)+' '+part[0].y.toFixed(1);for(let i=1;i<part.length-1;i++){const midX=(part[i].x+part[i+1].x)/2,midY=(part[i].y+part[i+1].y)/2;d+=' Q '+part[i].x.toFixed(1)+' '+part[i].y.toFixed(1)+' '+midX.toFixed(1)+' '+midY.toFixed(1)}const p=part[part.length-1];return d+' T '+p.x.toFixed(1)+' '+p.y.toFixed(1)};
  const paths=segments.map(smoothPath);
  const area=segments.map(part=>part.length>1?'<path class="area" d="'+smoothPath(part)+' L '+part[part.length-1].x.toFixed(1)+' '+bottom+' L '+part[0].x.toFixed(1)+' '+bottom+' Z"/>':'').join('');
- const grid=[0,.25,.5,.75,1].map(r=>{const y=top+(bottom-top)*r,val=high-(high-low)*r;return '<line class="grid" x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'"/><text class="axis" x="27" y="'+(y+3).toFixed(1)+'" text-anchor="end">'+val.toFixed(0)+'°</text>'}).join('');
- const xlabels=[0,.25,.5,.75,1].map((r,i)=>{const time=first+(last-first)*r;return '<text class="axis x-axis" x="'+(left+(right-left)*r).toFixed(1)+'" y="195" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+stationTemperatureHistoryTimeLabel(time)+'</text>'}).join('');
+ const grid=Array.from({length:Math.floor((high-low)/2)+1},(_,i)=>{const val=high-i*2,y=yAt(val);return '<line class="grid" x1="'+left+'" y1="'+y.toFixed(1)+'" x2="'+right+'" y2="'+y.toFixed(1)+'"/><text class="axis" x="27" y="'+(y+3).toFixed(1)+'" text-anchor="end">'+val.toFixed(0)+'°</text>'}).join('');
+ const twoHourMs=2*3600000,firstTick=Math.ceil(first/twoHourMs)*twoHourMs;const xlabels=Array.from({length:13},(_,i)=>firstTick+i*twoHourMs).filter(time=>time<=last).map(time=>{const x=xAt(time),date=new Date(time),label=String(date.getHours()).padStart(2,'0')+':00';return '<text class="axis x-axis" x="'+x.toFixed(1)+'" y="195" text-anchor="'+(x<left+12?'start':x>right-12?'end':'middle')+'">'+label+'</text>'}).join('');
  const highRow=rows.reduce((a,b)=>b.temperature>a.temperature?b:a,rows[0]),lowRow=rows.reduce((a,b)=>b.temperature<a.temperature?b:a,rows[0]),latest=rows[rows.length-1];
  const highPoint=pts[rows.indexOf(highRow)],lowPoint=pts[rows.indexOf(lowRow)],lastPoint=pts[pts.length-1];
  const marker=(p,label,value,kind,offset)=>'<g class="extreme '+kind+'"><line x1="'+p.x.toFixed(1)+'" y1="'+p.y.toFixed(1)+'" x2="'+p.x.toFixed(1)+'" y2="'+(p.y+offset+15).toFixed(1)+'"/><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5"/><rect x="'+Math.max(35,Math.min(282,p.x-39)).toFixed(1)+'" y="'+Math.max(1,p.y+offset).toFixed(1)+'" width="78" height="20" rx="8"/><text x="'+Math.max(35,Math.min(282,p.x-39)+39).toFixed(1)+'" y="'+(Math.max(1,p.y+offset)+13.5).toFixed(1)+'" text-anchor="middle">'+label+' '+value.toFixed(1)+'°</text></g>';
@@ -10092,6 +10092,9 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .temperature-legend-control.legend-draggable.legend-snapped{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .temperature-legend-control.legend-draggable.legend-locked{cursor:default;touch-action:pan-y}
 .temperature-legend-control.legend-draggable.legend-locked .temperature-legend-title{cursor:default}
+
+/* Temperature history chart: 2°C vertical ticks and exact 2-hour clock labels */
+.cwa-station-temp-history-chart .axis.x-axis{font-size:7.5px;letter-spacing:-.15px}
 </style>
 
 
