@@ -7698,7 +7698,7 @@ function updateStationNameLabels(){
   if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)continue;
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
   occupied.push(rect);
-  const isHotStation=mapMetric==='temperature'&&window.hotStationBreathingIds?.has(String(item.station?.StationId||item.station?.StationID||item.station?.StationName||''));const hotStyle=isHotStation?' style="--hot-station-color:'+stationLabelValueColor(item.value)+'"':'';const html='<div class="cwa-station-label-card '+density+(isHotStation?' hot-station-label-card hot-station-breathing':'')+'" style="width:'+width+'px;height:'+height+'px"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value'+(isHotStation?' hot-station-label-value':'')+'"'+hotStyle+'>'+escapeMapHtml(valueText)+'</span></div>';
+  const isHotStation=mapMetric==='temperature'&&window.hotStationBreathingIds?.has(String(item.station?.StationId||item.station?.StationID||item.station?.StationName||''));const hotStyle=isHotStation?' style="--hot-station-color:'+stationLabelValueColor(item.value)+'"':'';const html='<div class="cwa-station-label-card i-style '+density+(isHotStation?' hot-station-label-card hot-station-breathing':'')+'" style="width:'+width+'px;height:'+height+'px"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value'+(isHotStation?' hot-station-label-value':'')+'"'+hotStyle+'>'+escapeMapHtml(valueText)+'</span></div>';
   const target=map.containerPointToLatLng([cx,top]);
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
@@ -10232,6 +10232,12 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 /* Temperature history legend: match the CWA 0–40°C color scale */
 .cwa-station-temp-history-legend .temp-line-key{width:22px!important;min-width:22px!important}
 .cwa-station-temp-history-legend .temp-area-key{width:22px!important;min-width:22px!important}
+
+/* I款：深藍標題列＋白色數值區 */
+.cwa-station-label-card.i-style{height:42px!important;min-height:42px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:stretch!important;gap:0!important;padding:0!important;overflow:hidden!important;border:1.5px solid #123b70!important;border-radius:10px!important;background:#fff!important;box-shadow:0 2px 7px rgba(13,39,71,.28)!important;color:#102b4c!important;white-space:nowrap!important}
+.cwa-station-label-card.i-style .cwa-station-label-name{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;height:17px!important;min-height:17px!important;box-sizing:border-box!important;padding:1px 4px!important;margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;background:#123b70!important;color:#fff!important;font:800 9px/1.1 'Noto Sans TC',sans-serif!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+.cwa-station-label-card.i-style .cwa-station-label-value{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:23px!important;min-height:23px!important;box-sizing:border-box!important;padding:1px 4px!important;margin:0!important;background:#fff!important;color:#102b4c!important;font:850 12px/1 'DM Sans','Noto Sans TC',sans-serif!important;font-variant-numeric:tabular-nums!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+@media(max-width:700px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){.cwa-station-label-card.i-style{height:40px!important;min-height:40px!important;border-radius:9px!important}.cwa-station-label-card.i-style .cwa-station-label-name{height:16px!important;min-height:16px!important;font-size:8px!important}.cwa-station-label-card.i-style .cwa-station-label-value{height:22px!important;min-height:22px!important;font-size:11px!important}}
 </style>
 
 
