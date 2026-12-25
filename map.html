@@ -4916,8 +4916,9 @@ function townshipDailyWindStyle(feature,values){
  const codeCandidates=[];
  if(townCode){codeCandidates.push('TOWN|'+townCode);codeCandidates.push('TOWN|'+townCode.replace(/\D/g,''));}
  if(countyCode&&townCode){codeCandidates.push('CODE|'+countyCode+'|'+townCode);codeCandidates.push('CODE|'+countyCode.replace(/\D/g,'')+'|'+townCode.replace(/\D/g,''));}
+ const nameCandidates=[county+'|'+town,county.replace(/臺/g,'台')+'|'+town.replace(/臺/g,'台'),county+'|'+town.replace(/台/g,'臺')];
  const codeValue=codeCandidates.map(key=>values.get(key)).find(Number.isFinite);
- const value=Number.isFinite(codeValue)?codeValue:values.get(county+'|'+town);
+ const value=Number.isFinite(codeValue)?codeValue:nameCandidates.map(key=>values.get(key)).find(Number.isFinite);
  if(!Number.isFinite(value))return {fillColor:'#E5E7EB',fillOpacity:.88,color:'transparent',opacity:0,weight:0,interactive:false};
  return {fillColor:windDistributionColor(value),fillOpacity:.58,color:'transparent',opacity:0,weight:0,interactive:false};
 }
@@ -5062,7 +5063,8 @@ async function refreshTownshipRealtimeWindLayer(){
    const key=county+'|'+town,previous=values.get(key);
    if(!Number.isFinite(previous)||value>previous)values.set(key,value);
    const countyCode=String(station.GeoInfo?.CountyCode||'').trim(),townCode=String(station.GeoInfo?.TownCode||'').trim();
-   if(countyCode&&townCode){const codeKey='CODE|'+countyCode+'|'+townCode,prior=values.get(codeKey);if(!Number.isFinite(prior)||value>prior)values.set(codeKey,value)}
+   if(townCode){const townKey='TOWN|'+townCode,townPrior=values.get(townKey);if(!Number.isFinite(townPrior)||value>townPrior)values.set(townKey,value);const digits=townCode.replace(/\D/g,'');if(digits){const digitKey='TOWN|'+digits,digitPrior=values.get(digitKey);if(!Number.isFinite(digitPrior)||value>digitPrior)values.set(digitKey,value)}}
+   if(countyCode&&townCode){const codeKeys=['CODE|'+countyCode+'|'+townCode,'CODE|'+countyCode.replace(/\D/g,'')+'|'+townCode.replace(/\D/g,'')];codeKeys.forEach(codeKey=>{const prior=values.get(codeKey);if(!Number.isFinite(prior)||value>prior)values.set(codeKey,value)})}
    towns.add(key);stationIds.add(sid);
   });
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
