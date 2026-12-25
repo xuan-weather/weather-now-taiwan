@@ -5003,7 +5003,7 @@ async function refreshTownshipDailyWindLayer(){
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(r=>{if(!r.ok)throw Error('鄉鎮圖資 HTTP '+r.status);return r.json()});
   const geojson=await townshipGeoJsonPromise;
   if(!map.getPane('dailyWindTownshipPane'))map.createPane('dailyWindTownshipPane');
-  map.getPane('dailyWindTownshipPane').style.zIndex='366';map.getPane('dailyWindTownshipPane').style.pointerEvents='none';
+  map.getPane('dailyWindTownshipPane').style.zIndex='375';map.getPane('dailyWindTownshipPane').style.pointerEvents='none';
   dailyWindLevelValues=values;
   const style=feature=>townshipDailyWindStyle(feature,values);
   if(!townshipDailyWindLayer)townshipDailyWindLayer=L.geoJSON(geojson,{pane:'dailyWindTownshipPane',style,interactive:false});
