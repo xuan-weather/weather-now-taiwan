@@ -10139,6 +10139,75 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .cwa-station-temp-history-chart .hour-grid{stroke:#8fa9bd;stroke-width:.65;stroke-dasharray:2.2 3.2;opacity:.58;pointer-events:none}
 .cwa-station-temp-history-chart .history-chart-hitarea{cursor:crosshair;touch-action:pan-y}
 .cwa-station-temp-history-chart svg{touch-action:pan-y}
+
+/* FINAL OVERRIDE: station temperature history summary cards */
+.cwa-station-temp-history .cwa-station-temp-history-stats{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:7px!important;margin-top:9px!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat{
+ display:block!important;min-width:0!important;padding:10px 9px!important;
+ border:1px solid!important;border-radius:13px!important;
+ box-shadow:none!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading{
+ display:flex!important;align-items:center!important;gap:7px!important;
+ min-height:23px!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading i{
+ display:inline-block!important;font-size:20px!important;line-height:1!important;
+ flex:none!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading span{
+ display:inline-block!important;font-size:13px!important;font-weight:700!important;
+ line-height:1.25!important;white-space:nowrap!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat strong{
+ display:block!important;margin-top:10px!important;font-size:22px!important;
+ line-height:1.2!important;font-weight:800!important;white-space:nowrap!important;
+ font-variant-numeric:tabular-nums!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat>span:last-child{
+ display:block!important;margin-top:8px!important;font-size:11px!important;
+ line-height:1.35!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat.high{
+ background:#fff3f1!important;border-color:#f6d9d3!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-heading i,
+.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-heading span,
+.cwa-station-temp-history .cwa-station-temp-history-stat.high strong{color:#e64b4b!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.high>span:last-child{color:#8b7775!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.low{
+ background:#eff6ff!important;border-color:#d7e7ff!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat.low .stat-heading i,
+.cwa-station-temp-history .cwa-station-temp-history-stat.low .stat-heading span,
+.cwa-station-temp-history .cwa-station-temp-history-stat.low strong{color:#2867d9!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.low>span:last-child{color:#71839a!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest{
+ background:#effaf3!important;border-color:#d6eddf!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest .stat-heading i,
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest .stat-heading span,
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest strong{color:#269b59!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest>span:last-child{color:#718b7b!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.change{
+ background:#f6f0ff!important;border-color:#e5d7fb!important;
+}
+.cwa-station-temp-history .cwa-station-temp-history-stat.change .stat-heading i,
+.cwa-station-temp-history .cwa-station-temp-history-stat.change .stat-heading span,
+.cwa-station-temp-history .cwa-station-temp-history-stat.change strong{color:#913be0!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.change>span:last-child{color:#827394!important}
+@media(max-width:420px){
+ .cwa-station-temp-history .cwa-station-temp-history-stats{gap:5px!important}
+ .cwa-station-temp-history .cwa-station-temp-history-stat{padding:8px 5px!important;border-radius:10px!important}
+ .cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading{gap:4px!important}
+ .cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading i{font-size:15px!important}
+ .cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading span{font-size:9px!important}
+ .cwa-station-temp-history .cwa-station-temp-history-stat strong{font-size:15px!important;margin-top:8px!important}
+ .cwa-station-temp-history .cwa-station-temp-history-stat>span:last-child{font-size:8px!important;margin-top:6px!important}
+}
 </style>
 
 
