@@ -1429,6 +1429,9 @@ body:not(.light) #overview-temperature-trend{background:#122238;border-color:#29
             <option value="基隆市">基隆市</option><option value="臺北市">臺北市</option><option value="新北市">新北市</option><option value="桃園市">桃園市</option><option value="新竹市">新竹市</option><option value="新竹縣">新竹縣</option><option value="苗栗縣">苗栗縣</option><option value="臺中市">臺中市</option><option value="彰化縣">彰化縣</option><option value="南投縣">南投縣</option><option value="雲林縣">雲林縣</option><option value="嘉義市">嘉義市</option><option value="嘉義縣">嘉義縣</option><option value="臺南市">臺南市</option><option value="高雄市">高雄市</option><option value="屏東縣">屏東縣</option><option value="宜蘭縣">宜蘭縣</option><option value="花蓮縣">花蓮縣</option><option value="臺東縣">臺東縣</option><option value="澎湖縣">澎湖縣</option><option value="金門縣">金門縣</option><option value="連江縣">連江縣</option>
           </select>
         </label>
+        <label class="overview-trend-picker">選擇測站
+          <select id="overview-trend-station" aria-label="選擇單一氣溫測站"><option value="">載入測站清單…</option></select>
+        </label>
       </div>
       <div class="overview-trend-meta"><strong id="overview-trend-current">等待歷史資料</strong><span id="overview-trend-count">—</span></div>
       <div id="overview-trend-chart" class="overview-trend-chart"><div class="overview-county-empty">正在載入過去 24 小時氣溫資料…</div></div>
@@ -3061,45 +3064,49 @@ const overviewTrendRegions={
  '東部':['花蓮縣','臺東縣','台東縣'],
  '離島':['澎湖縣','金門縣','連江縣']
 };
-let overviewTrendFrames=null,overviewTrendLoading=null,overviewTrendSelection=0;
+let overviewTrendFrames=null,overviewTrendLoading=null,overviewTrendStationId='';
 function renderOverviewTemperatureTrend(){
- const host=document.getElementById('overview-trend-chart'),picker=document.getElementById('overview-trend-region');
- if(!host||!picker)return;
- if(!picker.dataset.bound){picker.addEventListener('change',()=>{overviewTrendSelection=0;renderOverviewTemperatureTrend()});picker.dataset.bound='1';}
+ const host=document.getElementById('overview-trend-chart'),regionPicker=document.getElementById('overview-trend-region'),stationPicker=document.getElementById('overview-trend-station');
+ if(!host||!regionPicker||!stationPicker)return;
+ if(!regionPicker.dataset.bound){regionPicker.addEventListener('change',()=>{overviewTrendStationId='';renderOverviewTemperatureTrend()});regionPicker.dataset.bound='1';}
+ if(!stationPicker.dataset.bound){stationPicker.addEventListener('change',()=>{overviewTrendStationId=stationPicker.value;drawOverviewStationTrend()});stationPicker.dataset.bound='1';}
  if(!overviewTrendFrames){
   if(overviewTrendLoading)return;
   overviewTrendLoading=fetch('./data/cwa-temperature-history.json?ts='+Date.now(),{cache:'no-store'})
    .then(response=>{if(!response.ok)throw Error('歷史氣溫資料 HTTP '+response.status);return response.json()})
    .then(payload=>{overviewTrendFrames=(payload.frames||[]).filter(frame=>frame&&frame.time&&Array.isArray(frame.stations)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));overviewTrendLoading=null;renderOverviewTemperatureTrend()})
-   .catch(error=>{overviewTrendLoading=null;host.innerHTML='<div class="overview-county-empty">歷史氣溫資料暫時無法載入，將於下次更新重試。</div>';console.warn('[Xuan Weather] 即時頁面 24 小時曲線載入失敗',error)});
+   .catch(error=>{overviewTrendLoading=null;host.innerHTML='<div class="overview-county-empty">歷史氣溫資料暫時無法載入，將於下次更新重試。</div>';console.warn('[Xuan Weather] 測站 24 小時曲線載入失敗',error)});
   return;
  }
- const selected=picker.value,aliases={'台北市':'臺北市','台中市':'臺中市','台南市':'臺南市','台東縣':'臺東縣'};
- const normalize=value=>aliases[String(value||'').trim()]||String(value||'').trim();
- const counties=overviewTrendRegions[selected]||[selected];
- const rows=overviewTrendFrames.map(frame=>{
-  const vals=(frame.stations||[]).filter(st=>{
-   const v=Number(st.temperature),county=normalize(st.county);
-   return Number.isFinite(v)&&v>=-10&&v<=50&&(selected==='全部'||counties.includes(county));
-  }).map(st=>Number(st.temperature));
-  return {time:Date.parse(frame.time),temperature:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null,count:vals.length};
- }).filter(r=>Number.isFinite(r.time)&&r.temperature!==null);
- if(!rows.length){host.innerHTML='<div class="overview-county-empty">所選區域目前沒有有效歷史氣溫資料。</div>';return}
- const low=Math.floor((Math.min(...rows.map(r=>r.temperature))-1)/2)*2,high=Math.ceil((Math.max(...rows.map(r=>r.temperature))+1)/2)*2,span=Math.max(2,high-low);
- const left=35,right=350,top=28,bottom=185,x=i=>left+(right-left)*(rows.length<2?1:i/(rows.length-1)),y=v=>bottom-(v-low)/span*(bottom-top);
- const path=rows.map((r,i)=>(i?'L ':'M ')+x(i).toFixed(1)+' '+y(r.temperature).toFixed(1)).join(' ');
- const area=path+' L '+right+' '+bottom+' L '+left+' '+bottom+' Z';
+ const aliases={'台北市':'臺北市','台中市':'臺中市','台南市':'臺南市','台東縣':'臺東縣'},normalize=v=>aliases[String(v||'').trim()]||String(v||'').trim(),selected=regionPicker.value,counties=overviewTrendRegions[selected]||[selected];
+ const catalog=new Map();
+ overviewTrendFrames.forEach(frame=>(frame.stations||[]).forEach(st=>{if(st.id&&st.name&&Number.isFinite(Number(st.temperature)))catalog.set(String(st.id),{id:String(st.id),name:st.name,county:normalize(st.county),town:st.town||''})}));
+ const stations=[...catalog.values()].filter(st=>selected==='全部'||counties.includes(st.county)).sort((a,b)=>a.county.localeCompare(b.county,'zh-Hant')||a.name.localeCompare(b.name,'zh-Hant'));
+ const previous=overviewTrendStationId||stationPicker.value;
+ stationPicker.innerHTML=stations.map(st=>'<option value="'+st.id+'">'+st.county+'｜'+st.name+(st.town?'・'+st.town:'')+'</option>').join('');
+ if(!stations.length){stationPicker.innerHTML='<option value="">此區域沒有可用測站</option>';host.innerHTML='<div class="overview-county-empty">所選區域目前沒有歷史氣溫測站資料。</div>';return}
+ overviewTrendStationId=stations.some(st=>st.id===previous)?previous:stations.some(st=>st.id==='466920')?'466920':stations[0].id;
+ stationPicker.value=overviewTrendStationId;
+ drawOverviewStationTrend();
+}
+function drawOverviewStationTrend(){
+ const host=document.getElementById('overview-trend-chart'),stationPicker=document.getElementById('overview-trend-station');if(!host||!overviewTrendFrames||!stationPicker)return;
+ const id=stationPicker.value,meta=overviewTrendFrames.flatMap(f=>f.stations||[]).find(st=>String(st.id)===id);if(!meta)return;
+ const rows=overviewTrendFrames.map(frame=>{const st=(frame.stations||[]).find(item=>String(item.id)===id),v=Number(st?.temperature);return {time:Date.parse(frame.time),temperature:Number.isFinite(v)&&v>=-10&&v<=50?v:null}}).filter(r=>Number.isFinite(r.time)&&r.temperature!==null);
+ if(!rows.length){host.innerHTML='<div class="overview-county-empty">此測站過去 24 小時沒有有效氣溫紀錄。</div>';return}
+ const low=Math.floor((Math.min(...rows.map(r=>r.temperature))-1)/2)*2,high=Math.ceil((Math.max(...rows.map(r=>r.temperature))+1)/2)*2,span=Math.max(2,high-low),left=35,right=350,top=28,bottom=185,x=i=>left+(right-left)*(rows.length<2?1:i/(rows.length-1)),y=v=>bottom-(v-low)/span*(bottom-top);
+ const path=rows.map((r,i)=>(i?'L ':'M ')+x(i).toFixed(1)+' '+y(r.temperature).toFixed(1)).join(' '),area=path+' L '+right+' '+bottom+' L '+left+' '+bottom+' Z';
  const grid=Array.from({length:Math.floor(span/2)+1},(_,i)=>{const v=high-i*2,yy=y(v);return '<line class="grid" x1="'+left+'" y1="'+yy.toFixed(1)+'" x2="'+right+'" y2="'+yy.toFixed(1)+'"/><text class="axis" x="27" y="'+(yy+3).toFixed(1)+'" text-anchor="end">'+v.toFixed(0)+'°</text>'}).join('');
  const fmtTime=t=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t));
  const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1],labels=ticks.map((i,j)=>'<text class="axis x-axis" x="'+x(i).toFixed(1)+'" y="203" text-anchor="'+(j===0?'start':j===2?'end':'middle')+'">'+fmtTime(rows[i].time).slice(-5)+'</text>').join('');
  const hi=rows.reduce((a,b)=>b.temperature>a.temperature?b:a),lo=rows.reduce((a,b)=>b.temperature<a.temperature?b:a);
- host.innerHTML='<div class="cwa-station-temp-history-head"><span class="cwa-station-temp-history-summary">平均測站數值｜'+rows.length+' 筆</span><div class="cwa-station-temp-history-legend"><span><i class="temp-line-key"></i>平均氣溫</span><span><i class="temp-area-key"></i>平均氣溫範圍</span></div></div><div class="cwa-station-temp-history-chart overview-trend-chart-inner"><svg viewBox="0 0 360 235" role="img" aria-label="'+selected+'過去24小時測站平均氣溫曲線"><defs><linearGradient id="overviewTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C49A45" stop-opacity=".27"/><stop offset="100%" stop-color="#EAD9A8" stop-opacity=".035"/></linearGradient></defs>'+grid+'<path class="area" d="'+area+'"/><path class="line overview-trend-gold-line" d="'+path+'"/><g class="overview-trend-cursor"><line class="scrub-guide" x1="0" y1="'+top+'" x2="0" y2="'+bottom+'"/><circle class="latest-point" cx="0" cy="0" r="5"/><text class="scrub-value-label" x="0" y="0"></text></g>'+labels+'<rect class="history-chart-hitarea" x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'" fill="transparent" pointer-events="all"/></svg></div><div class="cwa-station-temp-history-scrubber"><div class="scrubber-readout"><span>選取觀測時間</span><strong class="scrubber-value"></strong></div><input class="station-temp-history-range overview-trend-range" type="range" min="0" max="'+(rows.length-1)+'" step="1" value="'+(rows.length-1)+'" aria-label="拖曳查看每筆平均氣溫觀測"><div class="scrubber-range-labels"><span>24 小時｜每筆觀測資料</span><span>'+rows.length+' 筆</span></div></div><div class="cwa-station-temp-history-stats"><div class="cwa-station-temp-history-stat high"><div class="stat-heading"><span>🔥</span><span>最高平均氣溫</span></div><strong>'+hi.temperature.toFixed(1)+'°C</strong><span>'+fmtTime(hi.time)+'</span></div><div class="cwa-station-temp-history-stat low"><div class="stat-heading"><span>❄️</span><span>最低平均氣溫</span></div><strong>'+lo.temperature.toFixed(1)+'°C</strong><span>'+fmtTime(lo.time)+'</span></div><div class="cwa-station-temp-history-stat latest"><div class="stat-heading"><span>◷</span><span>選取平均氣溫</span></div><strong class="overview-trend-selected">--</strong><span class="overview-trend-selected-time">--</span></div><div class="cwa-station-temp-history-stat change"><div class="stat-heading"><span>↕</span><span>平均測站數</span></div><strong class="overview-trend-station-count">--</strong><span>該時次有效測站</span></div></div><div class="cwa-station-temp-history-foot">ⓘ 每個時次先計算所選區域內所有有效測站的平均氣溫，再連成趨勢曲線。拖曳時間軸可逐筆查看。</div>';
+ host.innerHTML='<div class="cwa-station-temp-history-head"><span class="cwa-station-temp-history-summary">'+meta.county+'｜'+meta.name+'｜'+rows.length+' 筆觀測</span><div class="cwa-station-temp-history-legend"><span><i class="temp-line-key"></i>測站氣溫</span><span><i class="temp-area-key"></i>氣溫範圍</span></div></div><div class="cwa-station-temp-history-chart overview-trend-chart-inner"><svg viewBox="0 0 360 235" role="img" aria-label="'+meta.name+'測站過去24小時氣溫曲線"><defs><linearGradient id="overviewTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C49A45" stop-opacity=".27"/><stop offset="100%" stop-color="#EAD9A8" stop-opacity=".035"/></linearGradient></defs>'+grid+'<path class="area" d="'+area+'"/><path class="line overview-trend-gold-line" d="'+path+'"/><g class="overview-trend-cursor"><line class="scrub-guide" x1="0" y1="'+top+'" x2="0" y2="'+bottom+'"/><circle class="latest-point" cx="0" cy="0" r="5"/><text class="scrub-value-label" x="0" y="0"></text></g>'+labels+'<rect class="history-chart-hitarea" x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'" fill="transparent" pointer-events="all"/></svg></div><div class="cwa-station-temp-history-scrubber"><div class="scrubber-readout"><span>選取觀測時間</span><strong class="scrubber-value"></strong></div><input class="station-temp-history-range overview-trend-range" type="range" min="0" max="'+(rows.length-1)+'" step="1" value="'+(rows.length-1)+'" aria-label="拖曳查看此測站每筆氣溫觀測"><div class="scrubber-range-labels"><span>過去 24 小時｜每筆測站觀測資料</span><span>'+rows.length+' 筆</span></div></div><div class="cwa-station-temp-history-stats"><div class="cwa-station-temp-history-stat high"><div class="stat-heading"><span>🔥</span><span>最高氣溫</span></div><strong>'+hi.temperature.toFixed(1)+'°C</strong><span>'+fmtTime(hi.time)+'</span></div><div class="cwa-station-temp-history-stat low"><div class="stat-heading"><span>❄️</span><span>最低氣溫</span></div><strong>'+lo.temperature.toFixed(1)+'°C</strong><span>'+fmtTime(lo.time)+'</span></div><div class="cwa-station-temp-history-stat latest"><div class="stat-heading"><span>◷</span><span>選取氣溫</span></div><strong class="overview-trend-selected">--</strong><span class="overview-trend-selected-time">--</span></div><div class="cwa-station-temp-history-stat change"><div class="stat-heading"><span>📍</span><span>測站</span></div><strong>'+meta.name+'</strong><span>'+meta.county+'｜'+id+'</span></div></div><div class="cwa-station-temp-history-foot">ⓘ 顯示單一測站的實際觀測氣溫，不計算區域平均。拖曳時間軸可逐筆查看該站歷史資料。</div>';
  const range=host.querySelector('.overview-trend-range'),cursor=host.querySelector('.overview-trend-cursor'),guide=cursor.querySelector('.scrub-guide'),dot=cursor.querySelector('.latest-point'),valueLabel=cursor.querySelector('.scrub-value-label');
- const update=()=>{const i=Math.max(0,Math.min(rows.length-1,Number(range.value))),r=rows[i],cx=x(i),cy=y(r.temperature),near=cx>right-70;guide.setAttribute('x1',cx);guide.setAttribute('x2',cx);dot.setAttribute('cx',cx);dot.setAttribute('cy',cy);valueLabel.setAttribute('x',near?cx-8:cx+8);valueLabel.setAttribute('y',Math.max(top+12,cy-11));valueLabel.setAttribute('text-anchor',near?'end':'start');valueLabel.textContent=r.temperature.toFixed(1)+'°C';host.querySelector('.scrubber-value').textContent=fmtTime(r.time)+'｜'+r.temperature.toFixed(1)+'°C';host.querySelector('.overview-trend-selected').textContent=r.temperature.toFixed(1)+'°C';host.querySelector('.overview-trend-selected-time').textContent=fmtTime(r.time);host.querySelector('.overview-trend-station-count').textContent=r.count+' 站'};
+ const update=()=>{const i=Math.max(0,Math.min(rows.length-1,Number(range.value))),r=rows[i],cx=x(i),cy=y(r.temperature),near=cx>right-70;guide.setAttribute('x1',cx);guide.setAttribute('x2',cx);dot.setAttribute('cx',cx);dot.setAttribute('cy',cy);valueLabel.setAttribute('x',near?cx-8:cx+8);valueLabel.setAttribute('y',Math.max(top+12,cy-11));valueLabel.setAttribute('text-anchor',near?'end':'start');valueLabel.textContent=r.temperature.toFixed(1)+'°C';host.querySelector('.scrubber-value').textContent=fmtTime(r.time)+'｜'+r.temperature.toFixed(1)+'°C';host.querySelector('.overview-trend-selected').textContent=r.temperature.toFixed(1)+'°C';host.querySelector('.overview-trend-selected-time').textContent=fmtTime(r.time)};
  range.addEventListener('input',update);update();
- document.getElementById('overview-trend-current').textContent='最新平均 '+rows[rows.length-1].temperature.toFixed(1)+'°C';
- document.getElementById('overview-trend-count').textContent='全程採測站平均｜最新時次 '+rows[rows.length-1].count+' 站';
- document.getElementById('overview-trend-source').textContent='資料來源：中央氣象署測站歷史觀測｜每 10 分鐘更新';
+ document.getElementById('overview-trend-current').textContent='最新測站氣溫 '+rows[rows.length-1].temperature.toFixed(1)+'°C';
+ document.getElementById('overview-trend-count').textContent=meta.county+'｜'+meta.name+'｜單一測站實測';
+ document.getElementById('overview-trend-source').textContent='資料來源：中央氣象署測站歷史觀測｜'+fmtTime(rows[0].time)+' 至 '+fmtTime(rows[rows.length-1].time)+'｜每 10 分鐘更新';
 }
 /* 讀取官方整合資料 */
 
