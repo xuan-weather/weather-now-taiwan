@@ -6873,7 +6873,7 @@ function stationTemperatureHistoryChartHtml(rows,stationName){
  const marker=(p,label,value,kind,offset)=>'<g class="extreme '+kind+'"><line x1="'+p.x.toFixed(1)+'" y1="'+p.y.toFixed(1)+'" x2="'+p.x.toFixed(1)+'" y2="'+(p.y+offset+15).toFixed(1)+'"/><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5"/><rect x="'+Math.max(35,Math.min(282,p.x-39)).toFixed(1)+'" y="'+Math.max(1,p.y+offset).toFixed(1)+'" width="78" height="20" rx="8"/><text x="'+Math.max(35,Math.min(282,p.x-39)+39).toFixed(1)+'" y="'+(Math.max(1,p.y+offset)+13.5).toFixed(1)+'" text-anchor="middle">'+label+' '+value.toFixed(1)+'°</text></g>';
  const latestDot='<g class="history-scrub-indicator"><line class="scrub-guide" x1="'+lastPoint.x.toFixed(1)+'" y1="'+top+'" x2="'+lastPoint.x.toFixed(1)+'" y2="'+bottom+'"/><circle class="latest-point" cx="'+lastPoint.x.toFixed(1)+'" cy="'+lastPoint.y.toFixed(1)+'" r="5.2"/></g>';
  const coverageText=duration>=23.5?'資料涵蓋完整近 24 小時':('資料累積中｜目前涵蓋 '+(duration<1?Math.round(duration*60)+' 分鐘':duration.toFixed(1)+' 小時')+' / 24 小時');
- return '<div class="cwa-station-temp-history-head"><span class="cwa-station-temp-history-summary">資料筆數：'+rows.length+' 筆</span><div class="cwa-station-temp-history-legend"><span><i class="temp-line-key"></i>氣溫</span><span><i class="temp-area-key"></i>氣溫範圍</span></div></div><div class="cwa-station-temp-history-chart"><svg viewBox="0 0 360 230" role="img" aria-label="測站過去24小時氣溫曲線"><defs><linearGradient id="stationTempAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a45" stop-opacity=".27"/><stop offset="100%" stop-color="#ffb27b" stop-opacity=".035"/></linearGradient></defs>'+grid+area+hourGuides+paths.map(d=>'<path class="line" d="'+d+'"/>').join('')+latestDot+marker(highPoint,'最高',max,'high',-28)+marker(lowPoint,'最低',min,'low',10)+xlabels+'<rect class="history-chart-hitarea" x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'" fill="transparent" pointer-events="all"/>'+'</svg></div><div class="cwa-station-temp-history-scrubber"><div class="scrubber-readout"><span>選取觀測時間</span><strong class="scrubber-value">'+stationTemperatureHistoryTimeLabel(latest.time,true)+'｜'+latest.temperature.toFixed(1)+'°C</strong></div><input class="station-temp-history-range" type="range" min="0" max="'+(rows.length-1)+'" step="1" value="'+(rows.length-1)+'" aria-label="拖曳查看每筆氣溫觀測"><div class="scrubber-range-labels"><span>'+stationTemperatureHistoryTimeLabel(first)+'</span><span>每筆觀測資料</span><span>'+stationTemperatureHistoryTimeLabel(last)+'</span></div></div><div class="cwa-station-temp-history-stats"><div class="cwa-station-temp-history-stat high"><div class="stat-heading"><i class="fa-solid fa-temperature-high" aria-hidden="true"></i><span>最高氣溫</span></div><strong>'+max.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(highRow.time,true)+'</span></div><div class="cwa-station-temp-history-stat low"><div class="stat-heading"><i class="fa-solid fa-snowflake" aria-hidden="true"></i><span>最低氣溫</span></div><strong>'+min.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(lowRow.time,true)+'</span></div><div class="cwa-station-temp-history-stat latest"><div class="stat-heading"><i class="fa-regular fa-clock" aria-hidden="true"></i><span>最新氣溫</span></div><strong>'+latest.temperature.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(latest.time,true)+'</span></div><div class="cwa-station-temp-history-stat change"><div class="stat-heading"><i class="fa-solid '+(threeHourDelta>0.05?'fa-arrow-trend-up':threeHourDelta< -0.05?'fa-arrow-trend-down':'fa-arrows-left-right')+'" aria-hidden="true"></i><span>近3小時變化</span></div><strong>'+threeHourText+'</strong><span>'+threeHourTrend+'</span></div></div><div class="cwa-station-temp-history-foot">ⓘ '+coverageText+'。資料來源：中央氣象署測站歷史觀測；單一時次缺測以相鄰觀測連線呈現，連續缺測超過 1 個時次才斷線。</div>';
+ return '<div class="cwa-station-temp-history-head"><span class="cwa-station-temp-history-summary">資料筆數：'+rows.length+' 筆</span><div class="cwa-station-temp-history-legend"><span><i class="temp-line-key"></i>氣溫</span><span><i class="temp-area-key"></i>氣溫範圍</span></div></div><div class="cwa-station-temp-history-chart"><svg viewBox="0 0 360 230" role="img" aria-label="測站過去24小時氣溫曲線"><defs><linearGradient id="stationTempAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a45" stop-opacity=".27"/><stop offset="100%" stop-color="#ffb27b" stop-opacity=".035"/></linearGradient></defs>'+grid+area+hourGuides+paths.map(d=>'<path class="line" d="'+d+'"/>').join('')+latestDot+marker(highPoint,'最高',max,'high',-28)+marker(lowPoint,'最低',min,'low',10)+xlabels+'<rect class="history-chart-hitarea" x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'" fill="transparent" pointer-events="all"/>'+'</svg></div><div class="cwa-station-temp-history-scrubber"><div class="scrubber-readout"><span>選取觀測時間</span><strong class="scrubber-value">'+stationTemperatureHistoryTimeLabel(latest.time,true)+'｜'+latest.temperature.toFixed(1)+'°C</strong></div><input class="station-temp-history-range" type="range" min="0" max="'+(rows.length-1)+'" step="1" value="'+(rows.length-1)+'" aria-label="拖曳查看每筆氣溫觀測"><div class="scrubber-range-labels"><span>'+stationTemperatureHistoryTimeLabel(first)+'</span><span>每筆觀測資料</span><span>'+stationTemperatureHistoryTimeLabel(last)+'</span></div></div><div class="cwa-station-temp-history-stats"><div class="cwa-station-temp-history-stat high"><div class="stat-heading"><svg class="stat-icon" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#e64b4b" stroke-width="2.2"><path d="M10 16V5.5a2.5 2.5 0 0 0-5 0V16a5 5 0 1 0 5 0Z"/><path d="M7.5 11v8"/></g><g stroke="#f59e0b" stroke-width="2" ><circle cx="27" cy="9" r="4"/><path d="M27 1.5v2M27 14.5v2M19.5 9h2M32.5 9h2M21.7 3.7l1.4 1.4M30.9 12.9l1.4 1.4M32.3 3.7l-1.4 1.4M23.1 12.9l-1.4 1.4"/></g></svg><span>最高氣溫</span></div><strong>'+max.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(highRow.time,true)+'</span></div><div class="cwa-station-temp-history-stat low"><div class="stat-heading"><svg class="stat-icon" viewBox="0 0 36 28" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#2867d9" stroke-width="2.2"><path d="M10 16V5.5a2.5 2.5 0 0 0-5 0V16a5 5 0 1 0 5 0Z"/><path d="M7.5 11v8"/></g><g stroke="#2867d9" stroke-width="1.9"><path d="M27 2v14M21 5.5l12 7M33 5.5l-12 7M27 16l-2.4-2.4M27 16l2.4-2.4M27 2l-2.4 2.4M27 2l2.4 2.4"/></g></svg><span>最低氣溫</span></div><strong>'+min.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(lowRow.time,true)+'</span></div><div class="cwa-station-temp-history-stat latest"><div class="stat-heading"><i class="fa-regular fa-clock" aria-hidden="true"></i><span>最新氣溫</span></div><strong>'+latest.temperature.toFixed(1)+'°C</strong><span>'+stationTemperatureHistoryTimeLabel(latest.time,true)+'</span></div><div class="cwa-station-temp-history-stat change"><div class="stat-heading"><i class="fa-solid '+(threeHourDelta>0.05?'fa-arrow-trend-up':threeHourDelta< -0.05?'fa-arrow-trend-down':'fa-arrows-left-right')+'" aria-hidden="true"></i><span>近3小時變化</span></div><strong>'+threeHourText+'</strong><span>'+threeHourTrend+'</span></div></div><div class="cwa-station-temp-history-foot">ⓘ '+coverageText+'。資料來源：中央氣象署測站歷史觀測；單一時次缺測以相鄰觀測連線呈現，連續缺測超過 1 個時次才斷線。</div>';
 }
 async function loadStationTemperatureHistoryChart(popup,targetPanel){
  const panel=targetPanel||popup?.querySelector('.cwa-station-temp-history');if(!panel)return;
@@ -10141,73 +10141,23 @@ body:not(.light-mode) .leaflet-control-basemap .metric-menu-title-hint-pill{
 .cwa-station-temp-history-chart svg{touch-action:pan-y}
 
 /* FINAL OVERRIDE: station temperature history summary cards */
-.cwa-station-temp-history .cwa-station-temp-history-stats{
- display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
- gap:7px!important;margin-top:9px!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat{
- display:block!important;min-width:0!important;padding:10px 9px!important;
- border:1px solid!important;border-radius:13px!important;
- box-shadow:none!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading{
- display:flex!important;align-items:center!important;gap:7px!important;
- min-height:23px!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading i{
- display:inline-block!important;font-size:20px!important;line-height:1!important;
- flex:none!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading span{
- display:inline-block!important;font-size:13px!important;font-weight:700!important;
- line-height:1.25!important;white-space:nowrap!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat strong{
- display:block!important;margin-top:10px!important;font-size:22px!important;
- line-height:1.2!important;font-weight:800!important;white-space:nowrap!important;
- font-variant-numeric:tabular-nums!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat>span:last-child{
- display:block!important;margin-top:8px!important;font-size:11px!important;
- line-height:1.35!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat.high{
- background:#fff3f1!important;border-color:#f6d9d3!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-heading i,
-.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-heading span,
-.cwa-station-temp-history .cwa-station-temp-history-stat.high strong{color:#e64b4b!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.high>span:last-child{color:#8b7775!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.low{
- background:#eff6ff!important;border-color:#d7e7ff!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat.low .stat-heading i,
-.cwa-station-temp-history .cwa-station-temp-history-stat.low .stat-heading span,
-.cwa-station-temp-history .cwa-station-temp-history-stat.low strong{color:#2867d9!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.low>span:last-child{color:#71839a!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.latest{
- background:#effaf3!important;border-color:#d6eddf!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat.latest .stat-heading i,
-.cwa-station-temp-history .cwa-station-temp-history-stat.latest .stat-heading span,
-.cwa-station-temp-history .cwa-station-temp-history-stat.latest strong{color:#269b59!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.latest>span:last-child{color:#718b7b!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.change{
- background:#f6f0ff!important;border-color:#e5d7fb!important;
-}
-.cwa-station-temp-history .cwa-station-temp-history-stat.change .stat-heading i,
-.cwa-station-temp-history .cwa-station-temp-history-stat.change .stat-heading span,
-.cwa-station-temp-history .cwa-station-temp-history-stat.change strong{color:#913be0!important}
-.cwa-station-temp-history .cwa-station-temp-history-stat.change>span:last-child{color:#827394!important}
-@media(max-width:420px){
- .cwa-station-temp-history .cwa-station-temp-history-stats{gap:5px!important}
- .cwa-station-temp-history .cwa-station-temp-history-stat{padding:8px 5px!important;border-radius:10px!important}
- .cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading{gap:4px!important}
- .cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading i{font-size:15px!important}
- .cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading span{font-size:9px!important}
- .cwa-station-temp-history .cwa-station-temp-history-stat strong{font-size:15px!important;margin-top:8px!important}
- .cwa-station-temp-history .cwa-station-temp-history-stat>span:last-child{font-size:8px!important;margin-top:6px!important}
-}
+.cwa-station-temp-history .cwa-station-temp-history-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin-top:8px!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat{display:block!important;min-width:0!important;padding:7px 7px!important;border:1px solid!important;border-radius:10px!important;box-shadow:none!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading{display:flex!important;align-items:center!important;gap:5px!important;min-height:20px!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-icon{display:block!important;width:28px!important;height:22px!important;flex:none!important;overflow:visible!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading i{display:inline-block!important;font-size:17px!important;line-height:1!important;flex:none!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading span{display:inline-block!important;font-size:10px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat strong{display:block!important;margin-top:7px!important;font-size:15px!important;line-height:1.2!important;font-weight:800!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat>span:last-child{display:block!important;margin-top:6px!important;font-size:9px!important;line-height:1.25!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.high{background:#fff3f1!important;border-color:#f6d9d3!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-heading,.cwa-station-temp-history .cwa-station-temp-history-stat.high .stat-heading span,.cwa-station-temp-history .cwa-station-temp-history-stat.high strong{color:#e64b4b!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.low{background:#eff6ff!important;border-color:#d7e7ff!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.low .stat-heading,.cwa-station-temp-history .cwa-station-temp-history-stat.low .stat-heading span,.cwa-station-temp-history .cwa-station-temp-history-stat.low strong{color:#2867d9!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest{background:#effaf3!important;border-color:#d6eddf!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.latest .stat-heading,.cwa-station-temp-history .cwa-station-temp-history-stat.latest strong{color:#269b59!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.change{background:#f6f0ff!important;border-color:#e5d7fb!important}
+.cwa-station-temp-history .cwa-station-temp-history-stat.change .stat-heading,.cwa-station-temp-history .cwa-station-temp-history-stat.change strong{color:#913be0!important}
+@media(max-width:420px){.cwa-station-temp-history .cwa-station-temp-history-stats{gap:4px!important}.cwa-station-temp-history .cwa-station-temp-history-stat{padding:7px 4px!important;border-radius:9px!important}.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading{gap:3px!important}.cwa-station-temp-history .cwa-station-temp-history-stat .stat-icon{width:23px!important;height:19px!important}.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading i{font-size:14px!important}.cwa-station-temp-history .cwa-station-temp-history-stat .stat-heading span{font-size:8px!important}.cwa-station-temp-history .cwa-station-temp-history-stat strong{font-size:12px!important;margin-top:6px!important}.cwa-station-temp-history .cwa-station-temp-history-stat>span:last-child{font-size:8px!important;margin-top:5px!important}}
 </style>
 
 
