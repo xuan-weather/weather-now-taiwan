@@ -4736,9 +4736,15 @@ function updateTownshipTemperatureNumberDotsToggle(){
 }
 function toggleTownshipTemperatureNumberDots(){townshipTemperatureNumberDotsEnabled=!townshipTemperatureNumberDotsEnabled;updateTownshipTemperatureNumberDotsToggle();updateTownshipTemperatureNumberDots();showMapToast('測站氣溫數字圓點已'+(townshipTemperatureNumberDotsEnabled?'開啟':'關閉'))}
 function updateTownshipTemperatureNumberDots(stations=cwaStations){
- if(townshipTemperatureNumberDotLayer&&map&&map.hasLayer(townshipTemperatureNumberDotLayer))map.removeLayer(townshipTemperatureNumberDotLayer);townshipTemperatureNumberDotLayer=null;
- // 這一層只使用逐站 CWA 測站座標與逐站觀測值，不計算鄉鎮平均。
- if(!map||mapMetric!=='temperature'||!townshipTemperatureNumberDotsEnabled||map.getZoom()<=10||!Array.isArray(stations))return;
+ if(!map)return;
+ // 地圖平移或縮放後重新繪製，確保全台可視範圍內每一筆有效測站都會出現。
+ if(!map._xuanTemperatureNumberDotsBound){
+  map._xuanTemperatureNumberDotsBound=true;
+  map.on('moveend zoomend',()=>{if(mapMetric==='temperature'&&townshipTemperatureNumberDotsEnabled){const frameStations=!temperatureHistoryCurrent&&Number.isFinite(temperatureHistorySelectedTime)?buildTemperatureHistoryStations(cwaStations,temperatureHistorySelectedTime):cwaStations;updateTownshipTemperatureNumberDots(frameStations)}});
+ }
+ if(townshipTemperatureNumberDotLayer&&map.hasLayer(townshipTemperatureNumberDotLayer))map.removeLayer(townshipTemperatureNumberDotLayer);townshipTemperatureNumberDotLayer=null;
+ // 僅繪製逐站 CWA 測站座標與逐站觀測值；不使用鄉鎮平均、不抽樣、不做碰撞刪除。
+ if(mapMetric!=='temperature'||!townshipTemperatureNumberDotsEnabled||map.getZoom()<=10||!Array.isArray(stations))return;
  const bounds=map.getBounds();
  if(!map.getPane('townshipTemperatureNumberDotsPane'))map.createPane('townshipTemperatureNumberDotsPane');
  const pane=map.getPane('townshipTemperatureNumberDotsPane');pane.style.zIndex='649';pane.style.pointerEvents='none';townshipTemperatureNumberDotLayer=L.layerGroup();
