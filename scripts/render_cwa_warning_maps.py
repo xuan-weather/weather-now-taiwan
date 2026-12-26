@@ -208,6 +208,11 @@ def main():
     with urllib.request.urlopen(req,timeout=90) as r: geo=json.loads(r.read().decode("utf-8"))
     features=geo.get("features",[])
     if len(features)<350: raise SystemExit(f"鄉鎮圖資筆數異常：{len(features)}")
+    # Fetch the separate county/city boundary layer before rendering any map.
+    county_geo=get_json(COUNTY_GEO_URL)
+    county_features=county_geo.get("features",[])
+    if len(county_features)!=22:
+        raise SystemExit(f"縣市界線圖資筆數異常：{len(county_features)}；停止輸出")
     grouped={}
     for key,xml_text in cache.get("feeds",{}).items():
         try:
