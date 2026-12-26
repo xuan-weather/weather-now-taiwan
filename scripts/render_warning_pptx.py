@@ -42,20 +42,20 @@ prs.slide_width = Inches(8)
 prs.slide_height = Inches(10)
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 
-NAVY = RGBColor(5, 25, 48)
-NAVY2 = RGBColor(9, 48, 82)
-CYAN = RGBColor(86, 205, 255)
-ICE = RGBColor(202, 235, 255)
-WHITE = RGBColor(248, 252, 255)
-MUTED = RGBColor(164, 194, 215)
+NAVY = RGBColor(255, 255, 255)
+NAVY2 = RGBColor(255, 255, 255)
+CYAN = RGBColor(190, 211, 228)
+ICE = RGBColor(20, 48, 75)
+WHITE = RGBColor(20, 48, 75)
+MUTED = RGBColor(105, 122, 137)
 ORANGE = RGBColor(245, 132, 27)
 YELLOW = RGBColor(255, 224, 0)
 RED = RGBColor(224, 54, 50)
 PURPLE = RGBColor(151, 66, 184)
-DARK = RGBColor(12, 44, 72)
+DARK = RGBColor(242, 246, 250)
 
 slide.background.fill.solid()
-slide.background.fill.fore_color.rgb = NAVY
+slide.background.fill.fore_color.rgb = WHITE
 
 def shape(x, y, w, h, fill, line=None, rounded=False, radius=0.12):
     sh = slide.shapes.add_shape(
@@ -90,9 +90,9 @@ def text(x, y, w, h, value, size, color=WHITE, bold=False, align=PP_ALIGN.LEFT):
     return tb
 
 # Header / brand strip
-shape(0, 0, 8, .64, NAVY2)
-text(.30, .10, 4.4, .30, "◉  台灣天氣特報", 16, WHITE, True)
-text(.32, .39, 4.3, .16, "TAIWAN WEATHER ALERT", 7.5, CYAN, True)
+shape(0, 0, 8, .64, WHITE, CYAN)
+text(.30, .10, 4.4, .30, "◉  台灣天氣特報", 16, ICE, True)
+text(.32, .39, 4.3, .16, "TAIWAN WEATHER ALERT", 7.5, MUTED, True)
 text(5.0, .17, 2.7, .24, "中央氣象署｜特報資訊", 10, ICE, True, PP_ALIGN.RIGHT)
 shape(.22, .68, 7.56, .018, CYAN)
 
@@ -100,9 +100,9 @@ shape(.22, .68, 7.56, .018, CYAN)
 text(.34, .80, 4.4, .78, "❄ 低溫特報", 31, ICE, True)
 text(4.45, .91, 3.2, .55, "大陸冷氣團影響\n各地氣溫偏低，請注意保暖", 11, WHITE, True)
 shape(.35, 1.62, 3.18, .38, DARK, CYAN, True)
-text(.48, 1.66, 2.95, .27, "發布時間  " + fmt_time(sent), 9, WHITE, True)
+text(.48, 1.66, 2.95, .27, "發布時間  " + fmt_time(sent), 9, ICE, True)
 shape(3.68, 1.62, 4.0, .38, DARK, CYAN, True)
-text(3.82, 1.66, 3.72, .27, "有效時間  " + fmt_time(sent) + " ～ " + fmt_time(expires), 8.5, WHITE, True)
+text(3.82, 1.66, 3.72, .27, "有效時間  " + fmt_time(sent) + " ～ " + fmt_time(expires), 8.5, ICE, True)
 
 # Large map, no redundant outer card/frame. The map PNG carries the official township fills.
 text(.35, 2.12, 4.75, .30, "台灣本島及離島｜鄉鎮警戒分布", 12, ICE, True)
@@ -118,7 +118,7 @@ slide.shapes.add_picture(
 )
 
 # Right-hand information cards
-shape(5.10, 2.12, 2.55, 2.15, NAVY2, CYAN, True)
+shape(5.10, 2.12, 2.55, 2.15, WHITE, CYAN, True)
 text(5.30, 2.27, 2.15, .30, "特報燈號說明", 13, WHITE, True)
 shape(5.30, 2.72, .32, .30, ORANGE, WHITE, True)
 text(5.76, 2.68, 1.60, .40, "低溫警戒\n依官方公告", 9.5, WHITE, True)
@@ -126,12 +126,12 @@ shape(5.30, 3.32, .32, .30, YELLOW, WHITE, True)
 text(5.76, 3.28, 1.60, .40, "低溫提醒\n依官方公告", 9.5, WHITE, True)
 text(5.30, 3.84, 2.05, .22, "實際等級以氣象署公告為準", 7, MUTED)
 
-shape(5.10, 4.48, 2.55, 1.42, NAVY2, CYAN, True)
+shape(5.10, 4.48, 2.55, 1.42, WHITE, CYAN, True)
 text(5.30, 4.62, 2.15, .28, "警戒範圍統計", 12, WHITE, True)
 text(5.30, 4.98, 1.15, .60, str(count), 29, ICE, True)
 text(6.34, 5.08, 1.12, .38, "個鄉鎮\n市區", 9, WHITE, True)
 
-shape(5.10, 6.10, 2.55, 1.82, NAVY2, CYAN, True)
+shape(5.10, 6.10, 2.55, 1.82, WHITE, CYAN, True)
 text(5.30, 6.25, 2.12, .30, "低溫注意事項", 12, WHITE, True)
 text(5.30, 6.65, 2.12, 1.08,
      "• 外出請加強保暖\n• 留意長者及幼童\n• 使用燃氣熱水器請保持通風",
