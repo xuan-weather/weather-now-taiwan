@@ -56,7 +56,7 @@ def txt(x,y,w,h,value,size,color=NAVY,bold=False,align=PP_ALIGN.LEFT):
     tf.margin_top=Inches(.01); tf.margin_bottom=Inches(.01)
     p=tf.paragraphs[0]; p.alignment=align
     run=p.add_run(); run.text=str(value)
-    run.font.name="Noto Sans CJK TC"; run.font.size=Pt(size)
+    run.font.name="Arial"; run.font.size=Pt(size)
     run.font.bold=bold; run.font.color.rgb=color
     return tb
 
@@ -65,15 +65,14 @@ txt(.42,.20,7.1,.62,title,31,WHITE,True)
 txt(.45,.86,7,.25,"TAIWAN COLD WEATHER ADVISORY",9,RGBColor(190,210,226),True)
 txt(.45,1.20,7,.25,f"發布時間｜{sent}",9,RGBColor(222,232,240))
 
-rect(.35,1.82,5.05,7.35,WHITE,MID,True)
-txt(.58,2.02,4.55,.35,"台灣本島及離島｜鄉鎮警戒分布",14,NAVY,True)
-rect(.62,2.48,4.5,5.85,PALE,RGBColor(194,208,220),True)
+# Map is placed directly on the poster background without the extra rounded card frame.
+txt(.48,1.88,4.9,.35,"台灣本島及離島｜鄉鎮警戒分布",14,NAVY,True)
 with Image.open(MAP) as im:
     iw,ih=im.size
-ratio=min(4.40/iw,5.72/ih)
+ratio=min(4.95/iw,6.75/ih)
 pw,ph=iw*ratio,ih*ratio
-slide.shapes.add_picture(str(MAP), Inches(.67+(4.40-pw)/2), Inches(2.53+(5.72-ph)/2), width=Inches(pw), height=Inches(ph))
-txt(.68,8.48,4.4,.35,"底圖：內政部國土測繪中心｜特報：中央氣象署",7.5,MUTED)
+slide.shapes.add_picture(str(MAP), Inches(.42+(4.95-pw)/2), Inches(2.28+(6.75-ph)/2), width=Inches(pw), height=Inches(ph))
+txt(.48,9.08,4.9,.28,"底圖：內政部國土測繪中心｜特報：中央氣象署",7.5,MUTED)
 
 rect(5.58,1.82,2.07,7.35,WHITE,MID,True)
 txt(5.80,2.05,1.65,.35,"警戒燈號",13,NAVY,True)
