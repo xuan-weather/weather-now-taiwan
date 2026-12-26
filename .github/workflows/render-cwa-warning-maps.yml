@@ -30,7 +30,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk
           python -m pip install --upgrade pip
-          python -m pip install matplotlib
+          python -m pip install matplotlib shapely
       - name: Render warning maps from the latest official CAP cache
         run: python scripts/render_cwa_warning_maps.py
       - name: Publish generated PNG files (retry safely if main advanced)
