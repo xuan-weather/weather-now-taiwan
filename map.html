@@ -4147,20 +4147,24 @@ function setTemperatureHistoryRange(hours){
  updateTemperatureTimelineControl();
 }
 function buildTemperatureHistoryStations(stations,timestamp){
- const before=new Map(),after=new Map();let beforeTime=-Infinity,afterTime=Infinity;
+ const latestById=new Map();
  for(const frame of temperatureHistoryFrames){
-  const frameTime=Date.parse(frame.time);if(!Number.isFinite(frameTime))continue;
-  if(frameTime<=timestamp&&frameTime>beforeTime){beforeTime=frameTime;before.clear();for(const row of frame.stations||[]){const id=String(row.id||'');if(id)before.set(id,row)}}
-  if(frameTime>=timestamp&&frameTime<afterTime){afterTime=frameTime;after.clear();for(const row of frame.stations||[]){const id=String(row.id||'');if(id)after.set(id,row)}}
+  const frameTime=Date.parse(frame.time);
+  if(!Number.isFinite(frameTime)||frameTime>timestamp)continue;
+  for(const row of frame.stations||[]){
+   const id=String(row.id||'');
+   if(!id)continue;
+   const previous=latestById.get(id);
+   if(!previous||Date.parse(previous.time)<frameTime)latestById.set(id,{...row,time:frame.time});
+  }
  }
- const maxAge=90*60*1000,ratio=afterTime>beforeTime?Math.max(0,Math.min(1,(timestamp-beforeTime)/(afterTime-beforeTime))):0;
+ const maxAge=90*60*1000;
  return stations.map(station=>{
-  const id=String(station.StationId||station.StationID||''),a=before.get(id),b=after.get(id),av=Number(a?.temperature),bv=Number(b?.temperature);
-  if(!Number.isFinite(av)&&!Number.isFinite(bv))return null;
-  const sampleTime=Number.isFinite(av)?beforeTime:afterTime;if(timestamp-sampleTime>maxAge)return null;
-  const temperature=Number.isFinite(av)&&Number.isFinite(bv)?av+(bv-av)*ratio:(Number.isFinite(av)?av:bv);
-  const sampleIso=new Date(timestamp).toISOString();
-  return {...station,WeatherElement:{...(station.WeatherElement||{}),AirTemperature:temperature},ObsTime:{...(station.ObsTime||{}),DateTime:sampleIso},_temperatureHistoryTime:sampleIso};
+  const id=String(station.StationId||station.StationID||'');
+  const sample=latestById.get(id);
+  if(!sample||timestamp-Date.parse(sample.time)>maxAge)return null;
+  const clone={...station,WeatherElement:{...(station.WeatherElement||{}),AirTemperature:sample.temperature},ObsTime:{...(station.ObsTime||{}),DateTime:sample.time},_temperatureHistoryTime:sample.time};
+  return clone;
  }).filter(Boolean);
 }
 async function applyTemperatureHistoryFrame(timestamp){
@@ -4188,27 +4192,23 @@ function toggleTemperaturePlayback(){
  if(temperaturePlaybackPlaying){stopTemperaturePlayback();updateTemperatureTimelineControl();return}
  if(mapMetric!=='temperature'||temperatureHistoryWindowTimes.length<2)return;
  temperaturePlaybackPlaying=true;updateTemperatureTimelineControl();
- let cursor=temperatureHistoryCurrent?temperatureHistoryWindowTimes[0]:temperatureHistorySelectedTime;
- if(!Number.isFinite(cursor))cursor=temperatureHistoryWindowTimes[0];
- let lastTick=performance.now();
- const advance=()=>{
-  if(!temperaturePlaybackPlaying||mapMetric!=='temperature'||temperatureHistoryWindowTimes.length<2){stopTemperaturePlayback();updateTemperatureTimelineControl();return}
-  const now=performance.now(),elapsed=Math.min(160,Math.max(0,now-lastTick));lastTick=now;
-  let currentIndex=temperatureHistoryWindowTimes.findIndex((time,index)=>time<=cursor&&(index===temperatureHistoryWindowTimes.length-1||temperatureHistoryWindowTimes[index+1]>cursor));
-  if(currentIndex<0)currentIndex=0;
-  const nextIndex=(currentIndex+1)%temperatureHistoryWindowTimes.length;
-  const startTime=temperatureHistoryWindowTimes[currentIndex],endTime=temperatureHistoryWindowTimes[nextIndex];
-  const duration=Math.max(1,endTime-startTime),rate=duration/temperaturePlaybackDelay;
-  cursor+=elapsed*rate;
-  const last=temperatureHistoryWindowTimes[temperatureHistoryWindowTimes.length-1];
-  if(cursor>=last)cursor=temperatureHistoryWindowTimes[0]+(cursor-last);
-  temperatureHistorySelectedTime=cursor;temperatureHistoryCurrent=false;
-  updateTownshipTemperatureNumberDots(buildTemperatureHistoryStations(cwaStations,cursor));
-  if(temperatureTimelineTime)temperatureTimelineTime.textContent=formatRadarTimelineTime(cursor);
+ let rendering=false;
+ const advance=async()=>{
+  if(!temperaturePlaybackPlaying||mapMetric!=='temperature'||temperatureHistoryWindowTimes.length<2){
+   stopTemperaturePlayback();updateTemperatureTimelineControl();return;
+  }
+  // 克利金 Canvas 尚未完成時不啟動下一張，避免每張都被下一次 token 作廢。
+  if(rendering)return;
+  rendering=true;
+  try{
+   const current=temperatureHistoryCurrent?temperatureHistoryWindowTimes.length-1:Math.max(0,temperatureHistoryWindowTimes.indexOf(temperatureHistorySelectedTime));
+   const next=(current+1)%temperatureHistoryWindowTimes.length;
+   await applyTemperatureHistoryFrame(temperatureHistoryWindowTimes[next]);
+  }finally{rendering=false}
  };
  temperaturePlaybackAdvance=advance;
  advance();
- temperaturePlaybackTimer=setInterval(advance,80);
+ temperaturePlaybackTimer=setInterval(advance,temperaturePlaybackDelay);
 }
 async function loadTemperatureHistory(force=false){
  if(temperatureHistoryLoading)return temperatureHistoryLoading;
