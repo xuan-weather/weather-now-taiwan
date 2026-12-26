@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -31,8 +33,10 @@ jobs:
           python -m pip install matplotlib
       - name: Render warning maps from the latest official CAP cache
         run: python scripts/render_cwa_warning_maps.py
-      - name: Publish generated PNG files
+      - name: Publish generated PNG files (retry safely if main advanced)
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add warning-images/
@@ -41,4 +45,19 @@ jobs:
             exit 0
           fi
           git commit -m "chore: render latest CWA warning maps"
-          git push origin HEAD:main
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict; generated files will be rebuilt on the next scheduled run."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Published generated PNGs on attempt $attempt."
+              exit 0
+            fi
+            echo "Push raced with another main update; retrying."
+            sleep 3
+          done
+          echo "Could not publish generated PNGs after five attempts."
+          exit 1
