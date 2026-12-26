@@ -4632,7 +4632,8 @@ async function refreshTownshipTemperatureLayer(){
   if(point&&Number.isFinite(Number(point[0]))&&Number.isFinite(Number(point[1])))interpolationSamples.push({lat:Number(point[0]),lon:Number(point[1]),temp:value});
  });
  const temperatureByTown=new Map();
- temperatureStatsByTown.forEach((stats,key)=>{if(stats.count>0)temperatureByTown.set(key,stats.sum/stats.count)});
+ // 鄉鎮填色與數字標籤共用同一個整數平均值，避免顯示 12° 卻套用 11.x°C 的色階。
+ temperatureStatsByTown.forEach((stats,key)=>{if(stats.count>0)temperatureByTown.set(key,Math.round(stats.sum/stats.count))});
  townshipTemperatureLabelValues=temperatureByTown;
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
