@@ -8,6 +8,7 @@ on:
     paths:
       - "data/cwa-weather-alert-caps.json"
       - "scripts/render_cwa_warning_maps.py"
+      - "scripts/render_warning_pptx.py"
       - ".github/workflows/render-cwa-warning-maps.yml"
 permissions:
   contents: write
@@ -30,16 +31,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk
           python -m pip install --upgrade pip
-          python -m pip install matplotlib shapely
+          python -m pip install matplotlib shapely python-pptx pillow
       - name: Render warning maps from the latest official CAP cache
         run: python scripts/render_cwa_warning_maps.py
-      - name: Publish generated PNG files (retry safely if main advanced)
+      - name: Build PowerPoint cold-weather warning poster
+        run: python scripts/render_warning_pptx.py
+      - name: Publish generated PNG and PowerPoint files (retry safely if main advanced)
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add warning-images/
+          git add warning-images/ warning-pptx/
           if git diff --cached --quiet; then
             echo "No image changes."
             exit 0
