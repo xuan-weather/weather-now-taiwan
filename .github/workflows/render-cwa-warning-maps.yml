@@ -36,6 +36,14 @@ jobs:
         run: python scripts/render_cwa_warning_maps.py
       - name: Build PowerPoint cold-weather warning poster
         run: python scripts/render_warning_pptx.py
+      - name: Export high-resolution PowerPoint poster PNG
+        if: hashFiles('warning-pptx/taiwan-low-temperature-warning.pptx') != ''
+        run: |
+          sudo apt-get install -y libreoffice-impress poppler-utils
+          mkdir -p /tmp/weather-poster-export
+          libreoffice --headless --convert-to pdf --outdir /tmp/weather-poster-export warning-pptx/taiwan-low-temperature-warning.pptx
+          pdftoppm -png -r 300 -f 1 -singlefile /tmp/weather-poster-export/taiwan-low-temperature-warning.pdf warning-pptx/taiwan-low-temperature-warning
+          test -s warning-pptx/taiwan-low-temperature-warning.png
       - name: Publish generated PNG and PowerPoint files (retry safely if main advanced)
         shell: bash
         run: |
