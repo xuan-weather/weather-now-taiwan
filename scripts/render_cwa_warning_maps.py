@@ -168,12 +168,12 @@ def draw_map(label, records, features, county_features, path, sent, expires, des
     ax.set_xlim(119.25,122.15); ax.set_ylim(21.75,25.55); ax.set_aspect("auto"); ax.axis("off")
     # Small locator insets preserve visibility of offshore island groups.
     for rect, xlim, ylim, title in [
-        # Kinmen and Lienchiang locator maps are placed above Penghu as requested.
+        # Keep only Kinmen and Lienchiang locator maps; Penghu is already represented on the main map.
         ([.05,.27,.18,.09],(118.0,118.55),(24.25,24.65),"金門縣"),
         ([.27,.27,.18,.09],(119.7,120.2),(25.75,26.35),"連江縣"),
-        ([.16,.08,.18,.09],(119.25,119.8),(23.1,23.8),"澎湖縣"),
     ]:
-        ia=fig.add_axes(rect); ia.set_facecolor("#d8eaf5")
+        # White inset background to match the clean poster map canvas.
+        ia=fig.add_axes(rect); ia.set_facecolor("#ffffff")
         ip=[]; ic=[]
         for f in features:
             for ring in polygons(f.get("geometry")):
@@ -184,7 +184,7 @@ def draw_map(label, records, features, county_features, path, sent, expires, des
                         ip.append(MplPolygon(pts,closed=True)); ic.append(color_by_id.get(id(f),"#dfe8ee"))
         if ip: ia.add_collection(PatchCollection(ip,facecolors=ic,edgecolors="#fff",linewidths=.45))
         ia.set_xlim(*xlim); ia.set_ylim(*ylim); ia.set_title(title,fontsize=8); ia.set_xticks([]);ia.set_yticks([])
-        for sp in ia.spines.values(): sp.set_color("#9bb0c1")
+        for sp in ia.spines.values(): sp.set_color("#ffffff")
     # Legend, affected-town list and source notes are displayed in the PowerPoint side panel, not duplicated on the map.
     fig.savefig(path,dpi=200,facecolor=fig.get_facecolor(),bbox_inches='tight',pad_inches=0.08)
     plt.close(fig)
