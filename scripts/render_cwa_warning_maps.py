@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/cwa-weather-alert-caps.json"
 OUT = ROOT / "warning-images"
 GEO_URL = "https://geo.maderaojen.me/datasets/tw-townships/releases/v1/2026-07-04.1/data.geojson"
+COUNTY_GEO_URL = "https://geo.maderaojen.me/datasets/tw-counties/releases/v1/2026-08-07.1/data.geojson"
 NS = {"cap": "urn:oasis:names:tc:emergency:cap:1.2"}
 NOW = datetime.now(timezone.utc)
 
@@ -121,43 +122,23 @@ def parse_feed(feed_key, xml_text, features):
         "items":active_infos
     }
 
-COUNTY_NAMES = ["臺北市","新北市","桃園市","臺中市","臺南市","高雄市","基隆市","新竹市","嘉義市","新竹縣","苗栗縣","彰化縣","南投縣","雲林縣","嘉義縣","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣"]
-
-def county_of(feature):
-    # Identify county/city from the authoritative township feature attributes.
-    for value in feature.get("properties", {}).values():
-        if not isinstance(value, str):
-            continue
-        candidate = norm(value)
-        for county in COUNTY_NAMES:
-            key = norm(county)
-            if candidate == key or candidate.startswith(key):
-                return county
-    return None
-
-def draw_county_boundaries(ax, features):
-    groups = {}
-    assigned = 0
-    for feature in features:
-        county = county_of(feature)
-        geom = feature.get("geometry")
-        if county and geom:
-            groups.setdefault(county, []).append(shape(geom))
-            assigned += 1
-    if len(groups) < 20 or assigned < int(len(features) * 0.90):
-        raise RuntimeError(f"無法可靠辨識縣市屬性：{len(groups)} 個縣市、{assigned}/{len(features)} 個鄉鎮；停止輸出以避免錯畫縣界")
+def draw_county_boundaries(ax, county_features):
+    # Use the separate NLSC-derived county/city boundary dataset.
     segments = []
-    for geometries in groups.values():
-        boundary = unary_union(geometries).boundary
-        lines = list(boundary.geoms) if hasattr(boundary, "geoms") else [boundary]
-        for line in lines:
-            if hasattr(line, "coords"):
-                segments.append(list(line.coords))
-    if segments:
-        ax.add_collection(LineCollection(segments, colors="#172b43", linewidths=1.55, zorder=5, capstyle="round", joinstyle="round"))
+    for feature in county_features:
+        for ring in polygons(feature.get("geometry")):
+            pts = [(p[0], p[1]) for p in ring]
+            if len(pts) > 2:
+                segments.append(pts)
+    if len(county_features) != 22 or len(segments) < 22:
+        raise RuntimeError(f"縣市界線圖資異常：{len(county_features)} 筆、{len(segments)} 條邊界")
+    ax.add_collection(LineCollection(
+        segments, colors="#172b43", linewidths=1.65,
+        zorder=6, capstyle="round", joinstyle="round"
+    ))
 
 
-def draw_map(label, records, features, path, sent, expires, description):
+def draw_map(label, records, features, county_features, path, sent, expires, description):
     fig = plt.figure(figsize=(10.8, 13.5), dpi=100, facecolor="#eaf3fa")
     fig.text(.5,.965,label,ha="center",va="top",fontsize=28,fontweight="bold",color="#17324f")
     fig.text(.5,.925,"鄉鎮市區燈號圖",ha="center",fontsize=17,fontweight="bold",color="#36536d")
@@ -181,7 +162,7 @@ def draw_map(label, records, features, path, sent, expires, description):
     pc=PatchCollection(patches,facecolors=facecolors,edgecolors="#ffffff",linewidths=.35,antialiased=True)
     ax.add_collection(pc)
     # Draw county/city outlines as heavier dark lines over the fine township mesh.
-    draw_county_boundaries(ax, features)
+    draw_county_boundaries(ax, county_features)
     ax.set_xlim(119.25,122.15); ax.set_ylim(21.75,25.55); ax.set_aspect("auto"); ax.axis("off")
     # Small locator insets preserve visibility of offshore island groups.
     for rect, xlim, ylim, title in [
@@ -245,7 +226,7 @@ def main():
         sent=max((r["sent"] for r in items),default="")
         expires=max((r["expires"] for r in items),default="")
         desc="；".join(dict.fromkeys(r["description"] for r in items if r["description"]))
-        draw_map(label,items,features,path,sent,expires,desc)
+        draw_map(label,items,features,county_features,path,sent,expires,desc)
         generated.append({"type":slug,"title":label,"file":path.name,"townCount":len({x["area"] for x in all_items}),"sent":sent,"expires":expires})
     # Remove stale images so an expired warning is not accidentally shared as current.
     for p in OUT.glob("*.png"):
