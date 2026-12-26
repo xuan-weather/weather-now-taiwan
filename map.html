@@ -4731,17 +4731,25 @@ function updateTownshipTemperatureNumberDotsToggle(){
  const button=document.querySelector('.leaflet-control-basemap .xuan-temp-number-dots-toggle');
  if(!button)return;
  button.hidden=mapMetric!=='temperature';button.setAttribute('aria-pressed',String(townshipTemperatureNumberDotsEnabled));
- setMapToggleCopy(button,'鄉鎮氣溫數字圓點','在行政區標籤層級顯示各鄉鎮氣溫整數圓點');
- button.title=townshipTemperatureNumberDotsEnabled?'隱藏鄉鎮氣溫數字圓點':'顯示鄉鎮氣溫數字圓點';updateMapToggleCount();
+ setMapToggleCopy(button,'測站氣溫數字圓點','在行政區標籤顯示層級逐站顯示測站氣溫整數圓點');
+ button.title=townshipTemperatureNumberDotsEnabled?'隱藏測站氣溫數字圓點':'顯示測站氣溫數字圓點';updateMapToggleCount();
 }
-function toggleTownshipTemperatureNumberDots(){townshipTemperatureNumberDotsEnabled=!townshipTemperatureNumberDotsEnabled;updateTownshipTemperatureNumberDotsToggle();updateTownshipTemperatureNumberDots();showMapToast('鄉鎮氣溫數字圓點已'+(townshipTemperatureNumberDotsEnabled?'開啟':'關閉'))}
+function toggleTownshipTemperatureNumberDots(){townshipTemperatureNumberDotsEnabled=!townshipTemperatureNumberDotsEnabled;updateTownshipTemperatureNumberDotsToggle();updateTownshipTemperatureNumberDots();showMapToast('測站氣溫數字圓點已'+(townshipTemperatureNumberDotsEnabled?'開啟':'關閉'))}
 function updateTownshipTemperatureNumberDots(stations=cwaStations){
  if(townshipTemperatureNumberDotLayer&&map&&map.hasLayer(townshipTemperatureNumberDotLayer))map.removeLayer(townshipTemperatureNumberDotLayer);townshipTemperatureNumberDotLayer=null;
+ // 這一層只使用逐站 CWA 測站座標與逐站觀測值，不計算鄉鎮平均。
  if(!map||mapMetric!=='temperature'||!townshipTemperatureNumberDotsEnabled||map.getZoom()<=10||!Array.isArray(stations))return;
- const bounds=map.getBounds(),size=map.getSize(),occupied=[];
+ const bounds=map.getBounds();
  if(!map.getPane('townshipTemperatureNumberDotsPane'))map.createPane('townshipTemperatureNumberDotsPane');
  const pane=map.getPane('townshipTemperatureNumberDotsPane');pane.style.zIndex='649';pane.style.pointerEvents='none';townshipTemperatureNumberDotLayer=L.layerGroup();
- stations.forEach(station=>{const point=cwaCoordinate(station);if(!point||!bounds.contains(point))return;const value=mapMetricValue(station);if(!Number.isFinite(value))return;const center=map.latLngToContainerPoint(point),diameter=map.getZoom()<12?23:map.getZoom()<14?25:27,rect={left:center.x-diameter/2-2,right:center.x+diameter/2+2,top:center.y-diameter/2-2,bottom:center.y+diameter/2+2};if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1||occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))return;occupied.push(rect);const color=mapMetricColor(value,'temperature'),number=String(Math.round(value)),html='<span style="display:flex;align-items:center;justify-content:center;width:'+diameter+'px;height:'+diameter+'px;border:2px solid #fff;border-radius:50%;background:'+color+';box-shadow:0 1px 5px rgba(20,45,65,.38);color:#fff;font:800 12px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.45)">'+number+'</span>';L.marker(point,{pane:'townshipTemperatureNumberDotsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-temperature-number-dot-icon',html,iconSize:[diameter,diameter],iconAnchor:[diameter/2,diameter/2]})}).addTo(townshipTemperatureNumberDotLayer)});
+ stations.forEach(station=>{
+  const point=cwaCoordinate(station);if(!point||!bounds.contains(point))return;
+  const value=mapMetricValue(station);if(!Number.isFinite(value))return;
+  const diameter=map.getZoom()<12?23:map.getZoom()<14?25:27;
+  const color=mapMetricColor(value,'temperature')||'#16899a',number=String(Math.round(value));
+  const html='<span style="display:flex;align-items:center;justify-content:center;width:'+diameter+'px;height:'+diameter+'px;border:2px solid #fff;border-radius:50%;background:'+color+';box-shadow:0 1px 5px rgba(20,45,65,.38);color:#fff;font:800 12px/1 Noto Sans TC,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.45)">'+number+'</span>';
+  L.marker(point,{pane:'townshipTemperatureNumberDotsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'township-temperature-number-dot-icon',html,iconSize:[diameter,diameter],iconAnchor:[diameter/2,diameter/2]})}).addTo(townshipTemperatureNumberDotLayer);
+ });
  if(townshipTemperatureNumberDotLayer.getLayers().length)townshipTemperatureNumberDotLayer.addTo(map);
 }
 function updateTownshipTemperatureLabelsToggle(){
