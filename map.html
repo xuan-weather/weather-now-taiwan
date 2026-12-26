@@ -7772,7 +7772,7 @@ function updateStationNameLabels(){
  const size=map.getSize(),bounds=map.getBounds(),cfg=mapMetricConfig[mapMetric];
  const density='normal';
  // 測站標籤固定使用相同高度；地圖放大時不再縮小字級或標籤尺寸。
- const height=40;
+ const height=mapMetric==='temperature'&&stationDotLabelStyleEnabled?({A:42,B:42,C:25,D:28,E:29}[stationDotLabelStyle]||40):40;
  const occupied=[];
  const candidates=labelStations.filter(stationMatchesSelectedArea).map(station=>({station,point:cwaCoordinate(station),value:mapMetricValue(station)}))
   .filter(item=>{
@@ -7815,7 +7815,7 @@ function updateStationNameLabels(){
   if(rect.left<1||rect.top<1||rect.right>size.x-1||rect.bottom>size.y-1)continue;
   if(occupied.some(r=>!(rect.right<=r.left||rect.left>=r.right||rect.bottom<=r.top||rect.top>=r.bottom)))continue;
   occupied.push(rect);
-  const isHotStation=mapMetric==='temperature'&&window.hotStationBreathingIds?.has(String(item.station?.StationId||item.station?.StationID||item.station?.StationName||''));const hotStyle=isHotStation?' style="--hot-station-color:'+stationLabelValueColor(item.value)+'"':'';const html='<div class="cwa-station-label-card '+(mapMetric==='temperature'&&stationDotLabelStyleEnabled?'i-style style-'+stationDotLabelStyle.toLowerCase()+' ':'')+density+(isHotStation?' hot-station-label-card hot-station-breathing':'')+'" style="width:'+width+'px;height:'+height+'px"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value'+(isHotStation?' hot-station-label-value':'')+'"'+hotStyle+'>'+escapeMapHtml(valueText)+'</span></div>';
+  const isHotStation=mapMetric==='temperature'&&window.hotStationBreathingIds?.has(String(item.station?.StationId||item.station?.StationID||item.station?.StationName||''));const hotStyle=isHotStation?' style="--hot-station-color:'+stationLabelValueColor(item.value)+'"':'';const html='<div class="cwa-station-label-card '+(mapMetric==='temperature'&&stationDotLabelStyleEnabled?(stationDotLabelStyle==='A'?'i-style ':'style-'+stationDotLabelStyle.toLowerCase()+' '):'')+density+(isHotStation?' hot-station-label-card hot-station-breathing':'')+'" style="width:'+width+'px;height:'+height+'px"><span class="cwa-station-label-name">'+escapeMapHtml(name)+'</span><span class="cwa-station-label-value'+(isHotStation?' hot-station-label-value':'')+'"'+hotStyle+'>'+escapeMapHtml(valueText)+'</span></div>';
   const target=map.containerPointToLatLng([cx,top]);
   L.marker(target,{pane:'stationLabelsPane',interactive:false,keyboard:false,icon:L.divIcon({className:'cwa-station-name-label',html,iconSize:[width,height],iconAnchor:[width/2,0]})}).addTo(stationLabelLayer);
  }
