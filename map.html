@@ -1833,6 +1833,19 @@ body.light-mode .leaflet-popup-close-button{color:#60798C!important}
  display:none;padding:2px 6px;border-radius:999px;
  background:rgba(66,198,210,.16);color:#42c6d2;font-size:9px;font-weight:700;
 }
+.leaflet-control-basemap .xuan-county-option .county-check{
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;
+ width:20px;height:20px;border:1.5px solid #9bb2c2;border-radius:5px;
+ color:transparent;font-size:14px;font-weight:800;line-height:1;
+}
+.leaflet-control-basemap .xuan-county-option.active .county-check{
+ background:#168da0;border-color:#168da0;color:#fff;
+}
+body.light-mode .leaflet-control-basemap .xuan-county-option .county-check{border-color:#9db6c5}
+body.light-mode .leaflet-control-basemap .xuan-county-option.active .county-check{
+ background:#168da0;border-color:#168da0;color:#fff;
+}
+
 .leaflet-control-basemap .xuan-county-option.active .county-current{display:inline-flex}
 @media(max-width:700px), (orientation:landscape) and (max-height:900px) and (pointer:coarse){
  .leaflet-control-basemap .xuan-county-trigger{height:40px;min-width:74px;max-width:92px;padding:0 7px;font-size:10px}
