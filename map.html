@@ -4744,7 +4744,7 @@ function updateTownshipTemperatureNumberDots(stations=cwaStations){
  }
  if(townshipTemperatureNumberDotLayer&&map.hasLayer(townshipTemperatureNumberDotLayer))map.removeLayer(townshipTemperatureNumberDotLayer);townshipTemperatureNumberDotLayer=null;
  // 僅繪製逐站 CWA 測站座標與逐站觀測值；不使用鄉鎮平均、不抽樣、不做碰撞刪除。
- if(mapMetric!=='temperature'||!townshipTemperatureNumberDotsEnabled||map.getZoom()<=10||!Array.isArray(stations))return;
+ if(mapMetric!=='temperature'||!townshipTemperatureNumberDotsEnabled||!Array.isArray(stations))return;
  const bounds=map.getBounds();
  if(!map.getPane('townshipTemperatureNumberDotsPane'))map.createPane('townshipTemperatureNumberDotsPane');
  const pane=map.getPane('townshipTemperatureNumberDotsPane');pane.style.zIndex='649';pane.style.pointerEvents='none';townshipTemperatureNumberDotLayer=L.layerGroup();
