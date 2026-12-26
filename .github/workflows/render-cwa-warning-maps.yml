@@ -44,31 +44,41 @@ jobs:
           libreoffice --headless --convert-to pdf --outdir /tmp/weather-poster-export warning-pptx/taiwan-low-temperature-warning.pptx
           pdftoppm -png -r 300 -f 1 -singlefile /tmp/weather-poster-export/taiwan-low-temperature-warning.pdf warning-pptx/taiwan-low-temperature-warning
           test -s warning-pptx/taiwan-low-temperature-warning.png
-      - name: Publish generated PNG and PowerPoint files (retry safely if main advanced)
+      - name: Publish generated PNG and PowerPoint files (conflict-safe)
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add warning-images/ warning-pptx/
-          if git diff --cached --quiet; then
-            echo "No image changes."
-            exit 0
-          fi
-          git commit -m "chore: render latest CWA warning maps"
+
+          # Preserve this run's generated artifacts outside the Git worktree.
+          mkdir -p /tmp/cwa-render-output
+          cp -a warning-images /tmp/cwa-render-output/
+          cp -a warning-pptx /tmp/cwa-render-output/
+
           for attempt in 1 2 3 4 5; do
             git fetch origin main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              echo "Rebase conflict; generated files will be rebuilt on the next scheduled run."
-              exit 1
-            fi
-            if git push origin HEAD:main; then
-              echo "Published generated PNGs on attempt $attempt."
+            git reset --hard origin/main
+
+            # Re-apply freshly rendered artifacts on top of the newest main.
+            rm -rf warning-images warning-pptx
+            cp -a /tmp/cwa-render-output/warning-images .
+            cp -a /tmp/cwa-render-output/warning-pptx .
+
+            git add warning-images/ warning-pptx/
+            if git diff --cached --quiet; then
+              echo "Generated artifacts already match origin/main."
               exit 0
             fi
-            echo "Push raced with another main update; retrying."
+
+            git commit -m "chore: publish latest CWA warning maps and poster"
+            if git push origin HEAD:main; then
+              echo "Published generated PNG and PowerPoint files on attempt $attempt."
+              exit 0
+            fi
+            echo "Main advanced during push; rebuilding commit on latest main."
             sleep 3
           done
-          echo "Could not publish generated PNGs after five attempts."
+
+          echo "Could not publish generated files after five attempts."
           exit 1
