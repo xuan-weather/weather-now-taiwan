@@ -1,0 +1,33 @@
+{
+  "updatedAt": "2026-12-26T05:34:00+00:00",
+  "source": "CWA official CAP cache",
+  "boundarySource": "NLSC township boundaries via geo.maderaojen.me",
+  "townshipFeatureCount": 368,
+  "activeWarnings": [
+    {
+      "type": "heavy-rain",
+      "title": "豪雨／大雨特報",
+      "file": "heavy-rain.png",
+      "townCount": 13,
+      "sent": "2026-12-26T10:23:45+08:00",
+      "expires": "2026-12-26T23:00:00+08:00"
+    },
+    {
+      "type": "low-temperature",
+      "title": "低溫特報",
+      "file": "low-temperature.png",
+      "townCount": 218,
+      "sent": "2026-12-26T10:52:48+08:00",
+      "expires": "2026-12-27T19:00:00+08:00"
+    },
+    {
+      "type": "strong-wind",
+      "title": "陸上強風特報",
+      "file": "strong-wind.png",
+      "townCount": 93,
+      "sent": "2026-12-26T10:28:02+08:00",
+      "expires": "2026-12-27T23:00:00+08:00"
+    }
+  ],
+  "note": "Only CAP areaDesc values that exactly match township names are filled. Unmatched county-level descriptions are not expanded to all townships."
+}
