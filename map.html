@@ -4170,7 +4170,7 @@ function buildTemperatureHistoryStations(stations,timestamp){
 async function applyTemperatureHistoryFrame(timestamp){
  if(!Number.isFinite(timestamp))return false;
  temperatureHistorySelectedTime=timestamp;temperatureHistoryCurrent=false;
- if(mapMetric==='temperature')renderCwaStations(cwaStations);
+ if(mapMetric==='temperature'){const frameStations=buildTemperatureHistoryStations(cwaStations,timestamp);renderCwaStations(cwaStations);updateTownshipTemperatureNumberDots(frameStations);}
  updateTemperatureTimelineControl();
  const dataTime=document.getElementById('map-data-time');
  if(dataTime)dataTime.textContent='中央氣象署歷史氣溫｜選取時間 '+formatRadarTimelineTime(timestamp)+'｜歷史資料每 10 分鐘保存';
