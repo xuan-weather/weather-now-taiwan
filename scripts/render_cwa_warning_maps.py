@@ -185,7 +185,8 @@ def draw_map(label, records, features, county_features, path, sent, expires, des
         if ip: ia.add_collection(PatchCollection(ip,facecolors=ic,edgecolors="#fff",linewidths=.45))
         ia.set_xlim(*xlim); ia.set_ylim(*ylim); ia.set_title(title,fontsize=8); ia.set_xticks([]);ia.set_yticks([])
         for sp in ia.spines.values(): sp.set_color("#9bb0c1")
-    # Legend, affected-town list and source notes are displayed in the PowerPoint side panel, not duplicated on the map.\n    fig.savefig(path,dpi=100,facecolor=fig.get_facecolor())
+    # Legend, affected-town list and source notes are displayed in the PowerPoint side panel, not duplicated on the map.
+    fig.savefig(path,dpi=200,facecolor=fig.get_facecolor(),bbox_inches='tight',pad_inches=0.08)
     plt.close(fig)
 
 def main():
