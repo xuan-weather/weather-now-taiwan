@@ -3211,6 +3211,7 @@ function selectMapCounty(name){
   if(dailyTownWindEnabled||dailyTownGustEnabled)refreshTownshipDailyWindLayer();
   if(cwaStations.length)renderCwaStations(cwaStations);else loadCwaStations();
   if(mapMetric==='temperature'&&townshipTemperatureEnabled)refreshTownshipTemperatureLayer();
+  if(continuousTemperatureEnabled)refreshContinuousTemperatureLayer();
  }
 }
 function locateAndSelectNearestCity(lat,lon){
@@ -4822,6 +4823,7 @@ function updateTownshipTemperatureNumberDots(stations=cwaStations){
  // 僅繪製逐站 CWA 測站座標與逐站觀測值；不使用鄉鎮平均、不抽樣、不做碰撞刪除。
  if(mapMetric!=='temperature'||!townshipTemperatureNumberDotsEnabled||!Array.isArray(stations))return;
  const bounds=map.getBounds();
+ stations=stations.filter(stationMatchesSelectedArea);
  if(!map.getPane('townshipTemperatureNumberDotsPane'))map.createPane('townshipTemperatureNumberDotsPane');
  const pane=map.getPane('townshipTemperatureNumberDotsPane');pane.style.zIndex='649';pane.style.pointerEvents='none';townshipTemperatureNumberDotLayer=L.layerGroup();
  stations.forEach(station=>{
@@ -5548,10 +5550,7 @@ function continuousTemperatureRgb(value){
  const v=Math.max(0,Math.min(40,Number(value)));
  let i=1;while(i<CWA_TEMP_COLOR_STOPS.length&&CWA_TEMP_COLOR_STOPS[i][0]<v)i++;
  const [v1,c1]=CWA_TEMP_COLOR_STOPS[i-1],[v2,c2]=CWA_TEMP_COLOR_STOPS[Math.min(i,CWA_TEMP_COLOR_STOPS.length-1)];
- const t=v2===v1?0:(v-v1)/(v2-v1),rgb=c=>[1,3,5].map(k=>parseInt(c.slice(k,k+2),16));
- const a=rgb(c1),b=rgb(c2);return a.map((x,j)=>Math.round(x+(b[j]-x)*t));
-}
-async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
+ const t=v2===v1?0:(v-v1)/(v2-v1),rgasync function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
  const modelMetric=['ecmwf-temp-forecast','gfs-temp-forecast'].includes(mapMetric),cwaForecastMetric=mapMetric==='temperature-forecast',forecastMetric=modelMetric||cwaForecastMetric;
  if(token!==continuousTemperatureRenderToken||!continuousTemperatureEnabled||(mapMetric!=='temperature'&&!forecastMetric))return;
  // 提高網格解析度，減少低解析度色塊；仍與 Leaflet EPSG:3857 圖層使用同一個墨卡托投影。
@@ -5573,7 +5572,8 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
  west-=padLon;east+=padLon;south=Math.max(-85.05112878,south-padLat);north=Math.min(85.05112878,north+padLat);
  const southY=mercatorY(south),northY=mercatorY(north),spanY=northY-southY;
  const width=520,height=Math.max(390,Math.min(730,Math.round(width*spanY/((east-west)*Math.PI/180))));
- const maskKey=['township-union-mask-v13-rain-hd',west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
+ const areaKey=selectedArea.type==='multi'?(selectedArea.counties||[]).slice().sort().join(','):selectedArea.type==='city'?selectedArea.name:'all';
+ const maskKey=['township-union-mask-v13-rain-hd',areaKey,west.toFixed(5),east.toFixed(5),south.toFixed(5),north.toFixed(5),(geojson.features||[]).length,width,height].join('|');
  if(!continuousTemperatureMaskPixels||continuousTemperatureMaskKey!==maskKey){
   const mask=document.createElement('canvas');mask.width=width;mask.height=height;
   const ctx=mask.getContext('2d',{willReadFrequently:true});
@@ -5709,6 +5709,7 @@ async function drawContinuousTemperatureCanvas(geojson,token,modelSamples=null){
  continuousTemperatureLayer.addTo(map);
  updateContinuousTemperatureToggle();
  const status=$('map-status');if(status)status.textContent='氣溫連續分佈圖已更新｜'+(cwaForecastMetric?'中央氣象署鄉鎮預報值內插':modelMetric?'DEM 降尺度多點地形感知克利金':'測站普通克利金')+' · '+samples.length+' 個有效樣本';
+}ent='氣溫連續分佈圖已更新｜'+(cwaForecastMetric?'中央氣象署鄉鎮預報值內插':modelMetric?'DEM 降尺度多點地形感知克利金':'測站普通克利金')+' · '+samples.length+' 個有效樣本';
 }
 async function refreshContinuousTemperatureLayer(){
  const token=++continuousTemperatureRenderToken;
@@ -5720,7 +5721,12 @@ async function refreshContinuousTemperatureLayer(){
  if(!isModel&&!isCwaForecast&&!cwaStations.length){if(status)status.textContent='正在等待中央氣象署測站資料，資料載入後會自動繪製';return}
  try{
   if(!townshipGeoJsonPromise)townshipGeoJsonPromise=fetch(townshipGeoJsonUrl,{mode:'cors',cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('鄉鎮圖資 HTTP '+response.status);return response.json()});
-  const geojson=await townshipGeoJsonPromise;if(token!==continuousTemperatureRenderToken)return;
+  const sourceGeojson=await townshipGeoJsonPromise;if(token!==continuousTemperatureRenderToken)return;
+  const geojson={...sourceGeojson,features:(sourceGeojson.features||[]).filter(feature=>{
+   const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i));
+   return areaMatchesCounty(county);
+  })};
+  if(!geojson.features.length)throw Error('目前勾選的縣市沒有可用鄉鎮圖資');
   let modelSamples=null;
   if(isModel){const modelState=window.xuanModelForecastState||{},spatial=Array.isArray(modelState.spatialSamples)?modelState.spatialSamples:[];modelSamples=spatial.map(sample=>{const item=sample?.daily?.[modelState.date],value=item?.[modelState.mode];return Number.isFinite(Number(sample?.lat))&&Number.isFinite(Number(sample?.lon))&&Number.isFinite(Number(value))?{lat:Number(sample.lat),lon:Number(sample.lon),temp:Number(value),elevation:Number.isFinite(Number(sample.elevation))?Number(sample.elevation):null}:null}).filter(Boolean)}
   if(isModel&&modelSamples.length<300||isCwaForecast)modelSamples=(geojson.features||[]).map(feature=>{const county=normalizeAdminJoinName(featurePropertyByPattern(feature,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i)),town=normalizeAdminJoinName(townshipFeatureName(feature)),value=townshipForecastValues.get(county+'|'+town),point=townshipPolygonInteriorPoint(feature);return point&&Number.isFinite(value)?{lat:Number(point.lat),lon:Number(point.lng),temp:Number(value)}:null}).filter(Boolean);
