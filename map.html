@@ -3163,6 +3163,23 @@ function updateCountyMapControl(){
   button.setAttribute('aria-pressed',String(active));
  });
 }
+async function zoomToSelectedCounty(name){
+ if(!map)return;
+ if(!name){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true});return}
+ try{
+  if(!countyGeoJsonPromise)countyGeoJsonPromise=fetch('https://geo.maderaojen.me/datasets/tw-counties/releases/v1/2026-08-07.1/data.geojson',{mode:'cors'}).then(response=>{if(!response.ok)throw Error('縣市界線圖資 HTTP '+response.status);return response.json()});
+  const data=await countyGeoJsonPromise;
+  if(selectedArea.type!=='city'||selectedArea.name!==name)return;
+  const feature=(data.features||[]).find(item=>normalizeAdminJoinName(featurePropertyByPattern(item,/^(COUNTYNAME|COUNTY_NAM|COUNTY|COUNTY_N)$/i))===normalizeAdminJoinName(name));
+  if(!feature)throw Error('找不到所選縣市的行政區界線：'+name);
+  const bounds=L.geoJSON(feature).getBounds();
+  if(bounds.isValid())map.fitBounds(bounds,{paddingTopLeft:[24,76],paddingBottomRight:[24,178],maxZoom:11,animate:true,duration:.65});
+  else throw Error('縣市界線範圍無效');
+ }catch(error){
+  console.warn('[Xuan Weather] 縣市地圖縮放失敗',error);
+  if(selectedArea.type==='city'&&selectedArea.name===name){const view=getAreaView();map.setView(view.center,view.zoom,{animate:true})}
+ }
+}
 function selectMapCounty(name){
  if(name&& !cities.some(city=>city[0]===name))return;
  selectedArea=name?{type:'city',name}:{type:'all',name:'全台灣'};
@@ -3175,8 +3192,7 @@ function selectMapCounty(name){
  const trigger=root?.querySelector('.xuan-county-trigger');
  if(trigger)trigger.setAttribute('aria-expanded','false');
  if(map){
-  const view=getAreaView();
-  map.setView(view.center,view.zoom,{animate:true});
+  zoomToSelectedCounty(name);
   if(dailyTownWindEnabled||dailyTownGustEnabled)refreshTownshipDailyWindLayer();if(cwaStations.length)renderCwaStations(cwaStations);
   else loadCwaStations();
  }
