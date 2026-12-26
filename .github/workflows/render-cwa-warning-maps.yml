@@ -1,0 +1,44 @@
+name: Render standalone CWA warning maps
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "data/cwa-weather-alert-caps.json"
+      - "scripts/render_cwa_warning_maps.py"
+      - ".github/workflows/render-cwa-warning-maps.yml"
+permissions:
+  contents: write
+concurrency:
+  group: render-cwa-warning-maps
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Chinese font and plotting library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          python -m pip install --upgrade pip
+          python -m pip install matplotlib
+      - name: Render warning maps from the latest official CAP cache
+        run: python scripts/render_cwa_warning_maps.py
+      - name: Publish generated PNG files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add warning-images/
+          if git diff --cached --quiet; then
+            echo "No image changes."
+            exit 0
+          fi
+          git commit -m "chore: render latest CWA warning maps"
+          git push origin HEAD:main
