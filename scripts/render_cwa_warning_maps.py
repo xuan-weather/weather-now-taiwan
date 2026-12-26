@@ -7,7 +7,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MplPolygon
-from matplotlib.collections import PatchCollection
+from matplotlib.collections import PatchCollection, LineCollection
+from shapely.geometry import shape
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data/cwa-weather-alert-caps.json"
@@ -119,6 +121,42 @@ def parse_feed(feed_key, xml_text, features):
         "items":active_infos
     }
 
+COUNTY_NAMES = ["臺北市","新北市","桃園市","臺中市","臺南市","高雄市","基隆市","新竹市","嘉義市","新竹縣","苗栗縣","彰化縣","南投縣","雲林縣","嘉義縣","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣"]
+
+def county_of(feature):
+    # Identify county/city from the authoritative township feature attributes.
+    for value in feature.get("properties", {}).values():
+        if not isinstance(value, str):
+            continue
+        candidate = norm(value)
+        for county in COUNTY_NAMES:
+            key = norm(county)
+            if candidate == key or candidate.startswith(key):
+                return county
+    return None
+
+def draw_county_boundaries(ax, features):
+    groups = {}
+    assigned = 0
+    for feature in features:
+        county = county_of(feature)
+        geom = feature.get("geometry")
+        if county and geom:
+            groups.setdefault(county, []).append(shape(geom))
+            assigned += 1
+    if len(groups) < 20 or assigned < int(len(features) * 0.90):
+        raise RuntimeError(f"無法可靠辨識縣市屬性：{len(groups)} 個縣市、{assigned}/{len(features)} 個鄉鎮；停止輸出以避免錯畫縣界")
+    segments = []
+    for geometries in groups.values():
+        boundary = unary_union(geometries).boundary
+        lines = list(boundary.geoms) if hasattr(boundary, "geoms") else [boundary]
+        for line in lines:
+            if hasattr(line, "coords"):
+                segments.append(list(line.coords))
+    if segments:
+        ax.add_collection(LineCollection(segments, colors="#172b43", linewidths=1.55, zorder=5, capstyle="round", joinstyle="round"))
+
+
 def draw_map(label, records, features, path, sent, expires, description):
     fig = plt.figure(figsize=(10.8, 13.5), dpi=100, facecolor="#eaf3fa")
     fig.text(.5,.965,label,ha="center",va="top",fontsize=28,fontweight="bold",color="#17324f")
@@ -142,6 +180,8 @@ def draw_map(label, records, features, path, sent, expires, description):
                 facecolors.append(col)
     pc=PatchCollection(patches,facecolors=facecolors,edgecolors="#ffffff",linewidths=.35,antialiased=True)
     ax.add_collection(pc)
+    # Draw county/city outlines as heavier dark lines over the fine township mesh.
+    draw_county_boundaries(ax, features)
     ax.set_xlim(119.25,122.15); ax.set_ylim(21.75,25.55); ax.set_aspect("auto"); ax.axis("off")
     # Small locator insets preserve visibility of offshore island groups.
     for rect, xlim, ylim, title in [
