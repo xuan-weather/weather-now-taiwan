@@ -139,11 +139,13 @@ def draw_county_boundaries(ax, county_features):
 
 
 def draw_map(label, records, features, county_features, path, sent, expires, description):
-    fig = plt.figure(figsize=(10.8, 13.5), dpi=100, facecolor="#eaf3fa")
-    fig.text(.5,.965,label,ha="center",va="top",fontsize=28,fontweight="bold",color="#17324f")
-    fig.text(.5,.925,"鄉鎮市區燈號圖",ha="center",fontsize=17,fontweight="bold",color="#36536d")
-    fig.text(.5,.895,f"發布：{sent or '依官方資料'}   |   有效至：{expires or '依官方資料'}",ha="center",fontsize=11,color="#36536d")
-    ax=fig.add_axes([.035,.13,.62,.72]); ax.set_facecolor("#eaf3fa")
+    # Use an installed CJK font explicitly; otherwise Matplotlib may render Chinese as tofu boxes.
+    plt.rcParams["font.family"] = "sans-serif"
+    plt.rcParams["font.sans-serif"] = ["Noto Sans CJK TC", "Noto Sans CJK JP", "DejaVu Sans"]
+    plt.rcParams["axes.unicode_minus"] = False
+    # Clean map canvas: no duplicate title/date/legend text inside the map image.
+    fig = plt.figure(figsize=(10.8, 13.5), dpi=100, facecolor="#ffffff")
+    ax=fig.add_axes([.035,.035,.93,.93]); ax.set_facecolor("#ffffff")
     color_by_id={}
     level_by_color={}
     for r in records:
@@ -166,9 +168,10 @@ def draw_map(label, records, features, county_features, path, sent, expires, des
     ax.set_xlim(119.25,122.15); ax.set_ylim(21.75,25.55); ax.set_aspect("auto"); ax.axis("off")
     # Small locator insets preserve visibility of offshore island groups.
     for rect, xlim, ylim, title in [
-        ([.05,.04,.18,.09],(118.0,118.55),(24.25,24.65),"金門縣"),
-        ([.27,.04,.18,.09],(119.7,120.2),(25.75,26.35),"連江縣"),
-        ([.49,.04,.18,.09],(119.25,119.8),(23.1,23.8),"澎湖縣"),
+        # Kinmen and Lienchiang locator maps are placed above Penghu as requested.
+        ([.05,.27,.18,.09],(118.0,118.55),(24.25,24.65),"金門縣"),
+        ([.27,.27,.18,.09],(119.7,120.2),(25.75,26.35),"連江縣"),
+        ([.16,.08,.18,.09],(119.25,119.8),(23.1,23.8),"澎湖縣"),
     ]:
         ia=fig.add_axes(rect); ia.set_facecolor("#d8eaf5")
         ip=[]; ic=[]
@@ -182,23 +185,7 @@ def draw_map(label, records, features, county_features, path, sent, expires, des
         if ip: ia.add_collection(PatchCollection(ip,facecolors=ic,edgecolors="#fff",linewidths=.45))
         ia.set_xlim(*xlim); ia.set_ylim(*ylim); ia.set_title(title,fontsize=8); ia.set_xticks([]);ia.set_yticks([])
         for sp in ia.spines.values(): sp.set_color("#9bb0c1")
-    # Legend on right.
-    lx=.69; ly=.79
-    fig.text(lx,ly,"燈號圖例",fontsize=15,fontweight="bold",color="#17324f")
-    y=ly-.045
-    for color, levels in level_by_color.items():
-        fig.patches.append(plt.Rectangle((lx,y-.012),.026,.022,transform=fig.transFigure,facecolor=color,edgecolor="#8294a3"))
-        fig.text(lx+.038,y,", ".join(sorted(levels))[:44],fontsize=9,color="#263d52",va="center")
-        y-=.043
-    fig.text(lx,.47,"影響鄉鎮",fontsize=13,fontweight="bold",color="#17324f")
-    town_names=list(dict.fromkeys(x["area"] for r in records for x in r["items"]))
-    for i in range(0,min(len(town_names),38),2):
-        fig.text(lx,.44-(i//2)*.019,"、".join(town_names[i:i+2]),fontsize=7.5,color="#344b60")
-    fig.text(.69,.17,"資料來源：中央氣象署 CWA",fontsize=9,fontweight="bold",color="#17324f")
-    fig.text(.69,.145,"行政區界線：內政部國土測繪中心",fontsize=7.5,color="#536b7f")
-    fig.text(.5,.075,(description or "請依氣象署最新公告採取防範措施。")[:110],ha="center",va="center",fontsize=9,color="#344b60",wrap=True)
-    fig.text(.5,.035,"自動製圖｜發布前請核對官方原始公告",ha="center",fontsize=8,color="#6b7f90")
-    fig.savefig(path,dpi=100,facecolor=fig.get_facecolor())
+    # Legend, affected-town list and source notes are displayed in the PowerPoint side panel, not duplicated on the map.\n    fig.savefig(path,dpi=100,facecolor=fig.get_facecolor())
     plt.close(fig)
 
 def main():
